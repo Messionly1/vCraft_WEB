@@ -1,0 +1,3394 @@
+openapi: 3.0.3
+info:
+  title: vCraft API
+  version: 1.1.0
+  description: |
+    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.1.
+    ĐÓNG BĂNG sau 21/11/2026: muốn đổi phải mở PR và được 2 người còn lại duyệt (04-design §13).
+
+    **Extension dùng trong file**
+    - `x-fr`: các FR của SRS mà operation hiện thực. `x-owner`: người phụ trách (theo CLAUDE.md).
+    - `x-roles`: lớp người dùng được gọi. `GUEST` chưa đăng nhập · `BUYER` · `ARTISAN_UNAPPROVED` Artisan Chờ duyệt / Từ chối ·
+      `ARTISAN` Artisan Đã duyệt, không bị khóa · `ADMIN`. Vai trò khác nhận ERR-AUTH-03.
+    - `x-errors`: các mã ERR nghiệp vụ operation có thể trả về (không lặp lại nhóm lỗi dùng chung bên dưới).
+    - `x-visible-to`: lớp người xem nhận được trường đó. Trường ngoài quyền **vắng mặt hẳn** trong phản hồi (không trả null).
+      V1 Buyer chủ · V2 Artisan được chọn · V3 Artisan chủ báo giá · V4 Artisan Đã duyệt khác · V5 Admin, yêu cầu còn mở ·
+      V6 Admin, yêu cầu đã đóng · V7 người đã đăng nhập khác · V8 Guest (SRS mục 6.2).
+
+    **Lỗi dùng chung (mọi operation)**: ERR-SYS-02 (429), ERR-SYS-03 (500). Operation có `bearerAuth`: thêm ERR-AUTH-01 / ERR-AUTH-02 (401),
+    ERR-AUTH-03 / ERR-AUTH-08 / ERR-AUTH-10 (403).
+
+    **Mã HTTP**: 400 dữ liệu vào sai (kèm `details.fields`) · 401 chưa đăng nhập / phiên hết hạn · 403 không đủ quyền ·
+    404 không tồn tại hoặc không được biết tới · 409 trạng thái hiện tại không cho phép, trùng duy nhất, thua xung đột đồng thời ·
+    413 tệp quá lớn · 429 quá tần suất. Bảng ERR → HTTP đầy đủ: 04-design §10.2.
+
+    **Quy ước**: JSON camelCase · thời điểm ISO 8601 UTC (`2026-11-19T03:00:00.000Z`) · ngày lịch `YYYY-MM-DD` theo giờ Việt Nam ·
+    tiền VND là số nguyên · danh sách trả `{items, meta}` với kích thước trang cố định (AS-SRS-18) ·
+    đối tượng có `version` thì thao tác sửa phải gửi lại `version` đã đọc (sai → ERR-SYS-04, riêng yêu cầu báo giá → ERR-RFQ-13).
+
+    **Ảnh công khai** được phục vụ tĩnh tại `/media/{yyyy}/{mm}/{mediaId}/{thumb|medium|large}.webp` (ngoài tiền tố `/api/v1`, không cần đăng nhập).
+    Ảnh / tệp kín chỉ lấy được qua `getProtectedMedia`. Ảnh gốc không bao giờ được phục vụ.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: /api/v1
+    description: Cùng origin với web (reverse proxy)
+  - url: http://localhost:3000/api/v1
+    description: Máy dev
+tags:
+  - {name: AUTH, description: 'Tài khoản, phiên đăng nhập, phân quyền (Thắng)'}
+  - {name: ADM, description: 'Duyệt Artisan, khóa tài khoản, audit log (Thắng)'}
+  - {name: NEWS, description: 'Tin tức cộng đồng (Thắng)'}
+  - {name: MAP, description: 'Bản đồ làng nghề (Thắng)'}
+  - {name: NTF, description: 'Thông báo trong ứng dụng (Thắng)'}
+  - {name: SYS, description: 'Khung dự án, kiểm tra sức khỏe (Thắng)'}
+  - {name: SHOW, description: 'Showroom hộ, danh bạ hộ, trang chủ (Trí; riêng trang chủ do Thắng)'}
+  - {name: PROD, description: 'Sản phẩm, danh mục, công đoạn mẫu (Trí)'}
+  - {name: BATCH, description: 'Lô và nhật ký sản xuất (Trí)'}
+  - {name: QR, description: 'Trang QR truy xuất nguồn gốc (Trí)'}
+  - {name: MEDIA, description: 'Tải và phục vụ ảnh, tệp (Trí)'}
+  - {name: RFQ, description: 'Sàn yêu cầu báo giá, chốt, phần việc, điều phối (Huy)'}
+  - {name: BID, description: 'Báo giá kín và kênh bàn bạc (Huy)'}
+paths:
+  # ───────────────────────────── AUTH (Thắng) ─────────────────────────────
+  /auth/register/buyer:
+    post:
+      tags: [AUTH]
+      operationId: registerBuyer
+      summary: Đăng ký tài khoản Buyer và tạo phiên
+      security: []
+      x-roles: [GUEST]
+      x-fr: [FR-AUTH-01]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-04, ERR-AUTH-05, ERR-AUTH-11]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RegisterBuyerInput'}}}}
+      responses:
+        '201': {$ref: '#/components/responses/AuthSession'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /auth/login:
+    post:
+      tags: [AUTH]
+      operationId: login
+      summary: Đăng nhập bằng email và mật khẩu (có chống dò mật khẩu)
+      security: []
+      x-roles: [GUEST]
+      x-fr: [FR-AUTH-02, FR-AUTH-03]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-06, ERR-AUTH-07, ERR-AUTH-08]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoginInput'}}}}
+      responses:
+        '200': {$ref: '#/components/responses/AuthSession'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /auth/refresh:
+    post:
+      tags: [AUTH]
+      operationId: refreshSession
+      summary: Đổi refresh token (cookie) lấy access token mới và gia hạn phiên 7 ngày
+      security: [{refreshCookie: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-AUTH-04]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-01, ERR-AUTH-02, ERR-AUTH-08]
+      responses:
+        '200': {$ref: '#/components/responses/AuthSession'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /auth/logout:
+    post:
+      tags: [AUTH]
+      operationId: logout
+      summary: Đăng xuất và hủy phiên ở máy chủ
+      security: [{refreshCookie: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-AUTH-04]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-01]
+      responses:
+        '204': {description: Đã hủy phiên và xóa cookie}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/me:
+    get:
+      tags: [AUTH]
+      operationId: getMe
+      summary: Thông tin tài khoản đang đăng nhập
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-AUTH-05, FR-AUTH-07]
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CurrentUser'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    patch:
+      tags: [AUTH]
+      operationId: updateMe
+      summary: (Should) Sửa hồ sơ cá nhân của chính mình
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-AUTH-07]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-11]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateMeInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CurrentUser'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/change-password:
+    post:
+      tags: [AUTH]
+      operationId: changePassword
+      summary: (Should) Đổi mật khẩu (kể cả lần đổi bắt buộc đầu tiên); hủy mọi phiên khác
+      description: Là operation duy nhất (cùng logout, getMe) gọi được khi còn cờ mustChangePassword. Lần đổi đầu của tài khoản do Admin tạo ghi audit log ARTISAN_INITIAL_PASSWORD_CHANGE.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-AUTH-08, FR-ADM-11]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-05, ERR-AUTH-09, ERR-AUTH-13]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ChangePasswordInput'}}}}
+      responses:
+        '204': {description: Đã đổi mật khẩu}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  # ───────────────────────────── ADM (Thắng) ─────────────────────────────
+  /auth/register/artisan:
+    post:
+      tags: [ADM]
+      operationId: registerArtisan
+      summary: Đăng ký Artisan kèm hồ sơ xét duyệt và ảnh trong một thao tác (A1)
+      description: Ảnh gửi cùng form (AS-SRS-20) và là ảnh kín. Một tệp không đạt thì từ chối cả hồ sơ.
+      security: []
+      x-roles: [GUEST]
+      x-fr: [FR-ADM-01]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-04, ERR-AUTH-05, ERR-ADM-01, ERR-ADM-02, ERR-ADM-03, ERR-ADM-04, ERR-ADM-05, ERR-MEDIA-01, ERR-MEDIA-02]
+      requestBody: {required: true, content: {multipart/form-data: {schema: {$ref: '#/components/schemas/RegisterArtisanForm'}}}}
+      responses:
+        '201': {$ref: '#/components/responses/AuthSession'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /me/artisan-profile:
+    get:
+      tags: [ADM]
+      operationId: getMyArtisanProfile
+      summary: Trạng thái và nội dung hồ sơ xét duyệt của chính mình
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN_UNAPPROVED, ARTISAN]
+      x-fr: [FR-ADM-02]
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileSelf'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/artisan-profile/resubmit:
+    post:
+      tags: [ADM]
+      operationId: resubmitArtisanProfile
+      summary: (Should) Nộp lại hồ sơ đang Từ chối (A5)
+      description: Ảnh tải trước qua uploadMedia với context PROFILE; được dùng lại ảnh của lần nộp trước.
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN_UNAPPROVED]
+      x-fr: [FR-ADM-07]
+      x-owner: Thắng
+      x-errors: [ERR-ADM-01, ERR-ADM-02, ERR-ADM-03, ERR-ADM-04, ERR-ADM-05, ERR-ADM-08, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileInput'}}}}
+      responses:
+        '200': {description: Hồ sơ trở lại Chờ duyệt, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileSelf'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/artisan-profiles:
+    get:
+      tags: [ADM]
+      operationId: listArtisanProfiles
+      summary: Hàng chờ duyệt hồ sơ (CCCD luôn che, chỉ 4 số cuối)
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-03]
+      x-owner: Thắng
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [PENDING, APPROVED, REJECTED, ALL], default: PENDING}}
+        - {$ref: '#/components/parameters/Keyword'}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: PENDING xếp nộp sớm nhất trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ArtisanProfileListItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/artisan-profiles/{profileId}:
+    get:
+      tags: [ADM]
+      operationId: getArtisanProfile
+      summary: Chi tiết hồ sơ xét duyệt (duy nhất nơi trả CCCD đủ 12 số)
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-04]
+      x-owner: Thắng
+      x-errors: [ERR-SYS-01]
+      parameters:
+        - {$ref: '#/components/parameters/ProfileId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileAdminDetail'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/artisan-profiles/{profileId}/approve:
+    post:
+      tags: [ADM]
+      operationId: approveArtisanProfile
+      summary: Duyệt hồ sơ (A3), tạo sẵn showroom Nháp, ghi audit log, phát NTF-16
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-05, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-ADM-07, ERR-ADM-12, ERR-SYS-01]
+      parameters:
+        - {$ref: '#/components/parameters/ProfileId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileListItem'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/artisan-profiles/{profileId}/reject:
+    post:
+      tags: [ADM]
+      operationId: rejectArtisanProfile
+      summary: Từ chối hồ sơ kèm lý do (A4), giải phóng CCCD, ghi audit log, phát NTF-17
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-06, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-ADM-06, ERR-ADM-07, ERR-ADM-12, ERR-SYS-01]
+      parameters:
+        - {$ref: '#/components/parameters/ProfileId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileListItem'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/users:
+    get:
+      tags: [ADM]
+      operationId: listUsers
+      summary: (Should) Danh sách tài khoản Buyer / Artisan (không gồm Admin)
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-08]
+      x-owner: Thắng
+      x-errors: []
+      parameters:
+        - {name: role, in: query, schema: {type: string, enum: [BUYER, ARTISAN, ALL], default: ALL}}
+        - {name: status, in: query, schema: {type: string, enum: [ACTIVE, LOCKED, ALL], default: ALL}}
+        - {$ref: '#/components/parameters/Keyword'}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới tạo trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/UserAdminItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/users/{userId}/lock:
+    post:
+      tags: [ADM]
+      operationId: lockUser
+      summary: (Should) Khóa tài khoản (A6); với Artisan thì tự rút mọi báo giá Submitted trong cùng transaction
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-09, FR-ADM-12, FR-BID-12]
+      x-owner: Thắng
+      x-errors: [ERR-ADM-06, ERR-ADM-09, ERR-ADM-10, ERR-SYS-01]
+      parameters:
+        - {$ref: '#/components/parameters/UserId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/UserAdminItem'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/users/{userId}/unlock:
+    post:
+      tags: [ADM]
+      operationId: unlockUser
+      summary: (Should) Mở khóa tài khoản (A7); báo giá đã tự rút không khôi phục
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-10, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-ADM-09, ERR-ADM-10, ERR-SYS-01]
+      parameters:
+        - {$ref: '#/components/parameters/UserId'}
+      requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/UnlockInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/UserAdminItem'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/artisans:
+    post:
+      tags: [ADM]
+      operationId: createArtisanByAdmin
+      summary: (Should) Admin tạo trực tiếp tài khoản Artisan Đã duyệt (A2); mật khẩu ban đầu chỉ trả một lần
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-11, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-AUTH-04, ERR-ADM-01, ERR-ADM-02, ERR-ADM-03, ERR-ADM-04, ERR-ADM-05, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AdminCreateArtisanInput'}}}}
+      responses:
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/AdminCreateArtisanResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/audit-logs:
+    get:
+      tags: [ADM]
+      operationId: listAuditLogs
+      summary: (Should) Xem và lọc audit log (chỉ đọc; không tồn tại thao tác sửa / xóa)
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-ADM-13, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-ADM-11]
+      parameters:
+        - {name: from, in: query, description: Từ ngày (giờ Việt Nam). Mặc định 7 ngày gần nhất., schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: action, in: query, schema: {$ref: '#/components/schemas/AuditAction'}}
+        - {name: actorId, in: query, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới nhất trước; 50 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/AuditLogItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  # ───────────────────────────── NEWS (Thắng) ─────────────────────────────
+  /news:
+    get:
+      tags: [NEWS]
+      operationId: listNews
+      summary: Danh sách tin Đã đăng
+      description: Mọi tin Đã đăng đều công khai (SRS v1.2). Tin Nháp không bao giờ có.
+      security: [{}, {bearerAuth: []}]
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-NEWS-04]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-02]
+      parameters:
+        - {name: type, in: query, schema: {$ref: '#/components/schemas/NewsType'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Tin ghim trước (ghim mới trước), sau đó theo ngày đăng mới nhất; 10 tin mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/NewsListItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /news/{newsId}:
+    get:
+      tags: [NEWS]
+      operationId: getNews
+      summary: Chi tiết một tin Đã đăng
+      description: Tin Nháp, tin đã xóa đều trả cùng ERR-NEWS-04.
+      security: [{}, {bearerAuth: []}]
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-NEWS-05]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-04]
+      parameters:
+        - {$ref: '#/components/parameters/NewsId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NewsDetail'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/news:
+    get:
+      tags: [NEWS]
+      operationId: listNewsAdmin
+      summary: Danh sách mọi tin cho Admin (gồm cả Nháp)
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-NEWS-01, FR-NEWS-02]
+      x-owner: Thắng
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/NewsStatus'}}
+        - {name: type, in: query, schema: {$ref: '#/components/schemas/NewsType'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Cập nhật gần nhất trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/NewsAdminItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [NEWS]
+      operationId: createNews
+      summary: Tạo tin (lưu nháp hoặc đăng), ghi audit log
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-NEWS-01, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-01, ERR-NEWS-02, ERR-MEDIA-07, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NewsInput'}}}}
+      responses:
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/NewsAdminItem'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/news/{newsId}:
+    parameters:
+      - {$ref: '#/components/parameters/NewsId'}
+    get:
+      tags: [NEWS]
+      operationId: getNewsAdmin
+      summary: Chi tiết một tin cho Admin (gồm cả Nháp)
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-NEWS-02]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-04]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NewsAdminItem'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [NEWS]
+      operationId: updateNews
+      summary: Sửa tin (gửi kèm version), ghi audit log
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-NEWS-02, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-01, ERR-NEWS-02, ERR-NEWS-04, ERR-NEWS-05, ERR-MEDIA-07, ERR-MEDIA-10, ERR-SYS-04]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NewsInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NewsAdminItem'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [NEWS]
+      operationId: deleteNews
+      summary: Xóa hẳn tin (giải phóng suất ghim nếu có), ghi audit log kèm tiêu đề
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-NEWS-03, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-04]
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/news/{newsId}/pin:
+    put:
+      tags: [NEWS]
+      operationId: setNewsPin
+      summary: (Should) Ghim / gỡ ghim tin Đã đăng (tối đa 3 tin ghim), ghi audit log
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-NEWS-06, FR-ADM-12]
+      x-owner: Thắng
+      x-errors: [ERR-NEWS-03, ERR-NEWS-04, ERR-NEWS-05]
+      parameters:
+        - {$ref: '#/components/parameters/NewsId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PinInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NewsAdminItem'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  # ───────────────────────────── MAP (Thắng) ─────────────────────────────
+  /map/config:
+    get:
+      tags: [MAP]
+      operationId: getMapConfig
+      summary: Tham số bản đồ (tâm làng, mức thu phóng, bán kính hợp lệ, nguồn nền bản đồ)
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-MAP-01, FR-SHOW-05]
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MapConfig'}}}}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /map/workshops:
+    get:
+      tags: [MAP]
+      operationId: listMapWorkshops
+      summary: Pin của các xưởng đủ điều kiện hiển thị, kèm dữ liệu popup và bộ lọc
+      description: |
+        Chỉ gồm hộ Đã duyệt, không bị khóa, showroom đã công khai, có tọa độ. Trả toàn bộ pin thỏa bộ lọc (không phân trang, tối đa 500).
+        Dùng chung cho bản đồ, popup và danh sách dự phòng khi không tải được nền bản đồ (ERR-MAP-01 do web hiển thị).
+        `isOpenNow` tính theo giờ Việt Nam ở máy chủ; web tính lại mỗi 60 giây từ `openingHours` theo cùng quy tắc.
+        Không chứa: email đăng nhập, hồ sơ xét duyệt, CCCD.
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-MAP-01, FR-MAP-02, FR-MAP-03, FR-MAP-04]
+      x-owner: Thắng
+      x-errors: [ERR-MAP-02]
+      parameters:
+        - {name: openNow, in: query, schema: {type: boolean, default: false}}
+        - {name: hasExperience, in: query, description: Chỉ xưởng nhận khách tham quan / trải nghiệm, schema: {type: boolean, default: false}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Dữ liệu công khai, được phép trễ tối đa 60 giây
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/MapWorkshop'}}
+                  total: {type: integer}
+        '400': {$ref: '#/components/responses/BadRequest'}
+
+  # ───────────────────────────── NTF (Thắng) ─────────────────────────────
+  /me/notifications:
+    get:
+      tags: [NTF]
+      operationId: listNotifications
+      summary: Danh sách thông báo của chính mình
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-NTF-01, FR-NTF-02]
+      x-owner: Thắng
+      x-errors: []
+      parameters:
+        - {name: unreadOnly, in: query, schema: {type: boolean, default: false}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới nhất trước; 20 thông báo mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Notification'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /me/notifications/unread-count:
+    get:
+      tags: [NTF]
+      operationId: getUnreadNotificationCount
+      summary: Bộ đếm thông báo chưa đọc (web gọi mỗi 30 giây và khi chuyển trang)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-NTF-02]
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/UnreadCount'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /me/notifications/read-all:
+    post:
+      tags: [NTF]
+      operationId: markAllNotificationsRead
+      summary: (Should) Đánh dấu đã đọc mọi thông báo chưa đọc tại thời điểm gọi
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-NTF-04]
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/UnreadCount'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /me/notifications/{notificationId}/read:
+    post:
+      tags: [NTF]
+      operationId: markNotificationRead
+      summary: Đánh dấu một thông báo đã đọc; trả đối tượng liên quan để web điều hướng
+      description: Web mở màn hình đích theo `type` và `target` (SRS mục 8). Nếu màn hình đích trả 404 thì web hiện ERR-NTF-02.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-NTF-03, FR-NTF-04]
+      x-owner: Thắng
+      x-errors: [ERR-NTF-01]
+      parameters:
+        - {name: notificationId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Notification'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  # ───────────────────────────── SYS (Thắng) ─────────────────────────────
+  /health:
+    get:
+      tags: [SYS]
+      operationId: getHealth
+      summary: Kiểm tra sức khỏe dịch vụ (PostgreSQL, Redis)
+      security: []
+      x-roles: [GUEST]
+      x-fr: []
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok, degraded]}
+                  db: {type: boolean}
+                  redis: {type: boolean}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /home:
+    get:
+      tags: [SHOW]
+      operationId: getHome
+      summary: Dữ liệu trang chủ (hộ tiêu biểu xoay vòng theo ngày, sản phẩm mới, tin mới, yêu cầu đang nhận báo giá)
+      description: |
+        Dữ liệu công khai, được phép trễ tối đa 60 giây.
+        Yêu cầu chỉ ở dạng rút gọn (BRULE-57): không có tên Buyer, mô tả, tệp, ngân sách, tên hộ, giá.
+      security: [{}, {bearerAuth: []}]
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-SHOW-11]
+      x-owner: Thắng
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeData'}}}}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  # ───────────────────────────── SHOW (Trí) ─────────────────────────────
+  /showrooms:
+    get:
+      tags: [SHOW]
+      operationId: listShowrooms
+      summary: Danh bạ hộ (showroom công khai), tên A → Z theo bảng chữ cái tiếng Việt
+      description: Chỉ gồm hộ Đã duyệt, không bị khóa, showroom đã công khai. Không chứa email đăng nhập, hồ sơ xét duyệt, CCCD.
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-SHOW-09]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-10]
+      parameters:
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: stageId, in: query, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: 12 hộ mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ShowroomCard'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /showrooms/{slug}:
+    get:
+      tags: [SHOW]
+      operationId: getShowroom
+      summary: Trang showroom công khai của một hộ (11 khối nội dung)
+      description: Showroom chưa công khai, không tồn tại hoặc hộ đang bị khóa đều trả ERR-SHOW-06. Phản hồi giống nhau cho mọi vai trò; không chứa email đăng nhập, hồ sơ xét duyệt, CCCD, sản phẩm Nháp / Ẩn.
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-SHOW-08, FR-QR-05]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-06]
+      parameters:
+        - {name: slug, in: path, required: true, schema: {type: string, maxLength: 60}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ShowroomPublic'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /me/showroom:
+    get:
+      tags: [SHOW]
+      operationId: getMyShowroom
+      summary: Showroom của chính mình (kể cả khi còn Nháp), kèm danh sách mục còn thiếu để công khai
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-01, FR-SHOW-07]
+      x-owner: Trí
+      x-errors: []
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    patch:
+      tags: [SHOW]
+      operationId: updateMyShowroom
+      summary: Sửa hồ sơ xưởng cơ bản (tên, ảnh bìa, câu chuyện, nghệ nhân, liên hệ)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-01]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-01, ERR-SHOW-08, ERR-SHOW-09, ERR-MEDIA-10, ERR-SYS-04]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateShowroomInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/showroom/certificates:
+    post:
+      tags: [SHOW]
+      operationId: addShowroomCertificate
+      summary: Thêm chứng nhận (tối đa 10)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-02]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-01, ERR-SHOW-09, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CertificateInput'}}}}
+      responses:
+        '201': {description: Đã thêm, content: {application/json: {schema: {$ref: '#/components/schemas/Certificate'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/showroom/certificates/{certificateId}:
+    parameters:
+      - {name: certificateId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      tags: [SHOW]
+      operationId: updateShowroomCertificate
+      summary: Sửa chứng nhận
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-02]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-01, ERR-MEDIA-10, ERR-SYS-01]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CertificateInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Certificate'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [SHOW]
+      operationId: deleteShowroomCertificate
+      summary: Xóa chứng nhận
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-02]
+      x-owner: Trí
+      x-errors: [ERR-SYS-01]
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /me/showroom/gallery:
+    put:
+      tags: [SHOW]
+      operationId: setShowroomGallery
+      summary: Ghi lại toàn bộ thư viện ảnh xưởng (thêm, xóa, sắp thứ tự, mô tả thay thế; tối đa 30)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-03, FR-MEDIA-04]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-09, ERR-MEDIA-07, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/GalleryInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/showroom/specialties:
+    put:
+      tags: [SHOW]
+      operationId: setShowroomSpecialties
+      summary: Khai danh mục chuyên về (0–6) và công đoạn chuyên môn (0–9)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-04]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SpecialtiesInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/showroom/location:
+    put:
+      tags: [SHOW]
+      operationId: setShowroomLocation
+      summary: Khai vị trí xưởng (trong bán kính 5 km quanh tâm làng)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-05]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-03, ERR-SHOW-08]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LocationInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/showroom/opening-hours:
+    put:
+      tags: [SHOW]
+      operationId: setShowroomOpeningHours
+      summary: Lưu giờ mở cửa 7 ngày và cờ nhận khách trong một thao tác
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-06]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-04]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OpeningHoursInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/showroom/publish:
+    post:
+      tags: [SHOW]
+      operationId: publishShowroom
+      summary: Công khai showroom lần đầu và cấp slug cố định (Nháp → Công khai)
+      description: Thiếu thông tin tối thiểu → ERR-SHOW-02 với `details.missing`. Gọi lại khi đã công khai thì trả 200 và không đổi gì.
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-07]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-02]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/showroom/collection:
+    put:
+      tags: [SHOW]
+      operationId: setShowroomCollection
+      summary: (Should) Đặt sản phẩm nổi bật (0–6) và thứ tự bộ sưu tập
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-SHOW-10]
+      x-owner: Trí
+      x-errors: [ERR-SHOW-05, ERR-SHOW-07]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CollectionInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyShowroom'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  # ───────────────────────────── PROD (Trí) ─────────────────────────────
+  /categories:
+    get:
+      tags: [PROD]
+      operationId: listCategories
+      summary: Danh mục đang hoạt động, theo thứ tự hiển thị
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-PROD-01]
+      x-owner: Trí
+      x-errors: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Category'}}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /process-stages:
+    get:
+      tags: [PROD]
+      operationId: listProcessStages
+      summary: 9 công đoạn mẫu theo đúng thứ tự
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-PROD-01, FR-BATCH-06]
+      x-owner: Trí
+      x-errors: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ProcessStage'}}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /products:
+    get:
+      tags: [PROD]
+      operationId: listProducts
+      summary: Danh sách sản phẩm công khai theo hộ / phân loại, có tìm kiếm và sắp xếp
+      description: Chỉ gồm sản phẩm thỏa AS-SRS-19 (sản phẩm Công khai, hộ Đã duyệt, không bị khóa, showroom đã công khai). Phản hồi giống nhau cho mọi vai trò. Ảnh luôn là bản thumbnail.
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-PROD-06, FR-PROD-08, FR-MEDIA-05]
+      x-owner: Trí
+      x-errors: [ERR-PROD-01]
+      parameters:
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: showroomId, in: query, schema: {type: string, format: uuid}}
+        - {name: q, in: query, description: 'Từ khóa theo tên, không phân biệt hoa thường và dấu; khớp khi tên chứa mọi từ', schema: {type: string, minLength: 2, maxLength: 100}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, price_asc, price_desc], default: newest}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: 24 sản phẩm mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ProductCard'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /products/{productId}:
+    get:
+      tags: [PROD]
+      operationId: getProduct
+      summary: Chi tiết sản phẩm công khai (giá tham khảo, không có chức năng mua)
+      description: Sản phẩm Nháp / Ẩn, hộ bị khóa hoặc showroom chưa công khai đều trả ERR-PROD-04. Phản hồi giống nhau cho mọi vai trò.
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-PROD-07, FR-QR-05, FR-RFQ-03]
+      x-owner: Trí
+      x-errors: [ERR-PROD-04]
+      parameters:
+        - {$ref: '#/components/parameters/ProductId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProductPublic'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /me/products:
+    get:
+      tags: [PROD]
+      operationId: listMyProducts
+      summary: Sản phẩm của tôi ở mọi trạng thái
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-PROD-05]
+      x-owner: Trí
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/ProductStatus'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Cập nhật gần nhất trước; 24 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/MyProductListItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [PROD]
+      operationId: createProduct
+      summary: Tạo sản phẩm (Nháp hoặc Công khai)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-PROD-02, FR-MEDIA-04]
+      x-owner: Trí
+      x-errors: [ERR-PROD-01, ERR-PROD-02, ERR-PROD-05, ERR-PROD-06, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductInput'}}}}
+      responses:
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/MyProduct'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/products/{productId}:
+    parameters:
+      - {$ref: '#/components/parameters/ProductId'}
+    get:
+      tags: [PROD]
+      operationId: getMyProduct
+      summary: Chi tiết sản phẩm của tôi (mọi trạng thái)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-PROD-05]
+      x-owner: Trí
+      x-errors: [ERR-PROD-04]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyProduct'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [PROD]
+      operationId: updateProduct
+      summary: Sửa sản phẩm và đổi trạng thái (Nháp → Công khai; Công khai ⇄ Ẩn)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-PROD-03, FR-MEDIA-04]
+      x-owner: Trí
+      x-errors: [ERR-PROD-01, ERR-PROD-02, ERR-PROD-04, ERR-PROD-05, ERR-PROD-06, ERR-PROD-09, ERR-MEDIA-10, ERR-SYS-04]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductUpdateInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyProduct'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [PROD]
+      operationId: deleteProduct
+      summary: Xóa sản phẩm chưa có lô
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-PROD-04]
+      x-owner: Trí
+      x-errors: [ERR-PROD-03, ERR-PROD-04]
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  # ───────────────────────────── BATCH (Trí) ─────────────────────────────
+  /me/batches:
+    get:
+      tags: [BATCH]
+      operationId: listMyBatches
+      summary: Lô của tôi
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-02]
+      x-owner: Trí
+      x-errors: []
+      parameters:
+        - {name: productId, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/BatchStatus'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới tạo trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/MyBatchListItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [BATCH]
+      operationId: createBatch
+      summary: Tạo lô (L1), cấp mã lô và URL công khai dùng cho QR
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-01, FR-QR-01]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-01, ERR-BATCH-02, ERR-BATCH-11]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BatchInput'}}}}
+      responses:
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/MyBatchDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/batches/{batchId}:
+    parameters:
+      - {$ref: '#/components/parameters/BatchId'}
+    get:
+      tags: [BATCH]
+      operationId: getMyBatch
+      summary: Chi tiết lô của tôi (dòng thời gian, URL công khai để dựng ảnh QR, phần việc đã gắn)
+      description: Web dựng ảnh QR PNG từ `publicUrl` bằng thư viện `qrcode` (ADR-06); lỗi dựng ảnh là ERR-QR-02 phía web.
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-02, FR-QR-01, FR-QR-02]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-09]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyBatchDetail'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [BATCH]
+      operationId: updateBatch
+      summary: Sửa thông tin lô Đang sản xuất (L2); mã lô, sản phẩm, URL không đổi
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-03]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-01, ERR-BATCH-02, ERR-BATCH-06, ERR-BATCH-09, ERR-SYS-04]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BatchUpdateInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyBatchDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [BATCH]
+      operationId: deleteBatch
+      summary: Xóa lô chưa có mốc và chưa gắn phần việc (L5)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-03]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-08, ERR-BATCH-09]
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/batches/{batchId}/milestones:
+    post:
+      tags: [BATCH]
+      operationId: addBatchMilestone
+      summary: Thêm mốc nhật ký cho lô Đang sản xuất (L2)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-04, FR-BATCH-06]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-03, ERR-BATCH-04, ERR-BATCH-05, ERR-BATCH-06, ERR-BATCH-09, ERR-MEDIA-10]
+      parameters:
+        - {$ref: '#/components/parameters/BatchId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MilestoneInput'}}}}
+      responses:
+        '201': {description: Đã thêm, content: {application/json: {schema: {$ref: '#/components/schemas/Milestone'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/batches/{batchId}/milestones/{milestoneId}:
+    parameters:
+      - {$ref: '#/components/parameters/BatchId'}
+      - {name: milestoneId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      tags: [BATCH]
+      operationId: updateBatchMilestone
+      summary: Sửa mốc nhật ký của lô Đang sản xuất (L2)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-05, FR-BATCH-06]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-03, ERR-BATCH-04, ERR-BATCH-05, ERR-BATCH-06, ERR-BATCH-09, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MilestoneInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Milestone'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [BATCH]
+      operationId: deleteBatchMilestone
+      summary: Xóa mốc nhật ký của lô Đang sản xuất (L2)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-05]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-06, ERR-BATCH-09]
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/batches/{batchId}/complete:
+    post:
+      tags: [BATCH]
+      operationId: completeBatch
+      summary: (Should) Đánh dấu lô Hoàn thành (L3); từ đây nhật ký bị khóa
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BATCH-07]
+      x-owner: Trí
+      x-errors: [ERR-BATCH-06, ERR-BATCH-07, ERR-BATCH-09]
+      parameters:
+        - {$ref: '#/components/parameters/BatchId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyBatchDetail'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  # ───────────────────────────── QR (Trí) ─────────────────────────────
+  /trace/{batchCode}:
+    get:
+      tags: [QR]
+      operationId: getBatchTrace
+      summary: Trang QR truy xuất công khai của một lô (không cần đăng nhập)
+      description: |
+        Trả đủ 100% mốc, không phân trang. Vẫn mở khi sản phẩm Ẩn (không có `product.id`) hoặc hộ bị khóa
+        (`showroom.isSuspended = true`, không có `showroom.slug`). Phản hồi giống nhau cho mọi vai trò và KHÔNG chứa dữ liệu kín:
+        không có Buyer, yêu cầu, phần việc đã gắn, số lượng đơn hàng, giá báo giá.
+      security: []
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-QR-03, FR-QR-04]
+      x-owner: Trí
+      x-errors: [ERR-QR-01]
+      parameters:
+        - {name: batchCode, in: path, required: true, schema: {type: string, maxLength: 16, pattern: '^[A-Z0-9-]+$'}}
+      responses:
+        '200': {description: 'Dữ liệu công khai, được phép trễ tối đa 60 giây', content: {application/json: {schema: {$ref: '#/components/schemas/BatchTrace'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  # ───────────────────────────── MEDIA (Trí) ─────────────────────────────
+  /media:
+    post:
+      tags: [MEDIA]
+      operationId: uploadMedia
+      summary: Tải 1–10 tệp trong một lần theo ngữ cảnh; xử lý đồng bộ, trả kết quả theo từng tệp
+      description: |
+        Mỗi tệp được kiểm tra (loại theo nội dung, ≤ 10 MB, cạnh dài ≤ 12.000 px) và xử lý độc lập thành 3 bản WebP; tệp không đạt bị từ chối riêng
+        trong `results[]`, các tệp hợp lệ vẫn được nhận (HTTP 200). Lỗi cả lần tải: quá 10 tệp (ERR-MEDIA-03, 400),
+        sai quyền theo ngữ cảnh (ERR-AUTH-03, 403), một tệp vượt trần cứng 25 MB (ERR-MEDIA-02, 413).
+        Quyền theo `context`: SHOWROOM / PRODUCT / MILESTONE / BID_SAMPLE → ARTISAN · NEWS → ADMIN · PROFILE → ARTISAN_UNAPPROVED, ADMIN ·
+        MESSAGE → BUYER, ARTISAN · RFQ_ATTACHMENT → BUYER (duy nhất ngữ cảnh nhận PDF).
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-MEDIA-01, FR-MEDIA-02, FR-MEDIA-03, FR-MEDIA-06]
+      x-owner: Trí
+      x-errors: [ERR-MEDIA-01, ERR-MEDIA-02, ERR-MEDIA-03, ERR-MEDIA-05, ERR-MEDIA-08, ERR-MEDIA-09]
+      requestBody: {required: true, content: {multipart/form-data: {schema: {$ref: '#/components/schemas/UploadForm'}}}}
+      responses:
+        '200': {description: Kết quả theo từng tệp, content: {application/json: {schema: {$ref: '#/components/schemas/UploadResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /media/{mediaId}:
+    delete:
+      tags: [MEDIA]
+      operationId: deleteUnattachedMedia
+      summary: Bỏ một tệp vừa tải mà chưa gắn vào đối tượng nào (của chính mình)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-MEDIA-04]
+      x-owner: Trí
+      x-errors: [ERR-MEDIA-10]
+      parameters:
+        - {$ref: '#/components/parameters/MediaId'}
+      responses:
+        '204': {description: Đã xóa}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /media/{mediaId}/{variant}:
+    get:
+      tags: [MEDIA]
+      operationId: getProtectedMedia
+      summary: Lấy ảnh / tệp kín, kiểm tra quyền ở mỗi lần truy cập
+      description: |
+        Người được xem (FR-MEDIA-08): ảnh hồ sơ xét duyệt → chủ hồ sơ, ADMIN · tệp đính kèm yêu cầu → Buyer chủ, ARTISAN, ADMIN ·
+        ảnh mẫu báo giá → Artisan chủ báo giá, Buyer chủ yêu cầu, ADMIN sau khi yêu cầu đóng · ảnh tin nhắn → hai bên của kênh, ADMIN sau khi yêu cầu đóng ·
+        ảnh tin tức: tin công khai Đã đăng → mọi người (không cần token), tin Nháp → ADMIN ·
+        tệp chưa gắn → người tải. Không đủ quyền hoặc tệp không tồn tại đều trả ERR-MEDIA-06.
+        Phản hồi kín mang `Cache-Control: private, no-store`. Web lấy bằng fetch kèm Bearer rồi tạo object URL (ADR-05).
+      security: [{}, {bearerAuth: []}]
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-MEDIA-08]
+      x-owner: Trí
+      x-errors: [ERR-MEDIA-06]
+      parameters:
+        - {$ref: '#/components/parameters/MediaId'}
+        - {name: variant, in: path, required: true, description: '`file` dùng cho PDF; ảnh gốc không có biến thể nào', schema: {type: string, enum: [thumb, medium, large, file]}}
+      responses:
+        '200':
+          description: Nội dung tệp
+          content:
+            image/webp: {schema: {type: string, format: binary}}
+            application/pdf: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  # ───────────────────────────── RFQ (Huy) ─────────────────────────────
+  /quote-requests:
+    get:
+      tags: [RFQ]
+      operationId: listQuoteRequests
+      summary: Sàn yêu cầu báo giá ở dạng rút gọn
+      description: |
+        Gồm yêu cầu SENT, BIDDING, ACCEPTED, IN_PRODUCTION, DELIVERED, EXPIRED và CANCELLED do Buyer hủy. Không gồm DRAFT và yêu cầu bị Admin hủy.
+        Mỗi dòng KHÔNG BAO GIỜ chứa: tên Buyer, mô tả, tệp, ngân sách, tên hộ, giá (BRULE-57). `bidCount` chỉ là con số.
+        Riêng ARTISAN nhận thêm `isMatch`, `hasMyBid` và được xếp yêu cầu phù hợp trước; lớp khác không có 2 trường này.
+        Chỉ phản hồi cho GUEST được lưu đệm dùng chung (60 giây).
+      security: [{}, {bearerAuth: []}]
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-RFQ-05, FR-RFQ-06]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-01]
+      parameters:
+        - name: state
+          in: query
+          description: 'OPEN = SENT / BIDDING chưa quá hạn nhận báo giá · IN_PROGRESS = ACCEPTED, IN_PRODUCTION · CLOSED = DELIVERED, EXPIRED, CANCELLED · ALL = mọi yêu cầu trên sàn'
+          schema: {type: string, enum: [OPEN, IN_PROGRESS, CLOSED, ALL], default: OPEN}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới đăng trước (ARTISAN thì yêu cầu phù hợp trước); 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/QuoteRequestSummary'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+    post:
+      tags: [RFQ]
+      operationId: createQuoteRequest
+      summary: Tạo yêu cầu ở trạng thái Draft (ST-01), kể cả tạo nhanh từ một sản phẩm mẫu
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-01, FR-RFQ-03, FR-RFQ-21, FR-MEDIA-06]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-01, ERR-RFQ-04, ERR-RFQ-23, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestInput'}}}}
+      responses:
+        '201': {description: Đã tạo nháp, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/quote-requests:
+    get:
+      tags: [RFQ]
+      operationId: listMyQuoteRequests
+      summary: Yêu cầu của tôi (gồm cả Draft và yêu cầu bị Admin hủy kèm lý do)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-12]
+      x-owner: Huy
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/QuoteRequestStatus'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Cập nhật gần nhất trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/MyQuoteRequestItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /quote-requests/{requestId}:
+    parameters:
+      - {$ref: '#/components/parameters/RequestId'}
+    get:
+      tags: [RFQ]
+      operationId: getQuoteRequest
+      summary: Chi tiết yêu cầu theo lớp người xem V1 … V8
+      description: |
+        Máy chủ gán người xem vào đúng một lớp (SRS mục 6.2) và chỉ đưa vào phản hồi các trường lớp đó được nhận (xem `x-visible-to` của từng trường).
+        DRAFT chỉ V1 thấy; yêu cầu bị Admin hủy chỉ V1, V3, V6 thấy; lớp khác nhận ERR-RFQ-15. Hạn được kiểm tra ngay khi xem (FR-RFQ-11).
+        Chỉ phản hồi cho V8 được lưu đệm dùng chung (60 giây).
+      security: [{}, {bearerAuth: []}]
+      x-roles: [GUEST, BUYER, ARTISAN_UNAPPROVED, ARTISAN, ADMIN]
+      x-fr: [FR-RFQ-07, FR-RFQ-11, FR-BID-08, FR-BID-13]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [RFQ]
+      operationId: updateQuoteRequest
+      summary: Sửa nháp, hoặc sửa yêu cầu Sent khi chưa có báo giá (gửi kèm version)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-02, FR-RFQ-08, FR-RFQ-14]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-01, ERR-RFQ-02, ERR-RFQ-03, ERR-RFQ-04, ERR-RFQ-05, ERR-RFQ-06, ERR-RFQ-13, ERR-RFQ-15, ERR-RFQ-23, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [RFQ]
+      operationId: deleteQuoteRequest
+      summary: Xóa hẳn yêu cầu Draft kèm tệp đính kèm
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-02]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-25]
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /quote-requests/{requestId}/publish:
+    post:
+      tags: [RFQ]
+      operationId: publishQuoteRequest
+      summary: Đăng yêu cầu lên sàn (ST-02 Draft → Sent), ghép hộ phù hợp và phát NTF-01
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-04, FR-RFQ-05, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-01, ERR-RFQ-02, ERR-RFQ-03, ERR-RFQ-06, ERR-RFQ-15, ERR-RFQ-23]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /quote-requests/{requestId}/cancel:
+    post:
+      tags: [RFQ]
+      operationId: cancelQuoteRequest
+      summary: Buyer chủ hủy yêu cầu Sent / Bidding (ST-04, ST-05); báo giá Submitted → Void (ST-18)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-09, FR-RFQ-14, FR-RFQ-21]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-01, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-15]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/CancelInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /quote-requests/{requestId}/accept:
+    post:
+      tags: [RFQ]
+      operationId: acceptBids
+      summary: Buyer chủ chốt một hoặc nhiều báo giá (ST-09), nguyên tử – tất cả hoặc không
+      description: |
+        Kiểm tra theo thứ tự, lỗi đầu tiên dừng toàn bộ: trạng thái Bidding → danh sách hợp lệ → mọi báo giá còn Submitted (ERR-RFQ-12) →
+        `seenVersion` = phiên bản hiệu lực (ERR-RFQ-11) → tổng số lượng ≥ số lượng yêu cầu (ERR-RFQ-10).
+        Thành công: yêu cầu → Accepted; báo giá được chọn → Accepted (ST-16); Submitted còn lại → Rejected (ST-17); mỗi báo giá Accepted sinh 1 phần việc Awarded (ST-19).
+        Lỗi ERR-RFQ-10 … 13: không gì thay đổi, `details.bids` chứa bảng báo giá mới nhất để web làm mới.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-13, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-06, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-10, ERR-RFQ-11, ERR-RFQ-12, ERR-RFQ-13, ERR-RFQ-15, ERR-RFQ-16]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AcceptBidsInput'}}}}
+      responses:
+        '200': {description: Đã chốt, content: {application/json: {schema: {$ref: '#/components/schemas/AcceptBidsResult'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /quote-requests/{requestId}/history:
+    get:
+      tags: [RFQ]
+      operationId: getQuoteRequestHistory
+      summary: Lịch sử chuyển trạng thái theo quyền của người xem
+      description: |
+        Buyer chủ: lịch sử yêu cầu, mọi báo giá, mọi phần việc. Artisan đã báo giá: lịch sử yêu cầu + báo giá và phần việc của chính mình;
+        tác nhân là hộ khác không bao giờ có trong phản hồi. ADMIN: lịch sử yêu cầu mọi lúc; lịch sử báo giá, phần việc chỉ sau khi yêu cầu đóng.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN, ADMIN]
+      x-fr: [FR-RFQ-21, FR-RFQ-22]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      responses:
+        '200':
+          description: Thời gian tăng dần
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/StatusHistoryItem'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /quote-requests/{requestId}/allotments:
+    get:
+      tags: [RFQ]
+      operationId: listRequestAllotments
+      summary: Buyer chủ xem mọi phần việc của yêu cầu mình (tiến độ, lô gắn kèm)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-25]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Allotment'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /me/allotments:
+    get:
+      tags: [RFQ]
+      operationId: listMyAllotments
+      summary: Phần việc của tôi (chỉ phần việc của chính hộ)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-RFQ-25]
+      x-owner: Huy
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/AllotmentStatus'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới nhất trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/AllotmentListItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /allotments/{allotmentId}:
+    get:
+      tags: [RFQ]
+      operationId: getAllotment
+      summary: Chi tiết một phần việc (Artisan được chọn hoặc Buyer chủ)
+      description: Artisan chỉ xem được phần việc của mình và nhận thêm `buyerContact` (FR-BID-13); phần việc của hộ khác trả ERR-RFQ-15.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN]
+      x-fr: [FR-RFQ-25, FR-BID-13]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15]
+      parameters:
+        - {$ref: '#/components/parameters/AllotmentId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /allotments/{allotmentId}/start:
+    post:
+      tags: [RFQ]
+      operationId: startAllotment
+      summary: Bắt đầu sản xuất phần việc (ST-20); có thể kéo yêu cầu sang In Production (ST-10)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-RFQ-15, FR-RFQ-20, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-17]
+      parameters:
+        - {$ref: '#/components/parameters/AllotmentId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /allotments/{allotmentId}/progress:
+    post:
+      tags: [RFQ]
+      operationId: addAllotmentProgress
+      summary: Thêm một bản ghi tiến độ cho phần việc In Production
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-RFQ-16]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-17, ERR-RFQ-20, ERR-RFQ-21]
+      parameters:
+        - {$ref: '#/components/parameters/AllotmentId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProgressInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /allotments/{allotmentId}/batches/{batchId}:
+    parameters:
+      - {$ref: '#/components/parameters/AllotmentId'}
+      - {$ref: '#/components/parameters/BatchId'}
+    put:
+      tags: [RFQ]
+      operationId: linkAllotmentBatch
+      summary: Gắn một lô của chính hộ vào phần việc In Production (gắn lặp không tạo bản ghi trùng)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-RFQ-17]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-17, ERR-RFQ-19, ERR-RFQ-21, ERR-BATCH-09]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [RFQ]
+      operationId: unlinkAllotmentBatch
+      summary: Gỡ một lô khỏi phần việc In Production
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-RFQ-17]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-17, ERR-RFQ-21, ERR-BATCH-09]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /allotments/{allotmentId}/hand-over:
+    post:
+      tags: [RFQ]
+      operationId: handOverAllotment
+      summary: Báo bàn giao phần việc (ST-21); tiến độ = 100%, từ đây không sửa tiến độ và lô
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-RFQ-18, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-17, ERR-RFQ-18, ERR-RFQ-20]
+      parameters:
+        - {$ref: '#/components/parameters/AllotmentId'}
+      requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/HandOverInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /allotments/{allotmentId}/confirm-delivery:
+    post:
+      tags: [RFQ]
+      operationId: confirmAllotmentDelivery
+      summary: Buyer chủ xác nhận đã nhận hàng (ST-22); phần việc cuối cùng kéo yêu cầu sang Delivered (ST-11)
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-RFQ-19, FR-RFQ-20, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-17, ERR-RFQ-22]
+      parameters:
+        - {$ref: '#/components/parameters/AllotmentId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Allotment'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/quote-requests:
+    get:
+      tags: [RFQ]
+      operationId: listDispatchBoard
+      summary: Bảng điều phối đơn cho Admin (chỉ đọc, mọi yêu cầu trừ Draft)
+      description: |
+        Yêu cầu SENT / BIDDING: chỉ có `bidCount`; phản hồi không chứa tên hộ, giá, `allotments`.
+        Từ ACCEPTED trở đi có `allotments` (tên hộ, số lượng, trạng thái, tiến độ, số lô) nhưng KHÔNG có đơn giá.
+        Không tồn tại operation nào để Admin chọn hộ, đổi phân bổ hay chốt thay Buyer. Xem bảng không ghi audit log.
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-RFQ-23]
+      x-owner: Huy
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/QuoteRequestStatus'}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Mới đăng trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/DispatchItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/quote-requests/{requestId}/cancel:
+    post:
+      tags: [RFQ]
+      operationId: adminCancelQuoteRequest
+      summary: (Should) Admin hủy / ẩn yêu cầu vi phạm ở Sent / Bidding (ST-06), bắt buộc lý do, ghi audit log
+      description: Là operation ghi duy nhất của ADMIN trong module RFQ / BID. Không trả nội dung báo giá.
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-RFQ-10, FR-RFQ-14, FR-RFQ-21, FR-ADM-12]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-14, ERR-RFQ-15]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DispatchItem'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /admin/quote-requests/{requestId}/bids:
+    get:
+      tags: [RFQ]
+      operationId: adminGetClosedRequestBids
+      summary: (Should) Admin xem báo giá, phiên bản, phần việc, liên hệ Buyer của yêu cầu ĐÃ ĐÓNG (mỗi lần gọi ghi 1 audit log)
+      description: Yêu cầu còn SENT / BIDDING → ERR-RFQ-24, không trả dữ liệu, không ghi log. Không ghi được audit log thì không trả dữ liệu.
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-RFQ-24, FR-ADM-12, FR-BID-05, FR-BID-13]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15, ERR-RFQ-24]
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AdminClosedRequest'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/bids/{bidId}/messages:
+    get:
+      tags: [RFQ]
+      operationId: adminListBidMessages
+      summary: (Should) Admin xem một kênh bàn bạc của yêu cầu ĐÃ ĐÓNG (chỉ đọc, mỗi lần gọi ghi 1 audit log)
+      description: Không đổi trạng thái đã đọc của hai bên. Yêu cầu còn SENT / BIDDING → ERR-RFQ-24.
+      security: [{bearerAuth: []}]
+      x-roles: [ADMIN]
+      x-fr: [FR-RFQ-24, FR-ADM-12, FR-BID-10]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-24, ERR-BID-10]
+      parameters:
+        - {$ref: '#/components/parameters/BidId'}
+        - {$ref: '#/components/parameters/Before'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MessagePage'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  # ───────────────────────────── BID (Huy) ─────────────────────────────
+  /quote-requests/{requestId}/bids:
+    parameters:
+      - {$ref: '#/components/parameters/RequestId'}
+    get:
+      tags: [BID]
+      operationId: listRequestBids
+      summary: Bảng so sánh mọi báo giá của yêu cầu, chỉ cho Buyer chủ
+      description: Mặc định xếp theo thời điểm gửi lần đầu (sớm trước); hệ thống không gợi ý hay xếp hạng hộ. Mỗi dòng mang `currentVersion` để dùng làm `seenVersion` khi chốt. Buyer khác, Artisan, Admin gọi đều nhận ERR-RFQ-15.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER]
+      x-fr: [FR-BID-06, FR-BID-08]
+      x-owner: Huy
+      x-errors: [ERR-RFQ-15]
+      parameters:
+        - {name: sort, in: query, schema: {type: string, enum: [first_submitted, unit_price, completion_date, total_amount], default: first_submitted}}
+      responses:
+        '200':
+          description: Tối đa 1 báo giá mỗi hộ nên không phân trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/BidCompareRow'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [BID]
+      operationId: submitBid
+      summary: Gửi báo giá kín phiên bản 1 (ST-12); báo giá đầu tiên kéo yêu cầu sang Bidding (ST-03)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BID-01, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-BID-01, ERR-BID-02, ERR-BID-03, ERR-BID-04, ERR-BID-05, ERR-BID-06, ERR-BID-07, ERR-BID-08, ERR-BID-13, ERR-RFQ-15, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BidInput'}}}}
+      responses:
+        '201': {description: Đã gửi, content: {application/json: {schema: {$ref: '#/components/schemas/BidDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/bids:
+    get:
+      tags: [BID]
+      operationId: listMyBids
+      summary: Báo giá của tôi (gồm cả báo giá của yêu cầu bị Admin hủy, kèm lý do)
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BID-07]
+      x-owner: Huy
+      x-errors: []
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/BidStatus'}}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        '200':
+          description: Cập nhật gần nhất trước; 20 dòng mỗi trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/MyBidItem'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /bids/{bidId}:
+    get:
+      tags: [BID]
+      operationId: getBid
+      summary: Chi tiết một báo giá (phần lịch sử phiên bản đầy đủ là Should, FR-BID-05)
+      description: Chỉ Artisan chủ báo giá và Buyer chủ yêu cầu. Người khác (kể cả Artisan khác sau khi yêu cầu đóng) nhận ERR-BID-10. `buyerContact` chỉ có khi báo giá Accepted và người xem là Artisan chủ.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN]
+      x-fr: [FR-BID-08, FR-BID-13, FR-BID-05]
+      x-owner: Huy
+      x-errors: [ERR-BID-10]
+      parameters:
+        - {$ref: '#/components/parameters/BidId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/BidDetail'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /bids/{bidId}/versions:
+    post:
+      tags: [BID]
+      operationId: reviseBid
+      summary: Sửa báo giá Submitted bằng cách tạo phiên bản mới (ST-13); phiên bản cũ bất biến
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BID-02, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-BID-01, ERR-BID-02, ERR-BID-03, ERR-BID-04, ERR-BID-07, ERR-BID-08, ERR-BID-09, ERR-BID-10, ERR-BID-13, ERR-BID-14, ERR-BID-15, ERR-MEDIA-10]
+      parameters:
+        - {$ref: '#/components/parameters/BidId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BidRevisionInput'}}}}
+      responses:
+        '201': {description: Đã tạo phiên bản mới, content: {application/json: {schema: {$ref: '#/components/schemas/BidDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /bids/{bidId}/withdraw:
+    post:
+      tags: [BID]
+      operationId: withdrawBid
+      summary: Rút báo giá Submitted (ST-14); kênh bàn bạc thành chỉ đọc
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BID-03, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-BID-07, ERR-BID-08, ERR-BID-09, ERR-BID-10, ERR-BID-15]
+      parameters:
+        - {$ref: '#/components/parameters/BidId'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/BidDetail'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /bids/{bidId}/resubmit:
+    post:
+      tags: [BID]
+      operationId: resubmitBid
+      summary: (Should) Gửi lại báo giá đã rút (ST-15) khi yêu cầu còn Bidding và chưa quá hạn; tạo phiên bản mới
+      security: [{bearerAuth: []}]
+      x-roles: [ARTISAN]
+      x-fr: [FR-BID-04, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-BID-01, ERR-BID-02, ERR-BID-03, ERR-BID-04, ERR-BID-06, ERR-BID-07, ERR-BID-08, ERR-BID-09, ERR-BID-10, ERR-BID-13, ERR-MEDIA-10]
+      parameters:
+        - {$ref: '#/components/parameters/BidId'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BidInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/BidDetail'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /bids/{bidId}/messages:
+    parameters:
+      - {$ref: '#/components/parameters/BidId'}
+    get:
+      tags: [BID]
+      operationId: listBidMessages
+      summary: Xem kênh bàn bạc của một báo giá và đánh dấu đã đọc các tin của bên kia
+      description: Chỉ hai bên của kênh (Buyer chủ yêu cầu, Artisan chủ báo giá). Trả 50 tin mới nhất, cũ trước mới sau; dùng `before` để tải thêm tin cũ.
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN]
+      x-fr: [FR-BID-10, FR-BID-08]
+      x-owner: Huy
+      x-errors: [ERR-BID-10]
+      parameters:
+        - {$ref: '#/components/parameters/Before'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MessagePage'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [BID]
+      operationId: sendBidMessage
+      summary: Gửi tin nhắn bàn bạc khi kênh đang mở; phát NTF-05 cho bên còn lại
+      security: [{bearerAuth: []}]
+      x-roles: [BUYER, ARTISAN]
+      x-fr: [FR-BID-09, FR-NTF-01]
+      x-owner: Huy
+      x-errors: [ERR-BID-10, ERR-BID-11, ERR-BID-12, ERR-MEDIA-10]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MessageInput'}}}}
+      responses:
+        '201': {description: Đã gửi, content: {application/json: {schema: {$ref: '#/components/schemas/Message'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token JWT sống 15 phút, web giữ trong bộ nhớ (không lưu localStorage). Vai trò được kiểm tra ở máy chủ theo `x-roles`.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: vc_rt
+      description: Refresh token dạng chuỗi ngẫu nhiên trong cookie HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth; trượt 7 ngày, xoay vòng mỗi lần refresh.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Số trang, bắt đầu từ 1. Kích thước trang cố định theo AS-SRS-18.
+      schema: {type: integer, minimum: 1, default: 1}
+    Keyword:
+      name: q
+      in: query
+      description: Từ khóa tìm kiếm
+      schema: {type: string, maxLength: 100}
+    Before:
+      name: before
+      in: query
+      description: Id tin nhắn cũ nhất đang hiển thị; trả 50 tin cũ hơn tin này
+      schema: {type: string, format: uuid}
+    ProfileId: {name: profileId, in: path, required: true, schema: {type: string, format: uuid}}
+    UserId: {name: userId, in: path, required: true, schema: {type: string, format: uuid}}
+    NewsId: {name: newsId, in: path, required: true, schema: {type: string, format: uuid}}
+    ProductId: {name: productId, in: path, required: true, schema: {type: string, format: uuid}}
+    BatchId: {name: batchId, in: path, required: true, schema: {type: string, format: uuid}}
+    MediaId: {name: mediaId, in: path, required: true, schema: {type: string, format: uuid}}
+    RequestId: {name: requestId, in: path, required: true, schema: {type: string, format: uuid}}
+    AllotmentId: {name: allotmentId, in: path, required: true, schema: {type: string, format: uuid}}
+    BidId: {name: bidId, in: path, required: true, schema: {type: string, format: uuid}}
+
+  responses:
+    AuthSession:
+      description: Phiên hợp lệ. Refresh token được đặt qua header Set-Cookie (cookie `vc_rt`).
+      headers:
+        Set-Cookie: {schema: {type: string}, description: 'vc_rt=…; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/AuthSession'}}}
+    BadRequest:
+      description: Dữ liệu vào không hợp lệ. `details.fields` liệt kê TẤT CẢ trường lỗi trong một lần.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Unauthorized:
+      description: Chưa đăng nhập, phiên không hợp lệ hoặc hết hạn (ERR-AUTH-01, ERR-AUTH-02), sai thông tin đăng nhập (ERR-AUTH-06).
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Forbidden:
+      description: Không đủ quyền (ERR-AUTH-03), tài khoản bị khóa (ERR-AUTH-08), phải đổi mật khẩu trước (ERR-AUTH-10), hoặc mã 403 riêng của operation. Phản hồi không chứa dữ liệu của đối tượng.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    NotFound:
+      description: Đối tượng không tồn tại hoặc người gọi không được biết tới sự tồn tại của nó (mã "không tìm thấy" của module).
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Conflict:
+      description: Trạng thái hiện tại không cho phép, vi phạm ràng buộc duy nhất, hoặc thua một thao tác đồng thời. `details.currentStatus` / `details.currentVersion` giúp web làm mới.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    PayloadTooLarge:
+      description: Một tệp vượt trần cứng 25 MB nên cả lần tải bị từ chối (ERR-MEDIA-02).
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    TooManyRequests:
+      description: Vượt giới hạn tần suất (ERR-SYS-02, ERR-AUTH-07). `details.retryAfterSeconds` cho biết thời gian chờ.
+      headers:
+        Retry-After: {schema: {type: integer}, description: Số giây phải chờ}
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+
+  schemas:
+    # ───────────── Dùng chung ─────────────
+    Error:
+      type: object
+      description: Định dạng lỗi thống nhất của mọi operation. `code` là mã ERR của SRS mục 10.
+      required: [code, message]
+      properties:
+        code: {type: string, pattern: '^ERR-[A-Z]+-[0-9]{2}$'}
+        message: {type: string, description: Thông điệp tiếng Việt đã thay tham số để hiển thị trực tiếp}
+        details:
+          type: object
+          description: Dữ liệu bổ sung tùy mã lỗi
+          additionalProperties: true
+          properties:
+            fields: {type: array, items: {$ref: '#/components/schemas/FieldError'}}
+            currentStatus: {type: string, description: Trạng thái hiện tại của đối tượng khi thua xung đột}
+            currentVersion: {type: integer}
+            retryAfterSeconds: {type: integer}
+            missing: {type: array, items: {type: string}, description: 'ERR-SHOW-02: các mục còn thiếu (name, coverImage, story, address, location)'}
+            shortBy: {type: integer, description: 'ERR-RFQ-10: số chiếc còn thiếu'}
+            bids: {type: array, items: {$ref: '#/components/schemas/BidCompareRow'}, description: 'ERR-RFQ-10 … 13: bảng báo giá mới nhất'}
+      example:
+        code: ERR-RFQ-11
+        message: Báo giá của Xưởng quạt Hoa Sen đã thay đổi. Vui lòng xem lại phiên bản mới nhất trước khi chốt.
+        details: {currentStatus: BIDDING, currentVersion: 2}
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field: {type: string, description: 'Tên trường theo request body, ví dụ `bidDeadline` hoặc `images[2]`'}
+        code: {type: string}
+        message: {type: string}
+    PageMeta:
+      type: object
+      required: [page, pageSize, total]
+      properties:
+        page: {type: integer}
+        pageSize: {type: integer}
+        total: {type: integer, description: Tổng số bản ghi thỏa điều kiện}
+    ImageRef:
+      type: object
+      description: Ảnh đã tối ưu. Danh sách dùng `thumb` (300 px), trang chi tiết dùng `medium` (800 px), ảnh bìa và xem phóng to dùng `large` (1.600 px).
+      required: [id, isPrivate, urls]
+      properties:
+        id: {type: string, format: uuid}
+        alt: {type: string, maxLength: 150}
+        isPrivate: {type: boolean, description: 'true: URL trỏ tới getProtectedMedia, phải gọi kèm Bearer'}
+        width: {type: integer}
+        height: {type: integer}
+        urls:
+          type: object
+          required: [thumb, medium, large]
+          properties:
+            thumb: {type: string}
+            medium: {type: string}
+            large: {type: string}
+    FileRef:
+      type: object
+      description: Tệp đã tải lên (ảnh hoặc PDF)
+      required: [id, kind, originalName, sizeBytes]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [IMAGE, PDF]}
+        originalName: {type: string, maxLength: 150}
+        mimeType: {type: string}
+        sizeBytes: {type: integer}
+        url: {type: string, description: Đường dẫn tải tệp PDF qua getProtectedMedia (variant `file`)}
+        image: {$ref: '#/components/schemas/ImageRef'}
+    MediaInput:
+      type: object
+      description: Tham chiếu tới ảnh đã tải qua uploadMedia, do chính người gọi tải, đúng ngữ cảnh (sai → ERR-MEDIA-10). Thứ tự phần tử trong mảng là thứ tự hiển thị.
+      required: [mediaId]
+      properties:
+        mediaId: {type: string, format: uuid}
+        alt: {type: string, maxLength: 150}
+    CategoryRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    StageRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    ShowroomRef:
+      type: object
+      description: Tên hộ kèm đường dẫn showroom. `slug` vắng mặt khi showroom chưa công khai hoặc hộ đang bị khóa.
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        slug: {type: string}
+    ReasonInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 10, maxLength: 500}
+    Role: {type: string, enum: [BUYER, ARTISAN, ADMIN]}
+    AccountStatus: {type: string, enum: [ACTIVE, LOCKED]}
+    ArtisanProfileStatus: {type: string, enum: [PENDING, APPROVED, REJECTED]}
+    ShowroomStatus: {type: string, enum: [DRAFT, PUBLISHED]}
+    ProductStatus: {type: string, enum: [DRAFT, PUBLIC, HIDDEN]}
+    BatchStatus: {type: string, enum: [IN_PRODUCTION, COMPLETED]}
+    NewsType: {type: string, enum: [MATERIAL_PRICE, POWER_OUTAGE, SUPPORT_POLICY, EVENT]}
+    NewsStatus: {type: string, enum: [DRAFT, PUBLISHED]}
+    QuoteRequestStatus: {type: string, enum: [DRAFT, SENT, BIDDING, ACCEPTED, IN_PRODUCTION, DELIVERED, CANCELLED, EXPIRED]}
+    CancelledBy: {type: string, enum: [BUYER, ADMIN]}
+    BidStatus: {type: string, enum: [SUBMITTED, WITHDRAWN, ACCEPTED, REJECTED, VOID]}
+    AllotmentStatus: {type: string, enum: [AWARDED, IN_PRODUCTION, HANDED_OVER, DELIVERED]}
+    MediaContext: {type: string, enum: [SHOWROOM, PRODUCT, MILESTONE, NEWS, PROFILE, BID_SAMPLE, MESSAGE, RFQ_ATTACHMENT]}
+    ViewerClass: {type: string, enum: [V1, V2, V3, V4, V5, V6, V7, V8], description: Lớp người xem theo SRS mục 6.2}
+    NotificationType:
+      type: string
+      description: NTF_xx tương ứng NTF-xx ở SRS mục 8
+      enum: [NTF_01, NTF_02, NTF_03, NTF_04, NTF_05, NTF_06, NTF_07, NTF_08, NTF_09, NTF_10, NTF_11, NTF_12, NTF_13, NTF_14, NTF_15, NTF_16, NTF_17, NTF_18]
+    AuditAction:
+      type: string
+      enum: [PROFILE_APPROVE, PROFILE_REJECT, ARTISAN_CREATE, ARTISAN_INITIAL_PASSWORD_CHANGE, ACCOUNT_LOCK, ACCOUNT_UNLOCK, RFQ_CANCEL_VIOLATION, RFQ_VIEW_CLOSED_BIDS, RFQ_VIEW_CONVERSATION, NEWS_CREATE, NEWS_UPDATE, NEWS_DELETE, NEWS_PIN, NEWS_UNPIN]
+
+    # ───────────── AUTH ─────────────
+    RegisterBuyerInput:
+      type: object
+      required: [email, password, displayName]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 8, maxLength: 72, description: Có ít nhất 1 chữ cái và 1 chữ số}
+        displayName: {type: string, minLength: 2, maxLength: 60}
+        phone: {type: string, pattern: '^0[0-9]{9}$'}
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 1, maxLength: 72}
+    AuthSession:
+      type: object
+      required: [accessToken, expiresIn, user]
+      properties:
+        accessToken: {type: string}
+        expiresIn: {type: integer, description: Số giây còn hiệu lực của access token (900)}
+        user: {$ref: '#/components/schemas/CurrentUser'}
+    CurrentUser:
+      type: object
+      required: [id, email, displayName, role, status, mustChangePassword]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        displayName: {type: string}
+        phone: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {$ref: '#/components/schemas/AccountStatus'}
+        mustChangePassword: {type: boolean}
+        artisanProfileStatus: {$ref: '#/components/schemas/ArtisanProfileStatus'}
+        showroomId: {type: string, format: uuid, description: Chỉ có với Artisan Đã duyệt}
+        showroomSlug: {type: string, description: Chỉ có khi showroom đã công khai}
+    UpdateMeInput:
+      type: object
+      required: [displayName]
+      properties:
+        displayName: {type: string, minLength: 2, maxLength: 60}
+        phone: {type: string, pattern: '^0[0-9]{9}$', description: Bắt buộc với Artisan}
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: {type: string, maxLength: 72}
+        newPassword: {type: string, minLength: 8, maxLength: 72}
+
+    # ───────────── ADM ─────────────
+    RegisterArtisanForm:
+      type: object
+      required: [email, password, ownerName, nationalId, phone, workshopAddress, workshopImages]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 8, maxLength: 72}
+        ownerName: {type: string, minLength: 2, maxLength: 80}
+        nationalId: {type: string, pattern: '^[0-9]{12}$'}
+        phone: {type: string, pattern: '^0[0-9]{9}$'}
+        workshopAddress: {type: string, minLength: 10, maxLength: 200}
+        workshopImages: {type: array, minItems: 1, maxItems: 5, items: {type: string, format: binary}}
+        certificateImages: {type: array, maxItems: 5, items: {type: string, format: binary}}
+    ArtisanProfileInput:
+      type: object
+      required: [ownerName, nationalId, phone, workshopAddress, workshopImages]
+      properties:
+        ownerName: {type: string, minLength: 2, maxLength: 80}
+        nationalId: {type: string, pattern: '^[0-9]{12}$'}
+        phone: {type: string, pattern: '^0[0-9]{9}$'}
+        workshopAddress: {type: string, minLength: 10, maxLength: 200}
+        workshopImages: {type: array, minItems: 1, maxItems: 5, items: {$ref: '#/components/schemas/MediaInput'}}
+        certificateImages: {type: array, maxItems: 5, items: {$ref: '#/components/schemas/MediaInput'}}
+    AdminCreateArtisanInput:
+      allOf:
+        - {$ref: '#/components/schemas/ArtisanProfileInput'}
+        - type: object
+          required: [email]
+          properties:
+            email: {type: string, format: email, maxLength: 254}
+    AdminCreateArtisanResult:
+      type: object
+      required: [user, initialPassword]
+      properties:
+        user: {$ref: '#/components/schemas/UserAdminItem'}
+        initialPassword: {type: string, description: 12 ký tự ngẫu nhiên; chỉ xuất hiện trong phản hồi này và không được lưu ở dạng đọc được}
+    ArtisanProfileSelf:
+      type: object
+      description: Hồ sơ của chính Artisan. CCCD chỉ có 4 số cuối.
+      required: [id, status, submittedAt, submissionCount, ownerName, nationalIdMasked, phone, workshopAddress, workshopImages, certificateImages]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/ArtisanProfileStatus'}
+        submittedAt: {type: string, format: date-time}
+        submissionCount: {type: integer}
+        rejectReason: {type: string}
+        reviewedAt: {type: string, format: date-time}
+        ownerName: {type: string}
+        nationalIdMasked: {type: string, description: 'Dạng ********1234'}
+        phone: {type: string}
+        workshopAddress: {type: string}
+        workshopImages: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        certificateImages: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+    ArtisanProfileListItem:
+      type: object
+      required: [id, userId, ownerName, email, nationalIdMasked, workshopAddress, submittedAt, submissionCount, status, accountStatus]
+      properties:
+        id: {type: string, format: uuid}
+        userId: {type: string, format: uuid}
+        ownerName: {type: string}
+        email: {type: string}
+        nationalIdMasked: {type: string}
+        workshopAddress: {type: string}
+        submittedAt: {type: string, format: date-time}
+        submissionCount: {type: integer}
+        status: {$ref: '#/components/schemas/ArtisanProfileStatus'}
+        accountStatus: {$ref: '#/components/schemas/AccountStatus'}
+    ArtisanProfileAdminDetail:
+      type: object
+      description: Chỉ trả cho ADMIN. Duy nhất schema có `nationalId` đủ 12 số (BRULE-06).
+      required: [id, userId, email, status, accountStatus, ownerName, nationalId, phone, workshopAddress, workshopImages, certificateImages, submissions]
+      properties:
+        id: {type: string, format: uuid}
+        userId: {type: string, format: uuid}
+        email: {type: string}
+        status: {$ref: '#/components/schemas/ArtisanProfileStatus'}
+        accountStatus: {$ref: '#/components/schemas/AccountStatus'}
+        lockReason: {type: string}
+        ownerName: {type: string}
+        nationalId: {type: string}
+        phone: {type: string}
+        workshopAddress: {type: string}
+        submittedAt: {type: string, format: date-time}
+        submissionCount: {type: integer}
+        workshopImages: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        certificateImages: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        submissions: {type: array, description: Mới nhất trước, items: {$ref: '#/components/schemas/ProfileSubmission'}}
+    ProfileSubmission:
+      type: object
+      required: [submissionNo, submittedAt, decision]
+      properties:
+        submissionNo: {type: integer}
+        submittedAt: {type: string, format: date-time}
+        decision: {$ref: '#/components/schemas/ArtisanProfileStatus'}
+        decidedByName: {type: string}
+        decidedAt: {type: string, format: date-time}
+        reason: {type: string}
+    UnlockInput:
+      type: object
+      properties:
+        note: {type: string, maxLength: 500}
+    UserAdminItem:
+      type: object
+      required: [id, email, displayName, role, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string}
+        displayName: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {$ref: '#/components/schemas/AccountStatus'}
+        artisanProfileStatus: {$ref: '#/components/schemas/ArtisanProfileStatus'}
+        lockReason: {type: string}
+        createdAt: {type: string, format: date-time}
+    AuditLogItem:
+      type: object
+      required: [id, actor, action, targetType, targetId, targetLabel, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        actor:
+          type: object
+          required: [id, displayName]
+          properties:
+            id: {type: string, format: uuid}
+            displayName: {type: string}
+        action: {$ref: '#/components/schemas/AuditAction'}
+        targetType: {type: string, enum: [USER, ARTISAN_PROFILE, QUOTE_REQUEST, BID, NEWS]}
+        targetId: {type: string, format: uuid}
+        targetLabel: {type: string, description: 'Nhãn đọc được tại thời điểm ghi (email, tiêu đề…)'}
+        reason: {type: string}
+        createdAt: {type: string, format: date-time}
+
+    # ───────────── NEWS ─────────────
+    NewsInput:
+      type: object
+      description: Lưu nháp chỉ cần `title`; đăng (status PUBLISHED) cần đủ title, type, content. Khi sửa phải gửi `version`.
+      required: [title, status]
+      properties:
+        title: {type: string, minLength: 10, maxLength: 200}
+        type: {$ref: '#/components/schemas/NewsType'}
+        content: {type: string, minLength: 20, maxLength: 20000}
+        images: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/MediaInput'}}
+        status: {$ref: '#/components/schemas/NewsStatus'}
+        version: {type: integer}
+    NewsListItem:
+      type: object
+      required: [id, title, type, publishedAt, excerpt, isPinned]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        type: {$ref: '#/components/schemas/NewsType'}
+        publishedAt: {type: string, format: date-time}
+        excerpt: {type: string, maxLength: 160}
+        coverImage: {$ref: '#/components/schemas/ImageRef'}
+        isPinned: {type: boolean}
+    NewsDetail:
+      type: object
+      required: [id, title, type, publishedAt, content, images, isPinned]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        type: {$ref: '#/components/schemas/NewsType'}
+        publishedAt: {type: string, format: date-time}
+        content: {type: string}
+        images: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        isPinned: {type: boolean}
+    NewsAdminItem:
+      type: object
+      required: [id, title, status, isPinned, images, version, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        type: {$ref: '#/components/schemas/NewsType'}
+        content: {type: string}
+        images: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        status: {$ref: '#/components/schemas/NewsStatus'}
+        publishedAt: {type: string, format: date-time}
+        isPinned: {type: boolean}
+        pinnedAt: {type: string, format: date-time}
+        version: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    PinInput:
+      type: object
+      required: [isPinned]
+      properties:
+        isPinned: {type: boolean}
+
+    # ───────────── MAP ─────────────
+    MapConfig:
+      type: object
+      required: [center, defaultZoom, radiusKm, tileUrl, tileAttribution]
+      properties:
+        center:
+          type: object
+          required: [latitude, longitude]
+          properties:
+            latitude: {type: number}
+            longitude: {type: number}
+        defaultZoom: {type: integer}
+        radiusKm: {type: number, description: Bán kính hợp lệ quanh tâm làng (5)}
+        tileUrl: {type: string}
+        tileAttribution: {type: string}
+    OpeningHour:
+      type: object
+      description: Một dòng giờ mở cửa. Ngày chưa khai thì không có dòng (hiển thị "Chưa cập nhật", coi như không mở cửa).
+      required: [weekday, isClosed]
+      properties:
+        weekday: {type: integer, minimum: 1, maximum: 7, description: 1 = Thứ Hai … 7 = Chủ nhật}
+        isClosed: {type: boolean, description: 'true = "Nghỉ"'}
+        openTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        closeTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+    MapWorkshop:
+      type: object
+      required: [showroomId, slug, name, latitude, longitude, contactPhone, acceptsVisitors, categories, openingHours, isOpenNow]
+      properties:
+        showroomId: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        latitude: {type: number}
+        longitude: {type: number}
+        coverImage: {$ref: '#/components/schemas/ImageRef'}
+        contactPhone: {type: string}
+        acceptsVisitors: {type: boolean}
+        categories: {type: array, items: {$ref: '#/components/schemas/CategoryRef'}}
+        openingHours: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/OpeningHour'}}
+        isOpenNow: {type: boolean, description: Tính theo giờ Việt Nam tại thời điểm phản hồi (FR-MAP-03)}
+
+    # ───────────── NTF ─────────────
+    Notification:
+      type: object
+      required: [id, type, summary, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        type: {$ref: '#/components/schemas/NotificationType'}
+        summary: {type: string, maxLength: 200, description: Không bao giờ chứa giá; không chứa tên hộ khác khi người nhận là Artisan}
+        target:
+          type: object
+          description: Đối tượng liên quan để web điều hướng theo cột "Màn hình đích" ở SRS mục 8
+          required: [type, id]
+          properties:
+            type: {type: string, enum: [QUOTE_REQUEST, BID, ALLOTMENT, ARTISAN_PROFILE, SHOWROOM]}
+            id: {type: string, format: uuid}
+            quoteRequestId: {type: string, format: uuid}
+        readAt: {type: string, format: date-time, nullable: true}
+        createdAt: {type: string, format: date-time}
+    UnreadCount:
+      type: object
+      required: [count]
+      properties:
+        count: {type: integer, minimum: 0}
+
+    # ───────────── SHOW ─────────────
+    ShowroomCard:
+      type: object
+      required: [id, slug, name, categories, stages, acceptsVisitors]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        coverImage: {$ref: '#/components/schemas/ImageRef'}
+        categories: {type: array, items: {$ref: '#/components/schemas/CategoryRef'}}
+        stages: {type: array, items: {$ref: '#/components/schemas/StageRef'}}
+        acceptsVisitors: {type: boolean}
+    ShowroomArtisan:
+      type: object
+      required: [name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        bio: {type: string}
+        portrait: {$ref: '#/components/schemas/ImageRef'}
+    ShowroomArtisanInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 80}
+        bio: {type: string, maxLength: 500}
+        portraitImageId: {type: string, format: uuid}
+    Certificate:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        issuer: {type: string}
+        issuedYear: {type: integer}
+        image: {$ref: '#/components/schemas/ImageRef'}
+    CertificateInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 120}
+        issuer: {type: string, maxLength: 120}
+        issuedYear: {type: integer, minimum: 1900}
+        imageId: {type: string, format: uuid}
+    RecentBatch:
+      type: object
+      required: [code, productName, status, publicUrl]
+      properties:
+        code: {type: string}
+        productName: {type: string}
+        status: {$ref: '#/components/schemas/BatchStatus'}
+        publicUrl: {type: string, description: URL trang QR của lô}
+    ShowroomPublic:
+      type: object
+      description: Khối không có dữ liệu thì mảng rỗng hoặc trường vắng mặt; web ẩn khối đó.
+      required: [id, slug, name, coverImage, story, address, latitude, longitude, contactPhone, categories, stages, artisans, certificates, gallery, featuredProducts, products, productTotal, recentBatches, openingHours, isOpenNow, acceptsVisitors]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        coverImage: {$ref: '#/components/schemas/ImageRef'}
+        categories: {type: array, items: {$ref: '#/components/schemas/CategoryRef'}}
+        stages: {type: array, items: {$ref: '#/components/schemas/StageRef'}}
+        story: {type: string}
+        familyHistory: {type: string}
+        artisans: {type: array, items: {$ref: '#/components/schemas/ShowroomArtisan'}}
+        certificates: {type: array, description: Năm cấp mới nhất trước, items: {$ref: '#/components/schemas/Certificate'}}
+        gallery: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        featuredProducts: {type: array, maxItems: 6, items: {$ref: '#/components/schemas/ProductCard'}}
+        products: {type: array, maxItems: 24, description: 24 sản phẩm Công khai đầu tiên theo thứ tự bộ sưu tập, items: {$ref: '#/components/schemas/ProductCard'}}
+        productTotal: {type: integer, description: 'Lớn hơn 24 thì web hiện link "Xem tất cả" tới listProducts lọc theo hộ'}
+        recentBatches: {type: array, maxItems: 5, items: {$ref: '#/components/schemas/RecentBatch'}}
+        address: {type: string}
+        latitude: {type: number}
+        longitude: {type: number}
+        openingHours: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/OpeningHour'}}
+        isOpenNow: {type: boolean}
+        acceptsVisitors: {type: boolean}
+        contactPhone: {type: string}
+        contactEmail: {type: string}
+        otherLinks: {type: string}
+    MyShowroom:
+      type: object
+      required: [id, status, name, contactPhone, acceptsVisitors, categories, stages, artisans, certificates, gallery, openingHours, featuredProductIds, missingForPublish, version]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/ShowroomStatus'}
+        slug: {type: string, description: Có từ lần công khai đầu tiên và không bao giờ đổi}
+        publishedAt: {type: string, format: date-time}
+        name: {type: string}
+        coverImage: {$ref: '#/components/schemas/ImageRef'}
+        story: {type: string}
+        familyHistory: {type: string}
+        address: {type: string}
+        contactPhone: {type: string}
+        contactEmail: {type: string}
+        otherLinks: {type: string}
+        latitude: {type: number}
+        longitude: {type: number}
+        acceptsVisitors: {type: boolean}
+        categories: {type: array, items: {$ref: '#/components/schemas/CategoryRef'}}
+        stages: {type: array, items: {$ref: '#/components/schemas/StageRef'}}
+        artisans: {type: array, items: {$ref: '#/components/schemas/ShowroomArtisan'}}
+        certificates: {type: array, items: {$ref: '#/components/schemas/Certificate'}}
+        gallery: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        openingHours: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/OpeningHour'}}
+        featuredProductIds: {type: array, items: {type: string, format: uuid}}
+        missingForPublish: {type: array, description: Các mục còn thiếu để công khai (BRULE-09), items: {type: string, enum: [name, coverImage, story, address, location]}}
+        version: {type: integer}
+    UpdateShowroomInput:
+      type: object
+      description: Trường vắng mặt thì giữ nguyên; gửi null để xóa trường tùy chọn. Showroom đã công khai không được bỏ trống trường tối thiểu (ERR-SHOW-08).
+      required: [version]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 80}
+        coverImageId: {type: string, format: uuid, nullable: true}
+        story: {type: string, minLength: 50, maxLength: 5000, nullable: true}
+        familyHistory: {type: string, maxLength: 5000, nullable: true}
+        artisans: {type: array, maxItems: 10, description: Ghi lại toàn bộ danh sách nghệ nhân, items: {$ref: '#/components/schemas/ShowroomArtisanInput'}}
+        address: {type: string, minLength: 10, maxLength: 200, nullable: true}
+        contactPhone: {type: string, pattern: '^0[0-9]{9}$'}
+        contactEmail: {type: string, format: email, maxLength: 254, nullable: true}
+        otherLinks: {type: string, maxLength: 200, nullable: true}
+        version: {type: integer}
+    GalleryInput:
+      type: object
+      required: [images]
+      properties:
+        images: {type: array, maxItems: 30, items: {$ref: '#/components/schemas/MediaInput'}}
+    SpecialtiesInput:
+      type: object
+      required: [categoryIds, stageIds]
+      properties:
+        categoryIds: {type: array, maxItems: 6, items: {type: string, format: uuid}}
+        stageIds: {type: array, maxItems: 9, items: {type: string, format: uuid}}
+    LocationInput:
+      type: object
+      description: Gửi cả hai là null để xóa tọa độ (chỉ khi showroom còn Nháp).
+      required: [latitude, longitude]
+      properties:
+        latitude: {type: number, minimum: -90, maximum: 90, nullable: true, description: 6 chữ số sau dấu phẩy}
+        longitude: {type: number, minimum: -180, maximum: 180, nullable: true}
+    OpeningHoursInput:
+      type: object
+      required: [hours, acceptsVisitors]
+      properties:
+        hours: {type: array, maxItems: 7, description: 'Tối đa 1 dòng mỗi weekday; weekday không có dòng = chưa khai', items: {$ref: '#/components/schemas/OpeningHour'}}
+        acceptsVisitors: {type: boolean}
+      example:
+        acceptsVisitors: true
+        hours:
+          - {weekday: 1, isClosed: false, openTime: '08:00', closeTime: '17:00'}
+          - {weekday: 7, isClosed: true}
+    CollectionInput:
+      type: object
+      required: [featuredProductIds, collectionOrder]
+      properties:
+        featuredProductIds: {type: array, maxItems: 6, description: Có thứ tự; chỉ sản phẩm Công khai của chính hộ, items: {type: string, format: uuid}}
+        collectionOrder: {type: array, description: Hoán vị đầy đủ id các sản phẩm Công khai của hộ, items: {type: string, format: uuid}}
+    HomeData:
+      type: object
+      required: [featuredShowrooms, latestProducts, news, openRequests]
+      properties:
+        featuredShowrooms: {type: array, maxItems: 6, description: Chọn xoay vòng theo ngày (không thiên vị hộ nào), items: {$ref: '#/components/schemas/ShowroomCard'}}
+        latestProducts: {type: array, maxItems: 8, items: {$ref: '#/components/schemas/ProductCard'}}
+        news: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/NewsListItem'}}
+        openRequests: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/QuoteRequestSummary'}}
+
+    # ───────────── PROD ─────────────
+    Category:
+      type: object
+      required: [id, name, sortOrder, status]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        sortOrder: {type: integer}
+        status: {type: string, enum: [ACTIVE, HIDDEN]}
+    ProcessStage:
+      type: object
+      required: [id, name, sortOrder]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        sortOrder: {type: integer}
+    ProductCard:
+      type: object
+      required: [id, name, referencePrice, showroom]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        referencePrice: {type: integer, description: Giá tham khảo VND / chiếc (không phải giá bán)}
+        thumbnail: {$ref: '#/components/schemas/ImageRef'}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        showroom: {$ref: '#/components/schemas/ShowroomRef'}
+    ProductPublic:
+      type: object
+      required: [id, name, category, referencePrice, images, showroom, recentBatches]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        description: {type: string}
+        material: {type: string}
+        dimensions: {type: string}
+        referencePrice: {type: integer}
+        images: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        showroom: {$ref: '#/components/schemas/ShowroomRef'}
+        recentBatches: {type: array, maxItems: 5, items: {$ref: '#/components/schemas/RecentBatch'}}
+    MyProductListItem:
+      type: object
+      required: [id, name, category, status, batchCount, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        thumbnail: {$ref: '#/components/schemas/ImageRef'}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        referencePrice: {type: integer}
+        status: {$ref: '#/components/schemas/ProductStatus'}
+        batchCount: {type: integer}
+        updatedAt: {type: string, format: date-time}
+    MyProduct:
+      type: object
+      required: [id, name, category, images, status, batchCount, version, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        description: {type: string}
+        material: {type: string}
+        dimensions: {type: string}
+        referencePrice: {type: integer}
+        images: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        status: {$ref: '#/components/schemas/ProductStatus'}
+        batchCount: {type: integer}
+        version: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    ProductInput:
+      type: object
+      description: Lưu Nháp chỉ cần name và categoryId. Lưu Công khai cần thêm referencePrice và ít nhất 1 ảnh.
+      required: [name, categoryId, status]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 120}
+        categoryId: {type: string, format: uuid}
+        description: {type: string, maxLength: 5000}
+        material: {type: string, maxLength: 200}
+        dimensions: {type: string, maxLength: 100}
+        referencePrice: {type: integer, minimum: 1, maximum: 1000000000}
+        images: {type: array, maxItems: 10, description: Ảnh đầu tiên là ảnh đại diện, items: {$ref: '#/components/schemas/MediaInput'}}
+        status: {type: string, enum: [DRAFT, PUBLIC]}
+    ProductUpdateInput:
+      type: object
+      description: Trường vắng mặt thì giữ nguyên. Chuyển trạng thái hợp lệ là DRAFT → PUBLIC, PUBLIC ⇄ HIDDEN (sai → ERR-PROD-09).
+      required: [version]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 120}
+        categoryId: {type: string, format: uuid}
+        description: {type: string, maxLength: 5000, nullable: true}
+        material: {type: string, maxLength: 200, nullable: true}
+        dimensions: {type: string, maxLength: 100, nullable: true}
+        referencePrice: {type: integer, minimum: 1, maximum: 1000000000, nullable: true}
+        images: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/MediaInput'}}
+        status: {$ref: '#/components/schemas/ProductStatus'}
+        version: {type: integer}
+
+    # ───────────── BATCH / QR ─────────────
+    BatchInput:
+      type: object
+      required: [productId, quantity, startDate]
+      properties:
+        productId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1, maximum: 1000000}
+        startDate: {type: string, format: date, description: Không ở tương lai (giờ Việt Nam)}
+        note: {type: string, maxLength: 500}
+    BatchUpdateInput:
+      type: object
+      required: [version]
+      properties:
+        quantity: {type: integer, minimum: 1, maximum: 1000000}
+        startDate: {type: string, format: date}
+        note: {type: string, maxLength: 500, nullable: true}
+        version: {type: integer}
+    MyBatchListItem:
+      type: object
+      required: [id, code, product, quantity, startDate, status, milestoneCount, isLinkedToAllotment, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        product:
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+        quantity: {type: integer}
+        startDate: {type: string, format: date}
+        status: {$ref: '#/components/schemas/BatchStatus'}
+        milestoneCount: {type: integer}
+        isLinkedToAllotment: {type: boolean}
+        createdAt: {type: string, format: date-time}
+    MyBatchDetail:
+      type: object
+      required: [id, code, publicUrl, product, quantity, startDate, status, milestones, allotments, version]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string, description: 'Mã lô bất biến, ví dụ CS-7K3MX-Q9RTD'}
+        publicUrl: {type: string, description: 'Địa chỉ gốc cấu hình + /lo/{code}; cũng là nội dung duy nhất của QR'}
+        product:
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+        quantity: {type: integer}
+        startDate: {type: string, format: date}
+        note: {type: string}
+        status: {$ref: '#/components/schemas/BatchStatus'}
+        completedDate: {type: string, format: date}
+        milestones: {type: array, description: Theo ngày thực hiện tăng dần rồi tới thời điểm tạo, items: {$ref: '#/components/schemas/Milestone'}}
+        allotments:
+          type: array
+          description: Các phần việc của chính hộ mà lô đã được gắn vào
+          items:
+            type: object
+            required: [allotmentId, quoteRequestTitle, status]
+            properties:
+              allotmentId: {type: string, format: uuid}
+              quoteRequestTitle: {type: string}
+              status: {$ref: '#/components/schemas/AllotmentStatus'}
+        version: {type: integer}
+    Milestone:
+      type: object
+      required: [id, stageName, performedDate, description, images, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        stageId: {type: string, format: uuid}
+        stageName: {type: string}
+        performedDate: {type: string, format: date}
+        description: {type: string}
+        images: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        createdAt: {type: string, format: date-time}
+    MilestoneInput:
+      type: object
+      description: Gửi `stageId` (một trong 9 công đoạn mẫu) hoặc `stageName` (tên tự đặt); có cả hai thì dùng `stageName`.
+      required: [performedDate, description, images]
+      properties:
+        stageId: {type: string, format: uuid}
+        stageName: {type: string, minLength: 2, maxLength: 60}
+        performedDate: {type: string, format: date, description: Không ở tương lai (giờ Việt Nam)}
+        description: {type: string, minLength: 10, maxLength: 1000}
+        images: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/MediaInput'}}
+    BatchTrace:
+      type: object
+      required: [showroom, product, batch, milestones]
+      properties:
+        showroom:
+          type: object
+          required: [name, isSuspended, certificates]
+          properties:
+            name: {type: string}
+            slug: {type: string, description: Vắng mặt khi hộ bị khóa hoặc showroom chưa công khai (web không hiện link)}
+            isSuspended: {type: boolean, description: 'true ⇒ hiện nhãn "Hộ đang tạm ngừng hoạt động"'}
+            coverImage: {$ref: '#/components/schemas/ImageRef'}
+            storyExcerpt: {type: string, maxLength: 300}
+            certificates:
+              type: array
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name: {type: string}
+                  issuer: {type: string}
+                  issuedYear: {type: integer}
+        product:
+          type: object
+          required: [name]
+          properties:
+            id: {type: string, format: uuid, description: Vắng mặt khi sản phẩm không còn công khai (tên không có link)}
+            name: {type: string}
+            thumbnail: {$ref: '#/components/schemas/ImageRef'}
+        batch:
+          type: object
+          required: [code, quantity, startDate, status]
+          properties:
+            code: {type: string}
+            quantity: {type: integer}
+            startDate: {type: string, format: date}
+            status: {$ref: '#/components/schemas/BatchStatus'}
+            completedDate: {type: string, format: date}
+            note: {type: string}
+        milestones: {type: array, description: 'Rỗng ⇒ web hiện "Lô đang được chuẩn bị"', items: {$ref: '#/components/schemas/Milestone'}}
+
+    # ───────────── MEDIA ─────────────
+    UploadForm:
+      type: object
+      required: [context, files]
+      properties:
+        context: {$ref: '#/components/schemas/MediaContext'}
+        files: {type: array, minItems: 1, maxItems: 10, items: {type: string, format: binary}}
+    UploadFileResult:
+      type: object
+      required: [fileName, ok]
+      properties:
+        fileName: {type: string}
+        ok: {type: boolean}
+        media: {$ref: '#/components/schemas/FileRef'}
+        error: {$ref: '#/components/schemas/Error'}
+    UploadResult:
+      type: object
+      required: [results]
+      properties:
+        results: {type: array, description: Cùng thứ tự với các tệp gửi lên, items: {$ref: '#/components/schemas/UploadFileResult'}}
+      example:
+        results:
+          - fileName: quat-lua.jpg
+            ok: true
+            media:
+              id: 3f2b8c1e-4d5a-4e6f-8a9b-0c1d2e3f4a5b
+              kind: IMAGE
+              originalName: quat-lua.jpg
+              sizeBytes: 8123456
+              image:
+                id: 3f2b8c1e-4d5a-4e6f-8a9b-0c1d2e3f4a5b
+                isPrivate: false
+                urls:
+                  thumb: /media/2026/11/3f2b8c1e-4d5a-4e6f-8a9b-0c1d2e3f4a5b/thumb.webp
+                  medium: /media/2026/11/3f2b8c1e-4d5a-4e6f-8a9b-0c1d2e3f4a5b/medium.webp
+                  large: /media/2026/11/3f2b8c1e-4d5a-4e6f-8a9b-0c1d2e3f4a5b/large.webp
+          - fileName: anh-qua-lon.png
+            ok: false
+            error: {code: ERR-MEDIA-02, message: Tệp anh-qua-lon.png vượt quá 10 MB.}
+
+    # ───────────── RFQ ─────────────
+    QuoteRequestInput:
+      type: object
+      description: |
+        Dùng cho tạo nháp và sửa. Lưu nháp chỉ kiểm tra `title` (1–150) và kiểu của các trường đã nhập; điều kiện "đăng" được kiểm tra ở publishQuoteRequest
+        và khi sửa yêu cầu Sent. Khi sửa: trường vắng mặt thì giữ nguyên, gửi null để xóa, và phải gửi `version`.
+      required: [title]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 150}
+        categoryId: {type: string, format: uuid, nullable: true}
+        referenceProductId: {type: string, format: uuid, nullable: true, description: Một sản phẩm đang công khai}
+        stageIds: {type: array, maxItems: 9, description: Công đoạn cần gia công (AS-SRS-05), items: {type: string, format: uuid}}
+        quantity: {type: integer, minimum: 1, maximum: 1000000, nullable: true}
+        description: {type: string, maxLength: 5000, nullable: true}
+        attachmentIds: {type: array, maxItems: 5, description: Id tệp đã tải với context RFQ_ATTACHMENT, items: {type: string, format: uuid}}
+        budget: {type: integer, format: int64, minimum: 1, maximum: 999999999999, nullable: true}
+        bidDeadline: {type: string, format: date, nullable: true, description: Hạn nhận báo giá; hiệu lực đến 23:59:59 giờ Việt Nam của ngày đó}
+        deliveryDeadline: {type: string, format: date, nullable: true}
+        version: {type: integer}
+    QuoteRequestSummary:
+      type: object
+      description: Dạng rút gọn (D1 + D3). Không bao giờ chứa tên Buyer, mô tả, tệp, ngân sách, tên hộ, giá.
+      required: [id, title, quantity, bidDeadline, status, bidCount, isAcceptingBids]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        quantity: {type: integer}
+        bidDeadline: {type: string, format: date}
+        status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+        bidCount: {type: integer, description: Số báo giá Submitted; cố định khi yêu cầu đóng}
+        isAcceptingBids: {type: boolean, description: SENT / BIDDING và chưa quá hạn nhận báo giá}
+        postedAt: {type: string, format: date-time}
+        isMatch: {type: boolean, description: 'Nhãn "Phù hợp với xưởng của bạn"', x-visible-to: [V2, V3, V4]}
+        hasMyBid: {type: boolean, description: 'Nhãn "Bạn đã báo giá"', x-visible-to: [V2, V3, V4]}
+    QuoteRequestDetail:
+      type: object
+      description: |
+        Chi tiết yêu cầu theo lớp người xem. Trường không thuộc lớp của người gọi VẮNG MẶT trong phản hồi.
+        Nội dung báo giá của hộ khác, danh tính các hộ đã báo giá, kênh bàn bạc và phần việc KHÔNG nằm trong schema này:
+        V1 lấy qua listRequestBids / listRequestAllotments, V2 / V3 chỉ có `myBid` của chính mình, V6 lấy qua adminGetClosedRequestBids.
+      required: [viewerClass, id, title, status, bidCount, isAcceptingBids, allowedActions]
+      properties:
+        viewerClass: {$ref: '#/components/schemas/ViewerClass'}
+        id: {type: string, format: uuid, x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        title: {type: string, x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        quantity: {type: integer, x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        bidDeadline: {type: string, format: date, x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+        bidCount: {type: integer, description: 'D3: chỉ là con số', x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        isAcceptingBids: {type: boolean, x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        postedAt: {type: string, format: date-time, x-visible-to: [V1, V2, V3, V4, V5, V6, V7, V8]}
+        description: {type: string, description: D2, x-visible-to: [V1, V2, V3, V4, V5, V6, V7]}
+        deliveryDeadline: {type: string, format: date, description: D2, x-visible-to: [V1, V2, V3, V4, V5, V6, V7]}
+        referenceProduct:
+          type: object
+          description: 'D2: sản phẩm mẫu; `id` vắng mặt khi sản phẩm đã bị xóa hoặc không còn công khai'
+          x-visible-to: [V1, V2, V3, V4, V5, V6, V7]
+          required: [name]
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+        stages: {type: array, description: 'D2: công đoạn cần gia công', x-visible-to: [V1, V2, V3, V4, V5, V6, V7], items: {$ref: '#/components/schemas/StageRef'}}
+        buyerName: {type: string, description: 'D4: tên hiển thị của Buyer', x-visible-to: [V1, V2, V3, V4, V5, V6]}
+        attachments: {type: array, description: 'D5: tệp đính kèm (kín)', x-visible-to: [V1, V2, V3, V4, V5, V6], items: {$ref: '#/components/schemas/FileRef'}}
+        budget: {type: integer, format: int64, description: 'D5: ngân sách dự kiến', x-visible-to: [V1, V2, V3, V4, V5, V6]}
+        buyerContact: {$ref: '#/components/schemas/BuyerContact'}
+        allotmentCount: {type: integer, description: 'D11: dòng "Đã chia cho n hộ", chỉ có từ khi chốt; không nêu tên hộ', x-visible-to: [V1, V2, V3, V4, V6, V7]}
+        myBid: {$ref: '#/components/schemas/MyBidBrief'}
+        isMatch: {type: boolean, description: 'Nhãn "Phù hợp với xưởng của bạn"', x-visible-to: [V2, V3, V4]}
+        cancelledBy: {$ref: '#/components/schemas/CancelledBy'}
+        cancelReason: {type: string, description: 'D14: lý do hủy', x-visible-to: [V1, V3, V6]}
+        acceptedAt: {type: string, format: date-time, x-visible-to: [V1, V2, V6]}
+        version: {type: integer, description: Dùng khi sửa, x-visible-to: [V1]}
+        updatedAt: {type: string, format: date-time, x-visible-to: [V1]}
+        allowedActions:
+          type: array
+          description: Các hành động người gọi được làm lúc này theo quyền và bảng khóa mục 5.1 (web dùng để hiện nút; máy chủ vẫn kiểm tra lại)
+          items: {type: string, enum: [EDIT, DELETE, PUBLISH, CANCEL, ACCEPT, SUBMIT_BID, REVISE_BID, WITHDRAW_BID, RESUBMIT_BID, ADMIN_CANCEL, ADMIN_VIEW_BIDS]}
+      example:
+        viewerClass: V4
+        id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        title: Đặt 5.000 quạt giấy in logo cho hội nghị
+        category: {id: 1b4e28ba-2fa1-41d2-883f-0016d3cca427, name: Quạt quà tặng in logo}
+        quantity: 5000
+        bidDeadline: '2026-12-01'
+        status: BIDDING
+        bidCount: 3
+        isAcceptingBids: true
+        postedAt: '2026-11-20T02:15:00.000Z'
+        description: Quạt giấy nan tre 25 cm, in logo 2 màu ở một mặt, đóng gói 50 chiếc mỗi bó.
+        deliveryDeadline: '2026-12-20'
+        stages: []
+        buyerName: Trường THPT A
+        attachments: []
+        budget: 60000000
+        isMatch: true
+        allowedActions: [SUBMIT_BID]
+    BuyerContact:
+      type: object
+      description: 'D6: email và điện thoại của Buyer. Chỉ có khi người xem là Buyer chủ, Artisan có báo giá Accepted của yêu cầu, hoặc Admin sau khi yêu cầu đóng.'
+      x-visible-to: [V1, V2, V6]
+      required: [email]
+      properties:
+        email: {type: string, format: email}
+        phone: {type: string}
+    MyBidBrief:
+      type: object
+      description: Báo giá của chính Artisan đang xem (không bao giờ là báo giá của hộ khác).
+      x-visible-to: [V2, V3]
+      required: [id, status, currentVersion, unitPrice, quantity, completionDate]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/BidStatus'}
+        currentVersion: {type: integer}
+        unitPrice: {type: integer}
+        quantity: {type: integer}
+        completionDate: {type: string, format: date}
+        allotmentId: {type: string, format: uuid}
+    MyQuoteRequestItem:
+      type: object
+      required: [id, title, status, bidCount, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        quantity: {type: integer}
+        bidDeadline: {type: string, format: date}
+        status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+        bidCount: {type: integer}
+        cancelledBy: {$ref: '#/components/schemas/CancelledBy'}
+        cancelReason: {type: string}
+        updatedAt: {type: string, format: date-time}
+    CancelInput:
+      type: object
+      properties:
+        reason: {type: string, maxLength: 500}
+    AcceptBidsInput:
+      type: object
+      required: [selections]
+      properties:
+        selections:
+          type: array
+          minItems: 1
+          description: Không trùng bidId; mọi báo giá phải thuộc yêu cầu này
+          items:
+            type: object
+            required: [bidId, seenVersion]
+            properties:
+              bidId: {type: string, format: uuid}
+              seenVersion: {type: integer, minimum: 1, description: Số phiên bản Buyer đang xem lúc bấm Chốt (BRULE-34)}
+      example:
+        selections:
+          - {bidId: 0f8fad5b-d9cb-469f-a165-70867728950e, seenVersion: 2}
+          - {bidId: 7c9e6679-7425-40de-944b-e07fc1f90ae7, seenVersion: 1}
+    AcceptBidsResult:
+      type: object
+      required: [request, allotments]
+      properties:
+        request: {$ref: '#/components/schemas/QuoteRequestDetail'}
+        allotments: {type: array, items: {$ref: '#/components/schemas/Allotment'}}
+    StatusHistoryItem:
+      type: object
+      required: [id, entityType, entityId, toStatus, transitionCode, actorName, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        entityType: {type: string, enum: [QUOTE_REQUEST, BID, ALLOTMENT]}
+        entityId: {type: string, format: uuid}
+        fromStatus: {type: string, nullable: true, description: null khi tạo mới}
+        toStatus: {type: string}
+        transitionCode: {type: string, description: ST-01 … ST-22}
+        actorName: {type: string, description: 'Tên hiển thị hoặc "Hệ thống"; không bao giờ là tên hộ khác với người xem là Artisan'}
+        reason: {type: string}
+        bidVersionNo: {type: integer}
+        createdAt: {type: string, format: date-time}
+    ProgressInput:
+      type: object
+      required: [percent]
+      properties:
+        percent: {type: integer, minimum: 0, maximum: 100}
+        note: {type: string, maxLength: 500}
+    ProgressUpdate:
+      type: object
+      required: [id, percent, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        percent: {type: integer}
+        note: {type: string}
+        createdAt: {type: string, format: date-time}
+    HandOverInput:
+      type: object
+      properties:
+        handoverNote: {type: string, maxLength: 500}
+    Allotment:
+      type: object
+      description: Phần việc. Artisan chỉ nhận phần việc của chính mình; không bao giờ nhận phần việc, số lượng hay tên của hộ khác trong cùng yêu cầu (BRULE-48).
+      required: [id, quoteRequest, bidId, bidVersionNo, quantity, unitPrice, totalAmount, committedDate, status, progressPercent, isOverdue, progressUpdates, batches]
+      properties:
+        id: {type: string, format: uuid}
+        quoteRequest:
+          type: object
+          required: [id, title, status]
+          properties:
+            id: {type: string, format: uuid}
+            title: {type: string}
+            status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+        bidId: {type: string, format: uuid}
+        bidVersionNo: {type: integer, description: Phiên bản báo giá được chốt}
+        artisan: {$ref: '#/components/schemas/ShowroomRef'}
+        quantity: {type: integer, description: Bất biến}
+        unitPrice: {type: integer, description: Bất biến}
+        totalAmount: {type: integer, format: int64}
+        committedDate: {type: string, format: date, description: Ngày hoàn thành cam kết (bất biến)}
+        status: {$ref: '#/components/schemas/AllotmentStatus'}
+        progressPercent: {type: integer}
+        isOverdue: {type: boolean, description: 'Nhãn "Trễ hạn": quá committedDate mà chưa Handed Over'}
+        startedAt: {type: string, format: date-time}
+        handedOverAt: {type: string, format: date-time}
+        handoverNote: {type: string}
+        deliveredAt: {type: string, format: date-time}
+        progressUpdates: {type: array, description: Mới nhất trước, items: {$ref: '#/components/schemas/ProgressUpdate'}}
+        batches:
+          type: array
+          items:
+            type: object
+            required: [id, code, productName, status, publicUrl]
+            properties:
+              id: {type: string, format: uuid}
+              code: {type: string}
+              productName: {type: string}
+              status: {$ref: '#/components/schemas/BatchStatus'}
+              publicUrl: {type: string}
+        buyerContact: {$ref: '#/components/schemas/BuyerContact'}
+    AllotmentListItem:
+      type: object
+      required: [id, quoteRequest, quantity, unitPrice, committedDate, status, progressPercent, isOverdue]
+      properties:
+        id: {type: string, format: uuid}
+        quoteRequest:
+          type: object
+          required: [id, title, status]
+          properties:
+            id: {type: string, format: uuid}
+            title: {type: string}
+            status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+        quantity: {type: integer}
+        unitPrice: {type: integer}
+        committedDate: {type: string, format: date}
+        status: {$ref: '#/components/schemas/AllotmentStatus'}
+        progressPercent: {type: integer}
+        isOverdue: {type: boolean}
+    DispatchItem:
+      type: object
+      description: Một dòng của bảng điều phối. Không có đơn giá ở bất kỳ trạng thái nào.
+      required: [id, title, buyerName, quantity, status, bidCount, bidDeadline, deliveryDeadline]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        buyerName: {type: string}
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        quantity: {type: integer}
+        status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+        cancelledBy: {$ref: '#/components/schemas/CancelledBy'}
+        bidCount: {type: integer}
+        bidDeadline: {type: string, format: date}
+        deliveryDeadline: {type: string, format: date}
+        postedAt: {type: string, format: date-time}
+        allotments:
+          type: array
+          description: Chỉ có khi yêu cầu từ ACCEPTED trở đi
+          x-visible-to: [V6]
+          items:
+            type: object
+            required: [artisanName, quantity, status, progressPercent, batchCount]
+            properties:
+              artisanName: {type: string}
+              quantity: {type: integer}
+              status: {$ref: '#/components/schemas/AllotmentStatus'}
+              progressPercent: {type: integer}
+              batchCount: {type: integer}
+    AdminClosedRequest:
+      type: object
+      description: Dữ liệu kín của yêu cầu đã đóng, chỉ đọc, chỉ cho ADMIN (lớp V6).
+      required: [request, bids, allotments]
+      properties:
+        request: {$ref: '#/components/schemas/QuoteRequestDetail'}
+        bids: {type: array, items: {$ref: '#/components/schemas/BidDetail'}}
+        allotments: {type: array, items: {$ref: '#/components/schemas/Allotment'}}
+
+    # ───────────── BID ─────────────
+    BidInput:
+      type: object
+      required: [unitPrice, quantity, completionDate]
+      properties:
+        unitPrice: {type: integer, minimum: 1, maximum: 1000000000, description: Đơn giá VND / chiếc}
+        quantity: {type: integer, minimum: 1, description: Số lượng nhận; tối đa bằng số lượng của yêu cầu}
+        completionDate: {type: string, format: date, description: Không ở quá khứ}
+        note: {type: string, maxLength: 1000}
+        sampleImages: {type: array, maxItems: 5, items: {$ref: '#/components/schemas/MediaInput'}}
+    BidRevisionInput:
+      allOf:
+        - {$ref: '#/components/schemas/BidInput'}
+        - type: object
+          required: [baseVersion]
+          properties:
+            baseVersion: {type: integer, minimum: 1, description: Phiên bản hiệu lực mà Artisan đang sửa; khác phiên bản hiệu lực hiện tại → ERR-BID-15}
+    BidVersion:
+      type: object
+      description: Một phiên bản báo giá, bất biến sau khi tạo.
+      required: [versionNo, unitPrice, quantity, totalAmount, completionDate, sampleImages, createdAt, isCurrent, isAccepted]
+      properties:
+        versionNo: {type: integer}
+        unitPrice: {type: integer}
+        quantity: {type: integer}
+        totalAmount: {type: integer, format: int64, description: unitPrice × quantity}
+        completionDate: {type: string, format: date}
+        note: {type: string}
+        sampleImages: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        createdAt: {type: string, format: date-time}
+        isCurrent: {type: boolean, description: Phiên bản hiệu lực}
+        isAccepted: {type: boolean, description: Phiên bản được chốt}
+    ChannelState:
+      type: object
+      required: [isOpen]
+      properties:
+        isOpen: {type: boolean}
+        readOnlyReason: {type: string, enum: [BID_WITHDRAWN, BID_REJECTED, BID_VOID, ALLOTMENT_DELIVERED, REQUEST_CANCELLED, REQUEST_EXPIRED]}
+    BidDetail:
+      type: object
+      description: Dữ liệu kín (D7, D8). Chỉ trả cho Artisan chủ báo giá, Buyer chủ yêu cầu, và ADMIN sau khi yêu cầu đóng.
+      x-visible-to: [V1, V2, V3, V6]
+      required: [id, quoteRequest, status, currentVersion, firstSubmittedAt, updatedAt, versions, channel]
+      properties:
+        id: {type: string, format: uuid}
+        quoteRequest:
+          type: object
+          required: [id, title, status, quantity]
+          properties:
+            id: {type: string, format: uuid}
+            title: {type: string}
+            status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+            quantity: {type: integer}
+            bidDeadline: {type: string, format: date}
+            deliveryDeadline: {type: string, format: date}
+            buyerName: {type: string}
+        artisan: {$ref: '#/components/schemas/ShowroomRef'}
+        status: {$ref: '#/components/schemas/BidStatus'}
+        currentVersion: {type: integer}
+        acceptedVersion: {type: integer}
+        firstSubmittedAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        versions: {type: array, description: Mới nhất trước, items: {$ref: '#/components/schemas/BidVersion'}}
+        channel: {$ref: '#/components/schemas/ChannelState'}
+        allotmentId: {type: string, format: uuid}
+        buyerContact: {$ref: '#/components/schemas/BuyerContact'}
+    BidCompareRow:
+      type: object
+      description: Một dòng bảng so sánh, giá trị lấy từ phiên bản hiệu lực. Chỉ cho Buyer chủ (V1).
+      x-visible-to: [V1]
+      required: [id, artisan, status, currentVersion, unitPrice, quantity, totalAmount, completionDate, isLate, firstSubmittedAt]
+      properties:
+        id: {type: string, format: uuid}
+        artisan: {$ref: '#/components/schemas/ShowroomRef'}
+        status: {$ref: '#/components/schemas/BidStatus'}
+        currentVersion: {type: integer, description: Gửi lại làm seenVersion khi chốt}
+        unitPrice: {type: integer}
+        quantity: {type: integer}
+        totalAmount: {type: integer, format: int64}
+        completionDate: {type: string, format: date}
+        isLate: {type: boolean, description: 'Nhãn "Trễ hạn giao": ngày hoàn thành sau hạn giao của yêu cầu'}
+        note: {type: string}
+        firstSubmittedAt: {type: string, format: date-time}
+    MyBidItem:
+      type: object
+      required: [id, quoteRequest, status, currentVersion, unitPrice, quantity, completionDate, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        quoteRequest:
+          type: object
+          required: [id, title, status]
+          properties:
+            id: {type: string, format: uuid}
+            title: {type: string}
+            status: {$ref: '#/components/schemas/QuoteRequestStatus'}
+            cancelledBy: {$ref: '#/components/schemas/CancelledBy'}
+            cancelReason: {type: string}
+        status: {$ref: '#/components/schemas/BidStatus'}
+        currentVersion: {type: integer}
+        unitPrice: {type: integer}
+        quantity: {type: integer}
+        completionDate: {type: string, format: date}
+        allotmentId: {type: string, format: uuid}
+        updatedAt: {type: string, format: date-time}
+    MessageInput:
+      type: object
+      description: Phải có `content` hoặc ít nhất 1 ảnh (ERR-BID-12).
+      properties:
+        content: {type: string, maxLength: 2000}
+        images: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/MediaInput'}}
+    Message:
+      type: object
+      required: [id, sender, images, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        sender:
+          type: object
+          required: [id, displayName, role]
+          properties:
+            id: {type: string, format: uuid}
+            displayName: {type: string}
+            role: {$ref: '#/components/schemas/Role'}
+        content: {type: string}
+        images: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
+        createdAt: {type: string, format: date-time}
+    MessagePage:
+      type: object
+      required: [items, hasMore, channel]
+      properties:
+        items: {type: array, maxItems: 50, description: Cũ trước mới sau, items: {$ref: '#/components/schemas/Message'}}
+        hasMore: {type: boolean, description: Còn tin cũ hơn để tải thêm}
+        channel: {$ref: '#/components/schemas/ChannelState'}

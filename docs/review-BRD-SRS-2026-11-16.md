@@ -114,7 +114,7 @@ Bản trước khi sửa được sao lưu ngoài repo vì `docs/` chưa đượ
 - **Giữ Must:** phần việc vẫn giữ trạng thái Handed Over, vì bỏ đi sẽ phải sửa state machine (ST-21) và schema, tốn hơn phần tiết kiệm được. Kênh bàn bạc và bảng điều phối (FR-RFQ-23) cũng giữ Must vì là quyết định [Chốt].
 - **Should thay vì cắt:** FR-BID-12 (tự rút báo giá khi khóa hộ) chuyển sang Should cùng chức năng khóa, không cắt riêng.
 
-**Downstream phải cập nhật** (chưa sửa, vì hợp đồng cần cả nhóm duyệt):
+**Downstream:** ✅ đã đồng bộ cùng ngày (04-design v1.1, openapi v1.1.0: 102 operation, schema: 26 model). Bảng dưới là danh sách việc đã làm; hợp đồng vẫn cần 2 người còn lại duyệt qua PR:
 
 | File | Việc cần làm |
 |---|---|
