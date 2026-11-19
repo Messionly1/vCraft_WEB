@@ -7,7 +7,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/06-tasks.md` |
-| Phiên bản | 1.1 |
+| Phiên bản | 1.2 |
 | Ngày phát hành | 19/11/2026 |
 | Trạng thái | Draft, chờ nhóm duyệt cùng lúc đóng băng hợp đồng (21/11/2026) |
 | Tài liệu nguồn | `docs/04-design.md` v1.1 · `docs/contracts/openapi.yaml` v1.1.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model). Truy vết tới `docs/03-SRS.md` v1.2 khi cần |
@@ -19,6 +19,7 @@
 |---|---|---|
 | 1.0 | 19/11/2026 | Bản đầu tiên: rà soát đầu vào, lịch 3 sprint, Sprint 0 và Sprint 1 chi tiết, Sprint 2–3 ở mức task |
 | 1.1 | 19/11/2026 | Đối chiếu với khung đã dựng (TASK-SYS-01 … 03): thêm §6.5 "Đã có trong khung"; §4.2 sửa hạn `loginAs` và các dòng đã có bản thật; §7 thêm cột "Cần trước", "Xong khi" (đủ cho task ưu tiên 1); thêm §10 "Giao task cho AI". Không đổi ID task |
+| 1.2 | 19/11/2026 | Cân lại tải: (1) tách bàn bạc khỏi TASK-BID-02 sang TASK-BID-06 (ưu tiên 2) vì K3 không cần, giảm tải cho Huy trước M2; (2) SCR-20 vào TASK-RFQ-06 (trước đó không task nào có); (3) hạn `withdrawAllForLockedArtisan` 01/12 → 04/12 cho khớp ưu tiên 3; (4) TASK-MEDIA-01 chia 2 đợt, `Logo`, `FanPattern` và bố cục màn hình dời sang TASK-MEDIA-05; (5) thêm TASK-SYS-09 deploy thử trong Sprint 2. Mục (1) và (4) đổi phạm vi việc của Huy và Trí: cần hai người xác nhận khi duyệt |
 
 **Quy ước:** `TASK-<MOD>-xx` cố định, không đánh số lại; task bỏ thì ghi "Đã hủy". Đơn vị ước lượng là ngày-người (có AI hỗ trợ). D1 … D7 là ngày thứ 1 … 7 của sprint.
 
@@ -100,14 +101,14 @@
 | `loginAs` (test), middleware `authenticate`, `requireRole`, `requireApprovedArtisan` | Thắng | Trí, Huy | Middleware: bản khung đã có (19/11) | `loginAs`: 22/11 (D1, TASK-SYS-04) · middleware đủ Redis: 24/11 |
 | `ntf.notify / notifyMany`, `adm.audit` | Thắng | Trí, Huy | – | Đã có (19/11) |
 | `withTx`, `lockRow`, `withRequestLock` (`shared/db/tx.ts`) | Huy (khung đã viết sẵn) | Cả nhóm | Bản chạy được đã có (19/11) | 23/11: gọi `applyExpiryIfDue` sau khi khóa |
-| Design token trong `tailwind.config.ts` + `shared/ui` cơ bản | Trí | Thắng, Huy | 22/11 (token) | 24/11 |
+| Design token trong `tailwind.config.ts` + `shared/ui` cơ bản | Trí | Thắng, Huy | 22/11 (token) | 23/11 (đợt 1: `Button`, `Card`, `FormField`, `ErrorBanner`) · 25/11 (đợt 2) |
 | `uploadMedia`, `media.attach / detachAll / listFor / toImageRef` | Trí | Thắng (hồ sơ), Huy (ảnh mẫu, tin nhắn, tệp đính kèm) | 21/11 | 24/11 |
 | `show.createDraftShowroom`, `getShowroomRefs` | Trí | Thắng (duyệt hồ sơ), Huy | `createDraftShowroom` đã ghi được showroom Nháp (19/11) · `getShowroomRefs`: 21/11 | 24/11 |
 | `show.findMatchingArtisanIds`, `isMatch` | Trí | Huy (FR-RFQ-05) | 21/11 (trả rỗng) | 26/11 |
 | `prod.getPublicProductRef`, `listLatestPublic` | Trí | Huy (FR-RFQ-03), Thắng (trang chủ) | 21/11 | 30/11 |
 | `batch.lockOwnedBatch`, `getBatchRefs` | Trí | Huy (FR-RFQ-17) | 21/11 | 30/11 |
 | `rfq.listOpenSummaries`, `countByStatus` | Huy | Thắng (trang chủ, bảng làm việc Admin) | 21/11 | 30/11 |
-| `bid.withdrawAllForLockedArtisan` | Huy | Thắng (FR-ADM-09) | 21/11 | 01/12 |
+| `bid.withdrawAllForLockedArtisan` | Huy | Thắng (FR-ADM-09) | 21/11 | 04/12 (ADM-05 cũng ưu tiên 3) |
 | `auth.revokeSessions`, `invalidateUserSnapshot` | Thắng | Thắng (adm) | – | 24/11 |
 
 `loginAs` có ở D1 không làm ai phải chờ: các task D1 của Trí và Huy (MEDIA-01, PROD-01, RFQ-01) không cần đăng nhập. Task đầu tiên cần route có đăng nhập là MEDIA-02 (D2) và RFQ-03 (D3).
@@ -179,7 +180,7 @@ Hết Sprint 1, mọi luồng chính của từng module chạy được **qua A
 
 | ID | Việc | FR / operation | Ngày | Cần trước | Xong khi |
 |---|---|---|---|---|---|
-| TASK-MEDIA-01 | Design system: token màu (tre, giấy dó, sơn son), font hỗ trợ tiếng Việt, bo góc, bóng; `shared/ui`: `Logo`, `FanPattern`, `Button`, `Card`, `FormField`, `ImageFrame`, `Skeleton`, `EmptyState`, `ErrorBanner`, `StatusBadge`, `Pagination`, `PageHeader`; viết `docs/05-ui-spec.md` (token, thành phần, bố cục khung của các màn hình chính) | FR-MEDIA-09; NFR-18.1, 18.2 | D1–D2 (bắt đầu từ 20/11) | SYS-03 | Token có trong `tailwind.config.ts` từ D1; Thắng và Huy dùng được thành phần từ D3 |
+| TASK-MEDIA-01 | Design system: token màu (tre, giấy dó, sơn son), font hỗ trợ tiếng Việt, bo góc, bóng; `shared/ui` đợt 1: `Button`, `Card`, `FormField`, `ErrorBanner`; đợt 2: `Skeleton`, `EmptyState`, `StatusBadge`, `Pagination`, `PageHeader`; viết `docs/05-ui-spec.md` phần token và thành phần (`Logo`, `FanPattern`, bố cục màn hình: TASK-MEDIA-05) | FR-MEDIA-09; NFR-18.1, 18.2 | D1–D2 (bắt đầu từ 20/11), đợt 2 D4 | SYS-03 | Token có trong `tailwind.config.ts` từ D1; Thắng và Huy dùng được đợt 1 từ D2 (23/11), đợt 2 từ D4 (25/11) |
 | TASK-PROD-01 | Dữ liệu tham chiếu: seed 6 danh mục, 9 công đoạn mẫu đúng thứ tự; `listCategories`, `listProcessStages` | FR-PROD-01 | D1 | SYS-02 | Cả hai operation có test; seed chạy lại được nhiều lần |
 | TASK-MEDIA-02 | Pipeline ảnh: Multer nhận ≤ 10 tệp, kiểm tra loại theo nội dung và cỡ, từ chối riêng lẻ; Sharp tạo 3 bản WebP 300 / 800 / 1.600, bỏ siêu dữ liệu; lưu theo design §7.3; `uploadMedia`, `deleteUnattachedMedia`; hàm `media.attach / detachAll / listFor / toImageRef`; phục vụ `/media` tĩnh | FR-MEDIA-01, 02, 03, 04 (API) | D2–D3 | SYS-02 | 1 ảnh 10 MB xử lý ≤ 5 giây; tệp `.gif` / 12 MB bị từ chối riêng, tệp hợp lệ vẫn nhận; Thắng và Huy gọi được `attach` từ 24/11 |
 | TASK-MEDIA-03 | Web: `ImageUploader` (chọn nhiều, xem trước, xóa, kéo đổi thứ tự, mô tả thay thế, tiến trình), `ImageFrame` tải lười giữ tỉ lệ, `ProtectedImage` khung | FR-MEDIA-04, 05 (UI) | D3–D4 | MEDIA-01, MEDIA-02 | Dùng được trong form sản phẩm và form đăng ký Artisan |
@@ -198,7 +199,7 @@ Hết Sprint 1, mọi luồng chính của từng module chạy được **qua A
 | TASK-RFQ-04 | Sàn và chi tiết theo lớp người xem: `resolveViewerClass` (V1 … V8) và mapper theo nhóm D1 … D14; nhãn "Phù hợp" và xếp ưu tiên; cache 60 giây chỉ cho V8; hàm `listOpenSummaries`, `countByStatus` | FR-RFQ-05, 06, 07, FR-BID-08 (phần yêu cầu) · `listQuoteRequests`, `getQuoteRequest` | D4–D5 | RFQ-03, SHOW-01 (`isMatch`) | Unit test mapper cho cả 8 lớp; Guest không có mô tả, hạn giao; Buyer khác không có tệp, ngân sách |
 | TASK-RFQ-05 | Buyer hủy yêu cầu (Sent / Bidding, báo giá → Void, NTF-08); trang "Yêu cầu của tôi" | FR-RFQ-09, 12 · `cancelQuoteRequest`, `listMyQuoteRequests` | D5 | RFQ-02 | Test ST-04, ST-05; yêu cầu Accepted hủy bị từ chối |
 | TASK-BID-01 | Gửi báo giá kín (ST-12, kích hoạt ST-03 đúng 1 lần), sửa tạo phiên bản mới (ST-13), rút (ST-14); `listRequestBids` (Buyer chủ, mặc định theo thời điểm gửi), `getBid`, `listMyBids`; `bidCount` = số báo giá Submitted | FR-BID-01, 02, 03, 06, 07, FR-BID-08 · `submitBid`, `reviseBid`, `withdrawBid`, `listRequestBids`, `getBid`, `listMyBids` | D5–D7 | RFQ-04, MEDIA-02 (ảnh mẫu) | Test ST-12, 13, 14 + cặp xung đột số 9 (2 báo giá đầu tiên cùng lúc); Artisan khác và Admin không đọc được nội dung báo giá |
-| TASK-RFQ-06 | Web: SCR-10 sàn (lọc trạng thái, danh mục, nhãn "Phù hợp" / "Bạn đã báo giá"), SCR-11 chi tiết theo lớp người xem, SCR-32 "Yêu cầu của tôi", SCR-33 form yêu cầu (lưu nháp, đăng, tệp đính kèm ảnh) | UI của FR-RFQ-01 … 09, 12 | D6–D7 | RFQ-03, 04, 05, AUTH-03, MEDIA-03 | Buyer tạo nháp → đăng → thấy trên sàn trên giao diện, không tải lại trang |
+| TASK-RFQ-06 | Web: SCR-10 sàn (lọc trạng thái, danh mục, nhãn "Phù hợp" / "Bạn đã báo giá"), SCR-11 chi tiết theo lớp người xem, SCR-32 "Yêu cầu của tôi", SCR-33 form yêu cầu (lưu nháp, đăng, tệp đính kèm ảnh); SCR-20 bảng làm việc Artisan `/xuong` (trạng thái showroom, yêu cầu phù hợp mới, báo giá đang chờ; khối "phần việc đang làm" thêm ở RFQ-08) | UI của FR-RFQ-01 … 09, 12; FR-BID-07 (SCR-20) | D6–D7 | RFQ-03, 04, 05, AUTH-03, MEDIA-03 | Buyer tạo nháp → đăng → thấy trên sàn trên giao diện, không tải lại trang |
 
 ### 6.3. Bảng theo dõi Sprint 1
 
@@ -209,7 +210,7 @@ Cập nhật mỗi tối: `Chưa` · `Đang` · `Review` · `Xong`.
 | D1 22/11 | SYS-04, AUTH-01 | MEDIA-01, PROD-01 | RFQ-01 |
 | D2 23/11 | AUTH-01, ADM-01, NTF-01 | MEDIA-01, MEDIA-02 | RFQ-01, RFQ-02 |
 | D3 24/11 | AUTH-01, AUTH-02, AUTH-03 | MEDIA-02, MEDIA-03, SHOW-01 | RFQ-02, RFQ-03 |
-| D4 25/11 | AUTH-03, ADM-02 | MEDIA-03, SHOW-01 | RFQ-03, RFQ-04 |
+| D4 25/11 | AUTH-03, ADM-02 | MEDIA-01 (đợt 2), MEDIA-03, SHOW-01 | RFQ-03, RFQ-04 |
 | D5 26/11 | ADM-02, ADM-03 | SHOW-01, PROD-02 | RFQ-04, RFQ-05, BID-01 |
 | D6 27/11 | ADM-03, NTF-02 | PROD-02, BATCH-01 | BID-01, RFQ-06 |
 | D7 28/11 | ADM-03, NTF-02 · sprint review | BATCH-01, QR-01 · sprint review | BID-01, RFQ-06 · sprint review |
@@ -263,6 +264,7 @@ Ngày cụ thể chốt ở sprint review 28/11. Thứ tự trong cột "Ưu ti�
 | TASK-ADM-05 | Danh sách tài khoản, khóa (hủy phiên, ẩn showroom / sản phẩm / pin, gọi `bid.withdrawAllForLockedArtisan` trong cùng transaction), mở khóa; SCR-39 | FR-ADM-08, 09, 10 | 3 | AUTH-01, BID-04 (stub được) | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 | TASK-ADM-06 | Admin tạo tài khoản Artisan trực tiếp, mật khẩu ban đầu hiện 1 lần; SCR-40 | FR-ADM-11 | 3 | AUTH-01 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 | TASK-ADM-07 | Rà đủ mọi loại `AuditAction`; `listAuditLogs` có lọc; SCR-45 | FR-ADM-12, 13 | 3 | ADM-01 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
+| TASK-SYS-09 | Deploy thử lên VPS: `docker-compose.prod.yml`, nginx, HTTPS, seed tối thiểu; chốt tên miền demo (`PUBLIC_BASE_URL`, RISK-08) | – | 2 | SYS-01 | Web và API chạy trên VPS qua HTTPS; tên miền demo đã chốt trước 05/12; các bước deploy ghi vào README |
 | TASK-NTF-03 | "Đánh dấu tất cả đã đọc"; kiểm đủ NTF-01 … NTF-18 và quy tắc gộp AS-SRS-10 với Huy, Trí | FR-NTF-01, 04 | 3 | NTF-01; Trí, Huy đã gọi `notify` ở chỗ của mình | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 
 **Trí**
@@ -275,15 +277,16 @@ Ngày cụ thể chốt ở sprint review 28/11. Thứ tự trong cột "Ưu ti�
 | TASK-PROD-03 | Danh sách sản phẩm công khai theo Hộ / Phân loại (24 / trang), tìm kiếm và sắp xếp, chi tiết sản phẩm (không có nút mua); `prod.getPublicProductRef`, `listLatestPublic`; SCR-04, SCR-05 | FR-PROD-06, 07, 08 | 1 | PROD-02 | 24 sản phẩm / trang, lọc theo phân loại và theo hộ đúng; chi tiết có ảnh cỡ lớn, nhãn "Giá tham khảo", link showroom và link lô; không có nút mua; tìm "lua sen" ra "Quạt lụa vẽ sen"; `getPublicProductRef`, `listLatestPublic` là bản thật trước 30/11 |
 | TASK-QR-02 | Khối "Lô gần đây" ở showroom và chi tiết sản phẩm | FR-QR-05 | 2 | QR-01, SHOW-03, PROD-03 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 | TASK-MEDIA-04 | Tệp kín: `getProtectedMedia` + `registerAccessResolver` cho từng ngữ cảnh (hồ sơ, đính kèm yêu cầu, ảnh mẫu báo giá, tin nhắn); tệp PDF đính kèm yêu cầu | FR-MEDIA-08, 06 | 2 | MEDIA-02, RFQ-03, BID-01 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
-| TASK-MEDIA-05 | Rà mọi danh sách chỉ dùng thumbnail + tải lười; mọi danh sách có khung xương / trống / lỗi; hoàn thiện `05-ui-spec.md` cho các màn hình còn lại | FR-MEDIA-05, 09 | 3 | – | Theo AC của các FR; chốt chi tiết ở review 28/11 |
+| TASK-MEDIA-05 | `Logo`, `FanPattern` (từ MEDIA-01); rà mọi danh sách chỉ dùng thumbnail + tải lười; mọi danh sách có khung xương / trống / lỗi; bố cục màn hình trong `05-ui-spec.md` | FR-MEDIA-05, 09 | 3 | – | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 
 **Huy**
 
 | ID | Việc | FR | Ưu tiên | Cần trước | Xong khi |
 |---|---|---|---|---|---|
 | TASK-RFQ-07 | Chốt báo giá trong `withRequestLock`: kiểm phiên bản đã thấy, nguyên tử ST-09 + ST-16 / 17 / 19, cố định số báo giá, mở liên hệ Buyer; SCR-34 bảng so sánh có ô chọn, thanh tổng số lượng, hộp xác nhận | FR-RFQ-13, 14, FR-BID-06 (UI), FR-BID-13 | 1 | RFQ-01, RFQ-02, BID-01 | Integration test cho AC của FR-RFQ-13: A 3.000 + B 2.000 → yêu cầu Accepted, C Rejected, 2 phần việc; chỉ chọn A → ERR-RFQ-10, không gì thay đổi; chọn báo giá Withdrawn → ERR-RFQ-12; Admin hoặc Buyer khác bị từ chối. FR-RFQ-14: phiên bản đã thấy bị lệch → ERR-RFQ-11; chốt và sửa giá cùng lúc chỉ 1 thao tác thành công; bấm Chốt 2 lần → 1 bộ phần việc. FR-BID-13: chỉ hộ được chọn thấy email, điện thoại của Buyer |
-| TASK-RFQ-08 | Phần việc: bắt đầu sản xuất (ST-20 → ST-10 một lần), tiến độ, gắn / gỡ lô (qua `batch.lockOwnedBatch`), báo bàn giao, Buyer xác nhận (ST-22 → ST-11); SCR-30, SCR-31, thẻ phần việc trong SCR-34 | FR-RFQ-15 … 20, 25 | 1 | RFQ-07, BATCH-02 (`lockOwnedBatch`, 30/11) | **M2:** kịch bản K3 chạy Draft → Delivered trên giao diện, chia cho 2 hộ. Test: 2 hộ bắt đầu sản xuất cùng lúc → yêu cầu chuyển In Production đúng 1 lần; tiến độ 120% → ERR-RFQ-20; gắn lô của hộ khác → ERR-RFQ-19; báo bàn giao khi chưa gắn lô → ERR-RFQ-18; xác nhận 2 lần → ghi 1 lần, 1 thông báo; hộ A không thấy phần việc của B |
-| TASK-BID-02 | Web SCR-28 form báo giá (thành tiền tự tính, cảnh báo trễ hạn giao), SCR-27 báo giá của tôi; bàn bạc: `sendBidMessage`, `listBidMessages`, SCR-29, SCR-35 | FR-BID-01 … 03, 07 (UI), FR-BID-09, 10 | 1 | BID-01, MEDIA-03 | Form tự tính thành tiền; tin nhắn ở báo giá Rejected / Withdrawn / Void → ERR-BID-11; 2.001 ký tự hoặc 4 ảnh → ERR-BID-12; Artisan khác không thấy kênh bàn bạc; người nhận có NTF-05 |
+| TASK-RFQ-08 | Phần việc: bắt đầu sản xuất (ST-20 → ST-10 một lần), tiến độ, gắn / gỡ lô (qua `batch.lockOwnedBatch`), báo bàn giao, Buyer xác nhận (ST-22 → ST-11); SCR-30, SCR-31, thẻ phần việc trong SCR-34, khối "phần việc đang làm" ở SCR-20 | FR-RFQ-15 … 20, 25 | 1 | RFQ-07, BATCH-02 (`lockOwnedBatch`, 30/11) | **M2:** kịch bản K3 chạy Draft → Delivered trên giao diện, chia cho 2 hộ. Test: 2 hộ bắt đầu sản xuất cùng lúc → yêu cầu chuyển In Production đúng 1 lần; tiến độ 120% → ERR-RFQ-20; gắn lô của hộ khác → ERR-RFQ-19; báo bàn giao khi chưa gắn lô → ERR-RFQ-18; xác nhận 2 lần → ghi 1 lần, 1 thông báo; hộ A không thấy phần việc của B |
+| TASK-BID-02 | Web SCR-28 form báo giá (thành tiền tự tính, cảnh báo trễ hạn giao), SCR-27 báo giá của tôi. Bàn bạc tách sang TASK-BID-06 | FR-BID-01 … 03, 07 (UI) | 1 | BID-01, MEDIA-03 | Artisan gửi, sửa, rút báo giá trên giao diện (phần báo giá của K3); thành tiền tự tính; hạn giao trễ hơn yêu cầu thì có cảnh báo; SCR-27 liệt kê đúng báo giá của mình |
+| TASK-BID-06 | Bàn bạc: `sendBidMessage`, `listBidMessages`; SCR-29 (Artisan), SCR-35 (Buyer) | FR-BID-09, 10 | 2 | BID-01, MEDIA-03; MEDIA-04 cho ảnh trong tin nhắn | Tin nhắn ở báo giá Rejected / Withdrawn / Void → ERR-BID-11; 2.001 ký tự hoặc 4 ảnh → ERR-BID-12; Artisan khác không thấy kênh bàn bạc; người nhận có NTF-05 |
 | TASK-RFQ-09 | Job `expireQuoteRequests` mỗi 5 phút có khóa Redis (ADR-04), ST-07, ST-08, NTF-10 | FR-RFQ-11 | 2 | RFQ-02 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 | TASK-BID-03 | Gửi lại báo giá đã rút (ST-15); lịch sử phiên bản | FR-BID-04, 05 | 2 | BID-01 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
 | TASK-RFQ-10 | Admin: bảng điều phối chỉ đọc (SCR-43), hủy yêu cầu vi phạm (ST-06, audit log), chi tiết yêu cầu đã đóng có audit trước khi đọc (SCR-44), lịch sử trạng thái | FR-RFQ-23, 10, 24, 22 | 2 | RFQ-07, ADM-01 | Theo AC của các FR; chốt chi tiết ở review 28/11 |
@@ -296,7 +299,7 @@ Ngày cụ thể chốt ở sprint review 28/11. Thứ tự trong cột "Ưu ti�
 
 | ID | Việc | Người | Căn cứ |
 |---|---|---|---|
-| TASK-SYS-05 | Triển khai VPS: `docker-compose.prod.yml`, nginx (SPA fallback, `/media`, `/api/v1`), HTTPS, `COOKIE_SECURE`; dự phòng Cloudflare Tunnel; lệnh khôi phục dữ liệu demo ≤ 5 phút | Thắng | AS-21, NFR-11, M4 |
+| TASK-SYS-05 | Hoàn thiện triển khai từ bản deploy thử (SYS-09): `docker-compose.prod.yml`, nginx (SPA fallback, `/media`, `/api/v1`), HTTPS, `COOKIE_SECURE`; dự phòng Cloudflare Tunnel; lệnh khôi phục dữ liệu demo ≤ 5 phút | Thắng | AS-21, NFR-11, M4 |
 | TASK-SYS-06 | Seed tổng (`prisma/seed/index.ts`): gọi seed từng module theo thứ tự; seed Admin, Buyer, Artisan các trạng thái, tin tức | Thắng | Design §12.1 |
 | TASK-SYS-07 | Bộ test phân quyền P01 … P36 (≥ 1 ca bị từ chối mỗi dòng), CCCD (R8); test audit log và NTF-01 … 18 | Thắng (mỗi người điền phần module mình) | NFR-07.1, NFR-08.3, NFR-15.1, 15.2 |
 | TASK-ADM-08 | Test đủ A1 … A7 | Thắng | NFR-16.1 |
@@ -328,7 +331,7 @@ Ngày cụ thể chốt ở sprint review 28/11. Thứ tự trong cột "Ưu ti�
 | QR | 01 · 02 · 03, 04 · 05 | BATCH-01 · BATCH-02 · QR-01 · QR-02 |
 | MEDIA | 01 … 04 · 04, 05 · 06, 08 · 05, 09 | MEDIA-02 · MEDIA-03 · MEDIA-04 · MEDIA-01, MEDIA-05 |
 | RFQ | 01, 02, 04, 08 · 05 … 07 · 09, 12 · 11, 21 · 13, 14 · 15 … 20, 25 · 10, 22 … 24 · 03 | RFQ-03 · RFQ-04 · RFQ-05 · RFQ-02, RFQ-09 · RFQ-01, RFQ-07 · RFQ-08 · RFQ-10 · RFQ-11 |
-| BID | 01 … 03, 06 … 08 · 09, 10 · 04, 05 · 12 · 13 | BID-01, BID-02 · BID-02 · BID-03 · BID-04 · RFQ-07 |
+| BID | 01 … 03, 06 … 08 · 09, 10 · 04, 05 · 12 · 13 | BID-01, BID-02 · BID-06 · BID-03 · BID-04 · RFQ-07 |
 
 Tổng: 112/112 FR còn hiệu lực có task. Không task nào làm FR đã hủy.
 

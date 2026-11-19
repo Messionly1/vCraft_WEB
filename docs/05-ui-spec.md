@@ -47,14 +47,14 @@ Quy ước: đường dẫn tiếng Việt không dấu, `kebab-case`; khu vực
 | SCR-27 | `/xuong/bao-gia` | Báo giá của tôi | Artisan Đã duyệt | `bid` | Huy | TASK-BID-02 |
 | SCR-28 | `/san-yeu-cau/:requestId/bao-gia` | Form báo giá (gửi) | Artisan Đã duyệt | `bid` | Huy | TASK-BID-02 |
 | SCR-28 | `/xuong/bao-gia/:bidId/sua` | Form báo giá (sửa, gửi lại) | Artisan Đã duyệt | `bid` | Huy | TASK-BID-02 |
-| SCR-29 | `/xuong/bao-gia/:bidId` | Chi tiết báo giá và bàn bạc (Artisan) | Artisan Đã duyệt | `bid` | Huy | TASK-BID-02 |
+| SCR-29 | `/xuong/bao-gia/:bidId` | Chi tiết báo giá và bàn bạc (Artisan) | Artisan Đã duyệt | `bid` | Huy | TASK-BID-06 |
 | SCR-30 | `/xuong/phan-viec` | Phần việc của tôi | Artisan Đã duyệt | `rfq` | Huy | TASK-RFQ-08 |
 | SCR-31 | `/xuong/phan-viec/:allotmentId` | Chi tiết phần việc | Artisan Đã duyệt | `rfq` | Huy | TASK-RFQ-08 |
 | SCR-32 | `/mua-si/yeu-cau` | Yêu cầu của tôi | Buyer | `rfq` | Huy | TASK-RFQ-06 |
 | SCR-33 | `/mua-si/yeu-cau/moi` | Form yêu cầu (tạo) | Buyer | `rfq` | Huy | TASK-RFQ-06 |
 | SCR-33 | `/mua-si/yeu-cau/:requestId/sua` | Form yêu cầu (sửa) | Buyer | `rfq` | Huy | TASK-RFQ-06 |
 | SCR-34 | `/mua-si/yeu-cau/:requestId` | Quản lý yêu cầu | Buyer | `rfq` | Huy | TASK-RFQ-07 |
-| SCR-35 | `/mua-si/yeu-cau/:requestId/bao-gia/:bidId` | Chi tiết báo giá và bàn bạc (Buyer) | Buyer | `bid` | Huy | TASK-BID-02 |
+| SCR-35 | `/mua-si/yeu-cau/:requestId/bao-gia/:bidId` | Chi tiết báo giá và bàn bạc (Buyer) | Buyer | `bid` | Huy | TASK-BID-06 |
 | SCR-36 | `/quan-tri` | Bảng làm việc Admin | Admin | `adm` | Thắng | TASK-ADM-03 |
 | SCR-37 | `/quan-tri/ho-so` | Hàng chờ duyệt | Admin | `adm` | Thắng | TASK-ADM-03 |
 | SCR-38 | `/quan-tri/ho-so/:profileId` | Chi tiết hồ sơ | Admin | `adm` | Thắng | TASK-ADM-03 |
