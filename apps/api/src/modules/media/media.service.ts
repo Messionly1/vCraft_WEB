@@ -128,14 +128,20 @@ async function removeUnreferencedAsset(
   id: string,
   filter: Prisma.MediaAssetWhereInput,
 ): Promise<boolean> {
-  return withTx(async (tx) => {
+  // Xóa bản ghi trong transaction trước, xóa tệp SAU khi commit: transaction lỗi thì tệp vẫn còn nguyên,
+  // xóa tệp lỗi thì chỉ để lại tệp rác (không có bản ghi trỏ tới ảnh đã mất). Không giữ khóa dòng khi đụng đĩa.
+  const storageKey = await withTx(async (tx) => {
     await repository.lockAssets(tx, [id]);
     const asset = await repository.findUnreferencedAsset(tx, id, filter);
-    if (!asset) return false;
-    await removeAssetFiles(asset.storageKey);
+    if (!asset) return null;
     await repository.deleteAsset(tx, id);
-    return true;
+    return asset.storageKey;
   });
+  if (storageKey === null) return false;
+  await removeAssetFiles(storageKey).catch((error: unknown) =>
+    console.warn('[media] file cleanup after delete failed', id, error),
+  );
+  return true;
 }
 
 export async function deleteUnattached(userId: string, mediaId: string): Promise<void> {
