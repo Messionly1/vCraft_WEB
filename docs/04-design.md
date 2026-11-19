@@ -74,7 +74,7 @@ flowchart LR
 
 Khi phát triển: `web` chạy Vite dev server (proxy `/api/v1` và `/media` sang `api`), `api` tự phục vụ `/media` bằng `express.static`. Bản demo chỉ chạy **một** bản `api`; thiết kế khóa bằng PostgreSQL và Redis vẫn đúng nếu chạy nhiều bản.
 
-**Biến môi trường chính** (kiểm tra bằng Zod khi khởi động): `DATABASE_URL`, `REDIS_URL`, `PUBLIC_BASE_URL` (địa chỉ gốc công khai, dùng sinh URL trong QR), `JWT_ACCESS_SECRET`, `UPLOAD_DIR`, `VILLAGE_CENTER_LAT`, `VILLAGE_CENTER_LNG`, `VILLAGE_RADIUS_KM=5`, `MAP_TILE_URL`, `COOKIE_SECURE`, `EMAIL_ENABLED=false`.
+**Biến môi trường chính** (kiểm tra bằng Zod khi khởi động): `DATABASE_URL`, `REDIS_URL`, `PUBLIC_BASE_URL` (địa chỉ gốc công khai, dùng sinh URL trong QR), `JWT_ACCESS_SECRET`, `UPLOAD_DIR`, `VILLAGE_CENTER_LAT`, `VILLAGE_CENTER_LNG`, `VILLAGE_RADIUS_KM=5`, `MAP_TILE_URL`, `COOKIE_SECURE`, `EMAIL_ENABLED=false`, `TRUST_PROXY` (số proxy tin cậy: 0 khi dev, 1 sau nginx; tránh lách rate-limit bằng `X-Forwarded-For`).
 
 ---
 
@@ -237,7 +237,7 @@ rateLimit → authenticate | optionalAuth → requireRole(...) → requireApprov
 
 | Cơ chế | Dùng cho | Cách làm |
 |---|---|---|
-| **Khóa bi quan theo yêu cầu** | Mọi thao tác ghi của RFQ, BID và phần việc (Q1 của FR-RFQ-14) | Dòng `QuoteRequest` là "mutex" của cả cụm yêu cầu – báo giá – phần việc. `withRequestLock(requestId, fn, opts?)` mở transaction `READ COMMITTED`, chạy `SELECT … FROM "QuoteRequest" WHERE id = $1 FOR UPDATE`, rồi mới đọc và kiểm tra điều kiện (Q2). Tùy chọn `{ skipLocked: true }` (chỉ job hết hạn dùng, mục 6) thêm `SKIP LOCKED`: dòng đang bị khóa thì trả `{ found: false, skipped: true }` ngay, không chờ |
+| **Khóa bi quan theo yêu cầu** | Mọi thao tác ghi của RFQ, BID và phần việc (Q1 của FR-RFQ-14) | Dòng `QuoteRequest` là "mutex" của cả cụm yêu cầu – báo giá – phần việc. `withRequestLock(requestId, fn, opts?)` mở transaction `READ COMMITTED`, chạy `SELECT … FROM "QuoteRequest" WHERE id = $1 FOR UPDATE`, rồi mới đọc và kiểm tra điều kiện (Q2). Tùy chọn `{ skipLocked: true }` (chỉ job hết hạn dùng, mục 6) thêm `SKIP LOCKED`: dòng đang bị khóa thì trả `{ found: false }` ngay, không chờ |
 | **Khóa bi quan theo dòng** | Lô (L2 … L5), hồ sơ Artisan (A3 … A5), tài khoản (A6, A7), showroom khi công khai | `SELECT … FOR UPDATE` trên đúng dòng đó trong transaction |
 | **Optimistic `version`** | Form sửa nội dung không thuộc luồng báo giá: `Showroom`, `Product`, `News`, `Batch` (thông tin lô), và `QuoteRequest` khi Buyer sửa | Client gửi lại `version` đã đọc; `UPDATE … WHERE id = $1 AND version = $2` rồi `version + 1`. 0 dòng → ERR-SYS-04 (riêng yêu cầu báo giá → ERR-RFQ-13) |
 | **Ràng buộc duy nhất** | Chống lặp và chống trùng khi tạo đồng thời | `User.email`, `ArtisanProfile.activeNationalId`, `Bid(quoteRequestId, artisanId)`, `BidVersion(bidId, versionNo)`, `Allotment.bidId`, `Batch.code`, `Showroom.slug`, khóa chính kép `AllotmentBatch`. Lỗi `P2002` được đổi sang mã ERR tương ứng |
