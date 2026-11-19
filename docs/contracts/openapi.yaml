@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: vCraft API
-  version: 1.1.0
+  version: 1.2.0
   description: |
-    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.1.
+    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.2.
     ĐÓNG BĂNG sau 21/11/2026: muốn đổi phải mở PR và được 2 người còn lại duyệt (04-design §13).
 
     **Extension dùng trong file**
@@ -2207,7 +2207,7 @@ components:
       description: Tên hộ kèm đường dẫn showroom. `slug` vắng mặt khi showroom chưa công khai hoặc hộ đang bị khóa.
       required: [id, name]
       properties:
-        id: {type: string, format: uuid}
+        id: {type: string, format: uuid, description: '`Showroom.id` (dùng cho `listProducts?showroomId=`), không phải `userId` của Artisan'}
         name: {type: string}
         slug: {type: string}
     ReasonInput:
@@ -2897,8 +2897,11 @@ components:
           type: object
           required: [name, isSuspended, certificates]
           properties:
+            id: {type: string, format: uuid, description: '`Showroom.id` để web gọi `listProducts?showroomId=` cho khối "Lối đi tiếp" (FR-QR-03). Vắng mặt cùng điều kiện với `slug`'}
             name: {type: string}
             slug: {type: string, description: Vắng mặt khi hộ bị khóa hoặc showroom chưa công khai (web không hiện link)}
+            latitude: {type: number, description: Vị trí trên bản đồ cho khối "Lối đi tiếp". Vắng mặt cùng điều kiện với `slug`}
+            longitude: {type: number, description: Vắng mặt cùng điều kiện với `slug`}
             isSuspended: {type: boolean, description: 'true ⇒ hiện nhãn "Hộ đang tạm ngừng hoạt động"'}
             coverImage: {$ref: '#/components/schemas/ImageRef'}
             storyExcerpt: {type: string, maxLength: 300}
