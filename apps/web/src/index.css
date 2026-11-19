@@ -2,12 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Font và nền dùng chung; giá trị chốt ở TASK-MEDIA-01 (docs/05-ui-spec.md) */
+/* Nền, font, focus và chuyển động dùng chung (docs/05-ui-spec.md §2, §5) */
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-paper font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-ink;
+  }
+  /* Vòng focus rõ ràng khi dùng bàn phím, không hiện khi bấm chuột (NFR-14) */
+  :focus-visible {
+    @apply shadow-focus outline-none;
+  }
+  ::selection {
+    @apply bg-brand-200 text-ink;
+  }
+}
+
+/* Người dùng bật "giảm chuyển động" thì tắt hiệu ứng (NFR-18.2: hiệu ứng nhẹ, không cản thao tác) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
