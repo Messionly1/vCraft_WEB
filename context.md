@@ -91,6 +91,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 19/11 | Thắng | Sửa CI PR 2: thêm `postinstall: prisma generate` cho `apps/api` (CI cài sạch nên thiếu Prisma Client). CI xanh, kể cả bước migrate trên Postgres thật |
 | 19/11 | Thắng | Dựng khung monorepo (TASK-SYS-01 … 03): api 4 lớp + stub §3.3, web 49 route, CI, migration. Ghi chú: trigger chỉ thêm của `StatusHistory` cho phép xóa dây chuyền khi xóa nháp yêu cầu (cần test trên DB thật) |
 | 19/11 | Thắng | Sửa R1 … R9 trong BRD / SRS / design; thêm bảng duyệt (R10, chờ ký) |
 | 19/11 | Thắng | Rà soát BRD v1.3 / SRS v1.2: dùng được, 11 lỗi hình thức. Viết `06-tasks.md` v1.0 (3 sprint) và file này |
