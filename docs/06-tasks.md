@@ -10,7 +10,7 @@
 | Phiên bản | 1.2 |
 | Ngày phát hành | 19/11/2026 |
 | Trạng thái | Draft, chờ nhóm duyệt cùng lúc đóng băng hợp đồng (21/11/2026) |
-| Tài liệu nguồn | `docs/04-design.md` v1.1 · `docs/contracts/openapi.yaml` v1.1.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model). Truy vết tới `docs/03-SRS.md` v1.2 khi cần |
+| Tài liệu nguồn | `docs/04-design.md` v1.2 · `docs/contracts/openapi.yaml` v1.2.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model). Truy vết tới `docs/03-SRS.md` v1.2 khi cần |
 | Phạm vi | Toàn bộ **112 FR còn hiệu lực** (89 Must + 23 Should). Không cắt Should: cả 3 dev có AI hỗ trợ |
 
 **Lịch sử thay đổi**
@@ -36,7 +36,7 @@
 | FR | 124 ID: 89 Must · 23 Should · 12 Đã hủy. Must theo người 26 / 33 / 30 (Thắng có FR-SHOW-11), khớp §11.3 |
 | ID treo | Chỉ FR-RFQ-27 và ERR-AUTH-90, đều cố ý (dự phòng / ID cũ trong Open Issues) |
 | Mã lỗi, màn hình, thông báo | 121 ERR (115 hiệu lực) · 46 SCR (44 hiệu lực) · 18 NTF · 22 ST · 57 BRULE, không ID nào dùng mà thiếu định nghĩa |
-| Hợp đồng | `openapi.yaml` 1.1.0, 102 operation; schema 26 model; `prisma validate` và `redocly lint` đã qua (OI-DES-04). 86/89 FR Must có operation, 3 FR còn lại là web / seed |
+| Hợp đồng | `openapi.yaml` 1.2.0, 102 operation; schema 26 model; `prisma validate` và `redocly lint` đã qua (OI-DES-04). 86/89 FR Must có operation, 3 FR còn lại là web / seed |
 | Open Issues | BRD 11/11, SRS 13/13 đã đóng. Design còn OI-DES-01, 02, 03, 06, 07, 08, 09: đều đã có phương án, không chặn code |
 
 **Lỗi hình thức cần sửa (TASK-SYS-00)**
@@ -73,7 +73,7 @@
 
 | Mốc | Ngày | Tiêu chí |
 |---|---|---|
-| M0 | 21/11 | Hợp đồng đóng băng (tag `contract-v1.1.0`); `npm run dev` chạy cả api và web; CI xanh |
+| M0 | 21/11 | Hợp đồng đóng băng (tag `contract-v1.2.0`); `npm run dev` chạy cả api và web; CI xanh |
 | M1 | 28/11 | Đạt danh sách nghiệm thu Sprint 1 (§6.4) |
 | M2 | 02/12 | Kịch bản K3 "5.000 quạt in logo" chạy trọn Draft → Delivered trên giao diện, chia cho 2 hộ |
 | M3 | 05/12 | 112 FR xong; test ST-01 … ST-22 qua; mọi màn hình hiệu lực có route |
@@ -102,7 +102,7 @@
 | `ntf.notify / notifyMany`, `adm.audit` | Thắng | Trí, Huy | – | Đã có (19/11) |
 | `withTx`, `lockRow`, `withRequestLock` (`shared/db/tx.ts`) | Huy (khung đã viết sẵn) | Cả nhóm | Bản chạy được đã có (19/11) | 23/11: gọi `applyExpiryIfDue` sau khi khóa |
 | Design token trong `tailwind.config.ts` + `shared/ui` cơ bản | Trí | Thắng, Huy | 22/11 (token) | 23/11 (đợt 1: `Button`, `Card`, `FormField`, `ErrorBanner`) · 25/11 (đợt 2) |
-| `uploadMedia`, `media.attach / detachAll / listFor / toImageRef` | Trí | Thắng (hồ sơ), Huy (ảnh mẫu, tin nhắn, tệp đính kèm) | 21/11 | 24/11 |
+| `uploadMedia`, `media.attach / detachAll / claim / release / listFor / toImageRef` | Trí | Thắng (hồ sơ), Huy (ảnh mẫu, tin nhắn, tệp đính kèm) | 21/11 | 24/11 |
 | `show.createDraftShowroom`, `getShowroomRefs` | Trí | Thắng (duyệt hồ sơ), Huy | `createDraftShowroom` đã ghi được showroom Nháp (19/11) · `getShowroomRefs`: 21/11 | 24/11 |
 | `show.findMatchingArtisanIds`, `isMatch` | Trí | Huy (FR-RFQ-05) | 21/11 (trả rỗng) | 26/11 |
 | `prod.getPublicProductRef`, `listLatestPublic` | Trí | Huy (FR-RFQ-03), Thắng (trang chủ) | 21/11 | 30/11 |
@@ -134,7 +134,7 @@
 
 | ID | Việc | Người | Ước lượng | Xong khi |
 |---|---|---|---|---|
-| TASK-SYS-00 | Sửa R1 … R10 ở §2; cả nhóm duyệt BRD v1.3, SRS v1.2, design v1.1, tài liệu này; đóng băng hợp đồng; thêm `CODEOWNERS` (3 người cho 2 file hợp đồng) | Thắng (cả nhóm duyệt) | 0,5 | Ba tài liệu ở trạng thái Approved, có bảng ký duyệt; tag `contract-v1.1.0` |
+| TASK-SYS-00 | Sửa R1 … R10 ở §2; cả nhóm duyệt BRD v1.3, SRS v1.2, design v1.2, tài liệu này; đóng băng hợp đồng; thêm `CODEOWNERS` (3 người cho 2 file hợp đồng) | Thắng (cả nhóm duyệt) | 0,5 | Ba tài liệu ở trạng thái Approved, có bảng ký duyệt; tag `contract-v1.2.0` |
 | TASK-SYS-01 | Monorepo npm workspaces (`apps/api`, `apps/web`); TypeScript, ESLint, Prettier; `docker-compose.yml` (db, redis) và `docker-compose.test.yml`; migration đầu từ `schema.prisma` + trigger chặn UPDATE / DELETE cho `AuditLog`, `StatusHistory`; GitHub Actions: lint, typecheck, test, `prisma validate`, `redocly lint` | Thắng | 1 | `docker compose up -d db redis && npm run dev` chạy; CI xanh trên `main` |
 | TASK-SYS-02 | `apps/api` theo design §3.1: `config/env.ts`, `shared/` (prisma, redis, cache, rateLimit, errors + bảng ERR → HTTP, errorHandler, validate, pagination, asyncHandler, `time/vn.ts`); thư mục mẫu `modules/_template`; 13 module có `index.ts` stub với chữ ký §3.3; `jobs/scheduler.ts` khung | Thắng | 1 | `GET /api/v1/health` trả 200; mỗi module có route rỗng gắn vào `app.ts` |
 | TASK-SYS-03 | `apps/web` theo design §3.2: Vite + React 18 + Tailwind + React Router; `shared/api/client.ts` (fetch, Bearer, tự refresh khi 401); script sinh `types.gen.ts` (openapi-typescript); `router.tsx` gộp `routes.tsx` từng feature; layout và trang 404; **bảng route** theo sitemap SRS §7.6 ghi vào `05-ui-spec.md` §Route | Thắng | 0,5 | Mở được mọi route (trang trống có tiêu đề); dán URL sâu vào tab mới vẫn mở đúng |
@@ -145,7 +145,7 @@ Trí và Huy có thể bắt đầu sớm TASK-MEDIA-01 và TASK-RFQ-01 trên nh
 
 | ID | Trạng thái | Ghi chú |
 |---|---|---|
-| TASK-SYS-00 | Đang | R1 … R9 đã sửa; còn chờ 3 người ký bảng duyệt, tag `contract-v1.1.0`, `CODEOWNERS` (cần tên GitHub của 3 người) |
+| TASK-SYS-00 | Đang | R1 … R9 đã sửa; còn chờ 3 người ký bảng duyệt, tag `contract-v1.2.0`, `CODEOWNERS` (cần tên GitHub của 3 người) |
 | TASK-SYS-01 | Review | Monorepo, ESLint / Prettier, 2 file compose, CI, migration `init` + `immutable_logs`. Máy dev chưa có Docker nên **chưa chạy migration trên DB thật**: lần chạy CI đầu tiên là phép thử |
 | TASK-SYS-02 | Review | `shared/` đủ theo design §3.1; 13 module có `index.ts` (stub §3.3; `ntf.notify`, `adm.audit`, `show.createDraftShowroom` đã là bản thật), router rỗng, `<mod>.errors.ts` sinh từ SRS §10 (115 mã, test đối chiếu bảng HTTP); middleware xác thực bản khung (JWT + bảng Session, chưa có Redis); module mẫu `_template` |
 | TASK-SYS-03 | Review | Web: router 49 route theo sitemap (trang giữ chỗ), API client tự refresh, `AuthProvider`, `RequireRole`, layout, trang 404; bảng route ở `05-ui-spec.md` §1 |
@@ -182,7 +182,7 @@ Hết Sprint 1, mọi luồng chính của từng module chạy được **qua A
 |---|---|---|---|---|---|
 | TASK-MEDIA-01 | Design system: token màu (tre, giấy dó, sơn son), font hỗ trợ tiếng Việt, bo góc, bóng; `shared/ui` đợt 1: `Button`, `Card`, `FormField`, `ErrorBanner`; đợt 2: `Skeleton`, `EmptyState`, `StatusBadge`, `Pagination`, `PageHeader`; viết `docs/05-ui-spec.md` phần token và thành phần (`Logo`, `FanPattern`, bố cục màn hình: TASK-MEDIA-05) | FR-MEDIA-09; NFR-18.1, 18.2 | D1–D2 (bắt đầu từ 20/11), đợt 2 D4 | SYS-03 | Token có trong `tailwind.config.ts` từ D1; Thắng và Huy dùng được đợt 1 từ D2 (23/11), đợt 2 từ D4 (25/11) |
 | TASK-PROD-01 | Dữ liệu tham chiếu: seed 6 danh mục, 9 công đoạn mẫu đúng thứ tự; `listCategories`, `listProcessStages` | FR-PROD-01 | D1 | SYS-02 | Cả hai operation có test; seed chạy lại được nhiều lần |
-| TASK-MEDIA-02 | Pipeline ảnh: Multer nhận ≤ 10 tệp, kiểm tra loại theo nội dung và cỡ, từ chối riêng lẻ; Sharp tạo 3 bản WebP 300 / 800 / 1.600, bỏ siêu dữ liệu; lưu theo design §7.3; `uploadMedia`, `deleteUnattachedMedia`; hàm `media.attach / detachAll / listFor / toImageRef`; phục vụ `/media` tĩnh | FR-MEDIA-01, 02, 03, 04 (API) | D2–D3 | SYS-02 | 1 ảnh 10 MB xử lý ≤ 5 giây; tệp `.gif` / 12 MB bị từ chối riêng, tệp hợp lệ vẫn nhận; Thắng và Huy gọi được `attach` từ 24/11 |
+| TASK-MEDIA-02 | Pipeline ảnh: Multer nhận ≤ 10 tệp, kiểm tra loại theo nội dung và cỡ, từ chối riêng lẻ; Sharp tạo 3 bản WebP 300 / 800 / 1.600, bỏ siêu dữ liệu; lưu theo design §7.3; `uploadMedia`, `deleteUnattachedMedia`; hàm `media.attach / detachAll / claim / release / listFor / toImageRef`; `cleanupMedia` bỏ qua ảnh còn được tham chiếu bằng khóa ngoại (design §7.2); phục vụ `/media` tĩnh | FR-MEDIA-01, 02, 03, 04 (API) | D2–D3 | SYS-02 | 1 ảnh 10 MB xử lý ≤ 5 giây; tệp `.gif` / 12 MB bị từ chối riêng, tệp hợp lệ vẫn nhận; Thắng và Huy gọi được `attach` từ 24/11 |
 | TASK-MEDIA-03 | Web: `ImageUploader` (chọn nhiều, xem trước, xóa, kéo đổi thứ tự, mô tả thay thế, tiến trình), `ImageFrame` tải lười giữ tỉ lệ, `ProtectedImage` khung | FR-MEDIA-04, 05 (UI) | D3–D4 | MEDIA-01, MEDIA-02 | Dùng được trong form sản phẩm và form đăng ký Artisan |
 | TASK-SHOW-01 | API quản lý showroom: hồ sơ xưởng, chứng nhận, thư viện ảnh, chuyên môn, vị trí (bán kính 5 km), giờ mở cửa 7 ngày, công khai (BRULE-09) + slug cố định; hàm `createDraftShowroom`, `getShowroomRefs`, `findMatchingArtisanIds`, `isMatch` | FR-SHOW-01 … 07 · `getMyShowroom`, `updateMyShowroom`, `add/update/deleteShowroomCertificate`, `setShowroomGallery`, `setShowroomSpecialties`, `setShowroomLocation`, `setShowroomOpeningHours`, `publishShowroom` | D3–D5 | MEDIA-02, PROD-01 | Thiếu thông tin tối thiểu thì không công khai được; đổi tên hộ sau công khai không đổi slug; Huy dùng được `findMatchingArtisanIds` từ 26/11 |
 | TASK-PROD-02 | API sản phẩm của tôi (tạo, sửa, đổi trạng thái Nháp → Công khai ⇄ Ẩn, xóa khi chưa có lô) + web SCR-22, SCR-23 | FR-PROD-02, 03, 04, 05 · `createProduct`, `updateProduct`, `deleteProduct`, `listMyProducts`, `getMyProduct` | D5–D6 | SHOW-01, MEDIA-03 | Công khai khi không có ảnh bị từ chối; sản phẩm đã có lô chỉ Ẩn được |
@@ -239,7 +239,7 @@ Khung (TASK-SYS-01 … 03) đã viết sẵn một phần của các task dướ
 | TASK-NTF-01 | `ntf.notify`, `notifyMany` là bản thật | 3 operation `listNotifications`, `getUnreadNotificationCount`, `markNotificationRead` và test |
 | TASK-AUTH-03 | `AuthProvider` (gọi refresh khi tải trang), `RequireRole` (Guest → `/dang-nhap?returnTo=…`), client tự refresh khi gặp 401 | `login()`, `registerBuyer()`, `logout()` gọi API thật (TODO trong `AuthProvider.tsx`); SCR-12, SCR-13; điều hướng theo vai trò và theo `returnTo` |
 | TASK-MEDIA-01 | `tailwind.config.ts` có 4 nhóm màu tạm (`brand`, `accent`, `paper`, `ink`); `05-ui-spec.md` v0.1 mới có bảng route | Token thật (đổi tên nhóm màu thì sửa luôn các file trong `web/src/shared` đang dùng); `shared/ui`; phần token và thành phần của `05-ui-spec.md` |
-| TASK-MEDIA-02 | `media/index.ts` đã chốt chữ ký `attach`, `detachAll`, `listFor`, `toImageRef`, `registerAccessResolver` (`attach`, `detachAll`, `listFor` đang là stub); job `cleanupMedia` khung | Pipeline Multer + Sharp, `uploadMedia`, `deleteUnattachedMedia`; thay stub bằng bản thật; nội dung job dọn ảnh |
+| TASK-MEDIA-02 | `media/index.ts` đã chốt chữ ký `attach`, `detachAll`, `claim`, `release`, `listFor`, `toImageRef`, `registerAccessResolver` (`attach`, `detachAll`, `claim`, `release`, `listFor` đang là stub); job `cleanupMedia` khung | Pipeline Multer + Sharp, `uploadMedia`, `deleteUnattachedMedia`; thay stub bằng bản thật; nội dung job dọn ảnh |
 | TASK-SHOW-01 | `show.createDraftShowroom` ghi được showroom Nháp (tên, điện thoại, địa chỉ); `getShowroomRefs`, `findMatchingArtisanIds` (trả rỗng), `isMatch` là stub | 10 operation; bản thật 3 hàm còn lại; thêm 7 dòng giờ mở cửa vào `createDraftShowroom` nếu FR-SHOW-06 cần |
 | TASK-RFQ-01 | `shared/db/tx.ts`: `withTx`, `lockRow` (`SELECT … FOR UPDATE`), `withRequestLock` đã chạy được | Gọi `applyExpiryIfDue` ngay sau khi khóa (TODO trong `tx.ts`, cần RFQ-02); harness `race(n, opA, opB)`; test 20/20 lần |
 | TASK-RFQ-02 | `shared/time/vn.ts`: `bidClosesAt`, `vnDate`, `addDays`, `diffDays`, … (có test); trigger chỉ thêm của `StatusHistory` có trong migration | Bảng chuyển, `transition()`, `applyExpiryIfDue`. Trigger đang cho xóa dây chuyền khi xóa nháp: kiểm tra trên DB thật ở RFQ-03 |

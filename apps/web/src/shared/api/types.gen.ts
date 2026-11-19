@@ -1660,7 +1660,10 @@ export interface components {
         };
         /** @description Tên hộ kèm đường dẫn showroom. `slug` vắng mặt khi showroom chưa công khai hoặc hộ đang bị khóa. */
         ShowroomRef: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description `Showroom.id` (dùng cho `listProducts?showroomId=`), không phải `userId` của Artisan
+             */
             id: string;
             name: string;
             slug?: string;
@@ -2351,9 +2354,18 @@ export interface components {
         };
         BatchTrace: {
             showroom: {
+                /**
+                 * Format: uuid
+                 * @description `Showroom.id` để web gọi `listProducts?showroomId=` cho khối "Lối đi tiếp" (FR-QR-03). Vắng mặt cùng điều kiện với `slug`
+                 */
+                id?: string;
                 name: string;
                 /** @description Vắng mặt khi hộ bị khóa hoặc showroom chưa công khai (web không hiện link) */
                 slug?: string;
+                /** @description Vị trí trên bản đồ cho khối "Lối đi tiếp". Vắng mặt cùng điều kiện với `slug` */
+                latitude?: number;
+                /** @description Vắng mặt cùng điều kiện với `slug` */
+                longitude?: number;
                 /** @description true ⇒ hiện nhãn "Hộ đang tạm ngừng hoạt động" */
                 isSuspended: boolean;
                 coverImage?: components["schemas"]["ImageRef"];

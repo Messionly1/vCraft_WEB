@@ -30,6 +30,21 @@ export async function detachAll(
   _ownerId: string,
 ): Promise<void> {}
 
+export interface ClaimOptions {
+  context: MediaContext;
+  uploaderId: string;
+}
+
+/**
+ * Nhận một ảnh gắn bằng khóa ngoại (Showroom.coverImageId, ShowroomArtisan.portraitImageId,
+ * Certificate.imageId) thay vì MediaAttachment. Bản thật kiểm ERR-MEDIA-10, đặt attachedAt = now
+ * để cleanupMedia không xóa (design §3.3, §7.2).
+ */
+export async function claim(_tx: Tx, _mediaId: string, _opts: ClaimOptions): Promise<void> {}
+
+/** Trả lại ảnh khóa ngoại cũ khi thay / xóa: attachedAt = NULL nếu không còn được tham chiếu */
+export async function release(_tx: Tx, _mediaId: string): Promise<void> {}
+
 /** Ảnh của nhiều chủ sở hữu, mỗi danh sách đã sắp theo thứ tự hiển thị */
 export async function listFor(
   _ownerType: AttachmentOwnerType,

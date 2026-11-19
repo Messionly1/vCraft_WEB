@@ -4,7 +4,7 @@ import { defineErrors } from '../../shared/http/errors';
 
 export const batchErrors = defineErrors({
   // Số lượng lô không phải số nguyên trong 1 … 1.000.000
-  'ERR-BATCH-01': "Số lượng lô phải là số nguyên từ 1 trở lên.",
+  'ERR-BATCH-01': "Số lượng lô phải là số nguyên từ 1 đến 1.000.000.",
   // Ngày bắt đầu sai định dạng hoặc ở tương lai
   'ERR-BATCH-02': "Ngày bắt đầu không hợp lệ hoặc ở tương lai.",
   // Mốc nhật ký không có ảnh
