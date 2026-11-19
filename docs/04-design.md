@@ -24,7 +24,7 @@
 |---|---|---|---|---|
 | Nguyễn Đình Thắng | Tech lead | 1.3 (hợp đồng 1.3.0) | 19/11/2026 | Đã rà phần AUTH, ADM, NEWS, MAP, NTF, SYS; thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo |
 | Phạm Vinh Trí | Dev | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đồng ý sau khi thêm `media.claim` / `release` và `BatchTrace.showroom`. *Cần xác nhận lại bản 1.3 (chỉ đổi phần RFQ)* |
-| Bùi Công Huy | Dev |  |  |  |
+| Bùi Công Huy | Dev | 1.3 (hợp đồng 1.3.0) | 19/11/2026 | Đã rà phần RFQ, BID, state machine và các sửa đổi sau review PR #1 |
 
 **Lịch sử thay đổi**
 
