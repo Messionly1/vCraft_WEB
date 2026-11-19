@@ -12,18 +12,26 @@
 | Mã tài liệu | `docs/03-SRS.md` |
 | Phiên bản | 1.2 |
 | Ngày phát hành | 16/11/2026 |
-| Trạng thái | **Draft v1.2**, chờ cả nhóm duyệt (bản Approved gần nhất: v1.1) |
+| Trạng thái | **Draft v1.2**, chờ cả nhóm duyệt (bản Approved gần nhất: v1.1). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/02-BRD.md` v1.3 (Draft, đồng bộ cùng SRS v1.2) |
 | Tài liệu kế tiếp | `docs/04-design.md`, hợp đồng API và lược đồ dữ liệu |
+
+**Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
+
+| Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
+|---|---|---|---|---|
+| Nguyễn Đình Thắng | Tech lead |  |  |  |
+| Phạm Vinh Trí | Dev |  |  |  |
+| Bùi Công Huy | Dev |  |  |  |
 
 **Lịch sử thay đổi**
 
 | Phiên bản | Ngày | Người sửa | Nội dung |
 |---|---|---|---|
-| 1.0 | 17/11/2026 | Nhóm 7 | Bản đầu tiên, chuyển BRD v1.1 thành yêu cầu phần mềm |
-| 1.1 | 17/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 12): chốt không bán lẻ; lỗi dùng chung chuyển sang `ERR-SYS-01 … 04`; bổ sung ràng buộc mật khẩu ban đầu (FR-ADM-11); chuyển module NTF và FR-SHOW-11 sang Thắng; các mục còn lại chấp nhận như SRS đang xử lý |
-| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 |
+| 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên, chuyển BRD v1.1 thành yêu cầu phần mềm |
+| 1.1 | 16/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 12): chốt không bán lẻ; lỗi dùng chung chuyển sang `ERR-SYS-01 … 04`; bổ sung ràng buộc mật khẩu ban đầu (FR-ADM-11); chuyển module NTF và FR-SHOW-11 sang Thắng; các mục còn lại chấp nhận như SRS đang xử lý |
+| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt |
 
 **Quy ước ID của SRS** (cố định, không đánh số lại; ID bị bỏ ghi "Đã hủy")
 
@@ -517,7 +525,7 @@ Luồng thay thế ký hiệu `A`, ngoại lệ ký hiệu `E`. Các lỗi dùng
 |---|---|
 | Actor | Admin |
 | Tiền điều kiện | – |
-| Luồng chính | 1. Admin soạn tin: tiêu đề, loại, nội dung, ảnh, chế độ hiển thị. 2. Lưu nháp hoặc Đăng. 3. (Tùy chọn) ghim. 4. Sửa, gỡ ghim, xóa tin khi cần. Mọi thao tác ghi audit log |
+| Luồng chính | 1. Admin soạn tin: tiêu đề, loại, nội dung, ảnh. 2. Lưu nháp hoặc Đăng. 3. (Tùy chọn) ghim. 4. Sửa, gỡ ghim, xóa tin khi cần. Mọi thao tác ghi audit log |
 | Thay thế / ngoại lệ | E1 Ghim tin thứ 4 → ERR-NEWS-03. E2 Dữ liệu sai → ERR-NEWS-01 |
 | Hậu điều kiện | Tin đã đăng xuất hiện trên trang tin trong ≤ 1 phút |
 | BR · FR | BR-57, BR-59 · FR-NEWS-01 … FR-NEWS-03, FR-NEWS-06 |
@@ -1803,7 +1811,7 @@ Artisan chỉ thao tác trên lô của **chính mình** (lô thuộc sản ph�
 | Ngữ cảnh | Ai được tải | Tính kín (FR-MEDIA-08) |
 |---|---|---|
 | Showroom, sản phẩm, mốc nhật ký | Artisan Đã duyệt | Công khai |
-| Tin tức | Admin | Theo chế độ hiển thị của tin |
+| Tin tức | Admin | Kín khi tin còn Nháp; công khai khi tin Đã đăng (BRULE-54) |
 | Hồ sơ xét duyệt | Artisan Chờ duyệt / Từ chối (nộp lại); Admin (FR-ADM-11) | Kín |
 | Ảnh mẫu báo giá | Artisan Đã duyệt | Kín |
 | Tin nhắn bàn bạc | Buyer, Artisan Đã duyệt | Kín |
@@ -3011,7 +3019,7 @@ Mọi màn hình tuân theo FR-MEDIA-09 và NFR-04 (dùng được từ 360 px).
 | SCR-06 | **Trang QR của lô** (ưu tiên di động) | Truy xuất nguồn gốc sau khi quét QR | Tất cả, không cần đăng nhập | Một cột; ảnh bìa + tóm tắt hộ; thẻ sản phẩm và lô; dòng thời gian dọc có ảnh; nút lớn tới showroom, bản đồ; nhãn trạng thái đặc biệt | FR-QR-03, FR-QR-04 |
 | SCR-07 | Bản đồ làng nghề | Tìm xưởng đang mở cửa | Tất cả | Bản đồ toàn màn hình; pin 2 trạng thái; thanh lọc; popup | FR-MAP-01 … FR-MAP-04 |
 | SCR-08 | Danh sách tin tức | Đọc tin cộng đồng | Tất cả | Tin ghim; thẻ tin; lọc loại; phân trang | FR-NEWS-04 |
-| SCR-09 | Chi tiết tin | Đọc một tin | Tất cả (theo chế độ hiển thị) | Tiêu đề, loại, ngày, nội dung, ảnh | FR-NEWS-05 |
+| SCR-09 | Chi tiết tin | Đọc một tin | Tất cả | Tiêu đề, loại, ngày, nội dung, ảnh | FR-NEWS-05 |
 | SCR-10 | Sàn yêu cầu | Xem các yêu cầu báo giá | Tất cả | Danh sách rút gọn; lọc trạng thái, danh mục; nhãn "Phù hợp", "Bạn đã báo giá"; nút "Đăng yêu cầu" | FR-RFQ-06, FR-RFQ-05 |
 | SCR-11 | Chi tiết yêu cầu | Xem một yêu cầu theo lớp người xem | Tất cả | Phần rút gọn; phần chi tiết (đã đăng nhập); tệp, ngân sách (đủ quyền); số báo giá; "Đã chia cho n hộ"; nút hành động theo quyền | FR-RFQ-07, FR-AUTH-06 |
 | SCR-12 | Đăng nhập | Vào hệ thống | Guest | Form email, mật khẩu; link đăng ký Buyer / Artisan; thông báo khóa tạm, bị khóa | FR-AUTH-02, FR-AUTH-03, FR-AUTH-06 |
@@ -3037,8 +3045,8 @@ Mọi màn hình tuân theo FR-MEDIA-09 và NFR-04 (dùng được từ 360 px).
 | SCR-22 | Sản phẩm của tôi | Quản lý sản phẩm | Artisan | Bảng / lưới sản phẩm; lọc trạng thái; lối tắt tạo lô | FR-PROD-05, FR-PROD-04 |
 | SCR-23 | Form sản phẩm | Tạo / sửa sản phẩm | Artisan | Trường nội dung; bộ tải ảnh; chọn trạng thái | FR-PROD-02, FR-PROD-03, FR-MEDIA-01, FR-MEDIA-04 |
 | SCR-24 | Lô của tôi | Quản lý lô | Artisan | Bảng lô; lọc sản phẩm, trạng thái; nút tạo lô | FR-BATCH-01, FR-BATCH-02 |
-| SCR-25 | Chi tiết lô | Ghi nhật ký, lấy QR | Artisan | Thông tin lô; ảnh QR + nút tải; dòng thời gian; nút thêm mốc, Hoàn thành; phần việc đã gắn | FR-BATCH-02, 03, 05, 07, 08; FR-QR-01, FR-QR-02 |
-| SCR-26 | Form mốc nhật ký | Thêm / sửa mốc | Artisan | Chọn công đoạn (gợi ý + tự đặt); ngày; mô tả; bộ tải ảnh; khôi phục nháp | FR-BATCH-04, 05, 06, 09; FR-MEDIA-01 |
+| SCR-25 | Chi tiết lô | Ghi nhật ký, lấy QR | Artisan | Thông tin lô; ảnh QR + nút tải; dòng thời gian; nút thêm mốc, Hoàn thành; phần việc đã gắn | FR-BATCH-02, 03, 05, 07; FR-QR-01, FR-QR-02 |
+| SCR-26 | Form mốc nhật ký | Thêm / sửa mốc | Artisan | Chọn công đoạn (gợi ý + tự đặt); ngày; mô tả; bộ tải ảnh | FR-BATCH-04, 05, 06; FR-MEDIA-01 |
 | SCR-27 | Báo giá của tôi | Theo dõi báo giá | Artisan | Bảng báo giá; lọc trạng thái | FR-BID-07 |
 | SCR-28 | Form báo giá | Gửi / sửa / gửi lại báo giá | Artisan | Tóm tắt yêu cầu; đơn giá, số lượng nhận, ngày hoàn thành, ghi chú, ảnh mẫu; thành tiền tự tính; cảnh báo trễ hạn giao | FR-BID-01, FR-BID-02, FR-BID-04 |
 | SCR-29 | Chi tiết báo giá và bàn bạc (Artisan) | Xem báo giá của mình, trao đổi với Buyer | Artisan chủ báo giá | Phiên bản hiệu lực; lịch sử phiên bản; nút Sửa, Rút, Gửi lại; kênh tin nhắn; trạng thái kênh | FR-BID-03, 05, 09, 10 |
@@ -3050,7 +3058,7 @@ Mọi màn hình tuân theo FR-MEDIA-09 và NFR-04 (dùng được từ 360 px).
 | ID | Màn hình | Mục đích | Vai trò | Thành phần chính | FR liên quan |
 |---|---|---|---|---|---|
 | SCR-32 | Yêu cầu của tôi | Theo dõi yêu cầu | Buyer | Bảng yêu cầu; lọc trạng thái; số báo giá; nút tạo yêu cầu | FR-RFQ-12 |
-| SCR-33 | Form yêu cầu | Soạn / sửa yêu cầu | Buyer | Các trường của FR-RFQ-01; bộ tải tệp; nút Lưu nháp, Đăng; khôi phục nháp | FR-RFQ-01 … 04, 08, 26; FR-MEDIA-06 |
+| SCR-33 | Form yêu cầu | Soạn / sửa yêu cầu | Buyer | Các trường của FR-RFQ-01; bộ tải tệp; nút Lưu nháp, Đăng | FR-RFQ-01 … 04, 08; FR-MEDIA-06 |
 | SCR-34 | Quản lý yêu cầu | So sánh, chốt, theo dõi | Buyer chủ | Tóm tắt yêu cầu; **bảng so sánh báo giá** có ô chọn; thanh tổng số lượng đã chọn / còn thiếu; nút Chốt + hộp xác nhận; sau chốt: thẻ phần việc (tiến độ, lô, nút "Đã nhận hàng"); lịch sử trạng thái; nút Sửa, Hủy | FR-BID-06, FR-RFQ-13, 19, 22, 25, 09 |
 | SCR-35 | Chi tiết báo giá và bàn bạc (Buyer) | Xem một báo giá, trao đổi với hộ | Buyer chủ | Nội dung báo giá; lịch sử phiên bản; link showroom; kênh tin nhắn | FR-BID-05, 09, 10 |
 
@@ -3064,7 +3072,7 @@ Mọi màn hình tuân theo FR-MEDIA-09 và NFR-04 (dùng được từ 360 px).
 | SCR-39 | Quản lý tài khoản | Khóa / mở khóa | Admin | Bảng tài khoản; tìm, lọc; nút Khóa (hộp lý do), Mở khóa | FR-ADM-08 … FR-ADM-10 |
 | SCR-40 | Tạo tài khoản Artisan | Cấp tài khoản cho hộ | Admin | Form như SCR-14 không có mật khẩu; màn hình hiện mật khẩu ban đầu một lần | FR-ADM-11 |
 | SCR-41 | Quản lý tin tức | Danh sách tin | Admin | Bảng tin (cả nháp); nút Tạo, Sửa, Xóa, Ghim | FR-NEWS-02, 03, 06 |
-| SCR-42 | Form tin tức | Soạn / sửa tin | Admin | Tiêu đề, loại, nội dung, ảnh, chế độ hiển thị; Lưu nháp, Đăng | FR-NEWS-01, 02, 07 |
+| SCR-42 | Form tin tức | Soạn / sửa tin | Admin | Tiêu đề, loại, nội dung, ảnh; Lưu nháp, Đăng | FR-NEWS-01, 02 |
 | SCR-43 | Bảng điều phối đơn | Theo dõi chia đơn và tiến độ | Admin | Bảng yêu cầu; hàng mở rộng hiện phân bổ theo hộ; **không có nút thay đổi phân bổ** | FR-RFQ-23 |
 | SCR-44 | Chi tiết yêu cầu (Admin) | Xem chỉ đọc, hủy yêu cầu vi phạm | Admin | Nội dung yêu cầu; khi còn mở: số báo giá + nút Hủy vi phạm; khi đã đóng: báo giá, kênh, phần việc, lịch sử (chỉ đọc), kèm ghi chú "lượt xem được ghi audit log" | FR-RFQ-10, 22, 24 |
 | SCR-45 | Audit log | Tra cứu thao tác của Admin | Admin | Bảng log; lọc thời gian, loại, người thực hiện; không có nút sửa / xóa | FR-ADM-13 |
@@ -3150,7 +3158,7 @@ Kênh: **App** = thông báo trong ứng dụng (Must, FR-NTF-01). **Email**: đ
 | NTF-03 | Báo giá được cập nhật hoặc gửi lại (ST-13, ST-15) | Buyer chủ | "{tên hộ} đã cập nhật báo giá (phiên bản {n}) cho {tiêu đề}" | SCR-35 | App | N02 |
 | NTF-04 | Báo giá bị rút (ST-14, kể cả do khóa tài khoản) | Buyer chủ | "{tên hộ} đã rút báo giá cho {tiêu đề}" | SCR-34 | App | N02 |
 | NTF-05 | Tin nhắn mới (FR-BID-09) | Bên còn lại của kênh | "{tên người gửi} gửi tin nhắn về {tiêu đề}" | SCR-35 (Buyer) / SCR-29 hoặc SCR-31 (Artisan) | App | N03 |
-| NTF-06 | Báo giá được chọn (ST-16) | Artisan chủ báo giá | "Báo giá của bạn cho {tiêu đề} đã được chọn: {số lượng} chiếc" | SCR-31 | App, Email | N04 |
+| NTF-06 | Báo giá được chọn (ST-16) | Artisan chủ báo giá | "Báo giá của bạn cho {tiêu đề} đã được chọn: {số lượng} chiếc" | SCR-31 | App | N04 |
 | NTF-07 | Báo giá không được chọn (ST-17) | Artisan chủ báo giá | "Báo giá của bạn cho {tiêu đề} không được chọn" | SCR-29 | App | N04 |
 | NTF-08 | Buyer hủy yêu cầu (ST-04, ST-05) | Artisan có báo giá Submitted / Withdrawn | "Yêu cầu {tiêu đề} đã bị người mua hủy" | SCR-29 | App | N05 |
 | NTF-09 | Admin hủy yêu cầu (ST-06) | Buyer chủ; Artisan đã báo giá | "Yêu cầu {tiêu đề} đã bị Ban quản lý hủy. Lý do: {lý do}" | SCR-34 (Buyer) / SCR-29 (Artisan) | App | N05 |
@@ -3160,7 +3168,7 @@ Kênh: **App** = thông báo trong ứng dụng (Must, FR-NTF-01). **Email**: đ
 | NTF-13 | Buyer xác nhận đã nhận (ST-22) | Artisan thực hiện phần việc | "Người mua đã xác nhận nhận hàng phần việc của {tiêu đề}" | SCR-31 | App | N06 |
 | NTF-14 | Yêu cầu chuyển In Production (ST-10) | Buyer chủ; các Artisan được chọn (trừ hộ vừa thao tác) | "Yêu cầu {tiêu đề} đã chuyển sang Đang sản xuất" | SCR-34 / SCR-31 | App | N07 |
 | NTF-15 | Yêu cầu chuyển Delivered (ST-11) | Các Artisan được chọn | "Yêu cầu {tiêu đề} đã hoàn tất giao hàng" | SCR-31 | App | N07 |
-| NTF-16 | Hồ sơ được duyệt (FR-ADM-05) | Artisan nộp hồ sơ | "Hồ sơ của bạn đã được duyệt. Hãy bắt đầu dựng showroom" | SCR-21 | App, Email | N08 |
+| NTF-16 | Hồ sơ được duyệt (FR-ADM-05) | Artisan nộp hồ sơ | "Hồ sơ của bạn đã được duyệt. Hãy bắt đầu dựng showroom" | SCR-21 | App | N08 |
 | NTF-17 | Hồ sơ bị từ chối (FR-ADM-06) | Artisan nộp hồ sơ | "Hồ sơ của bạn chưa được duyệt. Lý do: {lý do}" | SCR-19 | App | N08 |
 | NTF-18 | Hồ sơ mới hoặc nộp lại chờ duyệt (FR-ADM-01, 07) | Mọi Admin | "Có hồ sơ chờ duyệt: {tên chủ hộ}" | SCR-38 | App | N09 |
 
@@ -3298,7 +3306,7 @@ Mọi thông điệp hiển thị bằng tiếng Việt, nêu nguyên nhân và 
 | Mã | Điều kiện xảy ra | Thông điệp hiển thị |
 |---|---|---|
 | ERR-NEWS-01 | Tiêu đề, nội dung, ảnh sai độ dài / số lượng | Tin tức chưa hợp lệ. Vui lòng kiểm tra các trường được đánh dấu. |
-| ERR-NEWS-02 | Loại tin hoặc chế độ hiển thị ngoài tập cho phép | Vui lòng chọn loại tin hợp lệ. |
+| ERR-NEWS-02 | Loại tin ngoài tập cho phép | Vui lòng chọn loại tin hợp lệ. |
 | ERR-NEWS-03 | Ghim khi đã có 3 tin ghim | Chỉ được ghim tối đa 3 tin. Hãy gỡ ghim một tin khác trước. |
 | ERR-NEWS-04 | Tin không tồn tại, đã xóa, là nháp | Không tìm thấy tin tức. |
 | ERR-NEWS-05 | Ghim tin chưa đăng, hoặc đưa tin đang ghim về Nháp | Chỉ ghim được tin đã đăng. Hãy gỡ ghim trước khi chuyển tin về nháp. |

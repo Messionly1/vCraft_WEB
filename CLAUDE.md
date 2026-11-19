@@ -2,6 +2,8 @@
 
 Nền tảng "Triển lãm số" cho **làng quạt Chàng Sơn**. Mỗi hộ có một showroom, mỗi lô hàng có một QR để truy xuất nguồn gốc, mua sỉ qua sàn yêu cầu báo giá (báo giá kín). **Không bán lẻ.** Deadline: **14/12/2026**.
 
+> **Đầu mỗi session: đọc `context.md`** (trạng thái, sprint hiện tại, quyết định đã chốt, chỉ mục dòng của tài liệu) trước khi mở tài liệu khác. Cuối session có thay đổi: cập nhật §2 và §8 của `context.md`.
+
 ## Quy trình Spec-Driven: nguồn sự thật theo thứ tự
 | # | File | Nội dung |
 |---|---|---|

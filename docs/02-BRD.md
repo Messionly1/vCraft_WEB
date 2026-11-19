@@ -12,7 +12,7 @@
 | Mã tài liệu | `docs/02-BRD.md` |
 | Phiên bản | 1.3 |
 | Ngày phát hành | 16/11/2026 |
-| Trạng thái | **Draft v1.3**, chờ cả nhóm duyệt (bản Approved gần nhất: v1.2). Mọi Open Issue đã đóng |
+| Trạng thái | **Draft v1.3**, chờ cả nhóm duyệt (bản Approved gần nhất: v1.2). Mọi Open Issue đã đóng. Ký duyệt ở bảng duyệt bên dưới |
 | Môn học | INT3306 – Phát triển ứng dụng web, Fall 2026 |
 | Đơn vị soạn | Nhóm 7 |
 | Thành viên | Nguyễn Đình Thắng (Tech lead) · Phạm Vinh Trí · Bùi Công Huy |
@@ -20,14 +20,22 @@
 | Tài liệu nguồn | `docs/00-de-bai.md` (đề bài – thẩm quyền cao nhất) · `docs/01-quyet-dinh-nghiep-vu.md` (quyết định của nhóm) |
 | Tài liệu kế tiếp | SRS → Design → Tasks → Code (quy trình Spec-Driven SDLC) |
 
+**Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
+
+| Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
+|---|---|---|---|---|
+| Nguyễn Đình Thắng | Tech lead |  |  |  |
+| Phạm Vinh Trí | Dev |  |  |  |
+| Bùi Công Huy | Dev |  |  |  |
+
 **Lịch sử thay đổi**
 
 | Phiên bản | Ngày | Người sửa | Nội dung |
 |---|---|---|---|
 | 1.0 | 15/11/2026 | Nhóm 7 | Bản đầu tiên |
 | 1.1 | 15/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 16): OI-01 theo điều chỉnh của giảng viên; thêm BR-71, BRULE-57; hạ BR-30, BR-68 xuống Should; chốt phương án môi trường demo; cập nhật AS-03, AS-05, AS-21, RISK-01, mục 14 |
-| 1.2 | 17/11/2026 | Nhóm 7 | Đóng OI-03 (chốt không bán lẻ); sửa lời BR-01, BR-36 cho khớp BRULE-57 (OI-SRS-01); chuyển module Thông báo (BR-61 … BR-63) từ Huy sang Thắng (OI-SRS-12) |
-| 1.3 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`). **Hủy 9 BR**: BR-07, BR-23, BR-31, BR-44, BR-46, BR-60, BR-63, BR-69, BR-70 (U1 … U5 ở §6.3, F04, CON-08, thực thể Ghi chú đính chính). **Hạ Must → Should**: BR-06, BR-43. BR-29, BRULE-16: bỏ ghi chú đính chính. BRULE-54: mọi tin đã đăng đều công khai. NFR-09: bỏ giới hạn số lần tải lên. Thêm NFR-18 … NFR-20 và §14.4 đối chiếu tiêu chí chấm điểm |
+| 1.2 | 16/11/2026 | Nhóm 7 | Đóng OI-03 (chốt không bán lẻ); sửa lời BR-01, BR-36 cho khớp BRULE-57 (OI-SRS-01); chuyển module Thông báo (BR-61 … BR-63) từ Huy sang Thắng (OI-SRS-12) |
+| 1.3 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`). **Hủy 9 BR**: BR-07, BR-23, BR-31, BR-44, BR-46, BR-60, BR-63, BR-69, BR-70 (U1 … U5 ở §6.3, F04, CON-08, thực thể Ghi chú đính chính). **Hạ Must → Should**: BR-06, BR-43. BR-29, BRULE-16: bỏ ghi chú đính chính. BRULE-54: mọi tin đã đăng đều công khai. NFR-09: bỏ giới hạn số lần tải lên. Thêm NFR-18 … NFR-20 và §14.4 đối chiếu tiêu chí chấm điểm · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt |
 
 **Quy ước ID** (cố định, không đánh số lại khi sửa; ID bị bỏ thì ghi "Đã hủy", không tái sử dụng)
 
@@ -66,8 +74,8 @@ vCraft là nền tảng web dành cho Ban quản lý (BQL) làng quạt Chàng S
 
 | Chỉ số tóm tắt | Giá trị |
 |---|---|
-| Số yêu cầu nghiệp vụ | 71 BR (50 Must · 14 Should · 7 Could) |
-| Số luật nghiệp vụ | 56 BRULE + 22 dòng chuyển trạng thái (ST) |
+| Số yêu cầu nghiệp vụ | 71 ID BR: 48 Must · 14 Should · 0 Could · 9 đã hủy (v1.3) |
+| Số luật nghiệp vụ | 57 BRULE (BRULE-01 … BRULE-57) + 22 dòng chuyển trạng thái (ST) |
 | Thời hạn | 14/12/2026 (4 tuần kể từ 15/11/2026) |
 | Nguồn lực | 3 lập trình viên full-stack làm song song theo module dọc |
 | Điểm khác biệt nghiệp vụ | Không bán lẻ; báo giá kín; Admin không được nhận đơn (nguyên tắc công bằng) |
@@ -854,7 +862,7 @@ erDiagram
 | YEU_CAU_BAO_GIA | Quote Request | Tiêu đề, số lượng, mô tả tùy chỉnh, tệp đính kèm, ngân sách dự kiến, hạn giao hàng, hạn nhận báo giá, trạng thái (8 trạng thái), thời điểm đăng, thời điểm chốt, lý do hủy | Của 1 Buyer; thuộc 1 danh mục; có thể tham chiếu 1 sản phẩm mẫu |
 | BAO_GIA | Bid / Quotation | Trạng thái (Submitted / Withdrawn / Accepted / Rejected / Void), số phiên bản hiệu lực, thời điểm gửi lần đầu | 1 hộ – 1 báo giá cho mỗi yêu cầu |
 | PHIEN_BAN_BAO_GIA | Bid Version | Số phiên bản, đơn giá, số lượng nhận, ngày hoàn thành, ghi chú, ảnh mẫu, thời điểm tạo | Bất biến sau khi tạo |
-| TIN_NHAN | Message | Người gửi, nội dung, ảnh đính kèm, thời điểm, trạng thái đã đọc | Thuộc kênh của 1 báo giá |
+| TIN_NHAN | Message | Người gửi, nội dung, ảnh đính kèm, thời điểm *(trạng thái đã đọc: đã hủy v1.3 cùng BR-46)* | Thuộc kênh của 1 báo giá |
 | PHAN_VIEC | Allotment | Số lượng, đơn giá và ngày hoàn thành theo phiên bản được chốt, trạng thái (Awarded / In Production / Handed Over / Delivered), phần trăm hoàn thành, thời điểm bàn giao, thời điểm Buyer xác nhận | 1 báo giá Accepted – 1 phần việc |
 | CAP_NHAT_TIEN_DO | Progress Update | Phần trăm hoàn thành, ghi chú, thời điểm | Thuộc 1 phần việc |
 | LICH_SU_TRANG_THAI | Status History | Đối tượng (yêu cầu / báo giá / phần việc), từ trạng thái, đến trạng thái, tác nhân, thời điểm, lý do | Chỉ thêm, không sửa |
@@ -953,7 +961,7 @@ erDiagram
 | DEP-02 | Hợp đồng giao tiếp giữa các module và lược đồ dữ liệu được chốt | Cả nhóm (Thắng chủ trì) → cả 3 người | 21/11/2026 |
 | DEP-03 | Khung dự án, đăng nhập và phân quyền dùng chung | Thắng → Trí, Huy | Đầu tuần 2 (22–24/11) |
 | DEP-04 | Dịch vụ tải và tối ưu ảnh dùng chung, design system giao diện | Trí → Thắng (hồ sơ xét duyệt, tin tức), Huy (ảnh mẫu, tin nhắn, đính kèm) | Giữa tuần 2 (26/11) |
-| DEP-05 | Dịch vụ thông báo dùng chung | Huy → Thắng (duyệt hồ sơ: N08, N09) | Cuối tuần 2 (29/11) |
+| DEP-05 | Dịch vụ thông báo dùng chung (từ v1.2 module Thông báo thuộc Thắng) | Thắng → Trí, Huy (sự kiện N01 … N07) | Đầu tuần 2 (23/11) |
 | DEP-06 | Lô và trang QR | Trí → Huy (gắn lô vào phần việc, BR-50) | Cuối tuần 2 (29/11) |
 | DEP-07 | Dữ liệu tọa độ, giờ mở cửa, cờ nhận khách của showroom | Trí → Thắng (Bản đồ, BR-54 … BR-56) | Cuối tuần 2 (29/11) |
 | DEP-08 | Danh mục và công đoạn chuyên môn của hộ | Trí → Huy (ghép hộ phù hợp, BR-35) | Cuối tuần 2 (29/11) |
@@ -1026,7 +1034,7 @@ Thang đo: Khả năng và Ảnh hưởng ở 3 mức Thấp / Trung bình / Cao
 | QĐ §5 | Mỗi hộ một showroom, URL cố định | BO-01 | BR-13 … BR-17, BR-30; BRULE-08, BRULE-09 | Showroom / Trí |
 | QĐ §6 | Mỗi lô một QR; trang QR hai phần; khóa nhật ký | BO-02 | BR-24 … BR-30; BRULE-13 … BRULE-18 | Lô & nhật ký, Trang QR / Trí |
 | QĐ §7 | Tọa độ, giờ mở cửa, bộ lọc, popup | BO-05 | BR-16, BR-54 … BR-56; BRULE-12, BRULE-53 | Bản đồ / Thắng |
-| QĐ §8 | Tin tức: loại tin, ghim, chế độ hiển thị | BO-06 | BR-57 … BR-59; BRULE-54 | Tin tức / Thắng |
+| QĐ §8 | Tin tức: loại tin, ghim *(chế độ hiển thị: đã hủy v1.3)* | BO-06 | BR-57 … BR-59; BRULE-54 | Tin tức / Thắng |
 | QĐ §9 | Quy cách ảnh, 3 kích thước, WebP | BO-07 | BR-64, BR-65; BRULE-55 | Upload & tối ưu ảnh / Trí |
 | QĐ §10 | Thông báo trong ứng dụng; email là Could | BO-03 | BR-61, BR-62; BRULE-56 | Thông báo / Thắng |
 | QĐ §11 | Tiếng Việt, responsive | BO-07 | NFR-04, NFR-13, NFR-18 | Design system / Trí; cả nhóm |
@@ -1077,7 +1085,7 @@ Thang đo: Khả năng và Ảnh hưởng ở 3 mức Thấp / Trung bình / Cao
 | Mốc nhật ký | Log Milestone | Một công đoạn đã thực hiện: công đoạn, ngày, mô tả, ảnh |
 | Công đoạn | Craft Stage | Một bước trong quy trình làm quạt |
 | Công đoạn chuyên môn | Stage Specialty | Công đoạn mà hộ chuyên làm |
-| Ghi chú đính chính | Correction Note | Ghi chú bổ sung sau khi nhật ký đã khóa |
+| *(Đã hủy v1.3)* Ghi chú đính chính | Correction Note | Ghi chú bổ sung sau khi nhật ký đã khóa; bỏ khỏi BR-29 ở v1.3 |
 | Truy xuất nguồn gốc | Traceability | Khả năng lần lại quy trình và nơi làm ra sản phẩm |
 | Trang QR / trang lô | QR Landing Page | Trang công khai kể câu chuyện của một lô |
 | Yêu cầu báo giá | Quote Request (RFQ) | Đề nghị đặt hàng sỉ do Buyer đăng |
@@ -1139,7 +1147,7 @@ Bốn mục đầu là **điểm mâu thuẫn giữa đề bài và file quyết
 
 **v1.2:** mọi Open Issue đã đóng, xem cột "Quyết định".
 
-| ID | Loại | Vấn đề | BRD hiện xử lý | Cần ai quyết | Hạn | Quyết định (v1.1) |
+| ID | Loại | Vấn đề | BRD hiện xử lý | Cần ai quyết | Hạn | Quyết định |
 |---|---|---|---|---|---|---|
 | OI-01 | Mâu thuẫn | Đề §2 viết "hệ thống giúp **BQL phân bổ** các đơn hàng lớn cho nhiều hộ", trong khi QĐ §2 [Chốt] "Admin không chọn hay phân bổ đơn thay Buyer" | Theo đề §4.2 (trạng thái "Buyer Accepted"), quyền chốt thuộc Buyer; để đáp ứng đề §2, bổ sung **BR-53 Bảng điều phối đơn cho BQL** (Must, chỉ đọc) và cơ chế chia đơn cho nhiều hộ (BR-47). Nếu giảng viên yêu cầu BQL trực tiếp phân bổ thì phải sửa BRULE-40 và thêm chức năng phân bổ | Nhóm hỏi giảng viên | 18/11/2026 | ✅ **Không theo đề §2**: giảng viên đã điều chỉnh, Admin không nhận và không phân bổ đơn. Giữ BRULE-40, BR-47, BR-53 (chỉ đọc). Cập nhật AS-05 |
 | OI-02 | Mâu thuẫn | Đề §3 viết hệ thống "gửi yêu cầu đến **các hộ phù hợp**", trong khi QĐ §4 [Chốt] đăng lên sàn công khai, **mọi** Artisan đã duyệt (và cả Guest) đều thấy | Giữ cả hai: BR-35 (Must) chủ động thông báo và ưu tiên hiển thị cho hộ phù hợp; BR-36 cho phép mọi hộ xem và báo giá. Cần xác nhận việc Guest xem được sàn có chấp nhận được không | Nhóm | 18/11/2026 | ✅ Guest chỉ xem danh sách rút gọn; phải đăng nhập mới xem chi tiết; không hiển thị danh tính Buyer. Thêm BRULE-57, chỉnh BRULE-46 |
@@ -1151,4 +1159,4 @@ Bốn mục đầu là **điểm mâu thuẫn giữa đề bài và file quyết
 | OI-08 | Dữ liệu cá nhân | Lưu số CCCD đầy đủ là dữ liệu nhạy cảm | Demo dùng CCCD giả; chỉ Admin xem; che số trên danh sách (AS-23, BRULE-06). Cần xác nhận có cần lưu đủ 12 số hay không | Nhóm (Thắng) | 21/11/2026 | ✅ Lưu đủ 12 số (cần cho kiểm tra BR-12), chỉ Admin xem, các chỗ khác che số; dữ liệu demo dùng số giả |
 | OI-09 | Môi trường | Quét QR bằng điện thoại ở buổi vấn đáp cần địa chỉ hệ thống truy cập được từ điện thoại; chưa chốt phương án (triển khai công khai hay mạng nội bộ) | Giả định có (AS-21); theo dõi ở RISK-08 | Nhóm (Thắng) | 05/12/2026 | ✅ Triển khai lên VPS bằng Docker Compose, dự phòng Cloudflare Tunnel; quét thử QR bằng điện thoại thật trước 10/12 (Thắng). Cập nhật AS-21 |
 | OI-10 | Phân công | Một số BR nằm giữa hai module: BR-16 (vị trí xưởng: Trí nhập, Thắng hiển thị), BR-53 (điều phối: dữ liệu của Huy, khu vực Admin của Thắng), thông báo N08 / N09 (sự kiện của Thắng, dịch vụ của Huy) | Gán người chịu trách nhiệm chính như mục 8 và 14.3; người còn lại phối hợp theo DEP-05, DEP-07, DEP-09 | Nhóm | 21/11/2026 | ✅ Giữ người chịu trách nhiệm chính như mục 8 và 14.3 |
-| OI-11 | Ưu tiên | 52 BR Must là khối lượng lớn cho 4 tuần | Đã nêu thứ tự cắt giảm ở RISK-01; đề nghị nhóm rà lại các Must không đến trực tiếp từ đề bài (BR-30, BR-42, BR-53, BR-68) | Nhóm | 18/11/2026 | ✅ BR-30, BR-68 → Should (việc ghi log ở BR-67 vẫn Must); BR-42 giữ Must; BR-53 giữ Must ở mức bảng chỉ đọc tối thiểu. Còn 50 Must |
+| OI-11 | Ưu tiên | 52 BR Must là khối lượng lớn cho 4 tuần | Đã nêu thứ tự cắt giảm ở RISK-01; đề nghị nhóm rà lại các Must không đến trực tiếp từ đề bài (BR-30, BR-42, BR-53, BR-68) | Nhóm | 18/11/2026 | ✅ BR-30, BR-68 → Should (việc ghi log ở BR-67 vẫn Must); BR-42 giữ Must; BR-53 giữ Must ở mức bảng chỉ đọc tối thiểu. Còn 50 Must (v1.3: còn 48 Must, xem §8) |

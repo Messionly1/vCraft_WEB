@@ -11,19 +11,27 @@
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
 | Phiên bản | 1.1 |
-| Ngày phát hành | 19/11/2026 |
-| Trạng thái | Draft v1.1, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026) |
+| Ngày phát hành | 16/11/2026 |
+| Trạng thái | Draft v1.1, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
 | Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.1.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
+**Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
+
+| Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
+|---|---|---|---|---|
+| Nguyễn Đình Thắng | Tech lead |  |  |  |
+| Phạm Vinh Trí | Dev |  |  |  |
+| Bùi Công Huy | Dev |  |  |  |
+
 **Lịch sử thay đổi**
 
 | Phiên bản | Ngày | Người sửa | Nội dung |
 |---|---|---|---|
-| 1.0 | 19/11/2026 | Nhóm 7 | Bản đầu tiên: kiến trúc, 15 ADR, hợp đồng API và lược đồ dữ liệu |
-| 1.1 | 16/11/2026 | Nhóm 7 | Đồng bộ với SRS v1.2: bỏ 8 operation (`requestPasswordReset`, `confirmPasswordReset`, `getAdminStats`, `listCategoriesAdmin`, `createCategory`, `updateCategory`, `deleteCategory`, `addBatchCorrection`), model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount`, rate-limit tải tệp và đặt lại mật khẩu, biến thể cache "artisan" của tin tức. Cập nhật §15 theo MoSCoW mới; đóng OI-DES-05. Thêm §17 đáp ứng tiêu chí chấm điểm (NFR-18 … NFR-20) |
+| 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên: kiến trúc, 15 ADR, hợp đồng API và lược đồ dữ liệu |
+| 1.1 | 16/11/2026 | Nhóm 7 | Đồng bộ với SRS v1.2: bỏ 8 operation (`requestPasswordReset`, `confirmPasswordReset`, `getAdminStats`, `listCategoriesAdmin`, `createCategory`, `updateCategory`, `deleteCategory`, `addBatchCorrection`), model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount`, rate-limit tải tệp và đặt lại mật khẩu, biến thể cache "artisan" của tin tức. Cập nhật §15 theo MoSCoW mới; đóng OI-DES-05. Thêm §17 đáp ứng tiêu chí chấm điểm (NFR-18 … NFR-20) · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; ảnh tin tức kín theo trạng thái Nháp / Đã đăng (§7.5, ADR-05) |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -425,7 +433,7 @@ Web hiển thị ảnh kín bằng thành phần `ProtectedImage`: `fetch` kèm 
 | `QUOTE_REQUEST` | rfq | Buyer chủ, Artisan Đã duyệt, Admin (lớp V1 … V6) |
 | `BID_VERSION` | bid | Artisan chủ báo giá, Buyer chủ yêu cầu, Admin sau khi yêu cầu đóng |
 | `MESSAGE` | bid | Hai bên của kênh, Admin sau khi yêu cầu đóng |
-| `NEWS` | news | Theo trạng thái và chế độ hiển thị của tin |
+| `NEWS` | news | Theo trạng thái của tin: Nháp chỉ Admin; Đã đăng mọi người |
 | (chưa gắn) | media | Người tải |
 
 Không đủ quyền hoặc tệp không tồn tại đều trả `ERR-MEDIA-06`.
@@ -653,7 +661,8 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 
 | Ngày | Phiên bản API | PR | Thay đổi | FR | Người duyệt |
 |---|---|---|---|---|---|
-| 19/11/2026 | 1.0.0 | – | Bản đầu tiên | – | – |
+| 16/11/2026 | 1.0.0 | – | Bản đầu tiên | – | – |
+| 16/11/2026 | 1.1.0 | – (trước khi đóng băng) | Đồng bộ SRS v1.2: bỏ 8 operation, model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount` | 12 FR đã hủy ở SRS v1.2 | Chờ duyệt khi đóng băng 21/11 |
 
 ---
 
@@ -702,7 +711,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | Bối cảnh | FR-MEDIA-01 … 03 cần kết quả theo từng tệp và ảnh xem trước ngay; FR-MEDIA-08 cấm "biết địa chỉ là xem được" |
 | Quyết định | Sharp chạy trong request tải lên (mục 7.6). Ảnh công khai phục vụ tĩnh, cache 1 năm. Tệp kín chỉ qua `getProtectedMedia` với Bearer token; web dùng `fetch` → blob |
 | Phương án bị loại | (a) Hàng đợi + worker: thêm hạ tầng và trạng thái trung gian. (b) URL có chữ ký ngắn hạn cho tệp kín: trong thời hạn chữ ký, ai có địa chỉ cũng xem được, trái FR-MEDIA-08 (1). (c) Cookie phiên cho đường dẫn ảnh: mở rộng phạm vi cookie ra ngoài `/api/v1/auth`, kéo theo yêu cầu chống CSRF |
-| Hệ quả | Request tải lên có thể dài tới 30 giây. Web cần thành phần `ProtectedImage` và phải giải phóng object URL. Ảnh của tin tức luôn đi qua API vì chế độ hiển thị của tin có thể đổi sau khi tải ảnh |
+| Hệ quả | Request tải lên có thể dài tới 30 giây. Web cần thành phần `ProtectedImage` và phải giải phóng object URL. Ảnh của tin tức luôn đi qua API vì tin có thể chuyển Nháp → Đã đăng (hoặc bị xóa) sau khi tải ảnh |
 
 ### ADR-06 · Mã lô ngẫu nhiên do máy chủ cấp; ảnh QR do web dựng
 
