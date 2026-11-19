@@ -22,4 +22,14 @@ export const showRoutes: RouteObject[] = [
       </RequireRole>
     ),
   },
+  // Trang xem thử design system (TASK-MEDIA-01), chỉ có khi chạy dev; bản build production bỏ hẳn
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/__ui',
+          lazy: () =>
+            import('../../shared/pages/UiShowcasePage').then((m) => ({ Component: m.default })),
+        },
+      ]
+    : []),
 ];
