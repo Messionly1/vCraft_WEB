@@ -15,11 +15,11 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| BRD v1.3, SRS v1.2, Design v1.1 | Draft, đã rà soát 19/11: **dùng được làm nguồn**, chỉ còn lỗi hình thức R1 … R11 (`docs/06-tasks.md` §2) |
-| Hợp đồng | `openapi.yaml` 1.1.0 (102 operation), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
+| BRD v1.3, SRS v1.2, Design v1.3 | Draft; Thắng và Trí đã ký (19/11). Đã sửa theo review của Huy ở PR #1 (design lên 1.3): **chờ Trí xác nhận lại design 1.3, Huy ký** để chuyển Approved |
+| Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
 | `docs/05-ui-spec.md` | v0.1 khung: §1 bảng route đã chốt; §2 … §5 chờ Trí (TASK-MEDIA-01) |
-| `docs/06-tasks.md` | v1.0 Draft: Sprint 0 + Sprint 1 chi tiết, Sprint 2–3 ở mức task |
-| Code | Khung xong (TASK-SYS-01 … 03, chờ review, **chưa commit**): lint, typecheck, 16 unit test, build đều qua. Migration chưa chạy trên DB thật (máy chưa có Docker) |
+| `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
+| Code | Khung xong (TASK-SYS-01 … 03) trên nhánh `feat/sys-TASK-SYS-01`, đã sửa theo review (rate-limit MULTI, `TRUST_PROXY`, kiểm tra claim JWT, `npm run dev`…), chờ merge sau PR #1: lint, typecheck, 20 test đều qua. Migration chưa chạy trên DB thật (máy chưa có Docker) |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
 ## 3. Lịch
@@ -75,9 +75,9 @@
 | | §12 seed + kịch bản demo K1 … K8 + chiến lược test · §14 ADR · §15 FR → operation | 584 · 660 · 799 |
 | `docs/02-BRD.md` | §5.3 ma trận quyền F01 … F26 · §8 BR · §9 BRULE + bảng ST (9.5) | 137 · 412 · 563 |
 | `docs/contracts/openapi.yaml` | paths từ dòng 55; `components` từ dòng 2049. Tìm operation: `grep -n "operationId: acceptBids"` | – |
-| `docs/06-tasks.md` | §2 rà soát · §4.2 bảng giao nhận + hạn · §6 Sprint 1 · §7 Sprint 2 · §8 Sprint 3 · §9 FR → TASK | – |
+| `docs/06-tasks.md` | §2 rà soát · §4.2 bảng giao nhận + hạn · §6 Sprint 1 (§6.5 đã có trong khung) · §7 Sprint 2 · §8 Sprint 3 · §9 FR → TASK · §10 giao task cho AI | – |
 
-Mẹo: để làm một task, đọc dòng task trong `06-tasks.md` → FR trong SRS (grep `^#### FR-RFQ-13`) → operation trong `openapi.yaml` → model trong `schema.prisma`. Không cần đọc BRD trừ khi truy vết.
+Mẹo: để làm một task, đọc dòng task trong `06-tasks.md` (và dòng ở §6.5) → FR trong SRS (grep `^#### FR-RFQ-13`) → operation trong `openapi.yaml` → model trong `schema.prisma`. Không cần đọc BRD trừ khi truy vết.
 
 ## 7. Lệnh hữu ích
 
@@ -91,6 +91,13 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 19/11 | Thắng | Xử lý review của Huy (PR #1, #2) và Trí (PR #2). PR #1: hợp đồng 1.3.0 tách `QuoteRequestInput`; SRS ghi ngoại lệ "xóa nháp xóa dòng ST-01" (FR-RFQ-02, 21, NFR-15.3, 15.5); design 1.3 thêm `withRequestLock(..., { skipLocked })`, đóng OI-DES-01. PR #2: sửa 3 lỗi bảo mật, `npm run dev`, các điểm nhỏ (cache 60 giây, `headersSent`, `lockRow` kiểm tra UUID, logout, timer health) |
+| 19/11 | Thắng | Rà phần AUTH, ADM, NEWS, MAP, NTF với hợp đồng: thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo, FR-ADM-06 thêm ERR-ADM-12. Ký duyệt BRD, SRS, design |
+| 19/11 | Thắng | Thêm `.github/CODEOWNERS` (Tuna-ble, Messionly1, BuiHuy16) cho 2 file hợp đồng. Chờ Trí bật branch protection `main`: review từ Code Owners + 2 approval |
+| 19/11 | Thắng | Xử lý review PR #1 của Trí: hợp đồng 1.2.0 (`BatchTrace.showroom` thêm `id`, tọa độ), design v1.2 (`media.claim` / `release` cho ảnh gắn bằng khóa ngoại, `cleanupMedia` bỏ qua ảnh còn tham chiếu), sửa thông điệp ERR-BATCH-01. Không thêm ERR-AUTH-03 vào `x-errors` của `uploadMedia` vì là lỗi dùng chung |
+| 19/11 | Thắng | `06-tasks.md` v1.2: tách bàn bạc sang TASK-BID-06, SCR-20 vào RFQ-06, MEDIA-01 chia 2 đợt, thêm TASK-SYS-09 deploy thử ở Sprint 2. Cần Trí, Huy xác nhận phần đổi phạm vi |
+| 19/11 | Thắng | `06-tasks.md` v1.1: đối chiếu task Sprint 1 với khung (§6.5), sửa hạn `loginAs`, thêm tiêu chí Sprint 2, thêm §10 giao task cho AI. `CLAUDE.md`: tách quy tắc đọc tài liệu khi viết tài liệu và khi code |
+| 19/11 | Thắng | Sửa CI PR 2: thêm `postinstall: prisma generate` cho `apps/api` (CI cài sạch nên thiếu Prisma Client). CI xanh, kể cả bước migrate trên Postgres thật |
 | 19/11 | Thắng | Dựng khung monorepo (TASK-SYS-01 … 03): api 4 lớp + stub §3.3, web 49 route, CI, migration. Ghi chú: trigger chỉ thêm của `StatusHistory` cho phép xóa dây chuyền khi xóa nháp yêu cầu (cần test trên DB thật) |
 | 19/11 | Thắng | Sửa R1 … R9 trong BRD / SRS / design; thêm bảng duyệt (R10, chờ ký) |
 | 19/11 | Thắng | Rà soát BRD v1.3 / SRS v1.2: dùng được, 11 lỗi hình thức. Viết `06-tasks.md` v1.0 (3 sprint) và file này |

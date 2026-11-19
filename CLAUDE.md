@@ -16,7 +16,8 @@ Nền tảng "Triển lãm số" cho **làng quạt Chàng Sơn**. Mỗi hộ c�
 | 05 | `docs/05-ui-spec.md` | Đặc tả giao diện |
 | 06 | `docs/06-tasks.md` | Danh sách task |
 
-- Một bước chỉ đọc tài liệu của bước liền trước. Chỉ mở tài liệu ở các bước sớm hơn nữa khi cần truy vết.
+- **Khi viết tài liệu:** một bước chỉ đọc tài liệu của bước liền trước. Chỉ mở tài liệu ở các bước sớm hơn nữa khi cần truy vết.
+- **Khi code một task:** đọc dòng task trong `06-tasks.md` (cả §6.5 "Đã có trong khung"), rồi FR trong `03-SRS.md`, operation trong `openapi.yaml`, model trong `schema.prisma`. Thứ tự đọc chi tiết và prompt mẫu ở `06-tasks.md` §10.
 - Tài liệu đã *Approved* thì không sửa tùy tiện. Khi cần sửa: tăng version, ghi changelog, giữ nguyên các ID cũ.
 - **Hợp đồng (openapi, schema) bị đóng băng sau 21/11.** Muốn đổi thì phải mở PR và được 2 người còn lại duyệt.
 
