@@ -21,6 +21,8 @@ const schema = z.object({
   MAP_TILE_URL: z.string().default('https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
   COOKIE_SECURE: bool,
   EMAIL_ENABLED: bool,
+  /** Số proxy tin cậy trước api; 0 = không tin X-Forwarded-For */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Env = z.infer<typeof schema>;

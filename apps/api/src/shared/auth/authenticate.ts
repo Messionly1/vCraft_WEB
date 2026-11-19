@@ -5,6 +5,7 @@
 // (`auth:session:{sid}`, `auth:user:{userId}` TTL 60 giây) trước khi rơi về DB.
 import type { Request, RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
+import { z } from 'zod';
 import type { Role } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../db/prisma';
@@ -18,6 +19,12 @@ const MSG = {
   'ERR-AUTH-08': 'Tài khoản đã bị khóa. Lý do: {reason}. Vui lòng liên hệ Ban quản lý làng nghề.',
   'ERR-AUTH-10': 'Bạn cần đổi mật khẩu trước khi tiếp tục.',
 } as const;
+
+const claimsSchema = z.object({
+  sub: z.uuid(),
+  sid: z.uuid(),
+  role: z.enum(['BUYER', 'ARTISAN', 'ADMIN']),
+}) satisfies z.ZodType<AccessClaims>;
 
 const err = (code: keyof typeof MSG, reason?: string) =>
   new AppError(code, MSG[code].replace('{reason}', reason ?? ''));
@@ -33,8 +40,13 @@ function bearer(req: Request): string | undefined {
 async function resolveUser(token: string): Promise<AuthUser> {
   let claims: AccessClaims;
   try {
-    claims = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] }) as AccessClaims;
+    const parsed = claimsSchema.safeParse(
+      jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] }),
+    );
+    if (!parsed.success) throw new Error('bad claims');
+    claims = parsed.data;
   } catch {
+    // Chữ ký sai, hết hạn hoặc claim sai dạng → 401 để web thử refresh (không để Prisma ném 500)
     throw err('ERR-AUTH-01');
   }
   const session = await prisma.session.findUnique({

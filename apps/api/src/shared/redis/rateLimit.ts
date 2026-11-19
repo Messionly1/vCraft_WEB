@@ -16,12 +16,16 @@ export interface RateLimitRule {
 /** Tăng bộ đếm; trả số giây phải chờ nếu vượt ngưỡng, 0 nếu còn được phép */
 export async function hit(key: string, limit: number, windowSeconds: number): Promise<number> {
   try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, windowSeconds);
+    // Một MULTI: INCR và EXPIRE NX luôn đi cùng nhau, nên khóa không bao giờ mất TTL.
+    const res = await redis.multi().incr(key).expire(key, windowSeconds, 'NX').ttl(key).exec();
+    if (!res || res.some(([e]) => e))
+      throw res?.find(([e]) => e)?.[0] ?? new Error('MULTI aborted');
+    const count = Number(res[0]?.[1]);
+    const ttl = Number(res[2]?.[1]);
     if (count <= limit) return 0;
-    const ttl = await redis.ttl(key);
     return ttl > 0 ? ttl : windowSeconds;
   } catch {
+    // Redis lỗi → cho qua; client.ts đã ghi cảnh báo một lần, không log mỗi request
     return 0;
   }
 }

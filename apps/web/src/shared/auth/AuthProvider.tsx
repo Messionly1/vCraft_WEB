@@ -47,6 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await apiFetch<void>('/auth/logout', { method: 'POST' });
+    } catch {
+      // Lỗi mạng / phiên đã hết: phía client vẫn đăng xuất; refresh token sẽ hết hạn ở máy chủ
     } finally {
       tokenStore.set(null);
     }

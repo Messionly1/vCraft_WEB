@@ -13,7 +13,10 @@ export function hashQuery(query: unknown): string {
     .slice(0, 16);
 }
 
-/** Đọc cache; nếu không có (hoặc Redis lỗi) thì gọi load() và ghi lại */
+/**
+ * Đọc cache; nếu không có (hoặc Redis lỗi) thì gọi load() và ghi lại.
+ * Chỉ cache DTO đã qua mapper (chuỗi ISO, không Date / BigInt): giá trị đọc từ cache là JSON.parse.
+ */
 export async function cached<T>(
   key: string,
   load: () => Promise<T>,
@@ -27,7 +30,7 @@ export async function cached<T>(
   }
   const value = await load();
   try {
-    await redis.set(key, JSON.stringify(value), 'EX', Math.min(ttlSeconds, PUBLIC_TTL_SECONDS * 5));
+    await redis.set(key, JSON.stringify(value), 'EX', Math.min(ttlSeconds, PUBLIC_TTL_SECONDS));
   } catch {
     /* bỏ qua */
   }

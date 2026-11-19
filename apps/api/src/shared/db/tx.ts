@@ -26,10 +26,26 @@ export async function withTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
 export type LockableTable =
   'User' | 'ArtisanProfile' | 'QuoteRequest' | 'Bid' | 'Allotment' | 'Batch' | 'Showroom' | 'News';
 
-/** SELECT … FOR UPDATE trên một dòng. Trả false nếu không có dòng. */
-export async function lockRow(tx: Tx, table: LockableTable, id: string): Promise<boolean> {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface LockOptions {
+  /** Thêm SKIP LOCKED: dòng đang bị khóa thì coi như không lấy được, không chờ (chỉ job hết hạn dùng, design §6) */
+  skipLocked?: boolean;
+}
+
+/**
+ * SELECT … FOR UPDATE trên một dòng. Trả false nếu không có dòng, id không phải UUID (→ 404, không 500),
+ * hoặc dòng đang bị khóa khi `skipLocked`.
+ */
+export async function lockRow(
+  tx: Tx,
+  table: LockableTable,
+  id: string,
+  opts: LockOptions = {},
+): Promise<boolean> {
+  if (!UUID_RE.test(id)) return false;
   const rows = await tx.$queryRawUnsafe<{ id: string }[]>(
-    `SELECT id FROM "${table}" WHERE id = $1::uuid FOR UPDATE`,
+    `SELECT id FROM "${table}" WHERE id = $1::uuid FOR UPDATE${opts.skipLocked ? ' SKIP LOCKED' : ''}`,
     id,
   );
   return rows.length > 0;
@@ -37,15 +53,18 @@ export async function lockRow(tx: Tx, table: LockableTable, id: string): Promise
 
 /**
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
+ * `{ skipLocked: true }` chỉ dành cho job expireQuoteRequests (design §5.1, §6): dòng đang bị khóa
+ * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
  * TODO(TASK-RFQ-01, Huy): gọi applyExpiryIfDue ngay sau khi khóa (design §5.1, "Hết hạn trong withRequestLock");
  * đổi lỗi 55P03 → ERR-RFQ-13 / ERR-BID-15; thử lại tối đa 2 lần khi deadlock 40P01.
  */
 export async function withRequestLock<T>(
   requestId: string,
   fn: (tx: Tx) => Promise<T>,
+  opts: LockOptions = {},
 ): Promise<{ found: false } | { found: true; value: T }> {
   return withTx(async (tx) => {
-    const found = await lockRow(tx, 'QuoteRequest', requestId);
+    const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
     if (!found) return { found: false } as const;
     return { found: true, value: await fn(tx) } as const;
   });

@@ -35,4 +35,13 @@ describe('app', () => {
     expect(res.status).toBe(400);
     expect(JSON.stringify(res.body)).not.toMatch(/at .*\.ts/);
   });
+
+  it('charset không hỗ trợ (body-parser 415) → 400, không thành 500', async () => {
+    const res = await request(app)
+      .post('/api/v1/health')
+      .set('Content-Type', 'application/json; charset=koi8-r')
+      .send('{}');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('ERR-SYS-03');
+  });
 });

@@ -2446,10 +2446,10 @@ export interface components {
             results: components["schemas"]["UploadFileResult"][];
         };
         /**
-         * @description Dùng cho tạo nháp và sửa. Lưu nháp chỉ kiểm tra `title` (1–150) và kiểu của các trường đã nhập; điều kiện "đăng" được kiểm tra ở publishQuoteRequest
-         *     và khi sửa yêu cầu Sent. Khi sửa: trường vắng mặt thì giữ nguyên, gửi null để xóa, và phải gửi `version`.
+         * @description Tạo nháp (ST-01). Lưu nháp chỉ kiểm tra `title` (1–150) và kiểu của các trường đã nhập; điều kiện "đăng" được kiểm tra ở publishQuoteRequest.
+         *     Trường vắng mặt hoặc null = chưa nhập.
          */
-        QuoteRequestInput: {
+        QuoteRequestCreateInput: {
             title: string;
             /** Format: uuid */
             categoryId?: string | null;
@@ -2473,7 +2473,36 @@ export interface components {
             bidDeadline?: string | null;
             /** Format: date */
             deliveryDeadline?: string | null;
-            version?: number;
+        };
+        /**
+         * @description Sửa nháp hoặc sửa yêu cầu Sent khi chưa có báo giá. Trường vắng mặt thì giữ nguyên, gửi null để xóa (riêng `title` không nhận null).
+         *     Bắt buộc gửi `version` đã đọc (optimistic, design §5); lệch → ERR-RFQ-13. Khi sửa yêu cầu Sent, điều kiện "đăng" được kiểm tra lại.
+         */
+        QuoteRequestUpdateInput: {
+            title?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /**
+             * Format: uuid
+             * @description Một sản phẩm đang công khai
+             */
+            referenceProductId?: string | null;
+            /** @description Công đoạn cần gia công (AS-SRS-05) */
+            stageIds?: string[];
+            quantity?: number | null;
+            description?: string | null;
+            /** @description Id tệp đã tải với context RFQ_ATTACHMENT */
+            attachmentIds?: string[];
+            /** Format: int64 */
+            budget?: number | null;
+            /**
+             * Format: date
+             * @description Hạn nhận báo giá; hiệu lực đến 23:59:59 giờ Việt Nam của ngày đó
+             */
+            bidDeadline?: string | null;
+            /** Format: date */
+            deliveryDeadline?: string | null;
+            version: number;
         };
         /** @description Dạng rút gọn (D1 + D3). Không bao giờ chứa tên Buyer, mô tả, tệp, ngân sách, tên hộ, giá. */
         QuoteRequestSummary: {
@@ -4879,7 +4908,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuoteRequestInput"];
+                "application/json": components["schemas"]["QuoteRequestCreateInput"];
             };
         };
         responses: {
@@ -4984,7 +5013,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuoteRequestInput"];
+                "application/json": components["schemas"]["QuoteRequestUpdateInput"];
             };
         };
         responses: {

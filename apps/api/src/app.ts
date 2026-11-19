@@ -25,7 +25,9 @@ import { showRouter } from './modules/show/show.routes';
 
 export function createApp(): Express {
   const app = express();
-  app.set('trust proxy', 1); // sau nginx: lấy IP từ X-Forwarded-For (design §9.3)
+  // Số proxy tin cậy đứng trước api (design §9.3). Mặc định 0: không đọc X-Forwarded-For, tránh client
+  // tự gửi header để lách rate-limit. Sau nginx (compose production) đặt TRUST_PROXY=1.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
 
   app.use(helmet());
