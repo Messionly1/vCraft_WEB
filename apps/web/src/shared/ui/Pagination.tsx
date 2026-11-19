@@ -24,7 +24,10 @@ export function Pagination({ meta, param = 'page', className }: PaginationProps)
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const pages = totalPages(meta.total, meta.pageSize);
-  if (pages <= 1) return null;
+  // ?page= vượt quá số trang (vd. ?page=99 khi chỉ còn 3 trang, do dán URL cũ): vẫn hiện thanh phân trang
+  // để người dùng có đường quay lại, kể cả khi chỉ còn 1 trang.
+  const outOfRange = meta.page > pages;
+  if (pages <= 1 && !outOfRange) return null;
 
   const hrefFor = (p: number) => {
     const next = new URLSearchParams(params);
@@ -34,7 +37,7 @@ export function Pagination({ meta, param = 'page', className }: PaginationProps)
     return `${pathname}${qs ? `?${qs}` : ''}`;
   };
 
-  const current = meta.page;
+  const current = Math.min(Math.max(meta.page, 1), pages);
   const edge = (p: number, label: string, text: string, disabled: boolean) =>
     disabled ? (
       <span className={cn(ITEM, 'text-ink-muted/50')} aria-disabled="true">
@@ -51,10 +54,13 @@ export function Pagination({ meta, param = 'page', className }: PaginationProps)
       aria-label="Phân trang"
       className={cn('flex flex-wrap items-center justify-center gap-1', className)}
     >
-      {edge(current - 1, 'Trang trước', '‹', current <= 1)}
+      {/* Vượt số trang thì "Trang trước" đưa về trang cuối có dữ liệu */}
+      {outOfRange
+        ? edge(pages, 'Về trang cuối', '‹', false)
+        : edge(current - 1, 'Trang trước', '‹', current <= 1)}
       {/* Màn hình hẹp chỉ hiện "Trang x / y" để không tràn ngang ở 360 px */}
       <span className="px-2 text-sm text-ink-muted sm:hidden">
-        Trang {current} / {pages}
+        {outOfRange ? `Không có trang ${meta.page}` : `Trang ${current} / ${pages}`}
       </span>
       <ul className="hidden items-center gap-1 sm:flex">
         {pageRange(current, pages).map((item, i) =>
@@ -66,11 +72,13 @@ export function Pagination({ meta, param = 'page', className }: PaginationProps)
             <li key={item}>
               <Link
                 to={hrefFor(item)}
-                aria-current={item === current ? 'page' : undefined}
+                aria-current={item === current && !outOfRange ? 'page' : undefined}
                 aria-label={`Trang ${item}`}
                 className={cn(
                   ITEM,
-                  item === current ? 'bg-brand text-paper-light' : 'text-ink hover:bg-brand-50',
+                  item === current && !outOfRange
+                    ? 'bg-brand text-paper-light'
+                    : 'text-ink hover:bg-brand-50',
                 )}
               >
                 {item}

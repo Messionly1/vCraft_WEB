@@ -52,9 +52,7 @@ export function AppLayout() {
                 </button>
               </>
             ) : (
-              <ButtonLink to="/dang-nhap" size="sm">
-                Đăng nhập
-              </ButtonLink>
+              <ButtonLink to="/dang-nhap">Đăng nhập</ButtonLink>
             )}
           </div>
         </div>

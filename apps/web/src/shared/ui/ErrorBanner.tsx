@@ -8,11 +8,24 @@ import { cn } from './cn';
 const FALLBACK = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 const NETWORK = 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.';
 
+/**
+ * fetch / XHR thất bại do mạng ném TypeError với thông điệp riêng của từng trình duyệt. Chỉ nhận diện các
+ * thông điệp này; TypeError khác là lỗi lập trình (vd. đọc thuộc tính của undefined) và không được che thành
+ * "lỗi mạng".
+ */
+const NETWORK_ERROR =
+  /failed to fetch|networkerror|network request failed|load failed|failed to upload|network error/i;
+
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError && NETWORK_ERROR.test(error.message);
+}
+
 /** Thông điệp hiển thị cho một lỗi bất kỳ (ApiError → message của máy chủ; lỗi mạng → câu chung) */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message || FALLBACK;
-  if (error instanceof TypeError) return NETWORK; // fetch thất bại do mạng
+  if (isNetworkError(error)) return NETWORK;
   if (typeof error === 'string' && error) return error;
+  if (error instanceof Error) console.error(error); // lỗi lập trình: hiện câu chung, ghi console để debug
   return FALLBACK;
 }
 
