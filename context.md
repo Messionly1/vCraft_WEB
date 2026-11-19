@@ -15,7 +15,7 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| BRD v1.3, SRS v1.2, Design v1.2 | Draft, đã rà soát 19/11: **dùng được làm nguồn**, chỉ còn lỗi hình thức R1 … R11 (`docs/06-tasks.md` §2) |
+| BRD v1.3, SRS v1.2, Design v1.2 | Draft; Thắng và Trí đã ký bảng duyệt (19/11), **chờ Huy ký** để chuyển Approved |
 | Hợp đồng | `openapi.yaml` 1.2.0 (102 operation), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
 | `docs/05-ui-spec.md` | v0.1 khung: §1 bảng route đã chốt; §2 … §5 chờ Trí (TASK-MEDIA-01) |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
@@ -91,6 +91,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 19/11 | Thắng | Rà phần AUTH, ADM, NEWS, MAP, NTF với hợp đồng: thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo, FR-ADM-06 thêm ERR-ADM-12. Ký duyệt BRD, SRS, design |
 | 19/11 | Thắng | Thêm `.github/CODEOWNERS` (Tuna-ble, Messionly1, BuiHuy16) cho 2 file hợp đồng. Chờ Trí bật branch protection `main`: review từ Code Owners + 2 approval |
 | 19/11 | Thắng | Xử lý review PR #1 của Trí: hợp đồng 1.2.0 (`BatchTrace.showroom` thêm `id`, tọa độ), design v1.2 (`media.claim` / `release` cho ảnh gắn bằng khóa ngoại, `cleanupMedia` bỏ qua ảnh còn tham chiếu), sửa thông điệp ERR-BATCH-01. Không thêm ERR-AUTH-03 vào `x-errors` của `uploadMedia` vì là lỗi dùng chung |
 | 19/11 | Thắng | `06-tasks.md` v1.2: tách bàn bạc sang TASK-BID-06, SCR-20 vào RFQ-06, MEDIA-01 chia 2 đợt, thêm TASK-SYS-09 deploy thử ở Sprint 2. Cần Trí, Huy xác nhận phần đổi phạm vi |
