@@ -22,8 +22,8 @@
 
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
-| Nguyễn Đình Thắng | Tech lead |  |  |  |
-| Phạm Vinh Trí | Dev |  |  |  |
+| Nguyễn Đình Thắng | Tech lead | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đã rà phần AUTH, ADM, NEWS, MAP, NTF, SYS; thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo |
+| Phạm Vinh Trí | Dev | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đồng ý sau khi thêm `media.claim` / `release` và `BatchTrace.showroom` |
 | Bùi Công Huy | Dev |  |  |  |
 
 **Lịch sử thay đổi**
@@ -664,7 +664,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 |---|---|---|---|---|---|
 | 16/11/2026 | 1.0.0 | – | Bản đầu tiên | – | – |
 | 16/11/2026 | 1.1.0 | – (trước khi đóng băng) | Đồng bộ SRS v1.2: bỏ 8 operation, model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount` | 12 FR đã hủy ở SRS v1.2 | Chờ duyệt khi đóng băng 21/11 |
-| 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03 | Chờ duyệt khi đóng băng 21/11 |
+| 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. Thêm `FR-NTF-01` vào `x-fr` của 7 operation có phát thông báo (`registerArtisan`, `resubmitArtisanProfile`, `approveArtisanProfile`, `rejectArtisanProfile`, `lockUser`, `cancelQuoteRequest`, `adminCancelQuoteRequest`). §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03, FR-NTF-01 | Chờ duyệt khi đóng băng 21/11 |
 
 ---
 
@@ -853,7 +853,7 @@ Cột Operation ghi `operationId` trong `openapi.yaml`. "(web)" = hiện thực 
 | FR-MAP-04 | Must | `listMapWorkshops` | Showroom, Category |
 | FR-MAP-05 | Đã hủy | – (SRS v1.2) | – |
 | FR-SHOW-11 | Must | `getHome` | Showroom, Product, News, QuoteRequest |
-| FR-NTF-01 | Must | (hệ thống) `ntf.notify` trong mọi operation có `FR-NTF-01` ở `x-fr`, `lockUser`, `approveArtisanProfile` …; `listNotifications` | Notification |
+| FR-NTF-01 | Must | (hệ thống) `ntf.notify` trong mọi operation có `FR-NTF-01` ở `x-fr` và job `expireQuoteRequests` (NTF-10); `listNotifications` | Notification |
 | FR-NTF-02 | Must | `listNotifications`, `getUnreadNotificationCount` | Notification |
 | FR-NTF-03 | Must | `markNotificationRead` | Notification |
 | FR-NTF-04 | Should | `markNotificationRead`, `markAllNotificationsRead` | Notification |
