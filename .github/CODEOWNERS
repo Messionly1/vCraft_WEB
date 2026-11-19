@@ -1,0 +1,5 @@
+# Contract files need review from the team (04-design §13).
+# Branch protection on main: require review from Code Owners + 2 approvals.
+/docs/contracts/openapi.yaml    @Tuna-ble @Messionly1 @BuiHuy16
+/apps/api/prisma/schema.prisma  @Tuna-ble @Messionly1 @BuiHuy16
+/.github/CODEOWNERS             @Tuna-ble @Messionly1 @BuiHuy16

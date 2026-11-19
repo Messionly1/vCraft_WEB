@@ -1,0 +1,97 @@
+# context.md – Ngữ cảnh nhanh cho mỗi session
+
+> Đọc file này **trước** khi mở tài liệu khác. Chỉ mở đúng đoạn cần (grep theo ID, dùng chỉ mục dòng ở §6).
+> Cập nhật §2 và §8 ở cuối mỗi session có thay đổi đáng kể. Giữ file ngắn: chi tiết nằm trong `docs/`.
+
+## 1. Dự án trong 5 dòng
+
+- vCraft: "Triển lãm số" cho **làng quạt Chàng Sơn**. Mỗi hộ (Artisan) một showroom; mỗi lô hàng một QR dẫn tới trang truy xuất; mua sỉ qua **sàn yêu cầu báo giá** với **báo giá kín**. **Không bán lẻ.**
+- Vai trò: Guest, Buyer, Artisan (Chờ duyệt / Đã duyệt / Từ chối, có thể Bị khóa), Admin. **Admin không nhận đơn, không chọn hộ thay Buyer** (điều chỉnh GV-01).
+- Nhóm 7, INT3306 Fall 2026: Thắng (tech lead: AUTH, ADM, NEWS, MAP, NTF, SYS, trang chủ FR-SHOW-11) · Trí (SHOW, PROD, BATCH, QR, MEDIA, design system) · Huy (RFQ, BID, khóa bản ghi, state machine).
+- Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
+- Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
+
+## 2. Trạng thái hiện tại (cập nhật: 19/11/2026)
+
+| Hạng mục | Trạng thái |
+|---|---|
+| BRD v1.3, SRS v1.2, Design v1.1 | Draft, đã rà soát 19/11: **dùng được làm nguồn**, chỉ còn lỗi hình thức R1 … R11 (`docs/06-tasks.md` §2) |
+| Hợp đồng | `openapi.yaml` 1.1.0 (102 operation), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
+| `docs/05-ui-spec.md` | v0.1 khung: §1 bảng route đã chốt; §2 … §5 chờ Trí (TASK-MEDIA-01) |
+| `docs/06-tasks.md` | v1.0 Draft: Sprint 0 + Sprint 1 chi tiết, Sprint 2–3 ở mức task |
+| Code | Khung xong (TASK-SYS-01 … 03, chờ review, **chưa commit**): lint, typecheck, 16 unit test, build đều qua. Migration chưa chạy trên DB thật (máy chưa có Docker) |
+| Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
+
+## 3. Lịch
+
+| Giai đoạn | Ngày | Mục tiêu |
+|---|---|---|
+| Sprint 0 | 20–21/11 | Duyệt tài liệu, đóng băng hợp đồng, dựng khung (TASK-SYS-00 … 03) |
+| Sprint 1 | 22–28/11 | Nền móng + luồng lõi qua API; module dùng chung là bản thật (M1 28/11) |
+| Sprint 2 | 29/11–05/12 | Đủ 112 FR (89 Must + 23 Should); K3 "5.000 quạt" end-to-end trước 02/12 (M2), xong 05/12 (M3) |
+| Sprint 3 | 06–12/12 | Seed đầy đủ, test NFR, hoàn thiện UI, VPS + HTTPS, quét QR thật trước 10/12 (M4), diễn tập 12/12 (M5) |
+| Dự phòng | 13–14/12 | 13/12 đóng băng code; 14/12 nộp |
+
+## 4. Quyết định đã chốt (đừng bàn lại)
+
+| Chủ đề | Quyết định | Nguồn |
+|---|---|---|
+| Bán lẻ | Không có giỏ hàng / mua / thanh toán; sản phẩm chỉ có "giá tham khảo" | BRULE-10, OI-03 |
+| Sàn | Mọi Artisan đã duyệt thấy mọi yêu cầu; hộ trùng danh mục / công đoạn được thông báo (NTF-01) và xếp ưu tiên. Guest chỉ thấy danh sách rút gọn | BR-35, BRULE-57 |
+| Báo giá | Mỗi hộ 1 báo giá / yêu cầu; sửa = phiên bản mới bất biến; rút được trước khi chốt | BRULE-20 … 22 |
+| Chốt | Buyer chọn 1 hoặc nhiều báo giá, tổng số lượng ≥ số lượng yêu cầu; mang theo số phiên bản đã thấy; nguyên tử | BRULE-27, 33, 34 |
+| Khóa bản ghi | Dòng `QuoteRequest` là khóa tuần tự (`SELECT … FOR UPDATE` qua `withRequestLock`), `version` optimistic cho phần còn lại | ADR-03, design §5 |
+| Hết hạn | Job 5 phút + kiểm tra khi có thao tác (`applyExpiryIfDue`); N = 7 ngày sau hạn nhận báo giá; hạn là ngày lịch, hiệu lực tới 23:59:59 giờ VN | ADR-04, AS-SRS-04 |
+| Phần việc | Awarded → In Production → Handed Over → Delivered; cần ≥ 1 lô trước khi bàn giao; không hủy sau khi chốt (xử lý ngoài hệ thống) | BRULE-28 … 32 |
+| Dữ liệu kín | Lọc theo lớp người xem V1 … V8 ở **mapper** (trường ngoài quyền không có trong JSON). Cache dùng chung chỉ cho Guest, 60 giây | SRS §6.2, ADR-10 |
+| Phiên | Access JWT 15 phút trong bộ nhớ + refresh token xoay vòng trong cookie `vc_rt` HttpOnly; bảng `Session` + Redis để thu hồi ngay | ADR-02, design §4.1 |
+| Thông báo | In-app, chèn trong transaction, web polling 30 giây; 1 thao tác → tối đa 1 thông báo / người nhận | ADR-09, AS-SRS-10 |
+| Ảnh | Xử lý đồng bộ, 3 bản WebP 300 / 800 / 1.600; tệp kín phục vụ qua API có kiểm quyền | ADR-05, design §7 |
+| QR | Mã lô ngẫu nhiên do máy chủ cấp; URL `/lo/:code`; ảnh QR dựng ở web bằng `qrcode` | ADR-06 |
+| URL | `/showroom/:slug` (slug cố định từ lần công khai đầu), `/lo/:code`; route khác chốt ở `05-ui-spec.md` | design §17.2 |
+| Đã hủy (v1.3 / v1.2) | Quên mật khẩu, email, i18n, thống kê Admin, offline / IndexedDB, Admin quản lý danh mục, ghi chú đính chính, tin "Chỉ Artisan", số tin chưa đọc, giới hạn tần suất upload, dự phòng bản đồ | BRD §6.3, SRS §1 |
+
+## 5. Quy tắc làm việc (tóm tắt `CLAUDE.md` + design)
+
+- Code bám **đúng** `openapi.yaml` và `schema.prisma`. Thấy hợp đồng sai → dừng, báo nhóm, mở PR `contract: …` cần 2 người duyệt (design §13). Không tự sửa trong nhánh tính năng.
+- Backend mỗi module: `routes → controller → service → repository` + `schemas` (Zod) + `mapper` (nơi duy nhất chọn trường trả về) + `errors` (thông điệp tiếng Việt) + `index.ts` (API cho module khác). Module khác chỉ gọi qua `index.ts`.
+- Handler web / API đặt tên trùng `operationId`. `types.gen.ts` sinh từ `openapi.yaml`, không sửa tay.
+- Route của chủ sở hữu dùng tiền tố `/me/...`; quyền sở hữu suy từ máy chủ, không nhận id người khác từ client.
+- Lỗi: `ERR-<MOD>-xx`, lỗi dùng chung `ERR-SYS-01 … 04`; bảng ERR → HTTP ở design §10.2 (8 mã HTTP).
+- Tài liệu tiếng Việt; code, biến, commit tiếng Anh. Commit: `feat(rfq): accept bids [TASK-RFQ-07, FR-RFQ-13]`. Nhánh `feat/<mod>-<task-id>`, sống ≤ 3 ngày.
+- Tài liệu Approved không sửa tùy tiện: tăng version, ghi changelog, giữ ID cũ. ID bỏ ghi "Đã hủy", không tái dùng.
+
+## 6. Chỉ mục đọc nhanh (số dòng gần đúng, ngày 19/11; nếu lệch thì grep tiêu đề)
+
+| File | Đoạn | Dòng |
+|---|---|---|
+| `docs/03-SRS.md` | §4.0 quy ước chung + kiểm tra chung | 562 |
+| | FR theo module: AUTH 594 · ADM 758 · NEWS 1019 · MAP 1129 · SHOW 1216 · PROD 1408 · BATCH 1563 · QR 1710 · MEDIA 1792 · RFQ 1951 · BID 2377 · NTF 2590 | – |
+| | §5 state machine (ST, L, A, cặp xung đột 5.6) | 2673 |
+| | §6 phân quyền P01 … P36, lớp người xem V1 … V8 × D1 … D14, công bằng C1 … C11 | 2886 |
+| | §7 màn hình SCR-01 … 46 + sitemap · §8 NTF-01 … 18 · §9 NFR chi tiết · §10 mã lỗi | 2998 · 3142 · 3178 · 3253 |
+| `docs/04-design.md` | §3 cấu trúc thư mục + giao diện giữa module (3.3) | 71 |
+| | §4 phiên, middleware · §5 khóa bản ghi · §6 Expired · §7 ảnh · §8 QR · §9 Redis · §10 quy ước API | 161 · 224 · 349 · 370 · 448 · 463 · 513 |
+| | §12 seed + kịch bản demo K1 … K8 + chiến lược test · §14 ADR · §15 FR → operation | 584 · 660 · 799 |
+| `docs/02-BRD.md` | §5.3 ma trận quyền F01 … F26 · §8 BR · §9 BRULE + bảng ST (9.5) | 137 · 412 · 563 |
+| `docs/contracts/openapi.yaml` | paths từ dòng 55; `components` từ dòng 2049. Tìm operation: `grep -n "operationId: acceptBids"` | – |
+| `docs/06-tasks.md` | §2 rà soát · §4.2 bảng giao nhận + hạn · §6 Sprint 1 · §7 Sprint 2 · §8 Sprint 3 · §9 FR → TASK | – |
+
+Mẹo: để làm một task, đọc dòng task trong `06-tasks.md` → FR trong SRS (grep `^#### FR-RFQ-13`) → operation trong `openapi.yaml` → model trong `schema.prisma`. Không cần đọc BRD trừ khi truy vết.
+
+## 7. Lệnh hữu ích
+
+```bash
+npx --yes prisma@6 validate --schema apps/api/prisma/schema.prisma   # cần DATABASE_URL giả
+npx --yes @redocly/cli@1 lint docs/contracts/openapi.yaml
+```
+Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổi hợp đồng: `npm run gen:api-types`. Mã lỗi: `python -X utf8 tools/gen-errors.py`.
+
+## 8. Nhật ký tiến độ (mới nhất ở trên, mỗi dòng ≤ 2 câu)
+
+| Ngày | Ai | Nội dung |
+|---|---|---|
+| 19/11 | Thắng | Dựng khung monorepo (TASK-SYS-01 … 03): api 4 lớp + stub §3.3, web 49 route, CI, migration. Ghi chú: trigger chỉ thêm của `StatusHistory` cho phép xóa dây chuyền khi xóa nháp yêu cầu (cần test trên DB thật) |
+| 19/11 | Thắng | Sửa R1 … R9 trong BRD / SRS / design; thêm bảng duyệt (R10, chờ ký) |
+| 19/11 | Thắng | Rà soát BRD v1.3 / SRS v1.2: dùng được, 11 lỗi hình thức. Viết `06-tasks.md` v1.0 (3 sprint) và file này |
+| 16/11 | Thắng | BRD v1.3, SRS v1.2 (rút gọn theo tiêu chí chấm), design v1.1, hợp đồng 1.1.0; validate / lint qua |
