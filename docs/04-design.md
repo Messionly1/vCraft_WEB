@@ -10,12 +10,12 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.1 |
-| Ngày phát hành | 16/11/2026 |
-| Trạng thái | Draft v1.1, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
+| Phiên bản | 1.2 |
+| Ngày phát hành | 19/11/2026 |
+| Trạng thái | Draft v1.2, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
-| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.1.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
+| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.2.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
 **Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
@@ -32,6 +32,7 @@
 |---|---|---|---|
 | 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên: kiến trúc, 15 ADR, hợp đồng API và lược đồ dữ liệu |
 | 1.1 | 16/11/2026 | Nhóm 7 | Đồng bộ với SRS v1.2: bỏ 8 operation (`requestPasswordReset`, `confirmPasswordReset`, `getAdminStats`, `listCategoriesAdmin`, `createCategory`, `updateCategory`, `deleteCategory`, `addBatchCorrection`), model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount`, rate-limit tải tệp và đặt lại mật khẩu, biến thể cache "artisan" của tin tức. Cập nhật §15 theo MoSCoW mới; đóng OI-DES-05. Thêm §17 đáp ứng tiêu chí chấm điểm (NFR-18 … NFR-20) · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; ảnh tin tức kín theo trạng thái Nháp / Đã đăng (§7.5, ADR-05) |
+| 1.2 | 19/11/2026 | Nhóm 7 | Theo review PR #1 (Trí): thêm `media.claim` / `media.release` cho 3 cột ảnh gắn bằng khóa ngoại (`Showroom.coverImageId`, `ShowroomArtisan.portraitImageId`, `Certificate.imageId`) và cho `cleanupMedia` bỏ qua ảnh còn được 3 cột này tham chiếu (§3.3, §7.2); `BatchTrace.showroom` thêm `id`, `latitude`, `longitude` cho khối "Lối đi tiếp" của FR-QR-03 (§8, hợp đồng 1.2.0) |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -157,7 +158,7 @@ Các hàm dưới đây là điểm chạm duy nhất giữa module của ba ng�
 | `ntf` (Thắng) | `notify(tx, {recipientId, type, summary, targetType, targetId, quoteRequestId?})`, `notifyMany(tx, items[])` | adm, rfq, bid | Chèn `Notification` trong transaction của người gọi; tự bỏ người thực hiện thao tác; gộp theo AS-SRS-10 do người gọi quyết định |
 | `adm` (Thắng) | `audit(tx, {actorId, action, targetType, targetId, targetLabel, reason?})` | news, prod, rfq, auth | Chèn `AuditLog` trong cùng transaction (NFR-15.2) |
 | `auth` (Thắng) | `revokeSessions(userId, exceptSessionId?)`, `invalidateUserSnapshot(userId)` | adm | Gọi sau khi transaction commit |
-| `media` (Trí) | `attach(tx, ownerType, ownerId, items[], {context, uploaderId, max})`, `detachAll(tx, ownerType, ownerId)`, `listFor(ownerType, ownerIds[])`, `toImageRef(asset)`, `registerAccessResolver(ownerType, fn)` | mọi module có ảnh | `attach` kiểm tra ERR-MEDIA-10 / 07; resolver quyết định quyền xem tệp kín (mục 7.5) |
+| `media` (Trí) | `attach(tx, ownerType, ownerId, items[], {context, uploaderId, max})`, `detachAll(tx, ownerType, ownerId)`, `claim(tx, mediaId, {context, uploaderId})`, `release(tx, mediaId)`, `listFor(ownerType, ownerIds[])`, `toImageRef(asset)`, `registerAccessResolver(ownerType, fn)` | mọi module có ảnh; `claim` / `release`: show | `attach` kiểm tra ERR-MEDIA-10 / 07; resolver quyết định quyền xem tệp kín (mục 7.5). `claim` dùng cho ảnh gắn bằng khóa ngoại thay vì `MediaAttachment` (ảnh bìa, chân dung nghệ nhân, ảnh chứng nhận): kiểm tra ERR-MEDIA-10, đặt `attachedAt = now`. Khi thay hoặc xóa ảnh đó, service gọi `release` với ảnh cũ: đặt lại `attachedAt = NULL` nếu ảnh không còn được tham chiếu ở đâu |
 | `show` (Trí) | `createDraftShowroom(tx, userId, {name, contactPhone, address})`, `getShowroomRefs(userIds[])`, `findMatchingArtisanIds(tx, {categoryId, stageIds, referenceProductId})`, `isMatch(artisanId, request)` | adm, rfq, bid, home | Ghép hộ theo FR-RFQ-05 |
 | `prod` (Trí) | `getPublicProductRef(productId)`, `listLatestPublic(n)` | rfq, home | ERR-RFQ-23 khi không còn công khai |
 | `batch` (Trí) | `lockOwnedBatch(tx, batchId, showroomId)`, `getBatchRefs(batchIds[])` | rfq | Dùng khi gắn lô vào phần việc |
@@ -401,7 +402,7 @@ flowchart LR
 | Song song | Tối đa 3 tệp cùng lúc trong một request (`sharp.concurrency` theo số nhân CPU). Mục tiêu NFR-03.1: 1 ảnh 10 MB ≤ 5 giây, 10 ảnh ≤ 30 giây |
 | Lỗi xử lý | Một tệp lỗi hoặc quá 10 giây → `ERR-MEDIA-08` cho riêng tệp đó; tệp tạm và phần đã ghi được dọn |
 | PDF | Lưu nguyên, không tạo phiên bản ảnh |
-| Dọn rác | Job `cleanupMedia` mỗi giờ: xóa `MediaAsset` có `attachedAt IS NULL` quá 24 giờ cùng tệp trên đĩa (index `(attachedAt, createdAt)`). Khi đối tượng bị xóa (sản phẩm, mốc, nháp yêu cầu, tin), service gọi `media.detachAll`; tài sản không còn chỗ gắn nào được job dọn ở vòng sau |
+| Dọn rác | Job `cleanupMedia` mỗi giờ: xóa `MediaAsset` có `attachedAt IS NULL` quá 24 giờ cùng tệp trên đĩa (index `(attachedAt, createdAt)`), **trừ** ảnh còn được tham chiếu từ `Showroom.coverImageId`, `ShowroomArtisan.portraitImageId` hoặc `Certificate.imageId` (lớp bảo vệ thứ hai, phòng khi service quên `media.claim`). Khi đối tượng bị xóa (sản phẩm, mốc, nháp yêu cầu, tin), service gọi `media.detachAll`; tài sản không còn chỗ gắn nào được job dọn ở vòng sau |
 
 ### 7.3. Quy ước đường dẫn lưu
 
@@ -463,7 +464,7 @@ Chỉ báo tiến trình theo từng tệp: web dùng `XMLHttpRequest.upload.onp
 | Phía sinh mã và URL | **Máy chủ.** `publicUrl` do API dựng từ `PUBLIC_BASE_URL` và trả trong `MyBatchDetail`, `RecentBatch`; web không tự ghép URL |
 | Phía dựng ảnh QR | **Web**, bằng thư viện `qrcode` (đã có trong tech stack frontend). Ảnh QR là hàm thuần của `publicUrl` nên không cần lưu: cùng URL luôn cho cùng mã (FR-QR-01 (2)) |
 | Ảnh QR tải về (FR-QR-02) | Web vẽ lên `canvas` 1.200 × 1.320 px: mã QR mức sửa lỗi **M**, viền trắng 4 module, in `code` bên dưới; xuất PNG tên `vcraft-{code}.png`. URL khoảng 45 ký tự cho QR phiên bản 3–4 (≤ 33 module), in ở 2 × 2 cm vẫn ≥ 0,45 mm mỗi module. Lỗi khi vẽ → web hiện ERR-QR-02 |
-| Trạng thái đặc biệt (FR-QR-04) | `getBatchTrace` không lọc theo trạng thái sản phẩm hay tài khoản: sản phẩm Ẩn → thiếu `product.id`; hộ bị khóa → `showroom.isSuspended = true`, thiếu `showroom.slug`; không có lô → 404 ERR-QR-01 và web hiện trang "Không tìm thấy lô" |
+| Trạng thái đặc biệt (FR-QR-04) | `getBatchTrace` không lọc theo trạng thái sản phẩm hay tài khoản: sản phẩm Ẩn → thiếu `product.id`; hộ bị khóa → `showroom.isSuspended = true`, thiếu `showroom.slug`, `showroom.id`, `showroom.latitude`, `showroom.longitude` (web ẩn khối "Lối đi tiếp"); không có lô → 404 ERR-QR-01 và web hiện trang "Không tìm thấy lô" |
 | Đổi địa chỉ gốc | Đổi `PUBLIC_BASE_URL` làm QR đã in hết dùng được (RISK-08): chốt tên miền demo trước khi in QR cho buổi bảo vệ |
 
 ---
@@ -663,6 +664,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 |---|---|---|---|---|---|
 | 16/11/2026 | 1.0.0 | – | Bản đầu tiên | – | – |
 | 16/11/2026 | 1.1.0 | – (trước khi đóng băng) | Đồng bộ SRS v1.2: bỏ 8 operation, model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount` | 12 FR đã hủy ở SRS v1.2 | Chờ duyệt khi đóng băng 21/11 |
+| 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03 | Chờ duyệt khi đóng băng 21/11 |
 
 ---
 
