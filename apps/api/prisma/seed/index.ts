@@ -8,7 +8,7 @@ type SeedFn = (prisma: PrismaClient) => Promise<void>;
 
 const STEPS: Array<[string, () => Promise<{ seed: SeedFn }>]> = [
   // ['auth', () => import('./auth.seed')],   // TASK-AUTH-01 (Thắng): 2 Admin
-  // ['prod', () => import('./prod.seed')],   // TASK-PROD-01 (Trí): 6 danh mục, 9 công đoạn
+  ['prod', () => import('./prod.seed')], // TASK-PROD-01 (Trí): 6 danh mục, 9 công đoạn
   // ['show', () => import('./show.seed')],   // Trí
   // ['rfq', () => import('./rfq.seed')],     // Huy
 ];
