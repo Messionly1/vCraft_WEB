@@ -24,8 +24,14 @@ export const STAGES = [
 export async function seed(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(async (tx) => {
     for (const [index, name] of CATEGORIES.entries()) {
-      const data = { sortOrder: index + 1, status: 'ACTIVE' } as const;
-      await tx.category.upsert({ where: { name }, update: data, create: { name, ...data } });
+      // Thứ tự là yêu cầu cố định của FR-PROD-01 nên luôn đặt lại. `status` chỉ đặt khi tạo mới: danh mục
+      // đã bị ẩn (sửa tay trong DB) không tự hiện lại sau mỗi lần chạy seed khi deploy.
+      const sortOrder = index + 1;
+      await tx.category.upsert({
+        where: { name },
+        update: { sortOrder },
+        create: { name, sortOrder, status: 'ACTIVE' },
+      });
     }
 
     // Xê dịch các dòng đang chắn vị trí chuẩn trước khi upsert, kể cả khi hai dòng đổi chỗ.
