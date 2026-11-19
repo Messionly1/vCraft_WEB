@@ -19,7 +19,7 @@ export const STATUS = {
     SENT: { label: 'Đã đăng lên sàn', tone: 'info' },
     BIDDING: { label: 'Đang nhận báo giá', tone: 'info' },
     ACCEPTED: { label: 'Đã chốt', tone: 'brand' },
-    IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'warning' },
+    IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'info' },
     DELIVERED: { label: 'Đã giao', tone: 'success' },
     CANCELLED: { label: 'Đã hủy', tone: 'danger' },
     EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
@@ -33,7 +33,7 @@ export const STATUS = {
   } satisfies Table<Schemas['BidStatus']>,
   allotment: {
     AWARDED: { label: 'Đã giao việc', tone: 'brand' },
-    IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'warning' },
+    IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'info' },
     HANDED_OVER: { label: 'Hộ đã bàn giao', tone: 'info' },
     DELIVERED: { label: 'Buyer đã nhận', tone: 'success' },
   } satisfies Table<Schemas['AllotmentStatus']>,
@@ -43,7 +43,7 @@ export const STATUS = {
     HIDDEN: { label: 'Ẩn', tone: 'warning' },
   } satisfies Table<Schemas['ProductStatus']>,
   batch: {
-    IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'warning' },
+    IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'info' },
     COMPLETED: { label: 'Hoàn thành', tone: 'success' },
   } satisfies Table<Schemas['BatchStatus']>,
   showroom: {

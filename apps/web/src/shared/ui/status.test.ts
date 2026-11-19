@@ -2,7 +2,7 @@
 // thêm trạng thái mà web quên thêm nhãn thì test đỏ.
 import { describe, expect, it } from 'vitest';
 import openapi from '../../../../../docs/contracts/openapi.yaml?raw';
-import { STATUS, statusInfo, TONE_CLASSES } from './status';
+import { STATUS, statusInfo, TONE_CLASSES, type StatusInfo } from './status';
 
 function contractEnum(schema: string): string[] {
   const m = openapi.match(
@@ -31,7 +31,7 @@ describe('STATUS', () => {
   });
 
   it('mọi nhãn khác rỗng và mọi tông đều có class', () => {
-    for (const table of Object.values(STATUS)) {
+    for (const table of Object.values(STATUS) as Record<string, StatusInfo>[]) {
       for (const info of Object.values(table)) {
         expect(info.label.trim()).not.toBe('');
         expect(TONE_CLASSES[info.tone]).toBeTruthy();

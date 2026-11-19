@@ -137,7 +137,7 @@ Mọi thành phần nhập từ một chỗ: `import { Button, Card, FormField, 
 |---|:-:|---|---|
 | `Button`, `ButtonLink` | 1 | `variant`: `primary` · `secondary` · `ghost` · `danger`; `size`: `sm` · `md` (mặc định, 44 px) · `lg`; `loading`, `fullWidth`, `icon` | `ButtonLink` là `Link` của React Router có hình nút, nên điều hướng không tải lại trang. `loading` khóa nút và hiện vòng quay mà nút không đổi kích thước. `size="sm"` (36 px) chỉ dùng trong bảng và thanh công cụ trên máy tính. Muốn style nút cho phần tử khác thì dùng `buttonClasses()` |
 | `Card`, `CardMedia`, `CardBody` | 1 | `Card`: `interactive` (nổi lên khi rê chuột), `padded`, `as`. `CardMedia`: `ratio` là `1/1` · `4/3` (mặc định) · `3/2` · `16/9` | Thẻ trong lưới đặt ảnh trong `CardMedia`, chữ trong `CardBody`, để ảnh chiếm ≥ 60% diện tích thẻ (FR-MEDIA-09). Mọi thẻ trong một lưới dùng cùng `ratio` |
-| `FormField`, `Input`, `Textarea`, `Select` | 1 | `FormField`: `label`, `error`, `hint`, `required`, `id` | `FormField` tự sinh `id` và gắn `aria-invalid`, `aria-describedby`, `required` cho ô nhập bên trong. Khi có `error`, viền ô chuyển đỏ và thông điệp hiện ngay dưới ô (`role="alert"`). Kiểm tra khi rời trường (`onBlur`) và khi gửi (NFR-20.1). Ô nhập cao 44 px, chữ 16 px |
+| `FormField`, `Input`, `Textarea`, `Select` | 1 | `FormField`: `label`, `error`, `hint`, `required`, `id` | `FormField` tự sinh `id` và gắn `aria-invalid`, `aria-describedby`, `aria-required` cho ô nhập bên trong. **Không** dùng thuộc tính `required` gốc, và mọi `<form>` đặt `noValidate`, để trình duyệt không tự hiện bong bóng lỗi (không phải tiếng Việt) chặn trước thông điệp của mình. Khi có `error`, viền ô chuyển đỏ và thông điệp hiện ngay dưới ô (`role="alert"`). Kiểm tra khi rời trường (`onBlur`) và khi gửi (NFR-20.1). Ô nhập cao 44 px, chữ 16 px |
 | `ErrorBanner`, `errorMessage()` | 1 | `error` (lỗi bắt được), `title`, `onRetry` | Lỗi của cả khối hoặc cả trang. Truyền thẳng lỗi bắt được từ `apiFetch`: với `ApiError`, banner hiện thông điệp tiếng Việt của máy chủ, kèm mã lỗi nhỏ bên dưới; với lỗi mạng, banner hiện câu "Không kết nối được máy chủ…". Có `onRetry` thì hiện thêm nút "Thử lại" |
 | `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonGrid` | 2 | `className` (kích thước); `lines`; `count` | Khung xương giữ đúng kích thước của nội dung thật. `SkeletonCard` khớp với `Card` + `CardMedia 4/3` + `CardBody` |
 | `EmptyState` | 2 | `title`, `description`, `action`, `icon` | Dùng khi danh sách trống: nói rõ vì sao trống và gợi ý bước tiếp theo (vd. nút "Tạo sản phẩm") |
@@ -150,11 +150,11 @@ Mọi thành phần nhập từ một chỗ: `import { Button, Card, FormField, 
 
 | `kind` | Trạng thái → nhãn (tông) |
 |---|---|
-| `quoteRequest` | DRAFT Nháp (neutral) · SENT Đã đăng lên sàn (info) · BIDDING Đang nhận báo giá (info) · ACCEPTED Đã chốt (brand) · IN_PRODUCTION Đang sản xuất (warning) · DELIVERED Đã giao (success) · CANCELLED Đã hủy (danger) · EXPIRED Hết hạn (neutral) |
+| `quoteRequest` | DRAFT Nháp (neutral) · SENT Đã đăng lên sàn (info) · BIDDING Đang nhận báo giá (info) · ACCEPTED Đã chốt (brand) · IN_PRODUCTION Đang sản xuất (info) · DELIVERED Đã giao (success) · CANCELLED Đã hủy (danger) · EXPIRED Hết hạn (neutral) |
 | `bid` | SUBMITTED Đang hiệu lực (info) · WITHDRAWN Đã rút (neutral) · ACCEPTED Được chọn (success) · REJECTED Không được chọn (danger) · VOID Vô hiệu (neutral) |
-| `allotment` | AWARDED Đã giao việc (brand) · IN_PRODUCTION Đang sản xuất (warning) · HANDED_OVER Hộ đã bàn giao (info) · DELIVERED Buyer đã nhận (success) |
+| `allotment` | AWARDED Đã giao việc (brand) · IN_PRODUCTION Đang sản xuất (info) · HANDED_OVER Hộ đã bàn giao (info) · DELIVERED Buyer đã nhận (success) |
 | `product` | DRAFT Nháp (neutral) · PUBLIC Công khai (success) · HIDDEN Ẩn (warning) |
-| `batch` | IN_PRODUCTION Đang sản xuất (warning) · COMPLETED Hoàn thành (success) |
+| `batch` | IN_PRODUCTION Đang sản xuất (info) · COMPLETED Hoàn thành (success) |
 | `showroom` · `news` | DRAFT Nháp (neutral) · PUBLISHED Công khai / Đã đăng (success) |
 | `artisanProfile` | PENDING Chờ duyệt (warning) · APPROVED Đã duyệt (success) · REJECTED Từ chối (danger) |
 | `account` | ACTIVE Đang hoạt động (success) · LOCKED Bị khóa (danger) |
@@ -164,8 +164,8 @@ Mọi thành phần nhập từ một chỗ: `import { Button, Card, FormField, 
 | Tông | Ý nghĩa |
 |---|---|
 | neutral | Chưa bắt đầu, hoặc đã dừng mà không có lỗi |
-| info | Đang diễn ra, chờ bên khác |
-| warning | Đang làm, hoặc cần chú ý |
+| info | Đang diễn ra: đang nhận báo giá, đang sản xuất, chờ bên khác |
+| warning | Cần chú ý: chờ duyệt, đang ẩn |
 | success | Hoàn tất tốt |
 | danger | Kết thúc không thành |
 | brand | Được chọn, nổi bật |

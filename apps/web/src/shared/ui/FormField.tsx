@@ -49,7 +49,8 @@ export function FormField({
 }: FormFieldProps) {
   const autoId = useId();
   const fieldId = id ?? `f${autoId.replace(/:/g, '')}`;
-  const hintId = hint ? `${fieldId}-hint` : undefined;
+  // Khi có lỗi thì gợi ý bị ẩn, nên chỉ trỏ aria-describedby tới phần tử đang hiển thị
+  const hintId = hint && !error ? `${fieldId}-hint` : undefined;
   const errorId = error ? `${fieldId}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
@@ -65,7 +66,7 @@ export function FormField({
       <Ctx.Provider value={{ id: fieldId, describedBy, invalid: Boolean(error), required }}>
         {children}
       </Ctx.Provider>
-      {hint && !error && (
+      {hintId && (
         <p id={hintId} className="text-xs text-ink-muted">
           {hint}
         </p>
@@ -79,13 +80,17 @@ export function FormField({
   );
 }
 
-/** Thuộc tính id / aria lấy từ FormField bao ngoài (nếu có) */
+/**
+ * Thuộc tính id / aria lấy từ FormField bao ngoài (nếu có).
+ * Dùng `aria-required`, KHÔNG dùng `required` gốc: thuộc tính gốc làm trình duyệt tự chặn submit và hiện
+ * bong bóng lỗi theo ngôn ngữ trình duyệt trước khi thông điệp tiếng Việt (Zod / details.fields) kịp hiện.
+ */
 function useFieldProps(invalidProp?: boolean) {
   const ctx = useContext(Ctx);
   const invalid = invalidProp ?? ctx?.invalid ?? false;
   return {
     id: ctx?.id,
-    required: ctx?.required || undefined,
+    'aria-required': ctx?.required || undefined,
     'aria-invalid': invalid || undefined,
     'aria-describedby': ctx?.describedBy,
     invalid,
