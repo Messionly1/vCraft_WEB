@@ -86,6 +86,24 @@ function syncSavedItems(
     : next;
 }
 
+/** Biểu tượng nét 20 px cho nút thao tác của từng ảnh (rõ hơn ký tự ↑ ↓ × ở màn hình nhỏ) */
+function ActionIcon({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
 function ItemPreview({ item }: { item: UploaderItem }) {
   const preview = item.previewUrl;
   const image: Schemas['ImageRef'] | undefined = preview
@@ -360,7 +378,7 @@ export function ImageUploader({
       {items.length > 0 && (
         <ul
           aria-label={`Danh sách ${label.toLowerCase()}`}
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
         >
           {items.map((item, index) => (
             <li
@@ -425,30 +443,33 @@ export function ImageUploader({
               )}
               <div className="flex flex-wrap gap-1">
                 <Button
-                  variant="ghost"
-                  className="min-w-touch"
+                  variant="secondary"
+                  className="min-w-touch px-0"
                   aria-label={`Đưa ảnh ${index + 1} lên`}
+                  title="Đưa lên"
                   disabled={index === 0}
                   onClick={() => moveItem(item.key, index - 1)}
                 >
-                  ↑
+                  <ActionIcon d="M12 19V5M5 12l7-7 7 7" />
                 </Button>
                 <Button
-                  variant="ghost"
-                  className="min-w-touch"
+                  variant="secondary"
+                  className="min-w-touch px-0"
                   aria-label={`Đưa ảnh ${index + 1} xuống`}
+                  title="Đưa xuống"
                   disabled={index === items.length - 1}
                   onClick={() => moveItem(item.key, index + 1)}
                 >
-                  ↓
+                  <ActionIcon d="M12 5v14M5 12l7 7 7-7" />
                 </Button>
                 <Button
                   variant="ghost"
-                  className="min-w-touch"
+                  className="min-w-touch px-0 !text-danger hover:!bg-danger-soft"
                   aria-label={`Xóa ảnh ${index + 1}`}
+                  title="Xóa ảnh"
                   onClick={() => removeItem(item)}
                 >
-                  ×
+                  <ActionIcon d="M6 6l12 12M18 6L6 18" />
                 </Button>
               </div>
               <FormField label="Mô tả ảnh">
