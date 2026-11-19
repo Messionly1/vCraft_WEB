@@ -1,0 +1,35 @@
+{
+  "name": "vcraft",
+  "private": true,
+  "description": "vCraft – Triển lãm số làng quạt Chàng Sơn (Nhóm 7, INT3306)",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20.19 <21"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "db:up": "docker compose up -d db redis",
+    "db:down": "docker compose down",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen:api-types": "npm run gen:api-types -w apps/api && npm run gen:api-types -w apps/web",
+    "contract:check": "npm run prisma:validate -w apps/api && npx --yes @redocly/cli@1 lint docs/contracts/openapi.yaml"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

@@ -19,7 +19,7 @@
 | Hợp đồng | `openapi.yaml` 1.1.0 (102 operation), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
 | `docs/05-ui-spec.md` | v0.1 khung: §1 bảng route đã chốt; §2 … §5 chờ Trí (TASK-MEDIA-01) |
 | `docs/06-tasks.md` | v1.0 Draft: Sprint 0 + Sprint 1 chi tiết, Sprint 2–3 ở mức task |
-| Code | Khung xong (TASK-SYS-01 … 03, chờ review, **chưa commit**): lint, typecheck, 16 unit test, build đều qua. Migration chưa chạy trên DB thật (máy chưa có Docker) |
+| Code | Khung xong (TASK-SYS-01 … 03) trên nhánh `feat/sys-TASK-SYS-01`, chờ review và merge: lint, typecheck, 16 unit test, build đều qua. Migration chưa chạy trên DB thật (máy chưa có Docker) |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
 ## 3. Lịch

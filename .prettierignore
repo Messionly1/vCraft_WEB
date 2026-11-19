@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+docs
+*.md
+package-lock.json
+apps/api/prisma/migrations
+**/*.gen.ts
+apps/api/src/**/*.errors.ts

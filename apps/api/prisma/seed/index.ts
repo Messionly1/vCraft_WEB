@@ -1,0 +1,30 @@
+// Seed tổng (design §12.1): gọi seed của từng module theo thứ tự phụ thuộc. Chạy lại được nhiều lần.
+//   npm run seed               → xóa và tạo lại dữ liệu demo (giữ AuditLog)
+//   npm run seed -- --reset-all → xóa cả AuditLog, StatusHistory (NFR-15.5)
+// Mỗi người viết prisma/seed/<mod>.seed.ts export `seed(prisma)` rồi thêm vào STEPS.
+import { PrismaClient } from '@prisma/client';
+
+type SeedFn = (prisma: PrismaClient) => Promise<void>;
+
+const STEPS: Array<[string, () => Promise<{ seed: SeedFn }>]> = [
+  // ['auth', () => import('./auth.seed')],   // TASK-AUTH-01 (Thắng): 2 Admin
+  // ['prod', () => import('./prod.seed')],   // TASK-PROD-01 (Trí): 6 danh mục, 9 công đoạn
+  // ['show', () => import('./show.seed')],   // Trí
+  // ['rfq', () => import('./rfq.seed')],     // Huy
+];
+
+async function main(): Promise<void> {
+  const prisma = new PrismaClient();
+  try {
+    for (const [name, load] of STEPS) {
+      const { seed } = await load();
+      console.log(`[seed] ${name}`);
+      await seed(prisma);
+    }
+    console.log(`[seed] done (${STEPS.length} module)`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+void main();

@@ -1,0 +1,30 @@
+# Môi trường dev: PostgreSQL 16 + Redis 7 (design §2).
+# api và web chạy trực tiếp bằng `npm run dev:api` / `npm run dev:web`.
+# Service api, web (nginx) cho bản demo được thêm ở TASK-SYS-05 (docker-compose.prod.yml).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vcraft
+      POSTGRES_PASSWORD: vcraft
+      POSTGRES_DB: vcraft
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vcraft']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:
