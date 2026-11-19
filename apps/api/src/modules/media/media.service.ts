@@ -11,7 +11,7 @@ import { AppError } from '../../shared/http/errors';
 import type { AttachOptions, ClaimOptions, ImageRef, MediaInput } from './index';
 import { mediaErrors } from './media.errors';
 import { toFileRef, toImageRef } from './media.mapper';
-import { inspectFile, makeVariants, runPool } from './media.processing';
+import { inspectFile, makeVariants, runPool, withImageGate } from './media.processing';
 import * as repository from './media.repository';
 import { ensureDir, pathsOf, removeAssetFiles, storageKeyOf, tempDirectory } from './media.storage';
 
@@ -38,6 +38,15 @@ function canUpload(user: AuthUser, context: MediaContext): boolean {
       return approved;
   }
 }
+
+/**
+ * Thông điệp cho lỗi của CẢ lần tải (không gắn với một tệp nào). Thông điệp trong media.errors.ts có
+ * `{tên tệp}` nên không dùng được ở đây (sẽ ra "Tệp  vượt quá…").
+ */
+export const UPLOAD_REQUEST_MESSAGES = {
+  tooLarge: 'Có tệp vượt quá giới hạn tải lên nên cả lần tải bị từ chối. Mỗi ảnh tối đa 10 MB.',
+  invalid: 'Yêu cầu tải lên chưa hợp lệ: cần chọn từ 1 đến 10 tệp và ngữ cảnh hợp lệ.',
+} as const;
 
 export function fileMessage(code: keyof typeof mediaErrors.messages, fileName: string): string {
   return mediaErrors.messages[code].replace('{tên tệp}', () => fileName);
@@ -70,7 +79,9 @@ async function processUpload(
     hasAssetFiles = true;
     if (locations.original) {
       staging = await mkdtemp(path.join(tempDirectory(), 'variants-'));
-      dimensions = await makeVariants(file.path, staging);
+      const pixels = inspected.kind === 'IMAGE' ? inspected.pixels : 0;
+      const outDir = staging;
+      dimensions = await withImageGate(pixels, () => makeVariants(file.path, outDir));
       await ensureDir(path.dirname(locations.original));
       await copyFile(file.path, locations.original);
       await ensureDir(path.dirname(locations.directory));
@@ -215,12 +226,28 @@ export async function detachAll(
   await repository.clearUnreferenced(tx, oldIds);
 }
 
+/**
+ * Nhận một ảnh gắn bằng KHÓA NGOẠI (Showroom.coverImageId, ShowroomArtisan.portraitImageId, Certificate.imageId)
+ * thay vì MediaAttachment: kiểm ảnh tồn tại, là ảnh, đúng `context`, do `uploaderId` tải → `attachedAt = now`.
+ * Gọi lại khi đã claim thì không lỗi. Sai → ERR-MEDIA-10.
+ */
 export async function claim(tx: Tx, mediaId: string, opts: ClaimOptions): Promise<void> {
   if (!guid.safeParse(mediaId).success || !(await repository.claimImage(tx, mediaId, opts))) {
     throw mediaErrors.create('ERR-MEDIA-10');
   }
 }
 
+/**
+ * Trả lại ảnh khóa ngoại CŨ khi thay hoặc xóa: `attachedAt = NULL` nếu ảnh không còn được tham chiếu ở đâu,
+ * để job cleanupMedia dọn sau 24 giờ.
+ *
+ * ⚠️ THỨ TỰ BẮT BUỘC, trong CÙNG transaction: đổi / xóa khóa ngoại TRƯỚC, rồi mới gọi `release(oldId)`.
+ * Gọi ngược lại thì lúc kiểm tra ảnh vẫn đang được tham chiếu, nên không được trả lại và không bao giờ bị dọn.
+ *
+ *   await media.claim(tx, newId, { context: 'SHOWROOM', uploaderId });   // 1. nhận ảnh mới
+ *   await tx.showroom.update({ where: { id }, data: { coverImageId: newId } }); // 2. đổi khóa ngoại
+ *   if (oldId) await media.release(tx, oldId);                            // 3. trả ảnh cũ
+ */
 export async function release(tx: Tx, mediaId: string): Promise<void> {
   if (!guid.safeParse(mediaId).success) return;
   await repository.lockAssets(tx, [mediaId]);

@@ -19,7 +19,15 @@ const VARIANTS = [
 type ImageFormat = keyof typeof IMAGE_EXTENSIONS;
 type Inspection =
   | { ok: true; kind: 'PDF'; format: 'pdf'; mime: 'application/pdf' }
-  | { ok: true; kind: 'IMAGE'; format: ImageFormat; mime: string; ext: ImageExtension }
+  | {
+      ok: true;
+      kind: 'IMAGE';
+      format: ImageFormat;
+      mime: string;
+      ext: ImageExtension;
+      /** width × height của ảnh gốc, dùng cho withImageGate */
+      pixels: number;
+    }
   | { ok: false; code: 'ERR-MEDIA-01' | 'ERR-MEDIA-02' | 'ERR-MEDIA-05' | 'ERR-MEDIA-09' };
 
 function isImageFormat(format: string): format is ImageFormat {
@@ -54,40 +62,82 @@ export async function inspectFile(
       format,
       mime: `image/${format}`,
       ext: IMAGE_EXTENSIONS[format],
+      pixels: width * height,
     };
   } catch {
     return { ok: false, code: 'ERR-MEDIA-05' };
   }
 }
 
+/**
+ * Ảnh rất lớn (> 40 megapixel, vd. 8.000 × 5.000) khi giải mã chiếm ~150–450 MB RAM mỗi ảnh (PNG không giải mã
+ * thu nhỏ được như JPEG). Đo thực tế: 3 PNG 12.000 × 9.000 song song đẩy RAM lên ~900 MB. Cổng này cho các ảnh
+ * lớn như vậy chạy LẦN LƯỢT trên toàn tiến trình; ảnh thường vẫn chạy song song (pool 3). Thời gian chờ ở cổng
+ * không tính vào hạn 10 giây vì makeVariants chỉ bắt đầu đếm khi được chạy.
+ */
+export const HEAVY_IMAGE_PIXELS = 40_000_000;
+let heavyQueue: Promise<unknown> = Promise.resolve();
+
+export function withImageGate<T>(pixels: number, fn: () => Promise<T>): Promise<T> {
+  if (pixels <= HEAVY_IMAGE_PIXELS) return fn();
+  const run = heavyQueue.then(fn, fn);
+  heavyQueue = run.catch(() => undefined);
+  return run;
+}
+
+/** Chạy một thao tác Sharp với hạn chót chung; chỉ Sharp nằm trong race, không ghi đĩa muộn sau timeout */
+async function beforeDeadline<T>(
+  run: (seconds: number) => Promise<T>,
+  deadline: number,
+): Promise<T> {
+  const remaining = deadline - performance.now();
+  if (remaining <= 0) throw new Error('Image processing timed out');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      run(Math.max(1, Math.ceil(remaining / 1000))),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Image processing timed out')), remaining);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Tạo 3 bản WebP. Ảnh gốc chỉ được GIẢI MÃ MỘT LẦN: xoay theo EXIF và thu về cạnh dài ≤ 1.600 px (bản large)
+ * ở dạng điểm ảnh thô, rồi cả 3 bản được mã hóa từ bản trung gian nhỏ đó. Ảnh 10 MB không phải giải mã 3 lần,
+ * nên nhanh hơn và ít RAM hơn khi 3 tệp xử lý song song (review PR #5).
+ */
 export async function makeVariants(srcPath: string, outDir: string) {
   const deadline = performance.now() + IMAGE_TIMEOUT_MS;
   const source = await readFile(srcPath);
+  const base = await beforeDeadline(
+    (seconds) =>
+      sharp(source, { sequentialRead: true })
+        .rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .raw()
+        .timeout({ seconds })
+        .toBuffer({ resolveWithObject: true }),
+    deadline,
+  );
+  const raw = { width: base.info.width, height: base.info.height, channels: base.info.channels };
+
   let dimensions = { width: 0, height: 0 };
   for (const { name, edge, quality } of VARIANTS) {
-    const remaining = deadline - performance.now();
-    if (remaining <= 0) throw new Error('Image processing timed out');
-
-    // Chỉ Sharp xử lý trong race. Không có thao tác ghi đĩa nào chạy muộn sau timeout.
-    const operation = sharp(source)
-      .rotate()
-      .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality })
-      .timeout({ seconds: Math.ceil(remaining / 1000) })
-      .toBuffer({ resolveWithObject: true });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const { data, info } = await Promise.race([
-        operation,
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error('Image processing timed out')), remaining);
-        }),
-      ]);
-      await writeFile(path.join(outDir, `${name}.webp`), data);
-      dimensions = { width: info.width, height: info.height };
-    } finally {
-      clearTimeout(timer);
-    }
+    const { data, info } = await beforeDeadline(
+      (seconds) =>
+        sharp(base.data, { raw })
+          .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality })
+          .timeout({ seconds })
+          .toBuffer({ resolveWithObject: true }),
+      deadline,
+    );
+    await writeFile(path.join(outDir, `${name}.webp`), data);
+    if (name === 'large') dimensions = { width: info.width, height: info.height };
   }
   if (performance.now() > deadline) throw new Error('Image processing timed out');
   return dimensions;

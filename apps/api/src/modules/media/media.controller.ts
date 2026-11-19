@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { AppError } from '../../shared/http/errors';
 import { toFieldErrors } from '../../shared/http/validate';
 import { uploadSchema } from './media.schemas';
-import { deleteUnattached, fileMessage, uploadFiles } from './media.service';
+import { deleteUnattached, UPLOAD_REQUEST_MESSAGES, uploadFiles } from './media.service';
 
 export async function uploadMedia(req: Request, res: Response): Promise<void> {
   const files = Array.isArray(req.files) ? req.files : [];
@@ -12,7 +12,7 @@ export async function uploadMedia(req: Request, res: Response): Promise<void> {
     if (!req.user) throw new AppError('ERR-AUTH-01', 'Vui lòng đăng nhập để tiếp tục.');
     const parsed = uploadSchema.safeParse({ context: req.body?.context, files });
     if (!parsed.success) {
-      throw new AppError('ERR-MEDIA-01', fileMessage('ERR-MEDIA-01', ''), {
+      throw new AppError('ERR-MEDIA-01', UPLOAD_REQUEST_MESSAGES.invalid, {
         fields: toFieldErrors(parsed.error),
       });
     }

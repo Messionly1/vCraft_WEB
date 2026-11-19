@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { inspectFile, makeVariants, runPool } from './media.processing';
+import {
+  HEAVY_IMAGE_PIXELS,
+  inspectFile,
+  makeVariants,
+  runPool,
+  withImageGate,
+} from './media.processing';
 
 let directory: string;
 
@@ -104,5 +110,38 @@ describe('media processing', () => {
     });
     expect(peak).toBe(3);
     expect(results).toEqual([40, 10, 30, 15, 5]);
+  });
+});
+
+describe('withImageGate', () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function peakConcurrency(pixels: number, count: number) {
+    let active = 0;
+    let peak = 0;
+    await Promise.all(
+      Array.from({ length: count }, () =>
+        withImageGate(pixels, async () => {
+          active++;
+          peak = Math.max(peak, active);
+          await sleep(15);
+          active--;
+        }),
+      ),
+    );
+    return peak;
+  }
+
+  it('ảnh rất lớn chạy lần lượt, ảnh thường chạy song song', async () => {
+    expect(await peakConcurrency(HEAVY_IMAGE_PIXELS + 1, 3)).toBe(1);
+    expect(await peakConcurrency(HEAVY_IMAGE_PIXELS, 3)).toBe(3);
+  });
+
+  it('một ảnh lớn lỗi không làm kẹt hàng chờ', async () => {
+    const heavy = HEAVY_IMAGE_PIXELS + 1;
+    await expect(withImageGate(heavy, () => Promise.reject(new Error('boom')))).rejects.toThrow(
+      'boom',
+    );
+    await expect(withImageGate(heavy, async () => 'ok')).resolves.toBe('ok');
   });
 });

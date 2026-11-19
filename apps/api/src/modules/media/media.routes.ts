@@ -7,7 +7,7 @@ import { authenticate } from '../../shared/auth/authenticate';
 import { AppError } from '../../shared/http/errors';
 import { deleteUnattachedMedia, uploadMedia } from './media.controller';
 import { mediaErrors } from './media.errors';
-import { fileMessage } from './media.service';
+import { UPLOAD_REQUEST_MESSAGES } from './media.service';
 import { ensureDir, tempDirectory } from './media.storage';
 
 export const mediaRouter = Router();
@@ -35,11 +35,11 @@ const handleUploadError: ErrorRequestHandler = (error, _req, res, next) => {
   if (!(error instanceof multer.MulterError)) return next(error);
   if (error.code === 'LIMIT_FILE_COUNT') return next(mediaErrors.create('ERR-MEDIA-03'));
   if (error.code === 'LIMIT_FILE_SIZE') {
-    res.status(413).json({ code: 'ERR-MEDIA-02', message: fileMessage('ERR-MEDIA-02', '') });
+    res.status(413).json({ code: 'ERR-MEDIA-02', message: UPLOAD_REQUEST_MESSAGES.tooLarge });
     return;
   }
   next(
-    new AppError('ERR-MEDIA-01', fileMessage('ERR-MEDIA-01', ''), {
+    new AppError('ERR-MEDIA-01', UPLOAD_REQUEST_MESSAGES.invalid, {
       fields: [{ field: error.field ?? 'files', code: error.code, message: error.message }],
     }),
   );
