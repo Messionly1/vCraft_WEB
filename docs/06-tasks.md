@@ -145,7 +145,7 @@ Trí và Huy có thể bắt đầu sớm TASK-MEDIA-01 và TASK-RFQ-01 trên nh
 
 | ID | Trạng thái | Ghi chú |
 |---|---|---|
-| TASK-SYS-00 | Đang | R1 … R9 đã sửa; còn chờ 3 người ký bảng duyệt, tag `contract-v1.2.0`, `CODEOWNERS` (cần tên GitHub của 3 người) |
+| TASK-SYS-00 | Đang | R1 … R9 đã sửa; còn chờ 3 người ký bảng duyệt, tag `contract-v1.2.0`. `CODEOWNERS` đã thêm (19/11); còn bật branch protection cho `main` (cần quyền admin: Trí) |
 | TASK-SYS-01 | Review | Monorepo, ESLint / Prettier, 2 file compose, CI, migration `init` + `immutable_logs`. Máy dev chưa có Docker nên **chưa chạy migration trên DB thật**: lần chạy CI đầu tiên là phép thử |
 | TASK-SYS-02 | Review | `shared/` đủ theo design §3.1; 13 module có `index.ts` (stub §3.3; `ntf.notify`, `adm.audit`, `show.createDraftShowroom` đã là bản thật), router rỗng, `<mod>.errors.ts` sinh từ SRS §10 (115 mã, test đối chiếu bảng HTTP); middleware xác thực bản khung (JWT + bảng Session, chưa có Redis); module mẫu `_template` |
 | TASK-SYS-03 | Review | Web: router 49 route theo sitemap (trang giữ chỗ), API client tự refresh, `AuthProvider`, `RequireRole`, layout, trang 404; bảng route ở `05-ui-spec.md` §1 |

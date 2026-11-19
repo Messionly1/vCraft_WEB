@@ -91,6 +91,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 19/11 | Thắng | Thêm `.github/CODEOWNERS` (Tuna-ble, Messionly1, BuiHuy16) cho 2 file hợp đồng. Chờ Trí bật branch protection `main`: review từ Code Owners + 2 approval |
 | 19/11 | Thắng | Xử lý review PR #1 của Trí: hợp đồng 1.2.0 (`BatchTrace.showroom` thêm `id`, tọa độ), design v1.2 (`media.claim` / `release` cho ảnh gắn bằng khóa ngoại, `cleanupMedia` bỏ qua ảnh còn tham chiếu), sửa thông điệp ERR-BATCH-01. Không thêm ERR-AUTH-03 vào `x-errors` của `uploadMedia` vì là lỗi dùng chung |
 | 19/11 | Thắng | `06-tasks.md` v1.2: tách bàn bạc sang TASK-BID-06, SCR-20 vào RFQ-06, MEDIA-01 chia 2 đợt, thêm TASK-SYS-09 deploy thử ở Sprint 2. Cần Trí, Huy xác nhận phần đổi phạm vi |
 | 19/11 | Thắng | `06-tasks.md` v1.1: đối chiếu task Sprint 1 với khung (§6.5), sửa hạn `loginAs`, thêm tiêu chí Sprint 2, thêm §10 giao task cho AI. `CLAUDE.md`: tách quy tắc đọc tài liệu khi viết tài liệu và khi code |
