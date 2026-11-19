@@ -1,7 +1,8 @@
 // Trang giới thiệu design system (chỉ có khi chạy dev, route /__ui). Xem nhanh token và thành phần shared/ui
 // trước khi dùng; không có trong bản build production. Nội dung: docs/05-ui-spec.md §2, §3.
-import { useState } from 'react';
-import { ApiError } from '../api/client';
+import { useEffect, useRef, useState } from 'react';
+import theme from '../../../tailwind.config';
+import { ApiError, type Schemas } from '../api/client';
 import {
   Button,
   ButtonLink,
@@ -11,6 +12,8 @@ import {
   EmptyState,
   ErrorBanner,
   FormField,
+  ImageFrame,
+  ImageUploader,
   Input,
   PageHeader,
   Pagination,
@@ -21,6 +24,7 @@ import {
   StatusBadge,
   Textarea,
   type StatusKind,
+  type UploadFn,
 } from '../ui';
 
 const SWATCHES: { group: string; items: [string, string][] }[] = [
@@ -76,6 +80,119 @@ const PRODUCTS = [
   },
   { name: 'Quạt nan tre đan', price: '50.000 đ', shop: 'Xưởng Phùng Gia', hue: 'bg-paper-edge' },
 ];
+
+const { brand, paper } = theme.theme.extend.colors;
+const fanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+  <rect width="240" height="180" fill="${paper.light}"/>
+  <path d="M120 144 31 69a116 116 0 0 1 178 0Z" fill="${brand.DEFAULT}"/>
+  <path d="m120 144-64-92m64 92-31-108m31 108V31m0 113 31-108m-31 108 64-92"
+    stroke="${paper.light}" stroke-width="2" fill="none"/>
+</svg>`;
+const fanUrl = `data:image/svg+xml,${encodeURIComponent(fanSvg)}`;
+const fan: Schemas['ImageRef'] = {
+  id: 'demo-fan',
+  isPrivate: false,
+  width: 240,
+  height: 180,
+  urls: { thumb: fanUrl, medium: fanUrl, large: fanUrl },
+};
+const unavailableUrl = '/__missing-ui-demo-image.webp';
+const unavailableImage = {
+  ...fan,
+  id: 'demo-unavailable',
+  urls: { thumb: unavailableUrl, medium: unavailableUrl, large: unavailableUrl },
+};
+
+function ImageShowcase() {
+  const [media, setMedia] = useState<Schemas['MediaInput'][]>([]);
+  const objectUrls = useRef(new Map<string, string>());
+  const nextId = useRef(0);
+  useEffect(() => {
+    const urls = objectUrls.current;
+    return () => {
+      for (const url of urls.values()) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
+
+  const fakeUpload: UploadFn = (files, _context, onProgress, signal) =>
+    new Promise((resolve, reject) => {
+      signal.throwIfAborted();
+      const duration = 1500;
+      const startedAt = performance.now();
+      const total = files.reduce((sum, file) => sum + file.size, 0);
+      const abort = () => {
+        clearInterval(timer);
+        reject(signal.reason);
+      };
+      const timer = setInterval(() => {
+        const elapsed = performance.now() - startedAt;
+        onProgress(Math.min(total, Math.floor((elapsed / 1200) * total)), total);
+        if (elapsed < duration) return;
+        clearInterval(timer);
+        signal.removeEventListener('abort', abort);
+        resolve(
+          files.map((file) => {
+            if (file.name.toLowerCase().includes('loi')) {
+              return {
+                fileName: file.name,
+                ok: false,
+                error: {
+                  code: 'ERR-MEDIA-05',
+                  message: `Tệp ${file.name} bị hỏng hoặc quá lớn để xử lý.`,
+                },
+              };
+            }
+            const id = `demo-${++nextId.current}`;
+            const url = URL.createObjectURL(file);
+            objectUrls.current.set(id, url);
+            return {
+              fileName: file.name,
+              ok: true,
+              media: {
+                id,
+                kind: 'IMAGE',
+                originalName: file.name,
+                sizeBytes: file.size,
+                mimeType: file.type,
+                image: { id, isPrivate: false, urls: { thumb: url, medium: url, large: url } },
+              },
+            };
+          }),
+        );
+      }, 100);
+      signal.addEventListener('abort', abort, { once: true });
+    });
+
+  function changeMedia(value: Schemas['MediaInput'][]) {
+    const retained = new Set(value.map(({ mediaId }) => mediaId));
+    for (const [id, url] of objectUrls.current) {
+      if (retained.has(id)) continue;
+      URL.revokeObjectURL(url);
+      objectUrls.current.delete(id);
+    }
+    setMedia(value);
+  }
+
+  return (
+    <Section title="Ảnh (ImageFrame, ImageUploader)">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <ImageFrame image={fan} alt="Quạt nan Chàng Sơn" className="rounded-control" />
+        <ImageFrame image={unavailableImage} alt="Ảnh lỗi" className="rounded-control" />
+        <ImageFrame image={null} alt="Chưa có ảnh" className="rounded-control" />
+      </div>
+      <ImageUploader
+        context="PRODUCT"
+        value={media}
+        onChange={changeMedia}
+        max={5}
+        label="Ảnh sản phẩm"
+        hint="Tải thử JPG, PNG hoặc WebP. Tệp có tên chứa “loi” dùng để xem trạng thái lỗi."
+        upload={fakeUpload}
+      />
+    </Section>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -181,6 +298,8 @@ export default function UiShowcasePage() {
           </li>
         </ul>
       </Section>
+
+      <ImageShowcase />
 
       <Section title="Form (FormField, Input, Select, Textarea)">
         <Card padded className="grid max-w-2xl gap-4">

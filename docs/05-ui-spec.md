@@ -131,7 +131,7 @@ Làm ở TASK-MEDIA-05 (`Logo`, `FanPattern`). Trong lúc chờ, thanh điều h
 
 ## 3. Thành phần dùng chung (`apps/web/src/shared/ui`)
 
-Mọi thành phần nhập từ một chỗ: `import { Button, Card, FormField, Input } from '../../shared/ui';` (đường dẫn tương đối tùy vị trí file). Thành phần chỉ nhận dữ liệu đã có sẵn, không tự gọi API.
+Nhập thành phần từ `shared/ui`, ví dụ `import { Button, Card, FormField, Input } from '../../shared/ui';`. Thành phần ảnh dùng chung tự tải ảnh kín hoặc tải tệp lên khi người dùng chọn tệp.
 
 | Thành phần | Đợt | Thuộc tính chính | Ghi chú |
 |---|:-:|---|---|
@@ -144,7 +144,9 @@ Mọi thành phần nhập từ một chỗ: `import { Button, Card, FormField, 
 | `StatusBadge` | 2 | `kind`, `status` | Mỗi trạng thái nghiệp vụ có một nhãn màu thống nhất trên toàn hệ thống (FR-MEDIA-09). Bảng nhãn nằm ở `status.ts`, có test đối chiếu với enum của `openapi.yaml`. Ví dụ: `<StatusBadge kind="batch" status={batch.status} />` |
 | `Pagination` | 2 | `meta` (`PageMeta` của API), `param` (mặc định `page`) | Trang hiện tại nằm trên URL `?page=`, các tham số lọc khác được giữ nguyên. Ở 360 px chỉ hiện "Trang x / y" cùng 2 nút trước / sau. Đọc số trang từ URL bằng `parsePageParam(params.get('page'))` |
 | `PageHeader` | 2 | `title`, `description`, `breadcrumbs`, `actions` | Mỗi trang có đúng một `<h1>`, đặt trong `PageHeader`. Trên màn hình hẹp, các nút hành động xuống dòng dưới tiêu đề |
-| `ImageFrame`, `ProtectedImage`, `ImageUploader` | – | – | Làm ở TASK-MEDIA-03 |
+| `ImageFrame` | 3 | `image`, `alt`, `variant`, `ratio`, `priority` | Dùng `thumb` cho lưới, `medium` cho chi tiết và `large` cho ảnh bìa. Khung mặc định 4:3, giữ kích thước khi tải hoặc khi lỗi. Đặt `priority` cho ảnh chính đầu trang |
+| `ProtectedImage` | 3 | `src`, `alt`, `className`, `onLoad`, `onError` | Tải ảnh qua Bearer khi ảnh gần màn hình. `ImageFrame` tự dùng thành phần này khi `image.isPrivate` bật |
+| `ImageUploader` | 3 | `context`, `value`, `onChange`, `max`, `initialImages`, `accept`, `label`, `hint`, `upload` | Dùng cho một nhóm ảnh trong form. Khi sửa, truyền tham chiếu đã lưu vào `value` và ảnh xem trước vào `initialImages`. `onChange` trả danh sách ảnh đã tải theo thứ tự hiển thị. Ảnh đầu tiên làm ảnh đại diện |
 
 **Bảng nhãn trạng thái** (`status.ts`; nhãn tiếng Việt theo BRD §9.5 và SRS §5)
 
