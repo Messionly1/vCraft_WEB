@@ -24,7 +24,7 @@
 
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
-| Nguyễn Đình Thắng | Tech lead |  |  |  |
+| Nguyễn Đình Thắng | Tech lead | 1.3 | 19/11/2026 | Đã rà toàn bộ (R1 … R10) và phần AUTH, ADM, NEWS, MAP, NTF |
 | Phạm Vinh Trí | Dev | 1.3 | 19/11/2026 | Đã rà phần SHOW, PROD, BATCH, QR, MEDIA |
 | Bùi Công Huy | Dev |  |  |  |
 

@@ -164,7 +164,7 @@ paths:
       description: Ảnh gửi cùng form (AS-SRS-20) và là ảnh kín. Một tệp không đạt thì từ chối cả hồ sơ.
       security: []
       x-roles: [GUEST]
-      x-fr: [FR-ADM-01]
+      x-fr: [FR-ADM-01, FR-NTF-01]
       x-owner: Thắng
       x-errors: [ERR-AUTH-04, ERR-AUTH-05, ERR-ADM-01, ERR-ADM-02, ERR-ADM-03, ERR-ADM-04, ERR-ADM-05, ERR-MEDIA-01, ERR-MEDIA-02]
       requestBody: {required: true, content: {multipart/form-data: {schema: {$ref: '#/components/schemas/RegisterArtisanForm'}}}}
@@ -195,7 +195,7 @@ paths:
       description: Ảnh tải trước qua uploadMedia với context PROFILE; được dùng lại ảnh của lần nộp trước.
       security: [{bearerAuth: []}]
       x-roles: [ARTISAN_UNAPPROVED]
-      x-fr: [FR-ADM-07]
+      x-fr: [FR-ADM-07, FR-NTF-01]
       x-owner: Thắng
       x-errors: [ERR-ADM-01, ERR-ADM-02, ERR-ADM-03, ERR-ADM-04, ERR-ADM-05, ERR-ADM-08, ERR-MEDIA-10]
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ArtisanProfileInput'}}}}
@@ -256,7 +256,7 @@ paths:
       summary: Duyệt hồ sơ (A3), tạo sẵn showroom Nháp, ghi audit log, phát NTF-16
       security: [{bearerAuth: []}]
       x-roles: [ADMIN]
-      x-fr: [FR-ADM-05, FR-ADM-12]
+      x-fr: [FR-ADM-05, FR-ADM-12, FR-NTF-01]
       x-owner: Thắng
       x-errors: [ERR-ADM-07, ERR-ADM-12, ERR-SYS-01]
       parameters:
@@ -274,7 +274,7 @@ paths:
       summary: Từ chối hồ sơ kèm lý do (A4), giải phóng CCCD, ghi audit log, phát NTF-17
       security: [{bearerAuth: []}]
       x-roles: [ADMIN]
-      x-fr: [FR-ADM-06, FR-ADM-12]
+      x-fr: [FR-ADM-06, FR-ADM-12, FR-NTF-01]
       x-owner: Thắng
       x-errors: [ERR-ADM-06, ERR-ADM-07, ERR-ADM-12, ERR-SYS-01]
       parameters:
@@ -322,7 +322,7 @@ paths:
       summary: (Should) Khóa tài khoản (A6); với Artisan thì tự rút mọi báo giá Submitted trong cùng transaction
       security: [{bearerAuth: []}]
       x-roles: [ADMIN]
-      x-fr: [FR-ADM-09, FR-ADM-12, FR-BID-12]
+      x-fr: [FR-ADM-09, FR-ADM-12, FR-BID-12, FR-NTF-01]
       x-owner: Thắng
       x-errors: [ERR-ADM-06, ERR-ADM-09, ERR-ADM-10, ERR-SYS-01]
       parameters:
@@ -1523,7 +1523,7 @@ paths:
       summary: Buyer chủ hủy yêu cầu Sent / Bidding (ST-04, ST-05); báo giá Submitted → Void (ST-18)
       security: [{bearerAuth: []}]
       x-roles: [BUYER]
-      x-fr: [FR-RFQ-09, FR-RFQ-14, FR-RFQ-21]
+      x-fr: [FR-RFQ-09, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
       x-owner: Huy
       x-errors: [ERR-RFQ-01, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-15]
       parameters:
@@ -1808,7 +1808,7 @@ paths:
       description: Là operation ghi duy nhất của ADMIN trong module RFQ / BID. Không trả nội dung báo giá.
       security: [{bearerAuth: []}]
       x-roles: [ADMIN]
-      x-fr: [FR-RFQ-10, FR-RFQ-14, FR-RFQ-21, FR-ADM-12]
+      x-fr: [FR-RFQ-10, FR-RFQ-14, FR-RFQ-21, FR-ADM-12, FR-NTF-01]
       x-owner: Huy
       x-errors: [ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-14, ERR-RFQ-15]
       parameters:

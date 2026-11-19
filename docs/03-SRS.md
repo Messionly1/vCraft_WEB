@@ -21,7 +21,7 @@
 
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
-| Nguyễn Đình Thắng | Tech lead |  |  |  |
+| Nguyễn Đình Thắng | Tech lead | 1.2 | 19/11/2026 | Đã rà §4.1 … §4.4, §4.12, FR-SHOW-11, §8, §10.1 … §10.4, §10.12 với hợp đồng 1.2.0 |
 | Phạm Vinh Trí | Dev | 1.2 | 19/11/2026 | Đã rà §4.5 … §4.9, §5.4, §10.5 … §10.9 (review PR #1) |
 | Bùi Công Huy | Dev |  |  |  |
 
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên, chuyển BRD v1.1 thành yêu cầu phần mềm |
 | 1.1 | 16/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 12): chốt không bán lẻ; lỗi dùng chung chuyển sang `ERR-SYS-01 … 04`; bổ sung ràng buộc mật khẩu ban đầu (FR-ADM-11); chuyển module NTF và FR-SHOW-11 sang Thắng; các mục còn lại chấp nhận như SRS đang xử lý |
-| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1) |
+| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1); FR-ADM-06 thêm ERR-ADM-12 cho đối xứng với FR-ADM-05 |
 
 **Quy ước ID của SRS** (cố định, không đánh số lại; ID bị bỏ ghi "Đã hủy")
 
@@ -859,7 +859,7 @@ Luồng thay thế ký hiệu `A`, ngoại lệ ký hiệu `E`. Các lỗi dùng
 
 **Xử lý.** Nguyên tử: đổi trạng thái, lưu lý do vào lịch sử lần nộp, ghi audit log, phát NTF-17. Hồ sơ Từ chối giải phóng ràng buộc duy nhất của CCCD (BRULE-06).
 
-**Kết quả / lỗi.** ERR-ADM-06, ERR-ADM-07.
+**Kết quả / lỗi.** ERR-ADM-06, ERR-ADM-07, ERR-ADM-12.
 
 **AC.** (1) **G** hồ sơ Chờ duyệt **W** từ chối với lý do 25 ký tự **T** trạng thái Từ chối; Artisan thấy đúng lý do. (2) **G** lý do trống hoặc 9 ký tự **W** từ chối **T** ERR-ADM-06, hồ sơ vẫn Chờ duyệt.
 
