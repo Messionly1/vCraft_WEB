@@ -179,6 +179,30 @@ describe('MEDIA API and attachments', () => {
     expect(await readdir(tempDirectory())).toEqual([]);
   });
 
+  it('answers a malformed multipart body with 400 ERR-MEDIA-01, not 500', async () => {
+    const res = await request(app)
+      .post('/api/v1/media')
+      .auth(artisan.token, { type: 'bearer' })
+      .set('Content-Type', 'multipart/form-data; boundary=vcraft')
+      .send(
+        '--vcraft\r\nContent-Disposition: form-data; name="context"\r\n\r\nPRODUCT\r\n--vcraft\r\n' +
+          'Content-Disposition: form-data; name="files"; filename="cut.jpg"\r\n\r\npartial',
+      )
+      .expect(400);
+    expect(res.body.code).toBe('ERR-MEDIA-01');
+    expect(await readdir(tempDirectory())).toEqual([]);
+  });
+
+  it('still answers 401 (not 400) when the token is invalid', async () => {
+    const res = await request(app)
+      .post('/api/v1/media')
+      .auth('not-a-token', { type: 'bearer' })
+      .field('context', 'PRODUCT')
+      .attach('files', jpeg, 'fan.jpg')
+      .expect(401);
+    expect(res.body.code).toBe('ERR-AUTH-01');
+  });
+
   it('returns 413 above the hard file size limit', async () => {
     const res = await upload(artisan.token)
       .attach('files', jpeg, 'first.jpg')
@@ -267,6 +291,11 @@ describe('MEDIA API and attachments', () => {
       set([{ mediaId: first }, { mediaId: third }], { ...opts, max: 1 }),
     ).rejects.toMatchObject({
       code: 'ERR-MEDIA-07',
+    });
+    // alt quá 150 ký tự → 400 chỉ đúng trường, không để Prisma lỗi 500 vì cột VarChar(150)
+    await expect(set([{ mediaId: first, alt: 'a'.repeat(151) }])).rejects.toMatchObject({
+      code: 'ERR-MEDIA-10',
+      details: { fields: [{ field: 'images[0].alt' }] },
     });
     await expect(
       set([{ mediaId: second }], { ...opts, uploaderId: buyer.id }),

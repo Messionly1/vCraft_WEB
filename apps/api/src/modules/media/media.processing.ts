@@ -5,7 +5,7 @@ import type { MediaContext } from '@prisma/client';
 import sharp from 'sharp';
 import type { ImageExtension } from './media.storage';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_IMAGE_EDGE = 12_000;
 const IMAGE_TIMEOUT_MS = 10_000;
 const PDF_SIGNATURE = Buffer.from('%PDF-');
@@ -34,15 +34,16 @@ function isImageFormat(format: string): format is ImageFormat {
   return Object.hasOwn(IMAGE_EXTENSIONS, format);
 }
 
+/** `src`: đường dẫn hoặc nội dung đã đọc sẵn (service đọc một lần rồi dùng cho cả inspectFile và makeVariants) */
 export async function inspectFile(
-  srcPath: string,
+  src: string | Buffer,
   size: number,
   context: MediaContext,
 ): Promise<Inspection> {
   if (size > MAX_FILE_SIZE) return { ok: false, code: 'ERR-MEDIA-02' };
 
   // Đọc buffer để libvips không giữ khóa tệp tạm trên Windows.
-  const source = await readFile(srcPath);
+  const source = typeof src === 'string' ? await readFile(src) : src;
   if (source.subarray(0, PDF_SIGNATURE.length).equals(PDF_SIGNATURE)) {
     return context === 'RFQ_ATTACHMENT'
       ? { ok: true, kind: 'PDF', format: 'pdf', mime: 'application/pdf' }
@@ -110,9 +111,9 @@ async function beforeDeadline<T>(
  * ở dạng điểm ảnh thô, rồi cả 3 bản được mã hóa từ bản trung gian nhỏ đó. Ảnh 10 MB không phải giải mã 3 lần,
  * nên nhanh hơn và ít RAM hơn khi 3 tệp xử lý song song (review PR #5).
  */
-export async function makeVariants(srcPath: string, outDir: string) {
+export async function makeVariants(src: string | Buffer, outDir: string) {
   const deadline = performance.now() + IMAGE_TIMEOUT_MS;
-  const source = await readFile(srcPath);
+  const source = typeof src === 'string' ? await readFile(src) : src;
   const base = await beforeDeadline(
     (seconds) =>
       sharp(source, { sequentialRead: true })

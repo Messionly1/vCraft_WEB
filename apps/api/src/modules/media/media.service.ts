@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdtemp, rename, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { type AttachmentOwnerType, type MediaContext, type Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -11,15 +11,23 @@ import { AppError } from '../../shared/http/errors';
 import type { AttachOptions, ClaimOptions, ImageRef, MediaInput } from './index';
 import { mediaErrors } from './media.errors';
 import { toFileRef, toImageRef } from './media.mapper';
-import { inspectFile, makeVariants, runPool, withImageGate } from './media.processing';
+import {
+  inspectFile,
+  makeVariants,
+  MAX_FILE_SIZE,
+  runPool,
+  withImageGate,
+} from './media.processing';
 import * as repository from './media.repository';
 import { ensureDir, pathsOf, removeAssetFiles, storageKeyOf, tempDirectory } from './media.storage';
 
 const guid = z.guid();
 const HOUR_MS = 3600_000;
+const MAX_ALT_LENGTH = 150; // MediaAttachment.alt VarChar(150), MediaInput.alt maxLength 150
 const PUBLIC_CONTEXTS = new Set<MediaContext>(['SHOWROOM', 'PRODUCT', 'MILESTONE']);
 
-function canUpload(user: AuthUser, context: MediaContext): boolean {
+/** Ai được tải theo ngữ cảnh (FR-MEDIA-01). Dùng cả ở fileFilter của Multer để từ chối trước khi ghi tệp. */
+export function canUpload(user: AuthUser, context: MediaContext): boolean {
   const approved = user.role === 'ARTISAN' && user.profileStatus === 'APPROVED';
   switch (context) {
     case 'NEWS':
@@ -70,7 +78,9 @@ async function processUpload(
   let staging: string | undefined;
   let hasAssetFiles = false;
   try {
-    const inspected = await inspectFile(file.path, file.size, context);
+    // Đọc tệp đúng một lần (tệp vượt 10 MB thì không đọc: inspectFile từ chối theo kích thước)
+    const source = file.size <= MAX_FILE_SIZE ? await readFile(file.path) : file.path;
+    const inspected = await inspectFile(source, file.size, context);
     if (!inspected.ok) return fail(inspected.code);
 
     const ext = inspected.kind === 'IMAGE' ? inspected.ext : undefined;
@@ -81,7 +91,7 @@ async function processUpload(
       staging = await mkdtemp(path.join(tempDirectory(), 'variants-'));
       const pixels = inspected.kind === 'IMAGE' ? inspected.pixels : 0;
       const outDir = staging;
-      dimensions = await withImageGate(pixels, () => makeVariants(file.path, outDir));
+      dimensions = await withImageGate(pixels, () => makeVariants(source, outDir));
       await ensureDir(path.dirname(locations.original));
       await copyFile(file.path, locations.original);
       await ensureDir(path.dirname(locations.directory));
@@ -173,12 +183,28 @@ export async function attach(
 ): Promise<void> {
   if (items.length > opts.max)
     throw mediaErrors.create('ERR-MEDIA-07', { params: { n: opts.max } });
+  // Lớp phòng thủ: module gọi đã kiểm MediaInput.alt ≤ 150 bằng Zod, nhưng nếu lọt thì cột VarChar(150)
+  // làm Prisma lỗi 500. Trả 400 chỉ đúng trường thay vì để lỗi DB.
+  const tooLong = items.flatMap((item, i) =>
+    item.alt && item.alt.length > MAX_ALT_LENGTH
+      ? [
+          {
+            field: `images[${i}].alt`,
+            code: 'too_big',
+            message: `Mô tả ảnh tối đa ${MAX_ALT_LENGTH} ký tự.`,
+          },
+        ]
+      : [],
+  );
+  if (tooLong.length) {
+    throw mediaErrors.create('ERR-MEDIA-10', { details: { fields: tooLong } });
+  }
   const attachments = items.map((item, position) => ({
     ownerType,
     ownerId,
     mediaId: item.mediaId.toLowerCase(),
     position,
-    alt: item.alt ?? null,
+    alt: item.alt?.trim() || null,
   }));
   const mediaIds = attachments.map(({ mediaId }) => mediaId);
   if (
