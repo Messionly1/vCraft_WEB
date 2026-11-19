@@ -26,7 +26,7 @@
 |---|---|---|---|---|
 | Nguyễn Đình Thắng | Tech lead | 1.3 | 19/11/2026 | Đã rà toàn bộ (R1 … R10) và phần AUTH, ADM, NEWS, MAP, NTF |
 | Phạm Vinh Trí | Dev | 1.3 | 19/11/2026 | Đã rà phần SHOW, PROD, BATCH, QR, MEDIA |
-| Bùi Công Huy | Dev |  |  |  |
+| Bùi Công Huy | Dev | 1.3 | 19/11/2026 | Đã rà phần RFQ, BID, state machine và đối chiếu hợp đồng 1.3.0 |
 
 **Lịch sử thay đổi**
 

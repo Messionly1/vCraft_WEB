@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | Nguyễn Đình Thắng | Tech lead | 1.2 | 19/11/2026 | Đã rà §4.1 … §4.4, §4.12, FR-SHOW-11, §8, §10.1 … §10.4, §10.12 với hợp đồng 1.2.0 |
 | Phạm Vinh Trí | Dev | 1.2 | 19/11/2026 | Đã rà §4.5 … §4.9, §5.4, §10.5 … §10.9 (review PR #1) |
-| Bùi Công Huy | Dev |  |  |  |
+| Bùi Công Huy | Dev | 1.2 | 19/11/2026 | Đã rà phần RFQ, BID, state machine và đối chiếu hợp đồng 1.3.0 |
 
 **Lịch sử thay đổi**
 
