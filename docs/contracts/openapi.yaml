@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: vCraft API
-  version: 1.2.0
+  version: 1.3.0
   description: |
-    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.2.
+    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.3.
     ĐÓNG BĂNG sau 21/11/2026: muốn đổi phải mở PR và được 2 người còn lại duyệt (04-design §13).
 
     **Extension dùng trong file**
@@ -1414,7 +1414,7 @@ paths:
       x-fr: [FR-RFQ-01, FR-RFQ-03, FR-RFQ-21, FR-MEDIA-06]
       x-owner: Huy
       x-errors: [ERR-RFQ-01, ERR-RFQ-04, ERR-RFQ-23, ERR-MEDIA-10]
-      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestInput'}}}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestCreateInput'}}}}
       responses:
         '201': {description: Đã tạo nháp, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -1474,7 +1474,7 @@ paths:
       x-fr: [FR-RFQ-02, FR-RFQ-08, FR-RFQ-14]
       x-owner: Huy
       x-errors: [ERR-RFQ-01, ERR-RFQ-02, ERR-RFQ-03, ERR-RFQ-04, ERR-RFQ-05, ERR-RFQ-06, ERR-RFQ-13, ERR-RFQ-15, ERR-RFQ-23, ERR-MEDIA-10]
-      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestInput'}}}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestUpdateInput'}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequestDetail'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -2974,11 +2974,11 @@ components:
             error: {code: ERR-MEDIA-02, message: Tệp anh-qua-lon.png vượt quá 10 MB.}
 
     # ───────────── RFQ ─────────────
-    QuoteRequestInput:
+    QuoteRequestCreateInput:
       type: object
       description: |
-        Dùng cho tạo nháp và sửa. Lưu nháp chỉ kiểm tra `title` (1–150) và kiểu của các trường đã nhập; điều kiện "đăng" được kiểm tra ở publishQuoteRequest
-        và khi sửa yêu cầu Sent. Khi sửa: trường vắng mặt thì giữ nguyên, gửi null để xóa, và phải gửi `version`.
+        Tạo nháp (ST-01). Lưu nháp chỉ kiểm tra `title` (1–150) và kiểu của các trường đã nhập; điều kiện "đăng" được kiểm tra ở publishQuoteRequest.
+        Trường vắng mặt hoặc null = chưa nhập.
       required: [title]
       properties:
         title: {type: string, minLength: 1, maxLength: 150}
@@ -2991,7 +2991,24 @@ components:
         budget: {type: integer, format: int64, minimum: 1, maximum: 999999999999, nullable: true}
         bidDeadline: {type: string, format: date, nullable: true, description: Hạn nhận báo giá; hiệu lực đến 23:59:59 giờ Việt Nam của ngày đó}
         deliveryDeadline: {type: string, format: date, nullable: true}
-        version: {type: integer}
+    QuoteRequestUpdateInput:
+      type: object
+      description: |
+        Sửa nháp hoặc sửa yêu cầu Sent khi chưa có báo giá. Trường vắng mặt thì giữ nguyên, gửi null để xóa (riêng `title` không nhận null).
+        Bắt buộc gửi `version` đã đọc (optimistic, design §5); lệch → ERR-RFQ-13. Khi sửa yêu cầu Sent, điều kiện "đăng" được kiểm tra lại.
+      required: [version]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 150}
+        categoryId: {type: string, format: uuid, nullable: true}
+        referenceProductId: {type: string, format: uuid, nullable: true, description: Một sản phẩm đang công khai}
+        stageIds: {type: array, maxItems: 9, description: Công đoạn cần gia công (AS-SRS-05), items: {type: string, format: uuid}}
+        quantity: {type: integer, minimum: 1, maximum: 1000000, nullable: true}
+        description: {type: string, maxLength: 5000, nullable: true}
+        attachmentIds: {type: array, maxItems: 5, description: Id tệp đã tải với context RFQ_ATTACHMENT, items: {type: string, format: uuid}}
+        budget: {type: integer, format: int64, minimum: 1, maximum: 999999999999, nullable: true}
+        bidDeadline: {type: string, format: date, nullable: true, description: Hạn nhận báo giá; hiệu lực đến 23:59:59 giờ Việt Nam của ngày đó}
+        deliveryDeadline: {type: string, format: date, nullable: true}
+        version: {type: integer, minimum: 1}
     QuoteRequestSummary:
       type: object
       description: Dạng rút gọn (D1 + D3). Không bao giờ chứa tên Buyer, mô tả, tệp, ngân sách, tên hộ, giá.
