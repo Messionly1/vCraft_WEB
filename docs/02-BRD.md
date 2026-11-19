@@ -25,7 +25,7 @@
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
 | Nguyễn Đình Thắng | Tech lead |  |  |  |
-| Phạm Vinh Trí | Dev |  |  |  |
+| Phạm Vinh Trí | Dev | 1.3 | 19/11/2026 | Đã rà phần SHOW, PROD, BATCH, QR, MEDIA |
 | Bùi Công Huy | Dev |  |  |  |
 
 **Lịch sử thay đổi**

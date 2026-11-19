@@ -22,7 +22,7 @@
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
 | Nguyễn Đình Thắng | Tech lead |  |  |  |
-| Phạm Vinh Trí | Dev |  |  |  |
+| Phạm Vinh Trí | Dev | 1.2 | 19/11/2026 | Đã rà §4.5 … §4.9, §5.4, §10.5 … §10.9 (review PR #1) |
 | Bùi Công Huy | Dev |  |  |  |
 
 **Lịch sử thay đổi**

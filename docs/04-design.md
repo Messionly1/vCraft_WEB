@@ -23,7 +23,7 @@
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
 | Nguyễn Đình Thắng | Tech lead |  |  |  |
-| Phạm Vinh Trí | Dev |  |  |  |
+| Phạm Vinh Trí | Dev | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đồng ý sau khi thêm `media.claim` / `release` và `BatchTrace.showroom` |
 | Bùi Công Huy | Dev |  |  |  |
 
 **Lịch sử thay đổi**
