@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên, chuyển BRD v1.1 thành yêu cầu phần mềm |
 | 1.1 | 16/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 12): chốt không bán lẻ; lỗi dùng chung chuyển sang `ERR-SYS-01 … 04`; bổ sung ràng buộc mật khẩu ban đầu (FR-ADM-11); chuyển module NTF và FR-SHOW-11 sang Thắng; các mục còn lại chấp nhận như SRS đang xử lý |
-| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1); FR-ADM-06 thêm ERR-ADM-12 cho đối xứng với FR-ADM-05 |
+| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1); FR-ADM-06 thêm ERR-ADM-12 cho đối xứng với FR-ADM-05 · **19/11/2026 (review PR #1 của Huy, không đổi version):** FR-RFQ-02, FR-RFQ-21, NFR-15.3, NFR-15.5 ghi rõ ngoại lệ "xóa nháp thì xóa luôn dòng lịch sử ST-01 của nháp", khớp với thiết kế `onDelete: Cascade` đã có |
 
 **Quy ước ID của SRS** (cố định, không đánh số lại; ID bị bỏ ghi "Đã hủy")
 
@@ -1991,7 +1991,7 @@ Artisan chỉ thao tác trên lô của **chính mình** (lô thuộc sản ph�
 |---|---|:-:|---|
 | Các trường của FR-RFQ-01 | – | Như FR-RFQ-01 | Như FR-RFQ-01 |
 
-**Xử lý.** Xóa nháp là xóa hẳn, kèm tệp đính kèm; yêu cầu xác nhận. Chỉ Draft mới xóa được.
+**Xử lý.** Xóa nháp là xóa hẳn, kèm tệp đính kèm và dòng lịch sử "– → Draft" (ST-01) của nháp đó (ngoại lệ duy nhất của FR-RFQ-21, NFR-15.3); yêu cầu xác nhận. Chỉ Draft mới xóa được.
 
 **Kết quả / lỗi.** ERR-RFQ-01, ERR-RFQ-15, ERR-RFQ-25.
 
@@ -2293,7 +2293,7 @@ Artisan chỉ thao tác trên lô của **chính mình** (lô thuộc sản ph�
 | Lý do | – | – | Bắt buộc với ST-06 |
 | Mã dòng chuyển | ST-01 … ST-22 | ✔ | – |
 
-**Xử lý.** Bản ghi được tạo trong cùng thao tác nguyên tử với việc chuyển trạng thái. Không có chức năng sửa / xóa. Tạo phiên bản báo giá mới (ST-13) cũng được ghi (từ Submitted đến Submitted, kèm số phiên bản).
+**Xử lý.** Bản ghi được tạo trong cùng thao tác nguyên tử với việc chuyển trạng thái. Không có chức năng sửa / xóa. Ngoại lệ duy nhất: xóa nháp (FR-RFQ-02) xóa luôn lịch sử của nháp đó. Lịch sử này chỉ có một dòng ST-01, vì không có dòng chuyển nào quay về Draft, và nháp chưa từng lên sàn nên không ai ngoài Buyer chủ từng thấy. Tạo phiên bản báo giá mới (ST-13) cũng được ghi (từ Submitted đến Submitted, kèm số phiên bản).
 
 **Kết quả / lỗi.** –
 
@@ -3237,9 +3237,9 @@ Mã `NFR-xx.n` tinh chỉnh `NFR-xx` của BRD §11. NFR của BRD không đư�
 |---|---|---|---|
 | NFR-15.1 | Độ phủ | 100% loại thao tác ở FR-ADM-12 sinh bản ghi; 0 thao tác thành công của Admin thuộc các loại đó mà thiếu bản ghi | Kiểm thử tự động: đếm bản ghi sau mỗi thao tác |
 | NFR-15.2 | Tính nguyên tử | Thao tác ghi thất bại → 0 bản ghi; thao tác thành công → đúng 1 bản ghi | Kiểm thử tự động |
-| NFR-15.3 | Bất biến | Không tồn tại chức năng sửa / xóa audit log và lịch sử trạng thái cho bất kỳ vai trò nào; mọi truy cập trực tiếp bị từ chối | Rà soát + ca kiểm thử |
+| NFR-15.3 | Bất biến | Không tồn tại chức năng sửa / xóa audit log và lịch sử trạng thái cho bất kỳ vai trò nào; mọi truy cập trực tiếp bị từ chối. Ngoại lệ duy nhất: lịch sử của yêu cầu Draft bị xóa cùng nháp (FR-RFQ-02) | Rà soát + ca kiểm thử |
 | NFR-15.4 | Nội dung | Mỗi bản ghi có: người thực hiện, thời điểm (chính xác đến giây), loại thao tác, đối tượng, lý do (khi bắt buộc). Không chứa mật khẩu, CCCD đầy đủ, nội dung báo giá | Rà soát dữ liệu |
-| NFR-15.5 | Lưu giữ | Lưu suốt vòng đời hệ thống; không bị mất khi khôi phục dữ liệu demo trừ khi chủ động đặt lại toàn bộ | Rà soát quy trình đặt lại dữ liệu |
+| NFR-15.5 | Lưu giữ | Lưu suốt vòng đời hệ thống (trừ lịch sử của nháp đã xóa, NFR-15.3); không bị mất khi khôi phục dữ liệu demo trừ khi chủ động đặt lại toàn bộ | Rà soát quy trình đặt lại dữ liệu |
 | NFR-15.6 | *(Đã hủy v1.2)* Tra cứu | Lọc 10.000 bản ghi theo thời gian + loại trả kết quả ≤ 1 giây | Đo với dữ liệu sinh tự động |
 
 ### 9.5. Giao diện, trải nghiệm và nhập liệu (thêm ở v1.2)

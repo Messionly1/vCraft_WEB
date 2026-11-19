@@ -10,20 +10,20 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.2 |
+| Phiên bản | 1.3 |
 | Ngày phát hành | 19/11/2026 |
-| Trạng thái | Draft v1.2, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
+| Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
-| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.2.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
+| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.3.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
 **Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
 
 | Thành viên | Vai trò | Phiên bản duyệt | Ngày | Ghi chú |
 |---|---|---|---|---|
-| Nguyễn Đình Thắng | Tech lead | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đã rà phần AUTH, ADM, NEWS, MAP, NTF, SYS; thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo |
-| Phạm Vinh Trí | Dev | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đồng ý sau khi thêm `media.claim` / `release` và `BatchTrace.showroom` |
+| Nguyễn Đình Thắng | Tech lead | 1.3 (hợp đồng 1.3.0) | 19/11/2026 | Đã rà phần AUTH, ADM, NEWS, MAP, NTF, SYS; thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo |
+| Phạm Vinh Trí | Dev | 1.2 (hợp đồng 1.2.0) | 19/11/2026 | Đồng ý sau khi thêm `media.claim` / `release` và `BatchTrace.showroom`. *Cần xác nhận lại bản 1.3 (chỉ đổi phần RFQ)* |
 | Bùi Công Huy | Dev |  |  |  |
 
 **Lịch sử thay đổi**
@@ -33,6 +33,7 @@
 | 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên: kiến trúc, 15 ADR, hợp đồng API và lược đồ dữ liệu |
 | 1.1 | 16/11/2026 | Nhóm 7 | Đồng bộ với SRS v1.2: bỏ 8 operation (`requestPasswordReset`, `confirmPasswordReset`, `getAdminStats`, `listCategoriesAdmin`, `createCategory`, `updateCategory`, `deleteCategory`, `addBatchCorrection`), model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount`, rate-limit tải tệp và đặt lại mật khẩu, biến thể cache "artisan" của tin tức. Cập nhật §15 theo MoSCoW mới; đóng OI-DES-05. Thêm §17 đáp ứng tiêu chí chấm điểm (NFR-18 … NFR-20) · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; ảnh tin tức kín theo trạng thái Nháp / Đã đăng (§7.5, ADR-05) |
 | 1.2 | 19/11/2026 | Nhóm 7 | Theo review PR #1 (Trí): thêm `media.claim` / `media.release` cho 3 cột ảnh gắn bằng khóa ngoại (`Showroom.coverImageId`, `ShowroomArtisan.portraitImageId`, `Certificate.imageId`) và cho `cleanupMedia` bỏ qua ảnh còn được 3 cột này tham chiếu (§3.3, §7.2); `BatchTrace.showroom` thêm `id`, `latitude`, `longitude` cho khối "Lối đi tiếp" của FR-QR-03 (§8, hợp đồng 1.2.0) |
+| 1.3 | 19/11/2026 | Nhóm 7 | Theo review PR #1 và PR #2 (Huy): (1) C8 (§4.3) ghi rõ ngoại lệ xóa nháp làm xóa dòng lịch sử ST-01 (khớp FR-RFQ-21, NFR-15.3 của SRS); (2) hợp đồng 1.3.0 tách `QuoteRequestInput` thành `QuoteRequestCreateInput` / `QuoteRequestUpdateInput`; (3) §5.1, §6: `withRequestLock` có tùy chọn `{ skipLocked: true }` cho job hết hạn; (4) đóng OI-DES-01, ADR-15 được nhóm xác nhận |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -223,7 +224,7 @@ rateLimit → authenticate | optionalAuth → requireRole(...) → requireApprov
 | C4 Một người không vừa là Admin vừa là Artisan | **Service + DB** | Đăng ký, nộp lại, Admin tạo hộ đều so `nationalId` với `User.adminNationalId` (ERR-ADM-04); cột này `@unique` |
 | C5, C6 Admin chỉ thấy số báo giá khi yêu cầu còn mở | **Service + mapper** | Lớp V5 không có hàm dựng D7 … D12; `adminGetClosedRequestBids` và `adminListBidMessages` kiểm tra trạng thái trước khi đọc dữ liệu (ERR-RFQ-24) |
 | C7 Mọi thao tác của Admin trên sàn có dấu vết | **Service, cùng transaction** | `adm.audit(tx, …)` nằm trong transaction của thao tác; với thao tác xem dữ liệu kín, chèn audit log **trước** rồi mới truy vấn dữ liệu, cùng một transaction: không ghi được log thì không có phản hồi |
-| C8 Audit log và lịch sử không sửa, không xóa | **Route + repository + DB** | Không có route, không có hàm repository `update` / `delete` cho `AuditLog`, `StatusHistory`. Migration thêm trigger chặn `UPDATE` / `DELETE` trên hai bảng (lệnh đặt lại toàn bộ dữ liệu demo tắt trigger có chủ đích, NFR-15.5) |
+| C8 Audit log và lịch sử không sửa, không xóa | **Route + repository + DB** | Không có route, không có hàm repository `update` / `delete` cho `AuditLog`, `StatusHistory`. Migration thêm trigger chặn `UPDATE` / `DELETE` trên hai bảng (lệnh đặt lại toàn bộ dữ liệu demo tắt trigger có chủ đích, NFR-15.5). Ngoại lệ duy nhất (NFR-15.3): xóa nháp xóa dòng ST-01 theo `onDelete: Cascade`; trigger chỉ cho xóa khi dòng `QuoteRequest` cha đã bị xóa. Trigger cũng cho đổi `actorId` thành NULL theo `onDelete: SetNull` |
 | C10 Không thiên vị hộ | **Repository** | Thứ tự cố định trong truy vấn: danh bạ theo tên; bảng báo giá theo `firstSubmittedAt`; sàn chỉ ưu tiên theo tiêu chí ghép; "Hộ tiêu biểu" sắp theo `md5(id ‖ ngày hiện tại)` |
 | C11 Bản ghi đã khóa bất biến | **Service + DB** | Mọi thao tác ghi kiểm tra trạng thái sau khi đã khóa dòng (mục 5); `BidVersion` không có hàm cập nhật; khóa ngoại `Restrict` chặn xóa |
 | Kiểm chứng | **Test** | Bộ kiểm thử phân quyền chạy đủ ma trận P01 … P36 × 5 lớp và 14 × 8 ô của mục 6.2 trên nội dung phản hồi (mục 12.3) |
@@ -236,7 +237,7 @@ rateLimit → authenticate | optionalAuth → requireRole(...) → requireApprov
 
 | Cơ chế | Dùng cho | Cách làm |
 |---|---|---|
-| **Khóa bi quan theo yêu cầu** | Mọi thao tác ghi của RFQ, BID và phần việc (Q1 của FR-RFQ-14) | Dòng `QuoteRequest` là "mutex" của cả cụm yêu cầu – báo giá – phần việc. `withRequestLock(requestId, fn)` mở transaction `READ COMMITTED`, chạy `SELECT … FROM "QuoteRequest" WHERE id = $1 FOR UPDATE`, rồi mới đọc và kiểm tra điều kiện (Q2) |
+| **Khóa bi quan theo yêu cầu** | Mọi thao tác ghi của RFQ, BID và phần việc (Q1 của FR-RFQ-14) | Dòng `QuoteRequest` là "mutex" của cả cụm yêu cầu – báo giá – phần việc. `withRequestLock(requestId, fn, opts?)` mở transaction `READ COMMITTED`, chạy `SELECT … FROM "QuoteRequest" WHERE id = $1 FOR UPDATE`, rồi mới đọc và kiểm tra điều kiện (Q2). Tùy chọn `{ skipLocked: true }` (chỉ job hết hạn dùng, mục 6) thêm `SKIP LOCKED`: dòng đang bị khóa thì trả `{ found: false, skipped: true }` ngay, không chờ |
 | **Khóa bi quan theo dòng** | Lô (L2 … L5), hồ sơ Artisan (A3 … A5), tài khoản (A6, A7), showroom khi công khai | `SELECT … FOR UPDATE` trên đúng dòng đó trong transaction |
 | **Optimistic `version`** | Form sửa nội dung không thuộc luồng báo giá: `Showroom`, `Product`, `News`, `Batch` (thông tin lô), và `QuoteRequest` khi Buyer sửa | Client gửi lại `version` đã đọc; `UPDATE … WHERE id = $1 AND version = $2` rồi `version + 1`. 0 dòng → ERR-SYS-04 (riêng yêu cầu báo giá → ERR-RFQ-13) |
 | **Ràng buộc duy nhất** | Chống lặp và chống trùng khi tạo đồng thời | `User.email`, `ArtisanProfile.activeNationalId`, `Bid(quoteRequestId, artisanId)`, `BidVersion(bidId, versionNo)`, `Allotment.bidId`, `Batch.code`, `Showroom.slug`, khóa chính kép `AllotmentBatch`. Lỗi `P2002` được đổi sang mã ERR tương ứng |
@@ -361,7 +362,7 @@ sequenceDiagram
 
 | Cơ chế | Cách làm | Bảo đảm |
 |---|---|---|
-| **Job định kỳ** `expireQuoteRequests` | Chạy trong tiến trình `api` bằng `setInterval` **5 phút** một lần (yêu cầu ≤ 15 phút). Lấy khóa Redis `lock:job:expire-rfq` (`SET NX EX 240`) để chỉ một bản chạy. Truy vấn ứng viên bằng index `(status, bidClosesAt)`: `status IN (SENT, BIDDING) AND bidClosesAt <= now()`. Mỗi ứng viên xử lý trong **transaction riêng** qua `withRequestLock` (`SKIP LOCKED`) | Yêu cầu không ai mở vẫn hết hạn; Buyer và Artisan nhận NTF-10 trong ≤ 5 phút |
+| **Job định kỳ** `expireQuoteRequests` | Chạy trong tiến trình `api` bằng `setInterval` **5 phút** một lần (yêu cầu ≤ 15 phút). Lấy khóa Redis `lock:job:expire-rfq` (`SET NX EX 240`) để chỉ một bản chạy. Truy vấn ứng viên bằng index `(status, bidClosesAt)`: `status IN (SENT, BIDDING) AND bidClosesAt <= now()`. Mỗi ứng viên xử lý trong **transaction riêng** qua `withRequestLock(id, fn, { skipLocked: true })`: dòng đang bị thao tác khác khóa thì bỏ qua, lượt chạy sau xử lý (thao tác kia cũng gọi `applyExpiryIfDue` nên không lỡ hạn) | Yêu cầu không ai mở vẫn hết hạn; Buyer và Artisan nhận NTF-10 trong ≤ 5 phút |
 | **Kiểm tra khi truy cập** `applyExpiryIfDue` | Gọi ở đầu mọi `withRequestLock` (gửi / sửa / rút / gửi lại báo giá, chốt, hủy) và trong `getQuoteRequest` (khi thấy ứng viên thì mở transaction ngắn) | Không bao giờ có thao tác thành công trên yêu cầu đã quá hạn dù job chưa chạy (AC 4 của FR-RFQ-11) |
 
 Cả hai đường dùng chung một hàm `rfq.service.expire(tx, request)`: kiểm tra lại điều kiện ST-07 / ST-08 sau khi khóa, chuyển trạng thái, Void báo giá, ghi lịch sử với tác nhân "Hệ thống" (`actorId = NULL`), phát NTF-10.
@@ -664,6 +665,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 |---|---|---|---|---|---|
 | 16/11/2026 | 1.0.0 | – | Bản đầu tiên | – | – |
 | 16/11/2026 | 1.1.0 | – (trước khi đóng băng) | Đồng bộ SRS v1.2: bỏ 8 operation, model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount` | 12 FR đã hủy ở SRS v1.2 | Chờ duyệt khi đóng băng 21/11 |
+| 19/11/2026 | 1.3.0 | PR #1 (trước khi đóng băng) | Tách `QuoteRequestInput` thành `QuoteRequestCreateInput` (bắt buộc `title`, không có `version`) cho `createQuoteRequest` và `QuoteRequestUpdateInput` (mọi trường nội dung tùy chọn, bắt buộc `version`) cho `updateQuoteRequest`. Thân JSON hợp lệ không đổi với tạo nháp; với sửa, `version` thành bắt buộc như design §5 đã quy định. Chưa có code nào dùng nên tăng bản phụ | FR-RFQ-01, 02, 08 | Chờ duyệt khi đóng băng 21/11 |
 | 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. Thêm `FR-NTF-01` vào `x-fr` của 7 operation có phát thông báo (`registerArtisan`, `resubmitArtisanProfile`, `approveArtisanProfile`, `rejectArtisanProfile`, `lockUser`, `cancelQuoteRequest`, `adminCancelQuoteRequest`). §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03, FR-NTF-01 | Chờ duyệt khi đóng băng 21/11 |
 
 ---
@@ -800,10 +802,11 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 
 | | |
 |---|---|
+| Trạng thái | **Đã xác nhận** (Huy, review PR #1, 19/11/2026) |
 | Bối cảnh | FR-RFQ-06 có 4 lựa chọn lọc nhưng không nêu yêu cầu Bidding đã quá hạn nhận báo giá (chưa chốt, còn chờ tối đa 7 ngày) thuộc nhóm nào |
 | Quyết định | Query `state`: `OPEN` = Sent / Bidding còn hạn · `IN_PROGRESS` = Accepted, In Production · `CLOSED` = Delivered, Expired, Cancelled do Buyer hủy · `ALL` = mọi yêu cầu trên sàn. Yêu cầu Bidding quá hạn chỉ xuất hiện ở `ALL` (và ở "Yêu cầu của tôi", "Báo giá của tôi") |
 | Phương án bị loại | Xếp vào `OPEN` (trái định nghĩa "Đang nhận báo giá" của FR-RFQ-06 (2)); xếp vào `CLOSED` (yêu cầu chưa kết thúc) |
-| Hệ quả | Cần nhóm xác nhận (OI-DES-01). Đổi cách xếp chỉ sửa một điều kiện trong repository, không đổi hợp đồng |
+| Hệ quả | Nhóm đã xác nhận (đóng OI-DES-01). Web hiện nhãn "Đã hết hạn nhận báo giá – chờ Buyer chốt" cho yêu cầu này. Đổi cách xếp chỉ sửa một điều kiện trong repository, không đổi hợp đồng |
 
 ---
 
@@ -966,7 +969,7 @@ Cột Operation ghi `operationId` trong `openapi.yaml`. "(web)" = hiện thực 
 
 | ID | Loại | Vấn đề | Thiết kế hiện xử lý | Cần ai quyết | Hạn |
 |---|---|---|---|---|---|
-| OI-DES-01 | Diễn giải SRS | FR-RFQ-06 không nêu yêu cầu Bidding đã quá hạn nhận báo giá (chưa chốt) thuộc bộ lọc nào của sàn | Chỉ hiện ở "Tất cả" (ADR-15) | Huy | 21/11/2026 |
+| OI-DES-01 | Diễn giải SRS | FR-RFQ-06 không nêu yêu cầu Bidding đã quá hạn nhận báo giá (chưa chốt) thuộc bộ lọc nào của sàn | **Đóng (19/11/2026):** Huy đồng ý phương án hiện tại: chỉ hiện ở "Tất cả" kèm nhãn "Đã hết hạn nhận báo giá – chờ Buyer chốt"; sau 7 ngày chưa chốt thì Expired và thuộc `CLOSED` (ADR-15) | Huy | – |
 | OI-DES-02 | Diễn giải SRS | "7 ngày kể từ thao tác cuối" (FR-AUTH-04) được đo theo lần refresh gần nhất, sai số ≤ 15 phút | Chấp nhận sai số (ADR-02). Nếu cần chính xác: cập nhật `lastUsedAt` ở mỗi request (thêm 1 lệnh Redis) | Thắng | 21/11/2026 |
 | OI-DES-03 | Bảo mật | Số CCCD lưu dạng rõ trong `ArtisanProfile`, `ArtisanProfileSubmission`, `User.adminNationalId` | Chấp nhận cho bản demo với số giả (NFR-08.3). Triển khai thật cần mã hóa cột và băm để so trùng | Thắng | Trước khi dùng dữ liệu thật |
 | OI-DES-04 | Kiểm tra | Hai file hợp đồng cần qua `prisma validate` và `redocly lint` trước khi đóng băng | **Đóng (16/11/2026):** chạy trên Node 20.20.2: `npx prisma@6 validate` → hợp lệ; `npx @redocly/cli@1 lint` → hợp lệ, 1 cảnh báo `no-server-example.com` (server dev trỏ localhost, chấp nhận) | Thắng | – |
