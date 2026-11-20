@@ -53,7 +53,7 @@ if (-not (Test-Path $wt)) {
 # AGENTS.md must be visible to Codex even if it is not on $Base yet.
 $agents = Join-Path $wt "AGENTS.md"
 if (-not (Test-Path $agents)) { Copy-Item (Join-Path $repo "AGENTS.md") $agents }
-git -C $wt ls-files --error-unmatch AGENTS.md *> $null
+cmd /c "git -C `"$wt`" ls-files --error-unmatch AGENTS.md >nul 2>&1"  # via cmd: PS 5.1 + Stop turns git stderr into a terminating error
 $copiedAgents = ($LASTEXITCODE -ne 0)
 
 if ($Install -or -not (Test-Path (Join-Path $wt "node_modules"))) {
