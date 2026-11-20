@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type AttachmentOwnerType, type MediaContext, type Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -60,6 +60,92 @@ export function fileMessage(code: keyof typeof mediaErrors.messages, fileName: s
   return mediaErrors.messages[code].replace('{tên tệp}', () => fileName);
 }
 
+type StoredFile = Omit<Prisma.MediaAssetUncheckedCreateInput, 'uploaderId' | 'attachedAt'> & {
+  id: string;
+  storageKey: string;
+};
+type StoreResult =
+  { ok: true; asset: StoredFile } | { ok: false; code: keyof typeof mediaErrors.messages };
+
+/**
+ * Kiểm tra + xử lý + ghi tệp xuống đĩa cho MỘT tệp, CHƯA ghi bản ghi MediaAsset.
+ * Dùng chung cho uploadMedia (ghi bản ghi ngay) và prepareProfileImages (ghi trong transaction đăng ký).
+ * Lỗi thì đã tự dọn phần tệp đã ghi.
+ */
+async function storeFile(context: MediaContext, file: Express.Multer.File): Promise<StoreResult> {
+  const fileName = file.originalname;
+  const id = randomUUID();
+  const createdAt = new Date();
+  const storageKey = storageKeyOf(id, createdAt);
+  const visibility = PUBLIC_CONTEXTS.has(context) ? 'PUBLIC' : 'PRIVATE';
+  let staging: string | undefined;
+  let hasAssetFiles = false;
+  try {
+    // Nhận cả tệp Multer diskStorage (`path`) lẫn memoryStorage (`buffer`). Đọc tệp đúng một lần;
+    // tệp vượt 10 MB thì không đọc: inspectFile từ chối theo kích thước.
+    const inMemory = Buffer.isBuffer(file.buffer);
+    const source = inMemory
+      ? file.buffer
+      : file.size <= MAX_FILE_SIZE
+        ? await readFile(file.path)
+        : file.path;
+    const inspected = await inspectFile(source, file.size, context);
+    if (!inspected.ok) return { ok: false, code: inspected.code };
+    const saveOriginal = (target: string) =>
+      inMemory ? writeFile(target, file.buffer) : copyFile(file.path, target);
+
+    const ext = inspected.kind === 'IMAGE' ? inspected.ext : undefined;
+    const locations = pathsOf(storageKey, visibility, ext);
+    let dimensions: { width: number; height: number } | undefined;
+    hasAssetFiles = true;
+    if (locations.original) {
+      // Không giả định thư mục tmp đã có (Multer của uploadMedia tạo nó; module khác gọi thì có thể chưa có)
+      await ensureDir(tempDirectory());
+      staging = await mkdtemp(path.join(tempDirectory(), 'variants-'));
+      const pixels = inspected.kind === 'IMAGE' ? inspected.pixels : 0;
+      const outDir = staging;
+      dimensions = await withImageGate(pixels, () => makeVariants(source, outDir));
+      await ensureDir(path.dirname(locations.original));
+      await saveOriginal(locations.original);
+      await ensureDir(path.dirname(locations.directory));
+      await rename(staging, locations.directory);
+      staging = undefined;
+    } else {
+      await ensureDir(locations.directory);
+      await saveOriginal(locations.pdf);
+    }
+    return {
+      ok: true,
+      asset: {
+        id,
+        createdAt,
+        storageKey,
+        context,
+        visibility,
+        kind: inspected.kind,
+        originalName: [...fileName].slice(0, 150).join(''),
+        mimeType: inspected.mime,
+        sizeBytes: file.size,
+        ...dimensions,
+      },
+    };
+  } catch (error) {
+    console.warn('[media] processing failed', id, error);
+    if (hasAssetFiles) {
+      await removeAssetFiles(storageKey).catch((err: unknown) =>
+        console.warn('[media] failed upload cleanup', id, err),
+      );
+    }
+    return { ok: false, code: 'ERR-MEDIA-08' };
+  } finally {
+    if (staging) {
+      await rm(staging, { recursive: true, force: true }).catch((err: unknown) =>
+        console.warn('[media] staging cleanup', id, err),
+      );
+    }
+  }
+}
+
 async function processUpload(
   userId: string,
   context: MediaContext,
@@ -71,67 +157,116 @@ async function processUpload(
     ok: false,
     error: { code, message: fileMessage(code, fileName) },
   });
-  const id = randomUUID();
-  const createdAt = new Date();
-  const storageKey = storageKeyOf(id, createdAt);
-  const visibility = PUBLIC_CONTEXTS.has(context) ? 'PUBLIC' : 'PRIVATE';
-  let staging: string | undefined;
-  let hasAssetFiles = false;
+  const stored = await storeFile(context, file);
+  if (!stored.ok) return fail(stored.code);
   try {
-    // Đọc tệp đúng một lần (tệp vượt 10 MB thì không đọc: inspectFile từ chối theo kích thước)
-    const source = file.size <= MAX_FILE_SIZE ? await readFile(file.path) : file.path;
-    const inspected = await inspectFile(source, file.size, context);
-    if (!inspected.ok) return fail(inspected.code);
-
-    const ext = inspected.kind === 'IMAGE' ? inspected.ext : undefined;
-    const locations = pathsOf(storageKey, visibility, ext);
-    let dimensions: { width: number; height: number } | undefined;
-    hasAssetFiles = true;
-    if (locations.original) {
-      staging = await mkdtemp(path.join(tempDirectory(), 'variants-'));
-      const pixels = inspected.kind === 'IMAGE' ? inspected.pixels : 0;
-      const outDir = staging;
-      dimensions = await withImageGate(pixels, () => makeVariants(source, outDir));
-      await ensureDir(path.dirname(locations.original));
-      await copyFile(file.path, locations.original);
-      await ensureDir(path.dirname(locations.directory));
-      await rename(staging, locations.directory);
-      staging = undefined;
-    } else {
-      await ensureDir(locations.directory);
-      await copyFile(file.path, locations.pdf);
-    }
-
     const asset = await repository.createAsset({
-      id,
-      createdAt,
-      storageKey,
+      ...stored.asset,
       uploaderId: userId,
-      context,
-      visibility,
-      kind: inspected.kind,
-      originalName: [...fileName].slice(0, 150).join(''),
-      mimeType: inspected.mime,
-      sizeBytes: file.size,
-      ...dimensions,
       attachedAt: null,
     });
     return { fileName, ok: true, media: toFileRef(asset) };
   } catch (error) {
-    console.warn('[media] upload failed', id, error);
-    if (hasAssetFiles) {
-      await removeAssetFiles(storageKey).catch((err: unknown) =>
-        console.warn('[media] failed upload cleanup', id, err),
-      );
-    }
+    console.warn('[media] upload failed', stored.asset.id, error);
+    await removeAssetFiles(stored.asset.storageKey).catch((err: unknown) =>
+      console.warn('[media] failed upload cleanup', stored.asset.id, err),
+    );
     return fail('ERR-MEDIA-08');
-  } finally {
-    if (staging) {
-      await rm(staging, { recursive: true, force: true }).catch((err: unknown) =>
-        console.warn('[media] staging cleanup', id, err),
-      );
-    }
   }
+}
+
+const MAX_PROFILE_IMAGES = 5; // RegisterArtisanForm: workshopImages 1–5, certificateImages 0–5
+
+export interface ProfileImageFiles {
+  workshopImages: Express.Multer.File[];
+  certificateImages: Express.Multer.File[];
+}
+
+export interface PreparedProfileImages {
+  /**
+   * Ghi MediaAsset (context PROFILE, ảnh kín, `attachedAt = now`) và MediaAttachment PROFILE_WORKSHOP /
+   * PROFILE_CERTIFICATE theo đúng thứ tự gửi lên, TRONG transaction đăng ký của ADM. Chỉ gọi được một lần.
+   */
+  attach(tx: Tx, uploaderId: string, ownerId: string): Promise<void>;
+  /** Xóa các tệp đã xử lý. Gọi khi transaction đăng ký lỗi / rollback. Gọi nhiều lần không lỗi. */
+  discard(): Promise<void>;
+}
+
+/**
+ * Ảnh hồ sơ gửi cùng form đăng ký Artisan khi CHƯA đăng nhập (FR-ADM-01, AS-SRS-20). Xử lý cả lô TRƯỚC khi
+ * mở transaction (chưa có user nên chưa ghi được MediaAsset). Một tệp không đạt → dọn cả lô rồi ném lỗi của
+ * tệp đó (ERR-MEDIA-01 / 02 / 05 / 08 / 09, có tên tệp). Quá 5 ảnh mỗi nhóm → ERR-MEDIA-07.
+ *
+ *   const images = await media.prepareProfileImages({ workshopImages, certificateImages });
+ *   try {
+ *     await withTx(async (tx) => {
+ *       const user = …; const submission = …;
+ *       await images.attach(tx, user.id, submission.id);
+ *     });
+ *   } catch (error) {
+ *     await images.discard(); // transaction lỗi → không để lại tệp mồ côi
+ *     throw error;
+ *   }
+ */
+export async function prepareProfileImages(
+  files: ProfileImageFiles,
+): Promise<PreparedProfileImages> {
+  const { workshopImages, certificateImages } = files;
+  if (workshopImages.length === 0) {
+    throw new AppError('ERR-MEDIA-01', UPLOAD_REQUEST_MESSAGES.invalid, {
+      fields: [{ field: 'workshopImages', code: 'too_small', message: 'Cần ít nhất 1 ảnh xưởng.' }],
+    });
+  }
+  if (workshopImages.length > MAX_PROFILE_IMAGES || certificateImages.length > MAX_PROFILE_IMAGES) {
+    throw mediaErrors.create('ERR-MEDIA-07', { params: { n: MAX_PROFILE_IMAGES } });
+  }
+
+  const all = [...workshopImages, ...certificateImages];
+  const results = await runPool(all, 3, (file) => storeFile('PROFILE', file));
+  const stored = results.flatMap((result) => (result.ok ? [result.asset] : []));
+  let discarded = false;
+  const discard = async () => {
+    if (discarded) return;
+    discarded = true;
+    await Promise.allSettled(stored.map(({ storageKey }) => removeAssetFiles(storageKey)));
+  };
+
+  const failedIndex = results.findIndex((result) => !result.ok);
+  if (failedIndex >= 0) {
+    await discard();
+    const failed = results[failedIndex] as Extract<StoreResult, { ok: false }>;
+    throw new AppError(failed.code, fileMessage(failed.code, all[failedIndex]!.originalname));
+  }
+
+  let attached = false;
+  return {
+    async attach(tx, uploaderId, ownerId) {
+      if (attached || discarded) {
+        throw new Error('prepareProfileImages: attach called twice or after discard');
+      }
+      attached = true;
+      const now = new Date();
+      await repository.createAssets(
+        tx,
+        stored.map((asset) => ({ ...asset, uploaderId, attachedAt: now })),
+      );
+      await repository.createAttachments(tx, [
+        ...stored.slice(0, workshopImages.length).map((asset, position) => ({
+          ownerType: 'PROFILE_WORKSHOP' as const,
+          ownerId,
+          mediaId: asset.id,
+          position,
+        })),
+        ...stored.slice(workshopImages.length).map((asset, position) => ({
+          ownerType: 'PROFILE_CERTIFICATE' as const,
+          ownerId,
+          mediaId: asset.id,
+          position,
+        })),
+      ]);
+    },
+    discard,
+  };
 }
 
 export async function uploadFiles(

@@ -14,7 +14,7 @@ import { cleanupMedia } from '../../jobs/cleanupMedia';
 import { prisma } from '../../shared/db/prisma';
 import { withTx } from '../../shared/db/tx';
 import { redis } from '../../shared/redis/client';
-import { attach, claim, detachAll, listFor, release } from './index';
+import { attach, claim, detachAll, listFor, prepareProfileImages, release } from './index';
 import { pathsOf, tempDirectory } from './media.storage';
 
 const initialUploadDir = env.UPLOAD_DIR;
@@ -315,6 +315,54 @@ describe('MEDIA API and attachments', () => {
       attachedAt: null,
     });
     await withTx((tx) => detachAll(tx, 'PRODUCT', otherOwner));
+  });
+
+  it('prepareProfileImages attaches private PROFILE assets in the caller transaction, discard after rollback', async () => {
+    const fileOf = async (name: string) => {
+      const filePath = path.join(uploadDir, `src-${randomUUID()}-${name}`);
+      await sharp(jpeg).toFile(filePath);
+      return { originalname: name, path: filePath, size: jpeg.length } as Express.Multer.File;
+    };
+    const ownerId = randomUUID();
+    const images = await prepareProfileImages({
+      workshopImages: [await fileOf('w1.jpg'), await fileOf('w2.jpg')],
+      certificateImages: [await fileOf('c1.jpg')],
+    });
+    await withTx((tx) => images.attach(tx, artisan.id, ownerId));
+    const attachments = await prisma.mediaAttachment.findMany({
+      where: { ownerId },
+      include: { media: true },
+      orderBy: [{ ownerType: 'asc' }, { position: 'asc' }],
+    });
+    expect(attachments.map((a) => [a.ownerType, a.position, a.media.originalName])).toEqual([
+      ['PROFILE_WORKSHOP', 0, 'w1.jpg'],
+      ['PROFILE_WORKSHOP', 1, 'w2.jpg'],
+      ['PROFILE_CERTIFICATE', 0, 'c1.jpg'],
+    ]);
+    for (const { media } of attachments) {
+      expect(media).toMatchObject({
+        context: 'PROFILE',
+        visibility: 'PRIVATE',
+        uploaderId: artisan.id,
+      });
+      expect(media.attachedAt).not.toBeNull();
+    }
+
+    // Transaction đăng ký lỗi → không có bản ghi; discard xóa tệp đã xử lý
+    const failing = await prepareProfileImages({
+      workshopImages: [await fileOf('w3.jpg')],
+      certificateImages: [],
+    });
+    const failingOwner = randomUUID();
+    await expect(
+      withTx(async (tx) => {
+        await failing.attach(tx, artisan.id, failingOwner);
+        throw new Error('registration failed');
+      }),
+    ).rejects.toThrow('registration failed');
+    await failing.discard();
+    expect(await prisma.mediaAttachment.count({ where: { ownerId: failingOwner } })).toBe(0);
+    expect(await prisma.mediaAsset.count({ where: { originalName: 'w3.jpg' } })).toBe(0);
   });
 
   it('claims FK images, protects referenced assets from cleanup, and releases them after unlinking', async () => {
