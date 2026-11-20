@@ -3,6 +3,7 @@
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
 import { Prisma } from '@prisma/client';
 import { AppError } from '../http/errors';
+import { applyExpiryIfDue } from '../../modules/rfq/rfq.expiry';
 import { prisma, type Tx } from './prisma';
 
 const TX_OPTIONS = {
@@ -66,6 +67,8 @@ export interface LockOptions {
   skipLocked?: boolean;
   /** Mã trả về khi quá 3 giây chờ khóa; mặc định là thao tác RFQ. */
   conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15' | 'ERR-SYS-04';
+  /** Domain error returned after an expiry transition has committed. */
+  expiryErrorCode?: 'ERR-RFQ-08' | 'ERR-BID-08';
 }
 
 async function lockConflictError(
@@ -114,7 +117,8 @@ export async function lockRow(
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
  * `{ skipLocked: true }` chỉ dành cho job expireQuoteRequests (design §5.1, §6): dòng đang bị khóa
  * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
- * TODO(TASK-RFQ-02, Huy): gọi applyExpiryIfDue ngay sau khi khóa (design §5.1, "Hết hạn trong withRequestLock").
+ * Expiry is checked immediately after locking. Its transition commits before the caller receives
+ * `expiryErrorCode`, so an expired request cannot be revived by a rolled-back operation.
  */
 export async function withRequestLock<T>(
   requestId: string,
@@ -122,11 +126,24 @@ export async function withRequestLock<T>(
   opts: LockOptions = {},
 ): Promise<{ found: false } | { found: true; value: T }> {
   try {
-    return await withTx(async (tx) => {
+    const result = await withTx(async (tx) => {
       const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
       if (!found) return { found: false } as const;
+      const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
+      if (request.status === 'EXPIRED' || (await applyExpiryIfDue(tx, request))) {
+        return { found: true, expired: true } as const;
+      }
       return { found: true, value: await fn(tx) } as const;
     });
+    if (result.found && 'expired' in result) {
+      const expiryCode =
+        opts.expiryErrorCode ?? (opts.conflictCode === 'ERR-BID-15' ? 'ERR-BID-08' : 'ERR-RFQ-08');
+      throw new AppError(
+        expiryCode,
+        expiryCode === 'ERR-BID-08' ? 'Yêu cầu không còn nhận báo giá.' : 'Yêu cầu đã hết hạn.',
+      );
+    }
+    return result;
   } catch (error) {
     if (!hasDatabaseCode(error, POSTGRES_LOCK_TIMEOUT)) throw error;
     throw await lockConflictError(requestId, opts.conflictCode ?? 'ERR-RFQ-13');

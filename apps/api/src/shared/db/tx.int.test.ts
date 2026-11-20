@@ -49,6 +49,50 @@ beforeEach(({ skip }) => {
 });
 
 describe('transaction and request locks', () => {
+  it('rolls back a failed transaction and releases its lock', async () => {
+    const before = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: otherRequestId } });
+    await expect(
+      withRequestLock(otherRequestId, async (tx) => {
+        await tx.quoteRequest.update({
+          where: { id: otherRequestId },
+          data: { version: { increment: 1 } },
+        });
+        throw new Error('abort');
+      }),
+    ).rejects.toThrow('abort');
+    const after = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: otherRequestId } });
+    expect(after.version).toBe(before.version);
+    await expect(withRequestLock(otherRequestId, async () => 'available')).resolves.toEqual({
+      found: true,
+      value: 'available',
+    });
+  });
+
+  it('does not block a separate request', async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const locked = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const holder = withRequestLock(requestId, async () => {
+      entered();
+      await hold;
+    });
+    await locked;
+    try {
+      await expect(withRequestLock(otherRequestId, async () => 'independent')).resolves.toEqual({
+        found: true,
+        value: 'independent',
+      });
+    } finally {
+      release();
+      await holder;
+    }
+  });
+
   it('serializes two operations on one request in all 20 races', async () => {
     await prisma.quoteRequest.update({ where: { id: requestId }, data: { version: 1 } });
 
