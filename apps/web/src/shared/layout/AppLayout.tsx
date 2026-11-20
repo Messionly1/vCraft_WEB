@@ -2,6 +2,7 @@
 // Trí hoàn thiện giao diện theo design system (TASK-MEDIA-01); Thắng gắn chuông (TASK-NTF-02).
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { WORKSPACE } from '../auth/workspace';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -10,8 +11,6 @@ const NAV = [
   { to: '/san-yeu-cau', label: 'Sàn yêu cầu' },
   { to: '/tin-tuc', label: 'Tin tức' },
 ];
-
-const WORKSPACE = { BUYER: '/mua-si/yeu-cau', ARTISAN: '/xuong', ADMIN: '/quan-tri' } as const;
 
 export function AppLayout() {
   const { status, user, logout } = useAuth();
