@@ -2,9 +2,28 @@ import type { Request, Response } from 'express';
 import * as service from './rfq.service';
 import type {
   CreateQuoteRequestBody,
+  ListQuoteRequestsQuery,
   QuoteRequestParams,
   UpdateQuoteRequestBody,
 } from './rfq.schemas';
+
+function setReadCachePolicy(req: Request, res: Response): void {
+  res.set('Cache-Control', req.user ? 'private, no-store' : 'public, max-age=30');
+}
+
+export async function listQuoteRequests(req: Request, res: Response): Promise<void> {
+  const { query } = res.locals.input as { query: ListQuoteRequestsQuery };
+  const result = await service.listQuoteRequests(req.user, query);
+  setReadCachePolicy(req, res);
+  res.json(result);
+}
+
+export async function getQuoteRequest(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: QuoteRequestParams };
+  const result = await service.getQuoteRequest(req.user, params.requestId);
+  setReadCachePolicy(req, res);
+  res.json(result);
+}
 
 export async function createQuoteRequest(_req: Request, res: Response): Promise<void> {
   const { body } = res.locals.input as { body: CreateQuoteRequestBody };

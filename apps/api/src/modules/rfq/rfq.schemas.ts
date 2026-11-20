@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pageQuery } from '../../shared/http/pagination';
 
 const requestId = z.uuid();
 const nullableUuid = z.uuid().nullable().optional();
@@ -42,6 +43,15 @@ export const updateQuoteRequestBody = z
 
 export const quoteRequestParams = z.object({ requestId }).strict();
 
+export const listQuoteRequestsQuery = z
+  .object({
+    state: z.enum(['OPEN', 'IN_PROGRESS', 'CLOSED', 'ALL']).default('OPEN'),
+    categoryId: z.uuid().optional(),
+    page: pageQuery,
+  })
+  .strict();
+
 export type CreateQuoteRequestBody = z.infer<typeof createQuoteRequestBody>;
 export type UpdateQuoteRequestBody = z.infer<typeof updateQuoteRequestBody>;
 export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
+export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuery>;

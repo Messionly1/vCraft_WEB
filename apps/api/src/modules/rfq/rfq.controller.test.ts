@@ -4,6 +4,8 @@ import * as controller from './rfq.controller';
 import * as service from './rfq.service';
 
 vi.mock('./rfq.service', () => ({
+  listQuoteRequests: vi.fn(),
+  getQuoteRequest: vi.fn(),
   createQuoteRequest: vi.fn(),
   updateQuoteRequest: vi.fn(),
   deleteQuoteRequest: vi.fn(),
@@ -13,13 +15,14 @@ vi.mock('./rfq.service', () => ({
 const buyerId = '00000000-0000-4000-8000-000000000001';
 const requestId = '00000000-0000-4000-8000-000000000002';
 
-function http(input: Record<string, unknown>) {
-  const req = { user: { id: buyerId } } as Request;
+function http(input: Record<string, unknown>, authenticated = true) {
+  const req = { user: authenticated ? { id: buyerId } : undefined } as Request;
   const res = {
     locals: { input },
     status: vi.fn(),
     json: vi.fn(),
     end: vi.fn(),
+    set: vi.fn(),
   } as unknown as Response;
   vi.mocked(res.status).mockReturnValue(res);
   return { req, res };
@@ -72,6 +75,35 @@ describe('RFQ-03 controllers', () => {
     await controller.publishQuoteRequest(req, res);
 
     expect(service.publishQuoteRequest).toHaveBeenCalledWith(buyerId, requestId);
+    expect(res.json).toHaveBeenCalledWith(result);
+  });
+});
+
+describe('RFQ-04 read controllers', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('delegates list query and marks an authenticated response private', async () => {
+    const query = { state: 'OPEN' as const, page: 1 };
+    const result = { items: [], meta: { page: 1, pageSize: 20, total: 0 } };
+    vi.mocked(service.listQuoteRequests).mockResolvedValue(result);
+    const { req, res } = http({ query });
+
+    await controller.listQuoteRequests(req, res);
+
+    expect(service.listQuoteRequests).toHaveBeenCalledWith(req.user, query);
+    expect(res.set).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
+    expect(res.json).toHaveBeenCalledWith(result);
+  });
+
+  it('delegates detail and marks a Guest response public for 30 seconds', async () => {
+    const result = { id: requestId, viewerClass: 'V8' };
+    vi.mocked(service.getQuoteRequest).mockResolvedValue(result as never);
+    const { req, res } = http({ params: { requestId } }, false);
+
+    await controller.getQuoteRequest(req, res);
+
+    expect(service.getQuoteRequest).toHaveBeenCalledWith(undefined, requestId);
+    expect(res.set).toHaveBeenCalledWith('Cache-Control', 'public, max-age=30');
     expect(res.json).toHaveBeenCalledWith(result);
   });
 });
