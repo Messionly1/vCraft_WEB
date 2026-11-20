@@ -82,7 +82,9 @@ $sidMatch = Select-String -Path $log -Pattern 'session id:\s*([0-9a-fA-F-]{36})'
 if ($sidMatch -and -not $Resume) { $sidMatch.Matches[0].Groups[1].Value | Set-Content -Encoding ascii $sessionFile }
 
 # Scope check: every changed file must match a pattern under "## Allowed files" in the original brief.
-$firstBrief = Get-ChildItem $logDir -Filter "*.brief.md" | Sort-Object Name | Select-Object -First 1
+# Scope = the most recent brief that has an "## Allowed files" section (fix briefs usually don't).
+$firstBrief = Get-ChildItem $logDir -Filter "*.brief.md" | Sort-Object Name -Descending |
+    Where-Object { Select-String -Path $_.FullName -Pattern '^##\s+Allowed files' -Quiet } | Select-Object -First 1
 $allowed = @()
 $inSection = $false
 foreach ($line in Get-Content $firstBrief.FullName -Encoding utf8) {
