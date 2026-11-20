@@ -87,7 +87,7 @@ Mọi giá trị dưới đây định nghĩa **một lần** trong `apps/web/ta
 | Tre (chủ đạo) | `brand` (= `brand-600`) · `brand-dark` (= `brand-700`) · `brand-light` (= `brand-300`) · thang `brand-50` … `brand-900` | `#8B5A2B` · `#6E4622` · `#D3AC72` | Nút chính, liên kết, tiêu đề phụ. `brand-50` / `brand-100` làm nền khi rê chuột và nền nhãn |
 | Sơn son (nhấn) | `accent` · `accent-dark` · `accent-light` · `accent-50`, `accent-100` | `#B3261E` · `#8C1C16` · `#E35D4F` | Điểm nhấn, mục đang chọn trên thanh điều hướng, dấu `*` của trường bắt buộc, nút xóa |
 | Giấy dó (nền) | `paper-light` · `paper` · `paper-dark` · `paper-edge` | `#FCF9F2` · `#F7F1E3` · `#EDE3CC` · `#DCCBA8` | Nền thẻ và ô nhập · nền trang · nền khối phụ và khung xương · đường viền |
-| Mực (chữ) | `ink` · `ink-muted` · `ink-faint` | `#2B2118` · `#6B5E50` · `#9C8E7D` | Chữ chính · chữ phụ · **chỉ** dùng cho viền và biểu tượng trang trí (không đạt 4,5:1 nên không dùng cho chữ) |
+| Mực (chữ) | `ink` · `ink-muted` · `ink-faint` | `#2B2118` · `#6B5E50` · `#9C8E7D` | Chữ chính · chữ phụ · **chỉ** dùng cho viền (vd. viền ô nhập, đạt 3:1) và biểu tượng trang trí (không đạt 4,5:1 nên không dùng cho chữ) |
 | Trạng thái | `success` / `success-soft` · `warning` / `warning-soft` · `danger` / `danger-soft` · `info` / `info-soft` | `#2F6B3A` / `#E6F1E4` · `#8A5A00` / `#FBF0D5` · `#A6231B` / `#FBE9E7` · `#2E5A88` / `#E5EEF7` | Màu đậm cho chữ, màu `soft` cho nền: `StatusBadge`, `ErrorBanner`, lỗi tại trường |
 
 **Tương phản (NFR-14, WCAG AA ≥ 4,5:1).** Các cặp dưới đây có test tự động ở `apps/web/src/shared/ui/tokens.test.ts`. Nếu đổi màu làm tụt tương phản thì test sẽ đỏ.
@@ -118,7 +118,7 @@ Mọi giá trị dưới đây định nghĩa **một lần** trong `apps/web/ta
 |---|---|---|
 | `rounded-control` · `rounded-card` · `rounded-pill` | 8 px · 12 px · tròn hẳn | Nút, ô nhập · thẻ, khung ảnh, banner · nhãn trạng thái |
 | `shadow-card` · `shadow-raised` | Bóng nâu nhạt, 2 lớp | Thẻ, nút chính · thẻ khi rê chuột, hộp nổi |
-| `shadow-focus` | Viền 3 px màu `brand-300` | Vòng focus bàn phím (`:focus-visible`), ô đang nhập |
+| `outline-brand-700` (trong `index.css`) · `shadow-focus` | Viền 2 px `brand-700`, cách 2 px · viền 2 px `brand-700` | Vòng focus bàn phím của mọi phần tử (`:focus-visible`, dùng `outline` nên không bị `shadow-card` của nút đè) · ô đang nhập |
 | `min-h-touch`, `min-w-touch` | 44 px | Vùng chạm tối thiểu (NFR-14) |
 | `max-w-page` | 1.152 px | Khung nội dung của trang |
 | `duration-fast` · `duration-base` · `animate-fade-in` | 150 ms · 200 ms · hiện dần trong 200 ms | Đổi màu khi rê chuột · thẻ nổi lên · banner, nội dung vừa tải |
@@ -152,7 +152,7 @@ Mọi thành phần nhập từ một chỗ: `import { Button, Card, FormField, 
 |---|---|
 | `quoteRequest` | DRAFT Nháp (neutral) · SENT Đã đăng lên sàn (info) · BIDDING Đang nhận báo giá (info) · ACCEPTED Đã chốt (brand) · IN_PRODUCTION Đang sản xuất (info) · DELIVERED Đã giao (success) · CANCELLED Đã hủy (danger) · EXPIRED Hết hạn (neutral) |
 | `bid` | SUBMITTED Đang hiệu lực (info) · WITHDRAWN Đã rút (neutral) · ACCEPTED Được chọn (success) · REJECTED Không được chọn (danger) · VOID Vô hiệu (neutral) |
-| `allotment` | AWARDED Đã giao việc (brand) · IN_PRODUCTION Đang sản xuất (info) · HANDED_OVER Hộ đã bàn giao (info) · DELIVERED Buyer đã nhận (success) |
+| `allotment` | AWARDED Đã giao việc (brand) · IN_PRODUCTION Đang sản xuất (info) · HANDED_OVER Hộ báo đã bàn giao (info) · DELIVERED Buyer đã nhận (success) |
 | `product` | DRAFT Nháp (neutral) · PUBLIC Công khai (success) · HIDDEN Ẩn (warning) |
 | `batch` | IN_PRODUCTION Đang sản xuất (info) · COMPLETED Hoàn thành (success) |
 | `showroom` · `news` | DRAFT Nháp (neutral) · PUBLISHED Công khai / Đã đăng (success) |
@@ -202,7 +202,8 @@ Phần này làm ở TASK-MEDIA-05: khung trang chung (thanh điều hướng, c
 | Bề rộng 360 – 1.920 px | Thiết kế từ di động lên: class không tiền tố áp dụng cho 360 px, sau đó `sm:` 640, `md:` 768, `lg:` 1.024, `xl:` 1.280. Ở 360 px không được cuộn ngang: chữ dài dùng `break-words`, bảng rộng bọc trong `overflow-x-auto`. Lưới thẻ có 2 cột ở di động, 3 cột ở `md`, 4 cột ở `lg` | NFR-04 |
 | Vùng chạm ≥ 44 px | Nút `md` / `lg`, ô nhập, nút phân trang đều cao ≥ 44 px (`min-h-touch`). Không dùng `Button size="sm"` trên giao diện di động | NFR-14 |
 | Tương phản ≥ 4,5:1 | Chỉ dùng các cặp chữ / nền ở §2.1; không dùng `ink-faint` cho chữ | NFR-14 |
-| Bàn phím | Mọi thao tác làm được bằng bàn phím. Vòng focus `shadow-focus` hiện khi dùng phím Tab | NFR-14 |
+| Bàn phím | Mọi thao tác làm được bằng bàn phím. Vòng focus (`outline` 2 px `brand-700`) hiện khi dùng phím Tab, kể cả trên nút có bóng | NFR-14 |
+| Thành phần không phải chữ ≥ 3:1 | Vòng focus và viền ô nhập (`ink-faint`) đạt ≥ 3:1 so với nền (WCAG 1.4.11), có test ở `tokens.test.ts` | NFR-14 |
 | Trình đọc màn hình | Ảnh có `alt` (để trống thì dùng tên đối tượng, FR-MEDIA-04). Biểu tượng trang trí có `aria-hidden`. Lỗi có `role="alert"`. Trang hiện tại trong phân trang có `aria-current="page"` | NFR-14 |
 | Ba trạng thái của danh sách | Đang tải: khung xương (`Skeleton…`), không dùng vòng quay che cả trang · Trống: `EmptyState` · Lỗi: `ErrorBanner` có nút "Thử lại" | NFR-18.2 |
 | Không tải lại trang | Điều hướng bằng `Link` / `ButtonLink`; không dùng thẻ `<a href>` cho đường dẫn nội bộ. Bộ lọc và số trang nằm trên URL | NFR-19.1, NFR-19.3 |

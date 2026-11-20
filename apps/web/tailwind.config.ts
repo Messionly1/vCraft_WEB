@@ -72,7 +72,7 @@ export default {
       boxShadow: {
         card: '0 1px 2px rgb(43 33 24 / 0.06), 0 2px 8px rgb(43 33 24 / 0.06)',
         raised: '0 4px 12px rgb(43 33 24 / 0.10), 0 12px 32px rgb(43 33 24 / 0.08)',
-        focus: '0 0 0 3px rgb(211 172 114 / 0.65)', // brand-300, vòng focus bàn phím
+        focus: '0 0 0 2px #6E4622', // brand-700 đặc, vòng focus của ô nhập (≥ 3:1, WCAG 1.4.11)
       },
       minHeight: {
         touch: '2.75rem', // 44 px: vùng chạm tối thiểu (NFR-14)

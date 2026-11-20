@@ -50,4 +50,13 @@ describe('token màu', () => {
   it.each(PAIRS)('%s trên %s (%s) đạt ≥ 4,5:1', (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Thành phần không phải chữ (WCAG 1.4.11): ≥ 3:1 so với nền liền kề
+  it.each([
+    ['brand-700', 'paper', 'vòng focus bàn phím trên nền trang'],
+    ['brand-700', 'paper-light', 'vòng focus trên thẻ, ô nhập'],
+    ['ink-faint', 'paper-light', 'viền ô nhập'],
+  ])('%s trên %s (%s) đạt ≥ 3:1', (fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
 });

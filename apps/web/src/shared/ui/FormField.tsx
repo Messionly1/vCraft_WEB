@@ -101,10 +101,11 @@ function useFieldProps(invalidProp?: boolean) {
 export function controlClasses(invalid = false) {
   return cn(
     'w-full min-h-touch rounded-control border bg-paper-light px-3 py-2 text-base text-ink',
-    'placeholder:text-ink-muted/70 transition-colors duration-fast',
+    'placeholder:text-ink-muted transition-colors duration-fast',
     'focus:border-brand focus:shadow-focus focus:outline-none',
     'disabled:cursor-not-allowed disabled:bg-paper-dark disabled:text-ink-muted',
-    invalid ? 'border-danger' : 'border-paper-edge hover:border-brand-light',
+    // Viền ink-faint đạt ≥ 3:1 trên nền ô (WCAG 1.4.11): người dùng thấy rõ ranh giới ô nhập
+    invalid ? 'border-danger' : 'border-ink-faint hover:border-brand',
   );
 }
 

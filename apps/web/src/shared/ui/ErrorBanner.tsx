@@ -1,6 +1,6 @@
 // Thông báo lỗi của cả khối / cả trang (NFR-18.2 trạng thái lỗi). Lỗi tại từng trường dùng FormField.
 // Nhận thẳng lỗi bắt được từ apiFetch: ApiError có `message` tiếng Việt từ máy chủ (SRS §10).
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ApiError } from '../api/client';
 import { Button } from './Button';
 import { cn } from './cn';
@@ -20,12 +20,16 @@ export function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError && NETWORK_ERROR.test(error.message);
 }
 
-/** Thông điệp hiển thị cho một lỗi bất kỳ (ApiError → message của máy chủ; lỗi mạng → câu chung) */
+/** Lỗi lập trình (không phải lỗi API, không phải lỗi mạng): hiện câu chung nhưng cần ghi console để debug */
+export function isUnexpectedError(error: unknown): error is Error {
+  return error instanceof Error && !(error instanceof ApiError) && !isNetworkError(error);
+}
+
+/** Thông điệp hiển thị cho một lỗi bất kỳ (ApiError → message của máy chủ; lỗi mạng → câu chung). Hàm thuần */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message || FALLBACK;
   if (isNetworkError(error)) return NETWORK;
   if (typeof error === 'string' && error) return error;
-  if (error instanceof Error) console.error(error); // lỗi lập trình: hiện câu chung, ghi console để debug
   return FALLBACK;
 }
 
@@ -40,6 +44,10 @@ export interface ErrorBannerProps {
 
 export function ErrorBanner({ error, title, onRetry, className }: ErrorBannerProps) {
   const code = error instanceof ApiError ? error.code : undefined;
+  // Ghi console một lần mỗi khi lỗi đổi, không ghi trong lúc render (StrictMode render 2 lần)
+  useEffect(() => {
+    if (isUnexpectedError(error)) console.error(error);
+  }, [error]);
   return (
     <div
       role="alert"

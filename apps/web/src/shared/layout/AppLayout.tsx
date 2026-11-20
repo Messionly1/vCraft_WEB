@@ -18,7 +18,7 @@ export function AppLayout() {
   const { status, user, logout } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="sticky top-0 z-30 border-b border-paper-edge bg-paper/95 backdrop-blur">
+      <header className="z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link to="/" className="font-display text-xl font-bold text-brand-dark">
             vCraft

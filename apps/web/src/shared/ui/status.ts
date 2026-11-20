@@ -34,7 +34,7 @@ export const STATUS = {
   allotment: {
     AWARDED: { label: 'Đã giao việc', tone: 'brand' },
     IN_PRODUCTION: { label: 'Đang sản xuất', tone: 'info' },
-    HANDED_OVER: { label: 'Hộ đã bàn giao', tone: 'info' },
+    HANDED_OVER: { label: 'Hộ báo đã bàn giao', tone: 'info' },
     DELIVERED: { label: 'Buyer đã nhận', tone: 'success' },
   } satisfies Table<Schemas['AllotmentStatus']>,
   product: {
