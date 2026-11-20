@@ -34,7 +34,10 @@ if (-not (Test-Path (Join-Path $wt "AGENTS.md"))) {
 
 if ($Install -or -not (Test-Path (Join-Path $wt "node_modules"))) {
     Push-Location $wt
-    try { npm ci; if ($LASTEXITCODE -ne 0) { throw "npm ci failed" } } finally { Pop-Location }
+    try {
+        npm ci *> (Join-Path $logDir "npm-ci.log")
+        if ($LASTEXITCODE -ne 0) { throw "npm ci failed, see $logDir\npm-ci.log" }
+    } finally { Pop-Location }
 }
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
