@@ -87,7 +87,10 @@ $allowed = @()
 $inSection = $false
 foreach ($line in Get-Content $firstBrief.FullName -Encoding utf8) {
     if ($line -match '^##\s') { $inSection = $line -match '^##\s+Allowed files' ; continue }
-    if ($inSection -and $line -match '^\s*-\s+`?([^`\s]+)`?') { $allowed += $Matches[1] }
+    if (-not $inSection -or $line -notmatch '^\s*-\s+') { continue }
+    # Every `backticked` path on the bullet counts (a bullet may list several); else the first word.
+    $ticked = [regex]::Matches($line, '`([^`\s]+)`') | ForEach-Object { $_.Groups[1].Value }
+    if ($ticked) { $allowed += $ticked } elseif ($line -match '^\s*-\s+(\S+)') { $allowed += $Matches[1] }
 }
 $protected = @("docs/*", "apps/api/prisma/schema.prisma", "CLAUDE.md", "context.md", "AGENTS.md", ".github/*",
     "package.json", "package-lock.json", "*/package.json", "tsconfig*.json", "*/tsconfig*.json", "eslint.config.mjs",

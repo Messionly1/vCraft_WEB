@@ -23,6 +23,7 @@ Docs are written in Vietnamese. Read only the sections the brief points to; do n
 
 ## Conventions
 - Monorepo: `apps/api` (Express + Prisma, modules in `apps/api/src/modules/<mod>`), `apps/web` (React, features in `apps/web/src/features/<mod>`). Shared helpers in each app's `src/shared`; reuse them. Follow the structure of `apps/api/src/modules/_template` for new API modules.
+- **Operation without a declared 400** (standing rule, no need to stop and ask): parse query params leniently — invalid enum or page → its default (`pageQuery.catch(1)`), over-long text → truncate to the max, unknown boolean → `false` (only the exact string `true` is true; never `z.coerce.boolean()`). A malformed path id → the operation's 404 error. In Zod 4 mark optional query keys with `.optional()` explicitly, even before `.transform()`.
 - Validate every request with Zod against the openapi schema. Error responses use the error codes from the SRS (`ERR-<MOD>-xx`, shared `ERR-SYS-xx`) as defined in openapi.
 - Concurrency-sensitive writes (RFQ, bids) use Prisma transactions with `SELECT ... FOR UPDATE` or the `version` column, as the FR says.
 - Every new endpoint or rule gets Vitest tests next to the code (`*.test.ts`), covering the success path and each ERR in the FR.
