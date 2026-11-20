@@ -34,6 +34,7 @@ npm run lint
 npm run test
 ```
 All three must pass. If a failure is outside your allowed files, do not fix it; report it.
+On Windows the sandbox blocks Vitest (`spawn EPERM` while loading the config). If you see that error, do not retry or work around it: report "test not run (sandbox EPERM)" and the reviewer will run the tests.
 
 ## Final message format
 1. Summary: what you implemented, with task and FR IDs.
