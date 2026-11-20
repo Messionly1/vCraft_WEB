@@ -1,6 +1,127 @@
 // Router của module BATCH (phụ trách: Trí). Được gắn dưới /api/v1 trong app.ts.
 // Mỗi route: authenticate / requireRole / validate → handler trùng operationId (design §3.1, §4.2).
 // Lớp: batch.routes.ts → batch.controller.ts → batch.service.ts → batch.repository.ts (xem modules/_template).
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
+import type { z } from 'zod';
+import { authenticate, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
+import { toFieldErrors, validate } from '../../shared/http/validate';
+import * as controller from './batch.controller';
+import { batchErrors } from './batch.errors';
+import {
+  batchInput,
+  batchListQuery,
+  batchParams,
+  batchUpdateInput,
+  milestoneInput,
+  milestoneParams,
+} from './batch.schemas';
 
 export const batchRouter = Router();
+
+const artisan = [requireRole('ARTISAN'), requireApprovedArtisan];
+const batchPath = '/me/batches/:batchId';
+const milestonesPath = `${batchPath}/milestones`;
+const milestonePath = `${milestonesPath}/:milestoneId`;
+const validateBatchId = validate(
+  { params: batchParams },
+  'ERR-BATCH-09',
+  batchErrors.messages['ERR-BATCH-09'],
+);
+const validateMilestoneIds = validate(
+  { params: milestoneParams },
+  'ERR-BATCH-09',
+  batchErrors.messages['ERR-BATCH-09'],
+);
+
+type BatchErrorCode = keyof typeof batchErrors.messages;
+
+function validateBody(
+  schema: z.ZodType,
+  fallback: BatchErrorCode,
+  fieldCodes: Readonly<Record<string, BatchErrorCode>> = {},
+): RequestHandler {
+  return (req, res, next) => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      const fields = toFieldErrors(result.error);
+      const field = fields[0]?.field ?? '';
+      return next(batchErrors.create(fieldCodes[field] ?? fallback, { details: { fields } }));
+    }
+    res.locals.input = { ...res.locals.input, body: result.data };
+    next();
+  };
+}
+
+const validateMilestoneBody = validateBody(milestoneInput, 'ERR-BATCH-05', {
+  performedDate: 'ERR-BATCH-04',
+});
+
+batchRouter.get(
+  '/me/batches',
+  authenticate('listMyBatches'),
+  ...artisan,
+  validate({ query: batchListQuery }, 'ERR-BATCH-01', batchErrors.messages['ERR-BATCH-01']),
+  controller.listMyBatches,
+);
+batchRouter.post(
+  '/me/batches',
+  authenticate('createBatch'),
+  ...artisan,
+  validateBody(batchInput, 'ERR-BATCH-01', {
+    productId: 'ERR-BATCH-11',
+    startDate: 'ERR-BATCH-02',
+  }),
+  controller.createBatch,
+);
+batchRouter.get(
+  batchPath,
+  authenticate('getMyBatch'),
+  ...artisan,
+  validateBatchId,
+  controller.getMyBatch,
+);
+batchRouter.patch(
+  batchPath,
+  authenticate('updateBatch'),
+  ...artisan,
+  validateBatchId,
+  validateBody(batchUpdateInput, 'ERR-BATCH-01', { startDate: 'ERR-BATCH-02' }),
+  controller.updateBatch,
+);
+batchRouter.delete(
+  batchPath,
+  authenticate('deleteBatch'),
+  ...artisan,
+  validateBatchId,
+  controller.deleteBatch,
+);
+batchRouter.post(
+  milestonesPath,
+  authenticate('addBatchMilestone'),
+  ...artisan,
+  validateBatchId,
+  validateMilestoneBody,
+  controller.addBatchMilestone,
+);
+batchRouter.patch(
+  milestonePath,
+  authenticate('updateBatchMilestone'),
+  ...artisan,
+  validateMilestoneIds,
+  validateMilestoneBody,
+  controller.updateBatchMilestone,
+);
+batchRouter.delete(
+  milestonePath,
+  authenticate('deleteBatchMilestone'),
+  ...artisan,
+  validateMilestoneIds,
+  controller.deleteBatchMilestone,
+);
+batchRouter.post(
+  `${batchPath}/complete`,
+  authenticate('completeBatch'),
+  ...artisan,
+  validateBatchId,
+  controller.completeBatch,
+);
