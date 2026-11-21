@@ -1,0 +1,251 @@
+// Trang giới thiệu design system (chỉ có khi chạy dev, route /__ui). Xem nhanh token và thành phần shared/ui
+// trước khi dùng; không có trong bản build production. Nội dung: docs/05-ui-spec.md §2, §3.
+import { useState } from 'react';
+import { ApiError } from '../api/client';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardMedia,
+  EmptyState,
+  ErrorBanner,
+  FormField,
+  Input,
+  PageHeader,
+  Pagination,
+  Select,
+  SkeletonCard,
+  SkeletonText,
+  STATUS,
+  StatusBadge,
+  Textarea,
+  type StatusKind,
+} from '../ui';
+
+const SWATCHES: { group: string; items: [string, string][] }[] = [
+  {
+    group: 'Tre (brand)',
+    items: [
+      ['bg-brand-50', 'brand-50'],
+      ['bg-brand-100', 'brand-100'],
+      ['bg-brand-300', 'brand-light'],
+      ['bg-brand', 'brand'],
+      ['bg-brand-dark', 'brand-dark'],
+      ['bg-brand-900', 'brand-900'],
+    ],
+  },
+  {
+    group: 'Sơn son (accent)',
+    items: [
+      ['bg-accent-50', 'accent-50'],
+      ['bg-accent-light', 'accent-light'],
+      ['bg-accent', 'accent'],
+      ['bg-accent-dark', 'accent-dark'],
+    ],
+  },
+  {
+    group: 'Giấy dó (paper) · Mực (ink)',
+    items: [
+      ['bg-paper-light', 'paper-light'],
+      ['bg-paper', 'paper'],
+      ['bg-paper-dark', 'paper-dark'],
+      ['bg-paper-edge', 'paper-edge'],
+      ['bg-ink-muted', 'ink-muted'],
+      ['bg-ink', 'ink'],
+    ],
+  },
+  {
+    group: 'Trạng thái',
+    items: [
+      ['bg-success', 'success'],
+      ['bg-warning', 'warning'],
+      ['bg-danger', 'danger'],
+      ['bg-info', 'info'],
+    ],
+  },
+];
+
+const PRODUCTS = [
+  { name: 'Quạt lụa vẽ sen', price: '85.000 đ', shop: 'Xưởng quạt Bà Lan', hue: 'bg-brand-200' },
+  {
+    name: 'Quạt giấy dó in logo',
+    price: '35.000 đ',
+    shop: 'Hộ Nguyễn Văn Tâm',
+    hue: 'bg-accent-100',
+  },
+  { name: 'Quạt nan tre đan', price: '50.000 đ', shop: 'Xưởng Phùng Gia', hue: 'bg-paper-edge' },
+];
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 border-t border-paper-edge py-8">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function UiShowcasePage() {
+  const [name, setName] = useState('Q');
+  const [loading, setLoading] = useState(false);
+  const nameError = name.trim().length < 3 ? 'Tên sản phẩm cần 3–120 ký tự.' : null;
+
+  return (
+    <div className="mx-auto max-w-page px-4 py-8">
+      <PageHeader
+        title="Design system vCraft"
+        description="Trang xem thử token và thành phần dùng chung (chỉ có khi chạy dev). Chi tiết ở docs/05-ui-spec.md §2, §3."
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Design system' }]}
+        actions={
+          <>
+            <ButtonLink to="/" variant="secondary">
+              Về trang chủ
+            </ButtonLink>
+            <Button>Hành động chính</Button>
+          </>
+        }
+      />
+
+      <Section title="Màu">
+        {SWATCHES.map((g) => (
+          <div key={g.group}>
+            <p className="mb-2 text-sm font-medium text-ink-muted">{g.group}</p>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+              {g.items.map(([cls, label]) => (
+                <div key={label} className="flex flex-col gap-1">
+                  <div className={`h-14 rounded-control border border-paper-edge ${cls}`} />
+                  <span className="text-xs text-ink-muted">{label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Section>
+
+      <Section title="Kiểu chữ">
+        <p className="font-display text-3xl font-semibold">Lora – Làng quạt Chàng Sơn</p>
+        <p className="font-display text-xl">Tinh hoa làng nghề, muôn phương lan tỏa</p>
+        <p>
+          Be Vietnam Pro – Mỗi chiếc quạt đi qua chín công đoạn: chọn tre, chẻ và vót nan, phơi sấy,
+          ghép khung, bồi giấy, vẽ hoa văn, hoàn thiện, kiểm phẩm.
+        </p>
+        <p className="text-sm text-ink-muted">Chữ phụ (ink-muted) · Ngày bắt đầu 01/12/2026</p>
+      </Section>
+
+      <Section title="Nút">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button>Primary</Button>
+          <Button variant="secondary">Secondary</Button>
+          <Button variant="ghost">Ghost</Button>
+          <Button variant="danger">Xóa sản phẩm</Button>
+          <Button disabled>Disabled</Button>
+          <Button
+            loading={loading}
+            onClick={() => {
+              setLoading(true);
+              setTimeout(() => setLoading(false), 1500);
+            }}
+          >
+            {loading ? 'Đang lưu…' : 'Bấm để thử loading'}
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm">Size sm</Button>
+          <Button size="md">Size md (44 px)</Button>
+          <Button size="lg">Size lg</Button>
+        </div>
+      </Section>
+
+      <Section title="Thẻ trong lưới (Card + CardMedia + CardBody)">
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {PRODUCTS.map((p) => (
+            <Card as="li" key={p.name} interactive>
+              <CardMedia>
+                <div className={`flex h-full w-full items-center justify-center ${p.hue}`}>
+                  <span className="text-xs text-ink-muted">ảnh sản phẩm</span>
+                </div>
+              </CardMedia>
+              <CardBody>
+                <p className="font-semibold leading-snug">{p.name}</p>
+                <p className="text-sm text-ink-muted">{p.shop}</p>
+                <p className="text-sm">
+                  <span className="text-ink-muted">Giá tham khảo </span>
+                  <span className="font-semibold text-brand">{p.price}</span>
+                </p>
+              </CardBody>
+            </Card>
+          ))}
+          <li>
+            <SkeletonCard />
+          </li>
+        </ul>
+      </Section>
+
+      <Section title="Form (FormField, Input, Select, Textarea)">
+        <Card padded className="grid max-w-2xl gap-4">
+          <FormField label="Tên sản phẩm" required error={nameError} hint="3–120 ký tự">
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </FormField>
+          <FormField label="Danh mục" required hint="Chỉ danh mục đang hoạt động">
+            <Select defaultValue="">
+              <option value="" disabled>
+                Chọn danh mục
+              </option>
+              <option>Quạt giấy</option>
+              <option>Quạt vải / lụa</option>
+              <option>Quạt nan tre</option>
+            </Select>
+          </FormField>
+          <FormField label="Mô tả" hint="Tối đa 5.000 ký tự">
+            <Textarea placeholder="Chất liệu, kích thước, câu chuyện của mẫu quạt…" />
+          </FormField>
+          <FormField label="Ô bị khóa">
+            <Input disabled value="Không sửa được" />
+          </FormField>
+        </Card>
+      </Section>
+
+      <Section title="Nhãn trạng thái (StatusBadge)">
+        <div className="flex flex-col gap-3">
+          {(Object.keys(STATUS) as StatusKind[]).map((kind) => (
+            <div key={kind} className="flex flex-wrap items-center gap-2">
+              <span className="w-28 text-xs text-ink-muted">{kind}</span>
+              {Object.keys(STATUS[kind]).map((s) => (
+                <StatusBadge key={s} kind={kind} status={s as never} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Trạng thái của danh sách">
+        <div className="grid gap-4 md:grid-cols-2">
+          <ErrorBanner
+            title="Không tải được danh sách"
+            error={
+              new ApiError(500, 'ERR-SYS-03', 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.')
+            }
+            onRetry={() => undefined}
+          />
+          <ErrorBanner error={new TypeError('Failed to fetch')} />
+          <EmptyState
+            title="Chưa có sản phẩm"
+            description="Tạo sản phẩm đầu tiên để khách thấy trong showroom của bạn."
+            action={<Button>Tạo sản phẩm</Button>}
+          />
+          <Card padded>
+            <SkeletonText lines={4} />
+          </Card>
+        </div>
+      </Section>
+
+      <Section title="Phân trang (đổi ?page= trên URL)">
+        <Pagination meta={{ page: 6, pageSize: 24, total: 300 }} />
+        <p className="text-center text-xs text-ink-muted">
+          Thu hẹp cửa sổ dưới 640 px để thấy dạng &quot;Trang x / y&quot;.
+        </p>
+      </Section>
+    </div>
+  );
+}
