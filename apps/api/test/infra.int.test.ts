@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, it } from 'vitest';
 import express from 'express';
+import { revokeSessions } from '../src/modules/auth';
 import { authenticate } from '../src/shared/auth/authenticate';
 import { errorHandler } from '../src/shared/http/errorHandler';
 import { prisma } from '../src/shared/db/prisma';
@@ -77,7 +78,9 @@ describeDb('API integration test infrastructure', () => {
       }
       const app = authProbeApp();
       await auth(request(app).get('/probe')).expect(200);
-      await prisma.session.delete({ where: { id: sessionId } });
+      // Revoke as the app does (row + Redis cache); deleting only the row is masked by the cache.
+      await revokeSessions(user.id);
+      expect(await prisma.session.count({ where: { id: sessionId } })).toBe(0);
       await auth(request(app).get('/probe')).expect(401);
     },
   );
