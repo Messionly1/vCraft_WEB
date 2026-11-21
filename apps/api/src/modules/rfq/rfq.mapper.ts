@@ -1,4 +1,6 @@
+import type { MediaAsset } from '@prisma/client';
 import type { Schema } from '../../contract';
+import { toImageRef } from '../media';
 import type { BoardRow, DetailRow, OwnerDetailRow } from './rfq.repository';
 
 export type ViewerClass = Schema<'ViewerClass'>;
@@ -150,12 +152,27 @@ export function toQuoteRequestDetail(
 
 export function toOwnerDetail(
   row: OwnerDetailRow,
+  attachments: MediaAsset[],
   now: Date = new Date(),
 ): Schema<'QuoteRequestDetail'> {
   return toQuoteRequestDetail(
     row,
     'V1',
-    { referenceProductIsPublic: row.referenceProductId != null },
+    {
+      referenceProductIsPublic: row.referenceProductId != null,
+      attachments: attachments.map(
+        ({ id, kind, originalName, mimeType, sizeBytes, ...asset }) => ({
+          id,
+          kind,
+          originalName,
+          mimeType,
+          sizeBytes,
+          ...(kind === 'IMAGE'
+            ? { image: toImageRef({ id, ...asset }) }
+            : { url: `/api/v1/media/${id}/file` }),
+        }),
+      ),
+    },
     now,
   );
 }

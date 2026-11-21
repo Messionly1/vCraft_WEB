@@ -68,6 +68,15 @@ export function findOwnerDetail(tx: Tx, requestId: string) {
   });
 }
 
+export async function findOwnerAttachments(tx: Tx, requestId: string) {
+  const rows = await tx.mediaAttachment.findMany({
+    where: { ownerType: 'QUOTE_REQUEST', ownerId: requestId },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { media: true },
+  });
+  return rows.map(({ media }) => media);
+}
+
 export function isActiveCategory(tx: Tx, categoryId: string) {
   return tx.category.count({ where: { id: categoryId, status: 'ACTIVE' } }).then((n) => n === 1);
 }

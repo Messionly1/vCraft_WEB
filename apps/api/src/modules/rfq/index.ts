@@ -4,6 +4,9 @@ import type { QuoteRequestStatus } from '@prisma/client';
 import type { Schema } from '../../contract';
 import * as service from './rfq.service';
 
+export { rfqErrors } from './rfq.errors';
+export { applyExpiryIfDue } from './rfq.expiry';
+
 /** n yêu cầu đang nhận báo giá, dạng rút gọn BRULE-57 (an toàn cho Guest), cho trang chủ */
 export async function listOpenSummaries(_n: number): Promise<Schema<'QuoteRequestSummary'>[]> {
   return service.listOpenSummaries(_n);
