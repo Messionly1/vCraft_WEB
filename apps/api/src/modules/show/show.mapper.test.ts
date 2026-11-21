@@ -48,8 +48,16 @@ describe('showroom DTO', () => {
   });
 
   it('omits nullable fields and serializes numeric coordinates', () => {
-    const out = toMyShowroom({ ...row, story: null, latitude: new Prisma.Decimal(0) }, [], []);
-    expect(out).toMatchObject({ latitude: 0, gallery: [], featuredProductIds: [] });
+    const out = toMyShowroom({ ...row, story: null, latitude: new Prisma.Decimal(0) }, [], {
+      featuredProductIds: [],
+      collectionProductIds: [],
+    });
+    expect(out).toMatchObject({
+      latitude: 0,
+      gallery: [],
+      featuredProductIds: [],
+      collectionProductIds: [],
+    });
     for (const key of ['story', 'longitude', 'slug', 'coverImage', 'contactEmail', 'publishedAt']) {
       expect(key in out).toBe(false);
     }

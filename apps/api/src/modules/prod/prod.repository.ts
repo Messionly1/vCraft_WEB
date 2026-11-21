@@ -121,6 +121,16 @@ export async function listShowroomPublicProducts(showroomId: string) {
   return { featured, products, total };
 }
 
+/** Id mọi sản phẩm Công khai theo đúng thứ tự bộ sưu tập ở trang showroom công khai (FR-SHOW-10). */
+export async function listCollectionProductIds(showroomId: string) {
+  const rows = await prisma.product.findMany({
+    where: { showroomId, status: publishedProductStatus },
+    orderBy: [{ collectionOrder: 'asc' }, ...newestFirst],
+    select: { id: true },
+  });
+  return rows.map(({ id }) => id);
+}
+
 export async function listFeaturedProductIds(showroomId: string) {
   const rows = await prisma.product.findMany({
     where: { showroomId, status: publishedProductStatus, featuredOrder: { not: null } },

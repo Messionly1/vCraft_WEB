@@ -39,14 +39,14 @@ export function toShowroomRef(row: {
 export function toMyShowroom(
   row: ShowroomDetails,
   gallery: ImageRef[],
-  featuredProductIds: string[],
+  order: { featuredProductIds: string[]; collectionProductIds: string[] },
 ): Schema<'MyShowroom'> {
   return {
     ...showroomFields(row, gallery),
     status: row.status,
     version: row.version,
     ...(row.publishedAt != null ? { publishedAt: row.publishedAt.toISOString() } : {}),
-    featuredProductIds,
+    ...order,
     missingForPublish: missingForPublish(row),
   };
 }
