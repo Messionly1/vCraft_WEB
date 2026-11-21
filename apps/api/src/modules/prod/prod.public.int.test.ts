@@ -214,7 +214,12 @@ describe('Public products', () => {
   });
 
   it('lists only visible products with the first image and the showroom reference', async () => {
-    const query = { categoryId: category.id, showroomId: 'invalid', sort: 'invalid', page: 'invalid' };
+    const query = {
+      categoryId: category.id,
+      showroomId: 'invalid',
+      sort: 'invalid',
+      page: 'invalid',
+    };
     const first = await list(query);
     const second = await list({ ...query, page: 2 });
     expect(first.headers['cache-control']).toBe('public, max-age=30');
@@ -262,8 +267,9 @@ describe('Public products', () => {
   it('sorts prices in both directions and breaks price ties by newest publication', async () => {
     const query = { categoryId: category.id };
     const ascending = await list({ ...query, sort: 'price_asc' });
-    expect(ascending.body.items.map(({ referencePrice }: Schema<'ProductCard'>) => referencePrice))
-      .toEqual(Array<number>(24).fill(10000));
+    expect(
+      ascending.body.items.map(({ referencePrice }: Schema<'ProductCard'>) => referencePrice),
+    ).toEqual(Array<number>(24).fill(10000));
     const last = await list({ ...query, sort: 'price_asc', page: 2 });
     expect(cardIds(last.body.items)).toEqual([fanId, otherShowroomProductId]);
     const descending = await list({ ...query, sort: 'price_desc' });

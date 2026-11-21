@@ -26,7 +26,12 @@ describe('public product search query', () => {
   it('canonicalizes filters, falls back on invalid inputs and validates q after trimming', () => {
     const id = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
     expect(
-      listProductsQuery.parse({ categoryId: id.toUpperCase(), showroomId: 'bad', sort: 'bad', page: '-2' }),
+      listProductsQuery.parse({
+        categoryId: id.toUpperCase(),
+        showroomId: 'bad',
+        sort: 'bad',
+        page: '-2',
+      }),
     ).toEqual({ categoryId: id, showroomId: undefined, words: [], sort: 'newest', page: 1 });
     expect(listProductsQuery.parse({ q: ' lx ', sort: 'price_asc', page: '2' })).toMatchObject({
       words: ['lx'],

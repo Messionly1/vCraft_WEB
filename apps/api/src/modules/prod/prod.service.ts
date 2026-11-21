@@ -37,7 +37,10 @@ export function listProcessStages() {
 }
 
 async function toPublicCards(rows: repository.PublicProductRow[]) {
-  const images = await media.listFor('PRODUCT', rows.map(({ id }) => id));
+  const images = await media.listFor(
+    'PRODUCT',
+    rows.map(({ id }) => id),
+  );
   return rows.map((row) => toProductCard(row, images.get(row.id)?.[0]));
 }
 

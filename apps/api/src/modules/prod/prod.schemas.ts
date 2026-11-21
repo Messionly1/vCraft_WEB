@@ -37,11 +37,7 @@ export const productUpdateInput = z.object({
 
 export const productParams = z.object({ productId: z.guid() });
 
-const publicFilterId = z
-  .guid()
-  .toLowerCase()
-  .optional()
-  .catch(undefined);
+const publicFilterId = z.guid().toLowerCase().optional().catch(undefined);
 
 export const listProductsQuery = z
   .object({

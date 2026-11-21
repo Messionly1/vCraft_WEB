@@ -32,8 +32,10 @@ const publicProductRelations = {
 
 export type PublicProductRow = Prisma.ProductGetPayload<{ include: typeof publicProductRelations }>;
 
-const newestFirst = [{ publishedAt: 'desc' }, { id: 'desc' }] satisfies
-  Prisma.ProductOrderByWithRelationInput[];
+const newestFirst = [
+  { publishedAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.ProductOrderByWithRelationInput[];
 
 const publicProductOrder = {
   newest: newestFirst,
