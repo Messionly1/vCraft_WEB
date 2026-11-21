@@ -14,6 +14,7 @@ import { bidClosesAt, diffDays, vnDate } from '../../shared/time/vn';
 import { rfqErrors } from './rfq.errors';
 import {
   toOwnerDetail,
+  toFileRefs,
   toQuoteRequestDetail,
   toQuoteRequestSummary,
   type ViewerClass,
@@ -317,7 +318,7 @@ export async function publishQuoteRequest(
   return result.value;
 }
 
-const guestDetailKey = (requestId: string) => `cache:rfq:guest:detail:${requestId}`;
+const guestDetailKey = (requestId: string) => `cache:rfq:guest:${requestId}`;
 
 async function invalidateGuestReads(requestId: string): Promise<void> {
   await Promise.all([
@@ -336,7 +337,7 @@ export function resolveViewerClass(
   viewerBid?: ViewerBid,
 ): ViewerClass {
   if (user?.id === request.buyerId) return 'V1';
-  if (user?.role === 'ARTISAN' && user.profileStatus === 'APPROVED') {
+  if (user?.role === 'ARTISAN' && user.status === 'ACTIVE' && user.profileStatus === 'APPROVED') {
     if (viewerBid?.status === 'ACCEPTED') return 'V2';
     if (viewerBid) return 'V3';
     return 'V4';
@@ -361,7 +362,7 @@ function assertDetailVisible(request: repo.DetailRow, viewerClass: ViewerClass):
 }
 
 function approvedArtisan(user: AuthUser | undefined): user is AuthUser {
-  return user?.role === 'ARTISAN' && user.profileStatus === 'APPROVED';
+  return user?.role === 'ARTISAN' && user.status === 'ACTIVE' && user.profileStatus === 'APPROVED';
 }
 
 async function matchRequest(artisanId: string, request: repo.BoardRow): Promise<boolean> {
@@ -398,13 +399,26 @@ async function loadBoardPage(
     user.id,
     rows.map(({ id }) => id),
   );
-  const enriched = await Promise.all(
-    rows.map(async (row) => ({
-      row,
-      isMatch: await matchRequest(user.id, row),
-      hasMyBid: bidIds.has(row.id),
-    })),
+  const matchIds = await show.findMatchingRequestIds(
+    user.id,
+    rows.flatMap((row) =>
+      row.categoryId
+        ? [
+            {
+              id: row.id,
+              categoryId: row.categoryId,
+              stageIds: row.stages.map(({ id }) => id),
+              referenceProductId: row.referenceProductId,
+            },
+          ]
+        : [],
+    ),
   );
+  const enriched = rows.map((row) => ({
+    row,
+    isMatch: matchIds.has(row.id),
+    hasMyBid: bidIds.has(row.id),
+  }));
   enriched.sort(
     (a, b) =>
       Number(b.isMatch) - Number(a.isMatch) ||
@@ -469,7 +483,15 @@ async function loadDetail(
   const referenceProductIsPublic = request.referenceProductId
     ? (await prod.getPublicProductRef(request.referenceProductId)) != null
     : false;
-  return toQuoteRequestDetail(request, viewerClass, { isMatch, referenceProductIsPublic }, now);
+  const attachments = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].includes(viewerClass)
+    ? toFileRefs(await repo.findDetailAttachments(requestId))
+    : undefined;
+  return toQuoteRequestDetail(
+    request,
+    viewerClass,
+    { isMatch, referenceProductIsPublic, attachments },
+    now,
+  );
 }
 
 export async function getQuoteRequest(

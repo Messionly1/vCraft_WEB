@@ -235,6 +235,15 @@ export function findDetail(requestId: string, viewerArtisanId?: string) {
   });
 }
 
+export async function findDetailAttachments(requestId: string) {
+  const rows = await prisma.mediaAttachment.findMany({
+    where: { ownerType: 'QUOTE_REQUEST', ownerId: requestId },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { media: true },
+  });
+  return rows.map(({ media }) => media);
+}
+
 export function findExpirySnapshot(requestId: string) {
   return prisma.quoteRequest.findUnique({
     where: { id: requestId },

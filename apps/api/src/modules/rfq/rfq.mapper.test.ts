@@ -95,6 +95,12 @@ describe('resolveViewerClass V1–V8', () => {
   it('treats an unapproved Artisan as V7', () => {
     expect(resolveViewerClass(user(artisanId, 'ARTISAN', 'PENDING'), accepted)).toBe('V7');
   });
+
+  it('treats a locked approved Artisan as V7', () => {
+    expect(resolveViewerClass(user(artisanId, 'ARTISAN', 'APPROVED', 'LOCKED'), accepted)).toBe(
+      'V7',
+    );
+  });
 });
 
 describe('QuoteRequestDetail D1–D14 privacy matrix', () => {

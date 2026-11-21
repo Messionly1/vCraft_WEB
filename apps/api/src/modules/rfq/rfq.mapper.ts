@@ -70,6 +70,19 @@ export interface DetailMapperOptions {
   attachments?: Schema<'FileRef'>[];
 }
 
+export function toFileRefs(attachments: MediaAsset[]): Schema<'FileRef'>[] {
+  return attachments.map(({ id, kind, originalName, mimeType, sizeBytes, ...asset }) => ({
+    id,
+    kind,
+    originalName,
+    mimeType,
+    sizeBytes,
+    ...(kind === 'IMAGE'
+      ? { image: toImageRef({ id, ...asset }) }
+      : { url: `/api/v1/media/${id}/file` }),
+  }));
+}
+
 export function toQuoteRequestDetail(
   row: DetailSource,
   viewerClass: ViewerClass,
@@ -160,18 +173,7 @@ export function toOwnerDetail(
     'V1',
     {
       referenceProductIsPublic: row.referenceProductId != null,
-      attachments: attachments.map(
-        ({ id, kind, originalName, mimeType, sizeBytes, ...asset }) => ({
-          id,
-          kind,
-          originalName,
-          mimeType,
-          sizeBytes,
-          ...(kind === 'IMAGE'
-            ? { image: toImageRef({ id, ...asset }) }
-            : { url: `/api/v1/media/${id}/file` }),
-        }),
-      ),
+      attachments: toFileRefs(attachments),
     },
     now,
   );
