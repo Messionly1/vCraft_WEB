@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { access, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { access, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Role } from '@prisma/client';
@@ -321,7 +321,8 @@ describe('MEDIA API and attachments', () => {
     const fileOf = async (name: string) => {
       const filePath = path.join(uploadDir, `src-${randomUUID()}-${name}`);
       await sharp(jpeg).toFile(filePath);
-      return { originalname: name, path: filePath, size: jpeg.length } as Express.Multer.File;
+      const { size } = await stat(filePath);
+      return { originalname: name, path: filePath, size } as Express.Multer.File;
     };
     const ownerId = randomUUID();
     const images = await prepareProfileImages({
@@ -354,13 +355,24 @@ describe('MEDIA API and attachments', () => {
       certificateImages: [],
     });
     const failingOwner = randomUUID();
+    let storageKey!: string;
     await expect(
       withTx(async (tx) => {
         await failing.attach(tx, artisan.id, failingOwner);
+        const { media } = await tx.mediaAttachment.findFirstOrThrow({
+          where: { ownerId: failingOwner },
+          include: { media: true },
+        });
+        storageKey = media.storageKey;
         throw new Error('registration failed');
       }),
     ).rejects.toThrow('registration failed');
+    const { directory, original } = pathsOf(storageKey, 'PRIVATE', 'jpg');
+    await access(directory);
+    await access(original!);
     await failing.discard();
+    await expect(access(directory)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(access(original!)).rejects.toMatchObject({ code: 'ENOENT' });
     expect(await prisma.mediaAttachment.count({ where: { ownerId: failingOwner } })).toBe(0);
     expect(await prisma.mediaAsset.count({ where: { originalName: 'w3.jpg' } })).toBe(0);
   });

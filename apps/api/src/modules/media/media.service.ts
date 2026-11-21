@@ -188,14 +188,23 @@ export interface PreparedProfileImages {
    * PROFILE_CERTIFICATE theo đúng thứ tự gửi lên, TRONG transaction đăng ký của ADM. Chỉ gọi được một lần.
    */
   attach(tx: Tx, uploaderId: string, ownerId: string): Promise<void>;
-  /** Xóa các tệp đã xử lý. Gọi khi transaction đăng ký lỗi / rollback. Gọi nhiều lần không lỗi. */
+  /**
+   * Xóa các tệp đã xử lý. CHỈ gọi khi transaction đăng ký lỗi / rollback (trước khi commit): gọi sau commit sẽ
+   * xóa tệp mà các dòng đã commit đang trỏ tới. Gọi nhiều lần không lỗi; tệp xóa không được thì ghi log.
+   */
   discard(): Promise<void>;
 }
 
 /**
  * Ảnh hồ sơ gửi cùng form đăng ký Artisan khi CHƯA đăng nhập (FR-ADM-01, AS-SRS-20). Xử lý cả lô TRƯỚC khi
- * mở transaction (chưa có user nên chưa ghi được MediaAsset). Một tệp không đạt → dọn cả lô rồi ném lỗi của
- * tệp đó (ERR-MEDIA-01 / 02 / 05 / 08 / 09, có tên tệp). Quá 5 ảnh mỗi nhóm → ERR-MEDIA-07.
+ * mở transaction (chưa có user nên chưa ghi được MediaAsset). Có tệp không đạt → dọn cả lô rồi ném lỗi của tệp
+ * lỗi đầu tiên (ERR-MEDIA-01 / 02 / 05 / 08 / 09, có tên tệp); `details.fields` liệt kê MỌI tệp lỗi kèm lý do
+ * (BRULE-55). Quá 5 ảnh mỗi nhóm → ERR-MEDIA-07.
+ *
+ * ADM tự kiểm tra "ít nhất 1 ảnh xưởng" (ERR-ADM-05) trước khi gọi; hàm này nhận cả danh sách rỗng.
+ *
+ * Tệp được ghi ra đĩa trước khi có dòng MediaAsset: tiến trình chết giữa prepare và commit có thể để lại tệp
+ * mồ côi mà `cleanupOrphans` (duyệt theo DB) không thấy. Việc quét đĩa để dọn các tệp này để sau.
  *
  *   const images = await media.prepareProfileImages({ workshopImages, certificateImages });
  *   try {
@@ -212,11 +221,6 @@ export async function prepareProfileImages(
   files: ProfileImageFiles,
 ): Promise<PreparedProfileImages> {
   const { workshopImages, certificateImages } = files;
-  if (workshopImages.length === 0) {
-    throw new AppError('ERR-MEDIA-01', UPLOAD_REQUEST_MESSAGES.invalid, {
-      fields: [{ field: 'workshopImages', code: 'too_small', message: 'Cần ít nhất 1 ảnh xưởng.' }],
-    });
-  }
   if (workshopImages.length > MAX_PROFILE_IMAGES || certificateImages.length > MAX_PROFILE_IMAGES) {
     throw mediaErrors.create('ERR-MEDIA-07', { params: { n: MAX_PROFILE_IMAGES } });
   }
@@ -228,14 +232,36 @@ export async function prepareProfileImages(
   const discard = async () => {
     if (discarded) return;
     discarded = true;
-    await Promise.allSettled(stored.map(({ storageKey }) => removeAssetFiles(storageKey)));
+    const removals = await Promise.allSettled(
+      stored.map(({ storageKey }) => removeAssetFiles(storageKey)),
+    );
+    for (const [index, removal] of removals.entries()) {
+      if (removal.status === 'rejected') {
+        console.warn(
+          '[media] profile image cleanup failed',
+          stored[index]!.storageKey,
+          removal.reason,
+        );
+      }
+    }
   };
 
-  const failedIndex = results.findIndex((result) => !result.ok);
-  if (failedIndex >= 0) {
+  const fields = results.flatMap((result, index) => {
+    if (result.ok) return [];
+    const fileName = all[index]!.originalname;
+    return [
+      {
+        fileName,
+        code: result.code,
+        message: fileMessage(result.code, fileName),
+        field: index < workshopImages.length ? 'workshopImages' : 'certificateImages',
+      },
+    ];
+  });
+  const [firstFailure] = fields;
+  if (firstFailure) {
     await discard();
-    const failed = results[failedIndex] as Extract<StoreResult, { ok: false }>;
-    throw new AppError(failed.code, fileMessage(failed.code, all[failedIndex]!.originalname));
+    throw new AppError(firstFailure.code, firstFailure.message, { fields });
   }
 
   let attached = false;
