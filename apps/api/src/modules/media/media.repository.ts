@@ -12,6 +12,11 @@ export function createAsset(data: Prisma.MediaAssetUncheckedCreateInput) {
   return prisma.mediaAsset.create({ data });
 }
 
+/** Ghi nhiều MediaAsset trong transaction của module gọi (ảnh hồ sơ đăng ký, prepareProfileImages) */
+export function createAssets(tx: Tx, data: Prisma.MediaAssetCreateManyInput[]) {
+  return tx.mediaAsset.createMany({ data });
+}
+
 export async function lockOwner(tx: Tx, ownerType: AttachmentOwnerType, ownerId: string) {
   // ownerId là khóa đa hình. Khóa cả danh sách rỗng để hai lần ghi đè không đan xen.
   const key = `media:${ownerType}:${ownerId.toLowerCase()}`;
