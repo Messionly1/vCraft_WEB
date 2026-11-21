@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import type { AccountStatus } from '@prisma/client';
+import type { AccountStatus, Prisma } from '@prisma/client';
 import type { Schema } from '../../contract';
 import {
   ACCESS_LIFETIME_SECONDS,
@@ -17,7 +17,7 @@ import { accessToken, newRefreshToken, REFRESH_LIFETIME_MS, tokenHash } from './
 
 const DUMMY_HASH = '$2b$10$b9NEZVH4ZhPcBMqC6el4gOXzp8Ctnec37OSCAJcZ9Z/BSpW9YADx2';
 
-interface ClientInfo {
+export interface ClientInfo {
   userAgent?: string;
   ipAddress?: string;
 }
@@ -44,9 +44,41 @@ function authSession(user: UserForResponse, sid: string): Schema<'AuthSession'> 
   };
 }
 
+/** bcrypt cost 10 (design §4.1, NFR-06.1). Slow: call before opening a transaction. */
+export function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, 10);
+}
+
+export interface StartedSession {
+  /** After the transaction commits: cache the session and build the response body. */
+  finish(): Promise<{ cookie: string; body: Schema<'AuthSession'> }>;
+}
+
+/**
+ * Creates the session row of an account that another module creates inside `tx` (registerArtisan).
+ * Call `finish()` only after commit, so Redis never points at a session that was rolled back.
+ */
+export async function startSession(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  client: ClientInfo,
+): Promise<StartedSession> {
+  const generation = cacheGeneration();
+  const cookie = newRefreshToken();
+  const session = await repo.createSession(userId, sessionData(cookie, client), tx);
+  return {
+    async finish() {
+      const user = await repo.findUser(userId);
+      if (!user) throw authErrors.create('ERR-AUTH-01');
+      await cacheSession(session, generation);
+      return { cookie, body: authSession(user, session.id) };
+    },
+  };
+}
+
 export async function registerBuyer(input: RegisterBuyerInput, client: ClientInfo) {
   const generation = cacheGeneration();
-  const hash = await bcrypt.hash(input.password, 10);
+  const hash = await hashPassword(input.password);
   const cookie = newRefreshToken();
   try {
     const { user, session } = await repo.createBuyer(input, hash, sessionData(cookie, client));

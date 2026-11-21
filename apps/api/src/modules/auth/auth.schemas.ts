@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+export const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 export const passwordPolicy = z.string().min(8).max(72).regex(/\p{L}/u).regex(/[0-9]/);
 
 export const registerBuyerInput = z.object({

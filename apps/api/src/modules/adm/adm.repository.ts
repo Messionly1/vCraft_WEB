@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
 import { PAGE_SIZE, skipTake } from '../../shared/http/pagination';
 import type { ListQuery } from './adm.schemas';
@@ -99,4 +99,75 @@ export function findOwnProfile(userId: string) {
       submissions: { orderBy: { submissionNo: 'desc' }, take: 1, select: { id: true } },
     },
   });
+}
+
+/** Which uniqueness rule an artisan registration would break, checked before the slow image work. */
+export async function findRegistrationConflict(
+  db: Tx | typeof prisma,
+  email: string,
+  nationalId: string,
+): Promise<'EMAIL' | 'ADMIN_NATIONAL_ID' | 'ACTIVE_NATIONAL_ID' | null> {
+  const [user, admin, profile] = await Promise.all([
+    db.user.findUnique({ where: { email }, select: { id: true } }),
+    db.user.findUnique({ where: { adminNationalId: nationalId }, select: { id: true } }),
+    db.artisanProfile.findUnique({ where: { activeNationalId: nationalId }, select: { id: true } }),
+  ]);
+  if (user) return 'EMAIL';
+  if (admin) return 'ADMIN_NATIONAL_ID';
+  if (profile) return 'ACTIVE_NATIONAL_ID';
+  return null;
+}
+
+export interface NewArtisan {
+  email: string;
+  passwordHash: string;
+  ownerName: string;
+  nationalId: string;
+  phone: string;
+  workshopAddress: string;
+}
+
+/**
+ * User (ARTISAN, ACTIVE) + ArtisanProfile (PENDING, submission 1) + its first submission, in `tx` (A1).
+ * Email and activeNationalId are unique: a concurrent duplicate fails here with P2002.
+ */
+export async function createArtisanAccount(tx: Tx, input: NewArtisan) {
+  const { email, passwordHash, ownerName, nationalId, phone, workshopAddress } = input;
+  const fields = { ownerName, nationalId, phone, workshopAddress };
+  const user = await tx.user.create({
+    data: {
+      email,
+      passwordHash,
+      role: 'ARTISAN',
+      status: 'ACTIVE',
+      displayName: ownerName,
+      phone,
+      artisanProfile: {
+        create: {
+          ...fields,
+          activeNationalId: nationalId,
+          submissions: { create: { ...fields, submissionNo: 1 } },
+        },
+      },
+    },
+    select: {
+      id: true,
+      artisanProfile: { select: { id: true, submissions: { select: { id: true } } } },
+    },
+  });
+  const profile = user.artisanProfile!;
+  return { userId: user.id, profileId: profile.id, submissionId: profile.submissions[0]!.id };
+}
+
+export async function listAdminIds(tx: Tx): Promise<string[]> {
+  const admins = await tx.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
+  return admins.map(({ id }) => id);
+}
+
+export function isDuplicateActiveNationalId(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+    return false;
+  }
+  const target = error.meta?.target;
+  return Array.isArray(target) && target.includes('activeNationalId');
 }
