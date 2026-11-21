@@ -10,7 +10,7 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.4 |
+| Phiên bản | 1.5 |
 | Ngày phát hành | 21/11/2026 |
 | Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
@@ -35,6 +35,7 @@
 | 1.2 | 19/11/2026 | Nhóm 7 | Theo review PR #1 (Trí): thêm `media.claim` / `media.release` cho 3 cột ảnh gắn bằng khóa ngoại (`Showroom.coverImageId`, `ShowroomArtisan.portraitImageId`, `Certificate.imageId`) và cho `cleanupMedia` bỏ qua ảnh còn được 3 cột này tham chiếu (§3.3, §7.2); `BatchTrace.showroom` thêm `id`, `latitude`, `longitude` cho khối "Lối đi tiếp" của FR-QR-03 (§8, hợp đồng 1.2.0) |
 | 1.3 | 19/11/2026 | Nhóm 7 | Theo review PR #1 và PR #2 (Huy): (1) C8 (§4.3) ghi rõ ngoại lệ xóa nháp làm xóa dòng lịch sử ST-01 (khớp FR-RFQ-21, NFR-15.3 của SRS); (2) hợp đồng 1.3.0 tách `QuoteRequestInput` thành `QuoteRequestCreateInput` / `QuoteRequestUpdateInput`; (3) §5.1, §6: `withRequestLock` có tùy chọn `{ skipLocked: true }` cho job hết hạn; (4) đóng OI-DES-01, ADR-15 được nhóm xác nhận |
 | 1.4 | 21/11/2026 | Trí | Hợp đồng 1.4.0 (cộng thêm, sau đóng băng, theo §13): thêm `MyShowroom.collectionProductIds` để màn hình Tùy biến (FR-SHOW-10) đọc được thứ tự bộ sưu tập đã lưu. Ghi ở §13.1 |
+| 1.5 | 21/11/2026 | Trí | Theo review PR #18 (Thắng): §5.1 bổ sung `Showroom`, `Product`, `MediaAsset` vào thứ tự lấy khóa cố định, khớp với code đã có của SHOW, PROD, BATCH, MEDIA, ADM. Chỉ ghi lại cách đang làm, không đổi hợp đồng hay code |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -244,7 +245,7 @@ rateLimit → authenticate | optionalAuth → requireRole(...) → requireApprov
 | **Ràng buộc duy nhất** | Chống lặp và chống trùng khi tạo đồng thời | `User.email`, `ArtisanProfile.activeNationalId`, `Bid(quoteRequestId, artisanId)`, `BidVersion(bidId, versionNo)`, `Allotment.bidId`, `Batch.code`, `Showroom.slug`, khóa chính kép `AllotmentBatch`. Lỗi `P2002` được đổi sang mã ERR tương ứng |
 | **Khóa ngoại `Restrict`** | Lưới an toàn cho luật "không xóa được" | Sản phẩm có lô, lô có mốc, lô đã gắn phần việc |
 
-**Thứ tự lấy khóa cố định** (tránh deadlock): `User` → `ArtisanProfile` → `QuoteRequest` (nhiều dòng thì theo `id` tăng dần) → `Bid` (theo `id`) → `Allotment` → `Batch`. Mỗi transaction đặt `lock_timeout = 3s`, `statement_timeout = 5s`. Hết thời gian chờ khóa (`55P03`) → ERR-RFQ-13 / ERR-BID-15 / ERR-SYS-04 tùy module. Deadlock (`40P01`) được thử lại tối đa 2 lần.
+**Thứ tự lấy khóa cố định** (tránh deadlock): `User` → `ArtisanProfile` → `Showroom` → `Product` → `QuoteRequest` (nhiều dòng thì theo `id` tăng dần) → `Bid` (theo `id`) → `Allotment` → `Batch` → `MediaAsset` (khóa ảnh và khóa chủ sở hữu tệp đính kèm của `media.attach` / `claim` / `release` luôn lấy **cuối cùng**). Ví dụ: tạo sản phẩm khóa `Showroom` rồi mới gắn ảnh; tạo lô khóa `Product` (`FOR KEY SHARE`, chỉ chặn xóa) rồi ghi `Batch`; thêm mốc khóa `Batch` rồi gắn ảnh; duyệt hồ sơ khóa `ArtisanProfile` rồi tạo `Showroom` nháp. Mỗi transaction đặt `lock_timeout = 3s`, `statement_timeout = 5s`. Hết thời gian chờ khóa (`55P03`) → ERR-RFQ-13 / ERR-BID-15 / ERR-SYS-04 tùy module. Deadlock (`40P01`) được thử lại tối đa 2 lần.
 
 **Không có khóa idempotency riêng** (Q5): thao tác lặp được chặn tự nhiên vì lần thứ hai chạy sau khi lần đầu commit và thấy trạng thái đã đổi, nên nhận mã lỗi trạng thái. Thông báo, lịch sử, audit log nằm trong cùng transaction nên không bao giờ phát lần hai.
 
