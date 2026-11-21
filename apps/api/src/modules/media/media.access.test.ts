@@ -95,6 +95,43 @@ describe('decideMediaAccess', () => {
     ).resolves.toBeNull();
   });
 
+  it('denies a failing resolver and continues to the next attachment', async () => {
+    const failingResolver = vi.fn<AccessResolver>().mockRejectedValue(new Error('Unavailable'));
+    const allow = vi.fn<AccessResolver>().mockResolvedValue(true);
+    const lookup = (ownerType: string) => (ownerType === 'NEWS' ? allow : failingResolver);
+
+    await expect(
+      decideMediaAccess(params, admin, async () => ({ ...image, attachments: [quote] }), lookup),
+    ).resolves.toBeNull();
+    await expect(
+      decideMediaAccess(params, admin, async () => ({ ...image, attachments: [quote, news] }), lookup),
+    ).resolves.toMatchObject({ publicCache: true });
+    expect(allow).toHaveBeenCalledWith(admin, news.ownerId);
+  });
+
+  it('keeps an authorized news image private when the anonymous resolver fails', async () => {
+    const resolver = vi.fn<AccessResolver>(async (viewer) => {
+      if (!viewer) throw new Error('Unavailable');
+      return true;
+    });
+    const findAsset = async () => ({ ...image, attachments: [news] });
+
+    await expect(decideMediaAccess(params, admin, findAsset, () => resolver)).resolves.toMatchObject({
+      publicCache: false,
+    });
+    expect(resolver).toHaveBeenCalledWith(undefined, news.ownerId);
+  });
+
+  it('does not recheck a private attachment for anonymous caching', async () => {
+    const resolver = vi.fn<AccessResolver>(async (viewer) => viewer?.role === 'ADMIN');
+    const findAsset = async () => ({ ...image, attachments: [quote] });
+
+    await expect(decideMediaAccess(params, admin, findAsset, () => resolver)).resolves.toMatchObject({
+      publicCache: false,
+    });
+    expect(resolver).toHaveBeenCalledExactlyOnceWith(admin, quote.ownerId);
+  });
+
   it('allows shared caching when a resolver also grants anonymous access', async () => {
     const resolver = vi.fn<AccessResolver>(async () => true);
     const findAsset = async () => ({ ...image, attachments: [news] });

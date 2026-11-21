@@ -34,15 +34,25 @@ export async function decideMediaAccess<T extends AccessAsset>(
     return viewer?.id === asset.uploaderId ? { asset, variant, publicCache: false } : null;
   }
 
-  async function canView(candidate: Viewer) {
-    for (const { ownerType, ownerId } of attachments) {
-      if ((await lookupResolver(ownerType)?.(candidate, ownerId)) === true) return true;
+  async function canView(candidate: Viewer, candidates: AccessAsset['attachments']) {
+    for (const { ownerType, ownerId } of candidates) {
+      try {
+        if ((await lookupResolver(ownerType)?.(candidate, ownerId)) === true) return true;
+      } catch (error) {
+        // Resolver lỗi thì không cấp quyền qua attachment đó (fail closed), xét attachment tiếp theo
+        console.warn('[media] access resolver failed', ownerType, ownerId, error);
+      }
     }
     return false;
   }
 
-  if (!(await canView(viewer))) return null;
-  // Chỉ dùng bộ đệm chung khi khách không đăng nhập cũng được xem.
-  const publicCache = viewer === undefined || (await canView(undefined));
+  if (!(await canView(viewer, attachments))) return null;
+  // Chỉ dùng bộ đệm chung khi khách cũng xem được; chỉ ảnh tin tức (NEWS) mới có thể như vậy
+  const publicCache =
+    viewer === undefined ||
+    (await canView(
+      undefined,
+      attachments.filter(({ ownerType }) => ownerType === 'NEWS'),
+    ));
   return { asset, variant, publicCache };
 }

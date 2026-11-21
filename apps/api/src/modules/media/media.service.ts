@@ -146,6 +146,15 @@ export async function uploadFiles(
   return runPool(files, 3, (file) => processUpload(user.id, context, file));
 }
 
+function pdfDisposition(name: string): string {
+  const fallback = name.replace(/[^ -~]|["\\%]/gu, '_');
+  const encoded = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+}
+
 export async function resolveProtectedMedia(params: unknown, viewer: AuthUser | undefined) {
   const decision = await decideMediaAccess(params, viewer, repository.findProtectedAsset);
   if (!decision) throw mediaErrors.create('ERR-MEDIA-06');
@@ -156,9 +165,7 @@ export async function resolveProtectedMedia(params: unknown, viewer: AuthUser | 
   return {
     path: isPdf ? pdf : path.join(directory, `${variant}.webp`),
     contentType: isPdf ? 'application/pdf' : 'image/webp',
-    disposition: isPdf
-      ? `attachment; filename*=UTF-8''${encodeURIComponent(asset.originalName)}`
-      : undefined,
+    disposition: isPdf ? pdfDisposition(asset.originalName) : undefined,
     cacheControl: publicCache ? 'public, max-age=300' : 'private, no-store',
   };
 }

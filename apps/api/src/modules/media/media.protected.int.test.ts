@@ -149,6 +149,25 @@ it('serves an unattached private WebP only to its uploader and rechecks access a
   await expectDenied(getMedia(id));
 });
 
+it('propagates shared authentication errors when an Authorization header is supplied', async () => {
+  const id = await upload(jpeg, 'fan.jpg');
+  const claims = { sub: buyer.id, sid: randomUUID(), role: 'BUYER' };
+  const expired = jwt.sign(claims, env.JWT_ACCESS_SECRET, { expiresIn: -60 });
+  const revoked = jwt.sign(claims, env.JWT_ACCESS_SECRET, { expiresIn: '15m' });
+
+  for (const token of [expired, revoked]) {
+    const res = await getMedia(id, 'thumb', token).expect(401);
+    expect(res.body).toMatchObject({ code: 'ERR-AUTH-01' });
+  }
+  const malformed = await getMedia(id).set('Authorization', 'Basic invalid').expect(401);
+  expect(malformed.body).toMatchObject({ code: 'ERR-AUTH-01' });
+
+  const locked = await createUser('BUYER');
+  await prisma.user.update({ where: { id: locked.id }, data: { status: 'LOCKED' } });
+  const res = await getMedia(id, 'thumb', locked.token).expect(403);
+  expect(res.body).toMatchObject({ code: 'ERR-AUTH-08' });
+});
+
 it('denies the uploader when an attachment has no registered resolver', async () => {
   const id = await upload(jpeg, 'fan.jpg', buyer.token, 'MESSAGE');
   await withTx((tx) =>
@@ -175,17 +194,45 @@ it('denies the uploader when a foreign key is the only reference', async () => {
 });
 
 it('serves an RFQ PDF as a download with its original UTF-8 file name', async () => {
-  const name = 'Thông số quạt.pdf';
+  const name = "Bản vẽ (v2) O'Neil*.pdf";
   const id = await upload(pdf, name);
   const response = await getMedia(id, 'file', buyer.token)
     .responseType('blob')
     .expect(200)
     .expect('Content-Type', 'application/pdf')
-    .expect('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name)}`)
+    .expect(
+      'Content-Disposition',
+      `attachment; filename="B_n v_ (v2) O'Neil*.pdf"; filename*=UTF-8''B%E1%BA%A3n%20v%E1%BA%BD%20%28v2%29%20O%27Neil%2A.pdf`,
+    )
     .expect('X-Content-Type-Options', 'nosniff')
-    .expect('Cache-Control', 'private, no-store');
+    .expect('Cache-Control', 'private, no-store')
+    .expect('Content-Length', String(pdf.length))
+    .expect('ETag', /.+/)
+    .expect('Last-Modified', /GMT$/);
   expect(response.body).toEqual(pdf);
   await expectDenied(getMedia(id, 'thumb', buyer.token));
+});
+
+it('serves byte ranges only after authorizing the request', async () => {
+  const id = await upload(pdf, 'range.pdf');
+  const response = await getMedia(id, 'file', buyer.token)
+    .set('Range', 'bytes=0-7')
+    .responseType('blob')
+    .expect(206)
+    .expect('Accept-Ranges', 'bytes')
+    .expect('Content-Range', `bytes 0-7/${pdf.length}`)
+    .expect('Content-Length', '8')
+    .expect('Cache-Control', 'private, no-store');
+  expect(response.body).toEqual(pdf.subarray(0, 8));
+  await expectDenied(getMedia(id, 'file').set('Range', 'bytes=0-7'));
+
+  await getMedia(id, 'file', buyer.token)
+    .set('Range', `bytes=${pdf.length}-`)
+    .expect(416)
+    .expect('Content-Range', `bytes */${pdf.length}`);
+  await getMedia(id, 'file', buyer.token)
+    .set('If-Match', '"different-etag"')
+    .expect(412);
 });
 
 it('denies mismatched variants, malformed and unknown IDs, and missing files uniformly', async () => {

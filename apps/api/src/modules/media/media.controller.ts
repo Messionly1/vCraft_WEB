@@ -1,4 +1,3 @@
-import { createReadStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../shared/http/errors';
@@ -51,27 +50,31 @@ export async function getProtectedMedia(
   const file = await resolveProtectedMedia(req.params, req.user);
   if (res.destroyed) return;
 
-  const stream = createReadStream(file.path);
-  res.once('close', () => stream.destroy());
-  stream.once('error', (error: NodeJS.ErrnoException) => {
+  const headers = {
+    'Content-Type': file.contentType,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': file.cacheControl,
+    ...(file.disposition && { 'Content-Disposition': file.disposition }),
+  };
+  res.sendFile(file.path, { headers, lastModified: true, dotfiles: 'allow' }, (error) => {
+    if (!error || res.destroyed) return;
     if (res.headersSent) return next(error);
     res.removeHeader('Content-Type');
     res.removeHeader('Content-Disposition');
+    res.removeHeader('Content-Length');
+    res.removeHeader('ETag');
+    res.removeHeader('Last-Modified');
     res.set('Cache-Control', 'private, no-store');
-    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+    if ('status' in error && (error.status === 412 || error.status === 416)) {
+      res.status(error.status).end();
+      return;
+    }
+    res.removeHeader('Content-Range');
+    res.removeHeader('Accept-Ranges');
+    if ('code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
       console.warn('[media] protected file missing', req.params.mediaId, req.params.variant);
       return next(mediaErrors.create('ERR-MEDIA-06'));
     }
     next(error);
-  });
-  stream.once('open', () => {
-    if (res.destroyed) return;
-    res.set({
-      'Content-Type': file.contentType,
-      'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': file.cacheControl,
-    });
-    if (file.disposition) res.set('Content-Disposition', file.disposition);
-    stream.pipe(res);
   });
 }
