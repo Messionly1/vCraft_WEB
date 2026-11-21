@@ -132,7 +132,7 @@ export function deleteMilestone(tx: Tx, id: string) {
 
 export function findMilestoneImages(tx: Tx, milestoneIds: string[]) {
   return tx.mediaAttachment.findMany({
-    where: { ownerType: 'MILESTONE', ownerId: { in: milestoneIds } },
+    where: { ownerType: 'MILESTONE', ownerId: { in: milestoneIds }, media: { kind: 'IMAGE' } },
     orderBy: { position: 'asc' },
     select: { ownerId: true, alt: true, media: true },
   });
