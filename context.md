@@ -20,7 +20,7 @@
 | `docs/05-ui-spec.md` | v0.2: §1 bảng route; §2 design token, §3 thành phần `shared/ui`, §5 quy tắc responsive / trợ năng (TASK-MEDIA-01, nhánh `feat/media-TASK-MEDIA-01`); §4 bố cục chờ TASK-MEDIA-05 |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28); SHOW-01; RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (cuối 21/11) | **Đã merge:** #1 … #22, #25 … #29, #31, #33, #36, #40 … #42. `main` sau merge: typecheck, lint, test, build web đều xanh. **Đã review, chờ Trí sửa:** #37 (mức giả lập mạng, §9). **Chưa review, chờ Trí merge `main` vào (đang conflict, đã nhắn):** #30 SHOW-03 (base `main`), #34 MEDIA-05. **Sau #30:** #32, #35 (`stack/qr-02-base`). **Sau #30, #34:** #38 (`stack/media-07-base`); #43 RFQ-05 (trên #24). **Draft:** #23 (base `main`), #24 (Huy), #39 (Trí). #44 (context của Trí) được thay bằng PR này |
+| PR (22/11) | **Đã merge:** #1 … #22, #25 … #29, #31, #33, #36, #40 … #42. **Huy, chờ sửa (request changes):** #23 RFQ-03 (`bidClosesAt` không tính lại khi sửa hạn lúc Sent), #24 RFQ-04 (tổng cache Guest khoảng 90 giây, GET có thể ra 409 khi chờ khóa), #43 RFQ-05 (sửa `openapi.yaml` trong nhánh tính năng, phải tách PR `contract:` hoặc parse query dễ dãi); thứ tự merge #23 → #24 → #43. **Trí, đã approve, chờ PR nền:** #32 QR-02, #35 seed (sau #30), #38 rà UI (sau cùng). **Trí, chờ merge `main` vào (đang conflict, đã nhắn):** #30 SHOW-03, #34 MEDIA-05. **Chờ Trí sửa:** #37. **Draft:** #39. #44 được thay bằng PR này |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
@@ -95,6 +95,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 |---|---|---|
 | 21/11 | Thắng | Merge #42, #16, #22, #41, #26, #27, #20, #28 (Huy tự merge #19). #20 đổi base sang `main`, kiểm typecheck / lint / test trên bản gộp với `main` mới trước khi merge. Chốt #22: hộ bị khóa thì trang QR bỏ `product.id` |
 | 21/11 | Thắng | Review lại và approve #19, #20 (Huy), #16, #26, #27, #41 (Trí): mọi góp ý đã sửa đúng. Review #28 (approve, 2 điểm nhỏ), #37 (1 điểm quan trọng về mức giả lập mạng) |
+| 22/11 | Thắng | Review RFQ của Huy: request changes #23 (`bidClosesAt`), #24 (cache 90 giây, GET 409), #43 (sửa hợp đồng trong nhánh tính năng). Approve #32, #35, #38 của Trí (chờ PR nền) |
 | 21/11 | Thắng | Review và merge #33 (SCR-04, SCR-05 web) và #29 (SCR-21 web), mỗi PR còn 1–2 điểm nhỏ (§9). Hỏi Huy về tham số `referenceProductId` cho form SCR-33 |
 | 21/11 | Trí | Review và approve 9 PR của Thắng (#7 … #15). Sửa review đợt 1 (#17, #18, #21, #25, #36) và đợt 2 (#16, #22, #26, #27, #41) của Thắng |
 | 21/11 | Thắng | PR #42 `registerArtisan` (FR-ADM-01): multipart + `prepareProfileImages`, một transaction gồm tài khoản, hồ sơ, ảnh, NTF-18, phiên; 17 ca test. `auth/index.ts` thêm `hashPassword`, `startSession` (design §3.3). Phụ thuộc #17 |
@@ -131,6 +132,8 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - Test: chuyển `adm.int`, `adm.self.int`, `adm.audit.int`, `auth.int`, `ntf.int` sang `describeDb` / `loginAs` / factory của `test/index` (#8).
 - SYS: regex `fill()` trong `shared/http/errors.ts` đổi `\{(\w+)\}` → `\{([^{}]+)\}`.
 - Design §9.1: TTL `cache:categories` / `cache:stages` 300 → 60 giây (khớp code; cần tăng version design).
+- Web khung (`AppLayout`): ở 360 px link thanh điều hướng chỉ cao 20 px (< 44 px, NFR-14) và thanh chiếm khoảng 150 px chiều cao; chữ footer sát mép trái (Trí báo ở #38).
+- Seed: sau khi #35 merge, chạy `npm run seed` 2 lần trên Postgres thật để kiểm số lượng và tính idempotent.
 - TASK-SYS-09 (Sprint 2): `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`.
 
 **Nhỏ, chưa sửa (đã approve)**
@@ -147,6 +150,11 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - #33: CTA `/mua-si/yeu-cau/moi?referenceProductId=`: form SCR-33 của Huy (TASK-RFQ-06) phải đọc đúng tham số này.
 - #29: chuyển thẻ ở SCR-21 làm mất thay đổi chưa lưu, không cảnh báo. Thẻ Tùy biến (FR-SHOW-10) hết bị chặn vì #31 đã merge.
 
+**RFQ (Huy), chờ sửa ở #23, #24, #43**
+- #23: sửa `bidDeadline` khi Sent phải cập nhật `bidClosesAt` (expiry, `isAcceptingBids`, bộ lọc OPEN đều đọc cột này).
+- #24: Guest `public, max-age=30` cộng Redis 60 giây vượt R5 (≤ 60 giây); `applyReadExpiry` nên dùng `skipLocked`; vòng import `tx.ts` → `rfq/index` → `rfq.service` → `tx.ts` giờ đã thành thật.
+- #43: bỏ thay đổi `openapi.yaml` / `types.gen.ts`; `listMyQuoteRequestsQuery` parse dễ dãi; `ERR-RFQ-06` cho cancel tách PR `contract:`.
+
 **Mẫu lỗi hay gặp (soát ở mọi PR)**
 - Cache: tổng `max-age` trình duyệt cộng TTL Redis phải ≤ 60 giây; khi ghi phải xóa **mọi** key liên quan (ví dụ `cache:map:pins`), không chỉ key chính.
 - Một row dữ liệu xấu không được làm cả danh sách ra 500: lọc ở `where`, đừng throw trong mapper.
@@ -156,3 +164,5 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - Kiểm tra chỉ chạy khi field có trong PATCH, quên giá trị hiện có (ví dụ danh mục khi publish).
 - Update có version không khớp row nào: phân biệt 404 (đã xóa) và 409 (đã đổi).
 - Import xuyên module không qua `index.ts`; commit / PR thiếu ID FR.
+- Sửa `openapi.yaml` / `schema.prisma` trong nhánh tính năng (đã đóng băng: phải PR `contract:` + 2 người duyệt).
+- Trường suy diễn (ví dụ `bidClosesAt` từ `bidDeadline`) không được tính lại khi trường gốc đổi.
