@@ -13,18 +13,22 @@ const STEPS: Array<[string, () => Promise<{ seed: SeedFn }>]> = [
   // ['rfq', () => import('./rfq.seed')],     // Huy
 ];
 
+export async function runSeed(prisma: PrismaClient): Promise<void> {
+  for (const [name, load] of STEPS) {
+    const { seed } = await load();
+    console.log(`[seed] ${name}`);
+    await seed(prisma);
+  }
+  console.log(`[seed] done (${STEPS.length} module)`);
+}
+
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
-    for (const [name, load] of STEPS) {
-      const { seed } = await load();
-      console.log(`[seed] ${name}`);
-      await seed(prisma);
-    }
-    console.log(`[seed] done (${STEPS.length} module)`);
+    await runSeed(prisma);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-void main();
+if (typeof module !== 'undefined' && require.main === module) void main();
