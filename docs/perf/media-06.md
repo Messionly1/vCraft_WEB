@@ -47,6 +47,22 @@
 - Ảnh seed là ảnh tổng hợp, nén tốt hơn ảnh chụp. **Đo lại NFR-02.3 khi thay bằng bộ ảnh chụp thật.**
 - NFR-03.1 đo bằng cách gọi thẳng `uploadFiles` (pool 3 tệp, Sharp sinh 3 phiên bản) với JPEG 4000 × 3000, 9,4 MB, trên máy 20 nhân. VPS demo ít nhân hơn nhiều: **đo lại trên VPS** (TASK-SYS-05). Chưa đo qua HTTP vì API đăng nhập (#10) chưa merge.
 
+## 3b. Thời gian phản hồi API đọc (NFR-01.3, phần của Trí)
+
+20 yêu cầu song song mỗi thao tác, dữ liệu seed, API chạy cùng máy (gộp tạm AUTH #10 để đăng nhập). Script: `tools/perf/api-reads.mjs`. Chỉ tiêu: 95 % ≤ 500 ms.
+
+| Thao tác | p50 | p95 | Kết quả |
+|---|---|---|---|
+| `listShowrooms` | 34 ms | 42 ms | Đạt |
+| `getShowroom` | 25 ms | 41 ms | Đạt |
+| `listProducts` / tìm kiếm | 7 / 12 ms | 9 / 14 ms | Đạt |
+| `getProduct` | 6 ms | 6 ms | Đạt |
+| `getBatchTrace` | 6 ms | 9 ms | Đạt |
+| `getMyShowroom` | 35 ms | 48 ms | Đạt |
+| `listMyProducts` / `listMyBatches` / `getMyBatch` | 31 / 28 / 32 ms | 35 / 49 / 38 ms | Đạt |
+
+Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) và các thao tác RFQ / BID (của Huy).
+
 ## 4. Đã tối ưu
 
 | Vấn đề (lần đo đầu) | Sửa | Trước → sau |
@@ -56,6 +72,6 @@
 
 ## 5. Còn lại
 
-- SCR-10 (sàn yêu cầu) và NFR-01.3 (95 % thao tác đọc ≤ 500 ms, chốt 20 báo giá ≤ 2 s): đo khi API RFQ/BID của Huy và AUTH của Thắng merge.
+- SCR-10 (sàn yêu cầu), NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s) và thao tác ghi: đo khi API của Huy merge.
 - NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS.
 - SCR-03 còn sát ngưỡng (2,9 s). Nếu tăng nội dung màn đầu, cân nhắc: tự host font (hiện tải ~10 tệp woff2 từ Google Fonts cùng lúc với ảnh bìa), hoặc dùng bản medium cho ảnh bìa ở màn hình nhỏ.
