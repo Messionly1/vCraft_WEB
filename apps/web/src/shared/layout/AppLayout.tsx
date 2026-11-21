@@ -1,6 +1,7 @@
 // Khung trang: thanh điều hướng (logo, menu công khai, chuông thông báo, menu tài khoản) + nội dung (SRS §7).
 // Trí hoàn thiện giao diện theo design system (TASK-MEDIA-01); Thắng gắn chuông (TASK-NTF-02).
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
+import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
 import { WORKSPACE } from '../auth/workspace';
 import { ButtonLink } from '../ui';
@@ -38,7 +39,7 @@ export function AppLayout() {
           <div className="ml-auto flex items-center gap-3 text-sm">
             {status === 'authenticated' && user ? (
               <>
-                {/* TODO(TASK-NTF-02): chuông thông báo */}
+                <NotificationBell key={user.id} />
                 <Link to={WORKSPACE[user.role]} className="hover:text-brand">
                   {user.displayName}
                 </Link>
