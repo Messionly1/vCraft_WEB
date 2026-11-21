@@ -1429,7 +1429,7 @@ paths:
       x-roles: [BUYER]
       x-fr: [FR-RFQ-12]
       x-owner: Huy
-      x-errors: []
+      x-errors: [ERR-RFQ-01]
       parameters:
         - {name: status, in: query, schema: {$ref: '#/components/schemas/QuoteRequestStatus'}}
         - {$ref: '#/components/parameters/Page'}
@@ -1444,6 +1444,7 @@ paths:
                 properties:
                   items: {type: array, items: {$ref: '#/components/schemas/MyQuoteRequestItem'}}
                   meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
   /quote-requests/{requestId}:
@@ -1525,7 +1526,7 @@ paths:
       x-roles: [BUYER]
       x-fr: [FR-RFQ-09, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
       x-owner: Huy
-      x-errors: [ERR-RFQ-01, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-15]
+      x-errors: [ERR-RFQ-01, ERR-RFQ-06, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-15]
       parameters:
         - {$ref: '#/components/parameters/RequestId'}
       requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/CancelInput'}}}}

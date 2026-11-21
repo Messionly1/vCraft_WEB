@@ -356,7 +356,6 @@ export async function cancelQuoteRequest(
             entityType: 'BID',
             entityId: bid.id,
             quoteRequestId: requestId,
-            actorId: buyerId,
             reason: input.reason,
           });
         }
