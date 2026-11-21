@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Schemas } from '../api/client';
 import { ProtectedImage } from './ProtectedImage';
 import { Skeleton } from './Skeleton';
@@ -40,6 +40,31 @@ function ImageFallback() {
   );
 }
 
+// Native loading="lazy" still fetches images up to ~2500 px below the fold on slow networks,
+// which breaks NFR-02.4 and competes with the cover image (NFR-02.5). Mount <img> only near the viewport.
+const NEAR_VIEWPORT = '200px';
+
+function useNearViewport(eager: boolean) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(eager || typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const node = anchor.current;
+    if (inView || !node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: NEAR_VIEWPORT },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [inView]);
+  return [anchor, inView] as const;
+}
+
 function FramePicture({
   image,
   src,
@@ -52,6 +77,7 @@ function FramePicture({
   priority: boolean;
 }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [anchor, inView] = useNearViewport(priority || image.isPrivate);
   if (status === 'error') return <ImageFallback />;
 
   const imageProps = {
@@ -70,10 +96,10 @@ function FramePicture({
   return (
     <>
       {status === 'loading' && <Skeleton className="absolute inset-0 rounded-none" />}
-      <div className="absolute inset-0">
+      <div ref={anchor} className="absolute inset-0">
         {image.isPrivate ? (
           <ProtectedImage {...imageProps} priority={priority} />
-        ) : (
+        ) : !inView ? null : (
           <img
             {...imageProps}
             loading={priority ? 'eager' : 'lazy'}
