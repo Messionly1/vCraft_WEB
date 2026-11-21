@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request, { type Test } from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app';
 import { env } from '../../config/env';
 import type { Schema } from '../../contract';
@@ -79,6 +79,13 @@ beforeAll(async () => {
 
 beforeEach(({ skip }) => {
   if (!dbUp) skip('PostgreSQL is unavailable');
+});
+
+// 3 nhánh × 20 vòng gửi hàng trăm request từ cùng một IP. Xóa bộ đếm rate-limit chung (600 / phút / IP)
+// sau mỗi vòng để không làm file test khác chạy song song nhận 429.
+afterEach(async () => {
+  const keys = await redis.keys('rl:api:ip:*').catch(() => []);
+  if (keys.length) await redis.del(...keys).catch(() => undefined);
 });
 
 afterAll(async () => {
@@ -162,7 +169,8 @@ async function race(round: number, complete: Test, milestoneWrite: Test) {
 
   // Hai request chạy trên khóa thật của DB: request đầu giữ khóa, request sau gọi khóa trong lúc đó nên bị chặn thật
   const { lockRow } = transactions;
-  const lock = vi.spyOn(transactions, 'lockRow')
+  const lock = vi
+    .spyOn(transactions, 'lockRow')
     .mockImplementationOnce(async (...args) => {
       const locked = await lockRow(...args);
       startSecond();
@@ -219,47 +227,44 @@ describe('Batch conflict pair 12', () => {
     }
   });
 
-  it.each(rounds)(
-    'serializes completion and addition in round %i',
-    async (round) => {
-      const { batch, initial, milestonesPath, complete } = await raceFixture();
-      const mediaId = await evidence();
-      const before = await batchState(batch.id);
-      const mediaBefore = await mediaState(mediaId);
-      const [closed, added] = await race(
-        round,
-        complete(),
-        authorized(request(app).post(milestonesPath)).send(milestoneInput(mediaId, '2024-01-02')),
-      );
-      expect(closed.status).toBe(200);
-      expect(closed.body.status).toBe('COMPLETED');
-      const final = await batchState(batch.id);
-      expect(final).toMatchObject({
-        status: 'COMPLETED',
-        completedDate: new Date(`${closed.body.completedDate}T00:00:00Z`),
-      });
+  it.each(rounds)('serializes completion and addition in round %i', async (round) => {
+    const { batch, initial, milestonesPath, complete } = await raceFixture();
+    const mediaId = await evidence();
+    const before = await batchState(batch.id);
+    const mediaBefore = await mediaState(mediaId);
+    const [closed, added] = await race(
+      round,
+      complete(),
+      authorized(request(app).post(milestonesPath)).send(milestoneInput(mediaId, '2024-01-02')),
+    );
+    expect(closed.status).toBe(200);
+    expect(closed.body.status).toBe('COMPLETED');
+    const final = await batchState(batch.id);
+    expect(final).toMatchObject({
+      status: 'COMPLETED',
+      completedDate: new Date(`${closed.body.completedDate}T00:00:00Z`),
+    });
 
-      if (added.status === 201) {
-        // Ảnh chụp trong phản hồi hoàn thành phải chứa mốc vừa thêm.
-        expect(closed.body.milestones).toEqual([initial, added.body]);
-        expect(final.milestones).toMatchObject([
-          before.milestones[0]!,
-          { id: added.body.id, batchId: batch.id },
-        ]);
-        expect((await mediaState(mediaId)).attachments).toMatchObject([
-          { ownerId: added.body.id, ownerType: 'MILESTONE' },
-        ]);
-        outcomes.addition.milestoneFirst++;
-      } else {
-        expect(added.status).toBe(409);
-        expect(added.body.code).toBe('ERR-BATCH-06');
-        expect(closed.body.milestones).toEqual([initial]);
-        expect(final.milestones).toEqual(before.milestones);
-        expect(await mediaState(mediaId)).toEqual(mediaBefore);
-        outcomes.addition.completionFirst++;
-      }
-    },
-  );
+    if (added.status === 201) {
+      // Ảnh chụp trong phản hồi hoàn thành phải chứa mốc vừa thêm.
+      expect(closed.body.milestones).toEqual([initial, added.body]);
+      expect(final.milestones).toMatchObject([
+        before.milestones[0]!,
+        { id: added.body.id, batchId: batch.id },
+      ]);
+      expect((await mediaState(mediaId)).attachments).toMatchObject([
+        { ownerId: added.body.id, ownerType: 'MILESTONE' },
+      ]);
+      outcomes.addition.milestoneFirst++;
+    } else {
+      expect(added.status).toBe(409);
+      expect(added.body.code).toBe('ERR-BATCH-06');
+      expect(closed.body.milestones).toEqual([initial]);
+      expect(final.milestones).toEqual(before.milestones);
+      expect(await mediaState(mediaId)).toEqual(mediaBefore);
+      outcomes.addition.completionFirst++;
+    }
+  });
 
   it.each(rounds)(
     'serializes completion and an edit to an existing milestone in round %i',
@@ -271,7 +276,10 @@ describe('Batch conflict pair 12', () => {
       const [closed, edited] = await race(
         round,
         complete(),
-        authorized(request(app).patch(milestonePath)).send({ ...milestoneInput(mediaId), stageName }),
+        authorized(request(app).patch(milestonePath)).send({
+          ...milestoneInput(mediaId),
+          stageName,
+        }),
       );
       expect(closed.status).toBe(200);
       const final = await batchState(batch.id);
