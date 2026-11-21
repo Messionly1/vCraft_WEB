@@ -61,3 +61,10 @@ docs/        # spec + contracts/
 - Mỗi PR hoặc commit ghi ID task và FR liên quan, ví dụ `feat(rfq): accept bids [TASK-RFQ-07, FR-RFQ-05]`.
 - Code phải bám đúng `openapi.yaml` và `schema.prisma`. Nếu thấy hợp đồng sai: dừng lại và báo, không tự sửa.
 - **Tiết kiệm token:** ghi kết quả vào file, không in lại nội dung file ra chat. Trả lời ngắn. Không đọc hay khám phá các file nằm ngoài phạm vi task.
+
+## Điều phối Codex (Claude điều phối, Codex code)
+- **Claude:** lập kế hoạch, viết brief theo `tools/codex/brief-template.md` (task, FR, file được phép sửa, tiêu chí hoàn thành), giao cho Codex, review diff, chạy `typecheck`/`lint`/`test`, commit.
+- **Codex:** code phần cơ bản đến trung bình (CRUD, Zod, UI, test), cả phần phức tạp khi brief đủ chặt. Luật của Codex ở `AGENTS.md`. Codex không commit, không sửa hợp đồng.
+- **Sau review:** lỗi nhỏ, cục bộ thì Claude sửa luôn. Lỗi lớn hoặc lặp lại thì gửi brief sửa cho Codex.
+- **Claude tự làm** phần cần tư duy logic cao nhất (state machine RFQ/BID, `FOR UPDATE`/`version`, auth/phân quyền).
+- Chạy: `.\tools\codex\run-task.ps1 -TaskId TASK-PROD-02 -Brief <brief.md>`. Script tạo worktree `../vcraft-wt/<TASK>` trên nhánh `feat/<mod>-<TASK>`, log lưu ở `../vcraft-wt/_logs/<TASK>/`.
