@@ -21,6 +21,7 @@ export interface ImageUploaderProps {
   value: Schemas['MediaInput'][];
   initialImages?: Schemas['ImageRef'][];
   onChange(value: Schemas['MediaInput'][]): void;
+  onUploadingChange?(uploading: boolean): void;
   max: number;
   label?: string;
   hint?: string;
@@ -123,6 +124,7 @@ export function ImageUploader({
   value,
   initialImages,
   onChange,
+  onUploadingChange,
   max,
   label = 'Ảnh',
   hint,
@@ -133,6 +135,8 @@ export function ImageUploader({
   const hintId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState(() => syncSavedItems([], value, initialImages));
+  const uploading = items.some((item) => item.status === 'uploading');
+  useEffect(() => onUploadingChange?.(uploading), [onUploadingChange, uploading]);
   const currentItems = useRef(items);
   const onValueChange = useRef(onChange);
   const requests = useRef(new Set<AbortController>());
