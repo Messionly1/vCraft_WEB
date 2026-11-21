@@ -1,0 +1,79 @@
+import type { Schemas } from '../api/client';
+
+export const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp';
+
+export interface UploaderItem {
+  key: string;
+  status: 'uploading' | 'done' | 'error';
+  fileName: string;
+  progress: number;
+  previewUrl?: string;
+  media?: Schemas['FileRef'];
+  alt: string;
+  error?: string;
+}
+
+export function splitProgress(sizes: number[], loaded: number): number[] {
+  let remaining = loaded;
+  return sizes.map((size) => {
+    const percent = size > 0 ? Math.floor(Math.min(100, Math.max(0, (remaining * 100) / size))) : 0;
+    remaining -= size;
+    return percent;
+  });
+}
+
+export function move<T>(list: T[], from: number, to: number): T[] {
+  if (
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    from < 0 ||
+    to < 0 ||
+    from >= list.length ||
+    to >= list.length ||
+    from === to
+  )
+    return list;
+  const result = list.slice();
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
+}
+
+export function validateFile(
+  { name, size, type }: Pick<File, 'name' | 'size' | 'type'>,
+  accept: string,
+): string | null {
+  if (size > 10 * 1024 * 1024) return `Tệp ${name} vượt quá 10 MB.`;
+  const allowed = accept
+    .toLowerCase()
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const mime = type.toLowerCase();
+  if (
+    allowed.length === 0 ||
+    allowed.some(
+      (entry) =>
+        entry === mime ||
+        (entry.endsWith('/*') && mime.startsWith(entry.slice(0, -1))) ||
+        (entry.startsWith('.') && name.toLowerCase().endsWith(entry)),
+    )
+  )
+    return null;
+  return `Tệp ${name} không đúng định dạng. Chỉ nhận JPG, PNG, WebP.`;
+}
+
+export function chunk<T>(list: T[], size: number): T[][] {
+  if (!Number.isInteger(size) || size < 1)
+    throw new RangeError('Chunk size must be a positive integer.');
+  const result: T[][] = [];
+  for (let index = 0; index < list.length; index += size) {
+    result.push(list.slice(index, index + size));
+  }
+  return result;
+}
+
+export function toMediaInputs(items: UploaderItem[]): Schemas['MediaInput'][] {
+  return items.flatMap(({ status, media, alt }) =>
+    status === 'done' && media ? [{ mediaId: media.id, ...(alt ? { alt } : {}) }] : [],
+  );
+}
