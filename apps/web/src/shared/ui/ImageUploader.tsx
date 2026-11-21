@@ -21,7 +21,9 @@ export interface ImageUploaderProps {
   value: Schemas['MediaInput'][];
   initialImages?: Schemas['ImageRef'][];
   onChange(value: Schemas['MediaInput'][]): void;
+  /** true while any image is still uploading (forms disable Save). */
   onUploadingChange?(uploading: boolean): void;
+  onStateChange?: (state: { uploading: number; failed: number }) => void;
   max: number;
   label?: string;
   hint?: string;
@@ -31,6 +33,16 @@ export interface ImageUploaderProps {
 
 type SelectedFile = { file: File; key: string };
 const MISSING_RESULT = 'Không nhận được kết quả tải ảnh. Vui lòng thử lại.';
+
+function countUploadStates(items: UploaderItem[]) {
+  let uploading = 0;
+  let failed = 0;
+  for (const { status } of items) {
+    if (status === 'uploading') uploading++;
+    if (status === 'error') failed++;
+  }
+  return { uploading, failed };
+}
 
 function sameInputs(first: Schemas['MediaInput'][], second: Schemas['MediaInput'][]): boolean {
   return (
@@ -75,13 +87,21 @@ function syncSavedItems(
     };
   });
 
-  const pending = saved.values();
-  const next = items.flatMap((item) => {
-    if (item.status !== 'done') return [item];
-    const replacement = pending.next().value;
-    return replacement ? [replacement] : [];
-  });
-  next.push(...pending);
+  const savedIds = new Set(value.map(({ mediaId }) => mediaId));
+  const orderedSaved = saved.values();
+  const next: UploaderItem[] = [];
+  for (const item of items) {
+    if (item.status !== 'done') {
+      next.push(item);
+    } else if (item.media && savedIds.has(item.media.id)) {
+      // Only retained images take an existing slot. New images follow the order in value.
+      for (const replacement of orderedSaved) {
+        next.push(replacement);
+        if (replacement.media && existing.has(replacement.media.id)) break;
+      }
+    }
+  }
+  next.push(...orderedSaved);
   return next.length === items.length && next.every((item, index) => item === items[index])
     ? items
     : next;
@@ -125,6 +145,7 @@ export function ImageUploader({
   initialImages,
   onChange,
   onUploadingChange,
+  onStateChange,
   max,
   label = 'Ảnh',
   hint,
@@ -139,6 +160,7 @@ export function ImageUploader({
   useEffect(() => onUploadingChange?.(uploading), [onUploadingChange, uploading]);
   const currentItems = useRef(items);
   const onValueChange = useRef(onChange);
+  const onUploadStateChange = useRef(onStateChange);
   const requests = useRef(new Set<AbortController>());
   const objectUrls = useRef(new Set<string>());
   const newMediaIds = useRef(new Set<string>());
@@ -153,16 +175,24 @@ export function ImageUploader({
     if (next === previous) return;
     currentItems.current = next;
     setItems(next);
-    if (!notify) return;
-
-    const previousInputs = toMediaInputs(previous);
-    const nextInputs = toMediaInputs(next);
-    if (!sameInputs(previousInputs, nextInputs)) onValueChange.current(nextInputs);
+    if (notify) {
+      const previousInputs = toMediaInputs(previous);
+      const nextInputs = toMediaInputs(next);
+      if (!sameInputs(previousInputs, nextInputs)) onValueChange.current(nextInputs);
+    }
+    if (onUploadStateChange.current) {
+      const before = countUploadStates(previous);
+      const after = countUploadStates(next);
+      if (before.uploading !== after.uploading || before.failed !== after.failed) {
+        onUploadStateChange.current(after);
+      }
+    }
   }, []);
 
   useEffect(() => {
     onValueChange.current = onChange;
-  }, [onChange]);
+    onUploadStateChange.current = onStateChange;
+  }, [onChange, onStateChange]);
 
   useEffect(() => {
     changeItems(syncSavedItems(currentItems.current, value, initialImages), false);
@@ -267,7 +297,8 @@ export function ImageUploader({
 
   function selectFiles(files: File[]) {
     if (files.length === 0) return;
-    const space = Math.max(0, max - currentItems.current.length);
+    const occupied = currentItems.current.filter(({ status }) => status !== 'error').length;
+    const space = Math.max(0, max - occupied);
     setLimitMessage(files.length > space ? `Mỗi mục tối đa ${max} ảnh` : undefined);
     const selected: SelectedFile[] = [];
     const added = files.slice(0, space).map((file): UploaderItem => {
@@ -315,6 +346,16 @@ export function ImageUploader({
     return event.dataTransfer.types.includes('Files');
   }
 
+  function dropFiles(event: DragEvent): boolean {
+    const files = event.dataTransfer.files;
+    if (!isFileDrag(event) && files.length === 0) return false;
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDraggingFiles(false);
+    selectFiles(Array.from(files));
+    return true;
+  }
+
   return (
     <div
       className="grid min-w-0 gap-3"
@@ -351,13 +392,7 @@ export function ImageUploader({
         onDragOver={(event) => {
           if (isFileDrag(event)) event.preventDefault();
         }}
-        onDrop={(event) => {
-          if (!isFileDrag(event)) return;
-          event.preventDefault();
-          dragDepth.current = 0;
-          setDraggingFiles(false);
-          selectFiles(Array.from(event.dataTransfer.files));
-        }}
+        onDrop={dropFiles}
       >
         <input
           ref={fileInput}
@@ -389,11 +424,17 @@ export function ImageUploader({
               key={item.key}
               className="grid min-w-0 content-start gap-2 rounded-card border border-paper-edge bg-paper-light p-2"
               onDragOver={(event) => {
+                if (isFileDrag(event)) {
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = 'copy';
+                  return;
+                }
                 if (!draggedKey.current) return;
                 event.preventDefault();
                 event.dataTransfer.dropEffect = 'move';
               }}
               onDrop={(event) => {
+                if (dropFiles(event)) return;
                 if (!draggedKey.current) return;
                 event.preventDefault();
                 moveItem(draggedKey.current, index);
@@ -476,7 +517,7 @@ export function ImageUploader({
                   <ActionIcon d="M6 6l12 12M18 6L6 18" />
                 </Button>
               </div>
-              <FormField label="Mô tả ảnh">
+              <FormField label={`Mô tả ảnh ${index + 1}`}>
                 <Input
                   maxLength={150}
                   placeholder="Để trống sẽ dùng tên đối tượng"
