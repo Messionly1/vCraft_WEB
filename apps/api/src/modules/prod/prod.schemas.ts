@@ -1,6 +1,7 @@
 import { ProductStatus } from '@prisma/client';
 import { z } from 'zod';
 import { pageQuery } from '../../shared/http/pagination';
+import { normalizeProductSearchWords } from './prod.normalize';
 
 const name = z.string().min(3).max(120);
 const categoryId = z.guid();
@@ -35,6 +36,32 @@ export const productUpdateInput = z.object({
 });
 
 export const productParams = z.object({ productId: z.guid() });
+
+const publicFilterId = z
+  .guid()
+  .toLowerCase()
+  .optional()
+  .catch(undefined);
+
+export const listProductsQuery = z
+  .object({
+    categoryId: publicFilterId,
+    showroomId: publicFilterId,
+    q: z.string().trim().min(2).max(100).optional(),
+    sort: z.enum(['newest', 'price_asc', 'price_desc']).optional().catch(undefined),
+    page: z.preprocess(
+      (value) => (typeof value === 'string' ? value : undefined),
+      pageQuery.catch(1),
+    ),
+  })
+  .transform(({ categoryId, showroomId, q, sort, page }) => ({
+    categoryId,
+    showroomId,
+    words: normalizeProductSearchWords(q ?? ''),
+    sort: sort ?? ('newest' as const),
+    page,
+  }));
+
 export const listMyProductsQuery = z.object({
   page: pageQuery.catch(1),
   status: z.enum(ProductStatus).optional().catch(undefined),
@@ -43,4 +70,5 @@ export const listMyProductsQuery = z.object({
 export type ProductInput = z.infer<typeof productInput>;
 export type ProductUpdateInput = z.infer<typeof productUpdateInput>;
 export type ProductParams = z.infer<typeof productParams>;
+export type ListProductsQuery = z.infer<typeof listProductsQuery>;
 export type ListMyProductsQuery = z.infer<typeof listMyProductsQuery>;

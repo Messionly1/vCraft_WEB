@@ -1,5 +1,6 @@
 import { Prisma, type ProductStatus } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
+import type { ListProductsQuery } from './prod.schemas';
 
 export function findActiveCategories() {
   return prisma.category.findMany({ where: { status: 'ACTIVE' }, orderBy: { sortOrder: 'asc' } });
@@ -15,6 +16,78 @@ const productRelations = {
 } satisfies Prisma.ProductInclude;
 
 export type ProductRow = Prisma.ProductGetPayload<{ include: typeof productRelations }>;
+
+const publicProductWhere = {
+  status: 'PUBLIC',
+  showroom: {
+    status: 'PUBLISHED',
+    owner: { status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
+  },
+} satisfies Prisma.ProductWhereInput;
+
+const publicProductRelations = {
+  category: productRelations.category,
+  showroom: { select: { id: true, name: true, slug: true } },
+} satisfies Prisma.ProductInclude;
+
+export type PublicProductRow = Prisma.ProductGetPayload<{ include: typeof publicProductRelations }>;
+
+const newestFirst = [{ publishedAt: 'desc' }, { id: 'desc' }] satisfies
+  Prisma.ProductOrderByWithRelationInput[];
+
+const publicProductOrder = {
+  newest: newestFirst,
+  price_asc: [{ referencePrice: 'asc' }, ...newestFirst],
+  price_desc: [{ referencePrice: 'desc' }, ...newestFirst],
+} satisfies Record<ListProductsQuery['sort'], Prisma.ProductOrderByWithRelationInput[]>;
+
+export async function listPublicProducts(
+  { categoryId, showroomId, words, sort }: ListProductsQuery,
+  { skip, take }: { skip: number; take: number },
+) {
+  const where: Prisma.ProductWhereInput = {
+    ...publicProductWhere,
+    categoryId,
+    showroomId,
+    // Prisma dùng LIKE cho contains; giữ các ký tự đặc biệt trong từ khóa ở dạng văn bản.
+    AND: words.map((word) => ({ nameNormalized: { contains: word.replace(/[\\%_]/g, '\\$&') } })),
+  };
+  const total = await prisma.product.count({ where });
+  const rows =
+    skip >= total
+      ? []
+      : await prisma.product.findMany({
+          where,
+          skip,
+          take,
+          orderBy: publicProductOrder[sort],
+          include: publicProductRelations,
+        });
+  return { rows, total };
+}
+
+export function findPublicProduct(id: string) {
+  return prisma.product.findUnique({
+    where: { ...publicProductWhere, id },
+    include: publicProductRelations,
+  });
+}
+
+export function findPublicProductRef(id: string) {
+  return prisma.product.findUnique({
+    where: { ...publicProductWhere, id },
+    select: { id: true, name: true, categoryId: true, showroomId: true },
+  });
+}
+
+export function listNewestPublicProducts(take: number) {
+  return prisma.product.findMany({
+    where: publicProductWhere,
+    take,
+    orderBy: newestFirst,
+    include: publicProductRelations,
+  });
+}
 
 export async function isActiveCategory(tx: Tx, id: string): Promise<boolean> {
   return (

@@ -1,6 +1,8 @@
 // API công khai của module PROD cho module khác (design §3.3). Phụ trách: Trí.
-// STUB chạy được (TASK-SYS-02). Bản thật: TASK-PROD-03, hạn 30/11. Không đổi chữ ký.
 import type { Schema } from '../../contract';
+import { findPublicProductRef } from './prod.repository';
+import { productParams } from './prod.schemas';
+import * as service from './prod.service';
 
 export interface PublicProductRef {
   id: string;
@@ -10,11 +12,14 @@ export interface PublicProductRef {
 }
 
 /** Sản phẩm còn công khai (AS-SRS-19) để làm mẫu tham chiếu; null → rfq trả ERR-RFQ-23 */
-export async function getPublicProductRef(_productId: string): Promise<PublicProductRef | null> {
-  return null;
+export async function getPublicProductRef(productId: string): Promise<PublicProductRef | null> {
+  const result = productParams.safeParse({ productId });
+  if (!result.success) return null;
+  return findPublicProductRef(result.data.productId);
 }
 
 /** n sản phẩm công khai mới nhất cho trang chủ (FR-SHOW-11) */
-export async function listLatestPublic(_n: number): Promise<Schema<'ProductCard'>[]> {
-  return [];
+export async function listLatestPublic(n: number): Promise<Schema<'ProductCard'>[]> {
+  if (n <= 0) return [];
+  return service.listLatestPublic(n);
 }

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { sysErrors } from '../../shared/http/sys.errors';
 import type {
   ListMyProductsQuery,
+  ListProductsQuery,
   ProductInput,
   ProductParams,
   ProductUpdateInput,
@@ -15,6 +16,18 @@ export async function listCategories(_req: Request, res: Response): Promise<void
 
 export async function listProcessStages(_req: Request, res: Response): Promise<void> {
   const result = await service.listProcessStages();
+  res.set('Cache-Control', 'public, max-age=30').json(result);
+}
+
+export async function listProducts(_req: Request, res: Response): Promise<void> {
+  const { query } = res.locals.input as { query: ListProductsQuery };
+  const result = await service.listProducts(query);
+  res.set('Cache-Control', 'public, max-age=30').json(result);
+}
+
+export async function getProduct(_req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: ProductParams };
+  const result = await service.getProduct(params.productId);
   res.set('Cache-Control', 'public, max-age=30').json(result);
 }
 

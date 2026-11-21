@@ -1,6 +1,6 @@
 import type { Category, ProcessStage } from '@prisma/client';
 import type { Schema } from '../../contract';
-import type { ProductRow } from './prod.repository';
+import type { ProductRow, PublicProductRow } from './prod.repository';
 
 export function toCategory(
   category: Pick<Category, 'id' | 'name' | 'sortOrder' | 'status' | 'description'>,
@@ -12,6 +12,45 @@ export function toCategory(
 export function toProcessStage(stage: ProcessStage): Schema<'ProcessStage'> {
   const { id, name, sortOrder } = stage;
   return { id, name, sortOrder };
+}
+
+function publicProductFields({ id, name, referencePrice, category, showroom }: PublicProductRow) {
+  if (referencePrice === null || showroom.slug === null) {
+    throw new Error(`Missing publication data for product ${id}`);
+  }
+  return {
+    id,
+    name,
+    referencePrice,
+    category,
+    showroom: { id: showroom.id, name: showroom.name, slug: showroom.slug },
+  };
+}
+
+export function toProductCard(
+  product: PublicProductRow,
+  thumbnail?: Schema<'ImageRef'>,
+): Schema<'ProductCard'> {
+  return {
+    ...publicProductFields(product),
+    ...(thumbnail !== undefined ? { thumbnail } : {}),
+  };
+}
+
+export function toProductPublic(
+  product: PublicProductRow,
+  images: Schema<'ImageRef'>[],
+): Schema<'ProductPublic'> {
+  const { description, material, dimensions } = product;
+  return {
+    ...publicProductFields(product),
+    ...(description ? { description } : {}),
+    ...(material ? { material } : {}),
+    ...(dimensions ? { dimensions } : {}),
+    images,
+    // TODO(TASK-QR-02): lô gần đây (FR-QR-05)
+    recentBatches: [],
+  };
 }
 
 export function toMyProductListItem(
