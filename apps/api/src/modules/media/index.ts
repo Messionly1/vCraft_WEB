@@ -9,9 +9,11 @@ export {
   cleanupOrphans,
   detachAll,
   listFor,
+  prepareProfileImages,
   release,
   sweepOrphanFiles,
 } from './media.service';
+export type { PreparedProfileImages, ProfileImageFiles } from './media.service';
 
 export type MediaInput = Schema<'MediaInput'>;
 export type ImageRef = Schema<'ImageRef'>;
