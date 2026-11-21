@@ -21,6 +21,8 @@ export interface ImageUploaderProps {
   value: Schemas['MediaInput'][];
   initialImages?: Schemas['ImageRef'][];
   onChange(value: Schemas['MediaInput'][]): void;
+  /** true while any image is still uploading (forms disable Save). */
+  onUploadingChange?(uploading: boolean): void;
   onStateChange?: (state: { uploading: number; failed: number }) => void;
   max: number;
   label?: string;
@@ -142,6 +144,7 @@ export function ImageUploader({
   value,
   initialImages,
   onChange,
+  onUploadingChange,
   onStateChange,
   max,
   label = 'Ảnh',
@@ -153,6 +156,8 @@ export function ImageUploader({
   const hintId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState(() => syncSavedItems([], value, initialImages));
+  const uploading = items.some((item) => item.status === 'uploading');
+  useEffect(() => onUploadingChange?.(uploading), [onUploadingChange, uploading]);
   const currentItems = useRef(items);
   const onValueChange = useRef(onChange);
   const onUploadStateChange = useRef(onStateChange);
