@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const idSchema = z.guid().transform((id) => id.toLowerCase());
-export const timePattern = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+const timePattern = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 const artisanInput = z.object({
   name: z.string().trim().min(2).max(80),
@@ -49,8 +49,8 @@ export const locationInput = z.object({
 const openingHour = z.object({
   weekday: z.number().int().min(1).max(7),
   isClosed: z.boolean(),
-  openTime: z.string().optional(),
-  closeTime: z.string().optional(),
+  openTime: z.string().regex(timePattern).optional(),
+  closeTime: z.string().regex(timePattern).optional(),
 });
 
 export const openingHoursInput = z.object({

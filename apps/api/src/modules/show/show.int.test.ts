@@ -11,6 +11,7 @@ import { withTx } from '../../shared/db/tx';
 import { redis } from '../../shared/redis/client';
 import { vnDate } from '../../shared/time/vn';
 import { createDraftShowroom, findMatchingArtisanIds, getShowroomRefs, isMatch } from './index';
+import { isInsideVillage } from './show.geo';
 import { slugify } from './show.slug';
 
 const app = createApp();
@@ -282,8 +283,29 @@ describe('owner showroom API', () => {
     expect(cleared.body).not.toHaveProperty('latitude');
   });
 
+  it('rejects a location that rounds outside the village radius', async () => {
+    const latitude = 21.0648787;
+    const longitude = 105.588;
+    expect(isInsideVillage(latitude, longitude)).toBe(true);
+    expect(isInsideVillage(Number(latitude.toFixed(6)), longitude)).toBe(false);
+    const rejected = await makeRequest('put', '/location')
+      .send({ latitude, longitude })
+      .expect(400);
+    expect(rejected.body.code).toBe('ERR-SHOW-03');
+    const { body } = await makeRequest('get').expect(200);
+    expect(body.version).toBe(1);
+    expect(body).not.toHaveProperty('latitude');
+  });
+
   it('replaces opening hours, rejects overlaps in weekdays and validates times', async () => {
     const monday = { weekday: 1, isClosed: false, openTime: '08:00', closeTime: '17:00' };
+    const malformed = await makeRequest('put', '/opening-hours')
+      .send({ hours: [{ ...monday, openTime: '8:00', closeTime: '24:00' }], acceptsVisitors: true })
+      .expect(400);
+    expect(malformed.body).toMatchObject({
+      code: 'ERR-SHOW-01',
+      details: { fields: [{ field: 'hours[0].openTime' }, { field: 'hours[0].closeTime' }] },
+    });
     const invalid = await makeRequest('put', '/opening-hours')
       .send({
         hours: [{ ...monday, closeTime: monday.openTime }],
@@ -362,6 +384,49 @@ describe('owner showroom API', () => {
     expect((await makeRequest('get').expect(200)).body.version).toBe(published.body.version);
   });
 
+  it('invalidates map pins on publication and when published pin data changes', async () => {
+    const mapKey = 'cache:map:pins';
+    const category = await prisma.category.create({ data: { name: randomUUID(), sortOrder: 170 } });
+    categoryIds.push(category.id);
+    const cover = await makeImage(artisan.id);
+    const hours = [{ weekday: 1, isClosed: false, openTime: '08:00', closeTime: '17:00' }];
+
+    await redis.set(mapKey, '[]', 'EX', 60);
+    await preparePublication();
+    expect(await redis.get(mapKey)).toBe('[]');
+    const { body } = await makeRequest('post', '/publish').expect(200);
+    expect(await redis.get(mapKey)).toBeNull();
+
+    const showroomKey = `cache:showroom:${body.slug}`;
+    const changes = [
+      () => makeRequest('patch').send({ version: body.version, name: 'Renamed workshop' }),
+      () => makeRequest('patch').send({ version: body.version + 1, coverImageId: cover.id }),
+      () => makeRequest('patch').send({ version: body.version + 2, contactPhone: '0900000001' }),
+      () => makeRequest('put', '/location').send({ ...center, latitude: center.latitude + 0.001 }),
+      () => makeRequest('put', '/opening-hours').send({ hours, acceptsVisitors: false }),
+      () => makeRequest('put', '/opening-hours').send({ hours, acceptsVisitors: true }),
+      () => makeRequest('put', '/specialties').send({ categoryIds: [category.id], stageIds: [] }),
+    ];
+    for (const change of changes) {
+      await redis.set(mapKey, '[]', 'EX', 60);
+      await redis.set(showroomKey, '{}', 'EX', 60);
+      await change().expect(200);
+      expect(await redis.mget(mapKey, showroomKey)).toEqual([null, null]);
+    }
+
+    const current = await makeRequest('get').expect(200);
+    await redis.set(mapKey, '[]', 'EX', 60);
+    await redis.set(showroomKey, '{}', 'EX', 60);
+    try {
+      await makeRequest('patch')
+        .send({ version: current.body.version, story: `${story} The workshop is still active.` })
+        .expect(200);
+      expect(await redis.mget(mapKey, showroomKey)).toEqual(['[]', null]);
+    } finally {
+      await redis.del(mapKey, showroomKey);
+    }
+  });
+
   it('matches category, stage and reference product while excluding locked recipients', async () => {
     const tag = randomUUID();
     const category = await prisma.category.create({ data: { name: tag, sortOrder: 170 } });
@@ -392,8 +457,19 @@ describe('owner showroom API', () => {
         categoryId: category.id,
         name: 'Quạt lụa',
         nameNormalized: 'quat lua',
+        status: 'PUBLIC',
         featuredOrder: 1,
       },
+    });
+    await prisma.product.createMany({
+      data: (['DRAFT', 'HIDDEN', 'PUBLIC'] as const).map((status, index) => ({
+        showroomId: artisan.showroomId,
+        categoryId: category.id,
+        name: `Fan ${index}`,
+        nameNormalized: `fan ${index}`,
+        status,
+        featuredOrder: status === 'PUBLIC' ? null : index + 2,
+      })),
     });
     expect((await makeRequest('get').expect(200)).body.featuredProductIds).toEqual([product.id]);
 
@@ -402,12 +478,20 @@ describe('owner showroom API', () => {
       { categoryId: category.id, stageIds: [] },
       { categoryId: absent, stageIds: [stage.id] },
       { categoryId: absent, stageIds: [], referenceProductId: product.id },
+      { categoryId: 'invalid', stageIds: ['invalid', stage.id], referenceProductId: 'invalid' },
     ]) {
       await expect(withTx((tx) => findMatchingArtisanIds(tx, criteria))).resolves.toEqual([
         artisan.id,
       ]);
       await expect(isMatch(artisan.id, criteria)).resolves.toBe(true);
     }
+    const invalidCriteria = {
+      categoryId: 'invalid',
+      stageIds: ['invalid'],
+      referenceProductId: 'invalid',
+    };
+    await expect(withTx((tx) => findMatchingArtisanIds(tx, invalidCriteria))).resolves.toEqual([]);
+    await expect(isMatch(artisan.id, invalidCriteria)).resolves.toBe(false);
     const categoryMatch = { categoryId: category.id, stageIds: [] };
     await prisma.user.update({ where: { id: artisan.id }, data: { status: 'LOCKED' } });
     await expect(withTx((tx) => findMatchingArtisanIds(tx, categoryMatch))).resolves.toEqual([]);

@@ -12,7 +12,7 @@ import { showErrors } from './show.errors';
 import { isInsideVillage } from './show.geo';
 import { missingForPublish, toCertificate, toMyShowroom } from './show.mapper';
 import * as repository from './show.repository';
-import { idSchema, timePattern } from './show.schemas';
+import { idSchema } from './show.schemas';
 import { slugify, withSuffix } from './show.slug';
 
 const MAX_ARTISANS = 10;
@@ -39,27 +39,32 @@ interface Change<T> {
   // null khi thao tác không thay đổi trạng thái và không cần tăng version.
   data?: Prisma.ShowroomUpdateInput | null;
   releaseImages?: string[];
+  mapPinsChanged?: boolean;
 }
 
 async function changeShowroom<T>(
   showroomId: string,
   change: (tx: Tx, showroom: Showroom) => Promise<Change<T>>,
 ): Promise<T> {
-  const { result, publicSlug } = await withTx(async (tx) => {
+  const { result, cacheKeys } = await withTx(async (tx) => {
     if (!(await lockRow(tx, 'Showroom', showroomId))) throw sysErrors.create('ERR-SYS-01');
     const showroom = await repository.findShowroom(tx, showroomId);
     if (!showroom) throw sysErrors.create('ERR-SYS-01');
 
     const mutation = await change(tx, showroom);
-    if (mutation.data === null) return { result: mutation.result, publicSlug: null };
+    if (mutation.data === null) return { result: mutation.result, cacheKeys: [] };
     const updated = await repository.updateShowroom(tx, showroomId, mutation.data ?? {});
     for (const id of [...new Set(mutation.releaseImages)].sort()) await media.release(tx, id);
-    return {
-      result: mutation.result,
-      publicSlug: updated.status === 'PUBLISHED' ? updated.slug : null,
-    };
+    const cacheKeys: string[] = [];
+    if (updated.status === 'PUBLISHED') {
+      if (updated.slug) cacheKeys.push(`cache:showroom:${updated.slug}`);
+      if (mutation.mapPinsChanged || showroom.status !== 'PUBLISHED') {
+        cacheKeys.push('cache:map:pins');
+      }
+    }
+    return { result: mutation.result, cacheKeys };
   });
-  if (publicSlug) await invalidate(`cache:showroom:${publicSlug}`);
+  if (cacheKeys.length) await invalidate(...cacheKeys);
   return result;
 }
 
@@ -126,7 +131,11 @@ export async function updateMyShowroom(scope: ShowroomScope, input: Schema<'Upda
       );
       releaseImages.push(...oldPortraits.filter((id) => !portraits.has(id)));
     }
-    return { data, releaseImages, result: undefined };
+    const mapPinsChanged =
+      (fields.name !== undefined && fields.name !== showroom.name) ||
+      (fields.contactPhone !== undefined && fields.contactPhone !== showroom.contactPhone) ||
+      data.coverImage !== undefined;
+    return { data, releaseImages, mapPinsChanged, result: undefined };
   });
   return loadMyShowroom(scope.showroomId);
 }
@@ -224,6 +233,7 @@ export async function setShowroomSpecialties(
     }
     return {
       result: undefined,
+      mapPinsChanged: true,
       data: {
         categories: { set: categoryIds.map((id) => ({ id })) },
         stages: { set: stageIds.map((id) => ({ id })) },
@@ -241,17 +251,23 @@ export async function setShowroomLocation(
     throw invalidField('latitude', 'Vui lòng nhập vĩ độ.');
   if (longitude === null && latitude !== null)
     throw invalidField('longitude', 'Vui lòng nhập kinh độ.');
-  if (latitude !== null && longitude !== null && !isInsideVillage(latitude, longitude)) {
+  const roundedLatitude = latitude === null ? null : Number(latitude.toFixed(6));
+  const roundedLongitude = longitude === null ? null : Number(longitude.toFixed(6));
+  if (
+    roundedLatitude !== null &&
+    roundedLongitude !== null &&
+    !isInsideVillage(roundedLatitude, roundedLongitude)
+  ) {
     throw showErrors.create('ERR-SHOW-03');
   }
   await changeShowroom(scope.showroomId, async (_tx, showroom) => {
     if (latitude === null && showroom.status === 'PUBLISHED') throw cannotClear('location');
     return {
       result: undefined,
-      data: {
-        latitude: latitude === null ? null : Number(latitude.toFixed(6)),
-        longitude: longitude === null ? null : Number(longitude.toFixed(6)),
-      },
+      mapPinsChanged:
+        roundedLatitude !== (showroom.latitude?.toNumber() ?? null) ||
+        roundedLongitude !== (showroom.longitude?.toNumber() ?? null),
+      data: { latitude: roundedLatitude, longitude: roundedLongitude },
     };
   });
   return loadMyShowroom(scope.showroomId);
@@ -266,20 +282,14 @@ export async function setShowroomOpeningHours(
   }
   const rows = hours.map(({ weekday, isClosed, openTime, closeTime }) => {
     if (isClosed) return { weekday, isClosed, openTime: null, closeTime: null };
-    if (
-      !openTime ||
-      !closeTime ||
-      !timePattern.test(openTime) ||
-      !timePattern.test(closeTime) ||
-      openTime >= closeTime
-    ) {
+    if (!openTime || !closeTime || openTime >= closeTime) {
       throw showErrors.create('ERR-SHOW-04');
     }
     return { weekday, isClosed, openTime, closeTime };
   });
   await changeShowroom(scope.showroomId, async (tx) => {
     await repository.replaceOpeningHours(tx, scope.showroomId, rows);
-    return { result: undefined, data: { acceptsVisitors } };
+    return { result: undefined, mapPinsChanged: true, data: { acceptsVisitors } };
   });
   return loadMyShowroom(scope.showroomId);
 }
