@@ -385,7 +385,7 @@ export async function cancelQuoteRequest(
         { actorId: buyerId },
       );
 
-      return toOwnerDetail(await repo.findOwnerDetail(tx, requestId), now);
+      return ownerDetail(tx, requestId, now);
     },
     { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' },
   );
