@@ -106,6 +106,7 @@ export function toShowroomPublic(
   row: ShowroomDetails,
   gallery: ImageRef[],
   collection: PublicCollection,
+  recentBatches: Schema<'RecentBatch'>[],
 ): Schema<'ShowroomPublic'> {
   const fields = showroomFields(row, gallery);
   const { slug, coverImage, story, address, latitude, longitude } = fields;
@@ -128,8 +129,7 @@ export function toShowroomPublic(
     latitude,
     longitude,
     ...collection,
-    // TODO(TASK-QR-02): lô gần đây (FR-QR-05)
-    recentBatches: [],
+    recentBatches,
     isOpenNow: isShowroomOpen(fields.openingHours),
   };
 }
