@@ -5,7 +5,7 @@ import type {
   QuoteRequestStatus,
 } from '@prisma/client';
 import type { Tx } from '../../shared/db/prisma';
-import { bidErrors } from '../bid/bid.errors';
+import { bidErrors } from '../bid';
 import { rfqErrors } from './rfq.errors';
 
 export type TransitionState = QuoteRequestStatus | BidStatus | AllotmentStatus;
@@ -110,6 +110,10 @@ function invalidTransition(entityType: HistoryEntityType, status: TransitionStat
   });
 }
 
+function entityNotFound(entityType: HistoryEntityType) {
+  return entityType === 'BID' ? bidErrors.create('ERR-BID-10') : rfqErrors.create('ERR-RFQ-15');
+}
+
 /**
  * Applies exactly one SRS transition and appends exactly one StatusHistory row atomically.
  * Call inside the entity creation transaction for ST-01/ST-12/ST-19; otherwise call inside
@@ -139,10 +143,9 @@ export async function transition(tx: Tx, input: TransitionInput): Promise<void> 
     });
   }
 
-  const current = row?.status ?? null;
-  if (row) {
-    if (row.quoteRequestId !== input.quoteRequestId) throw new Error('Request identity mismatch');
-  }
+  if (!row) throw entityNotFound(input.entityType);
+  const current = row.status;
+  if (row.quoteRequestId !== input.quoteRequestId) throw new Error('Request identity mismatch');
 
   const creation = rule.from === null;
   const priorCreation =
@@ -151,13 +154,6 @@ export async function transition(tx: Tx, input: TransitionInput): Promise<void> 
           where: { entityType: input.entityType, entityId: input.entityId },
         })
       : 0;
-  const allowed = creation
-    ? current === rule.to && priorCreation === 0
-    : Array.isArray(rule.from)
-      ? rule.from.includes(current as never)
-      : rule.from === current;
-  if (!row || !allowed) throw invalidTransition(input.entityType, current);
-
   if (
     'requiresBidVersionNo' in rule &&
     (!Number.isInteger(input.bidVersionNo) || (input.bidVersionNo ?? 0) < 1)
@@ -179,10 +175,17 @@ export async function transition(tx: Tx, input: TransitionInput): Promise<void> 
     );
   }
 
+  const allowed = creation
+    ? current === rule.to && priorCreation === 0
+    : Array.isArray(rule.from)
+      ? rule.from.includes(current as never)
+      : rule.from === current;
+  if (!allowed) throw invalidTransition(input.entityType, current);
+
   if (input.entityType === 'QUOTE_REQUEST' && current !== rule.to) {
     await tx.quoteRequest.update({
       where: { id: input.entityId },
-      data: { status: rule.to as QuoteRequestStatus },
+      data: { status: rule.to as QuoteRequestStatus, version: { increment: 1 } },
     });
   } else if (input.entityType === 'BID' && current !== rule.to) {
     await tx.bid.update({

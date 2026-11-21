@@ -12,6 +12,7 @@ import * as show from '../show';
 import * as rfq from './index';
 
 const app = createApp();
+const findMatchingRequestIds = show.findMatchingRequestIds;
 const userIds: string[] = [];
 const requestIds: string[] = [];
 const categoryIds: string[] = [];
@@ -34,6 +35,8 @@ let expiredId: string;
 let buyerCancelledId: string;
 let adminCancelledId: string;
 let draftId: string;
+let showroomId: string;
+let attachmentId: string;
 
 interface Identity {
   id: string;
@@ -186,6 +189,17 @@ beforeAll(async () => {
   ).id;
   categoryIds.push(matchCategoryId, otherCategoryId);
 
+  showroomId = (
+    await prisma.showroom.create({
+      data: {
+        ownerId: artisan.id,
+        name: 'RFQ04 matching showroom',
+        contactPhone: '0901234567',
+        categories: { connect: { id: matchCategoryId } },
+      },
+    })
+  ).id;
+
   matchingOpenId = await createRfq('SENT', {
     categoryId: matchCategoryId,
     postedAt: days(-10),
@@ -212,6 +226,25 @@ beforeAll(async () => {
   });
   draftId = await createRfq('DRAFT');
 
+  attachmentId = (
+    await prisma.mediaAsset.create({
+      data: {
+        uploaderId: owner.id,
+        context: 'RFQ_ATTACHMENT',
+        kind: 'PDF',
+        visibility: 'PRIVATE',
+        originalName: 'rfq04-specification.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 321,
+        storageKey: `test/rfq04/${randomUUID()}`,
+        attachedAt: new Date(),
+        attachments: {
+          create: { ownerType: 'QUOTE_REQUEST', ownerId: matchingOpenId, position: 0 },
+        },
+      },
+    })
+  ).id;
+
   await createBid(nonMatchingOpenId, artisan.id, 'SUBMITTED');
   await createBid(overdueBiddingId, otherArtisan.id, 'SUBMITTED');
   await createBid(acceptedId, artisan.id, 'ACCEPTED', true);
@@ -221,6 +254,12 @@ beforeAll(async () => {
 beforeEach(async ({ skip }) => {
   if (!dbUp) return skip('PostgreSQL is unavailable');
   vi.restoreAllMocks();
+  vi.spyOn(show, 'findMatchingRequestIds').mockImplementation(
+    async (_artisanId, requests) =>
+      new Set(
+        requests.filter(({ categoryId }) => categoryId === matchCategoryId).map(({ id }) => id),
+      ),
+  );
   vi.spyOn(show, 'isMatch').mockImplementation(
     async (_artisanId, criteria) => criteria.categoryId === matchCategoryId,
   );
@@ -245,6 +284,8 @@ afterAll(async () => {
       await prisma.bidVersion.deleteMany({ where: { bidId: { in: bidIds } } });
       await prisma.bid.deleteMany({ where: { id: { in: bidIds } } });
       await prisma.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
+      await prisma.mediaAsset.deleteMany({ where: { id: attachmentId } });
+      await prisma.showroom.deleteMany({ where: { id: showroomId } });
       await prisma.category.deleteMany({ where: { id: { in: categoryIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
@@ -325,6 +366,18 @@ describe('TASK-RFQ-04 listQuoteRequests', () => {
     expect(first.headers['cache-control']).toBe('private, no-store');
   });
 
+  it('uses the real SHOW batch dependency without an RFQ-per-query N+1', async () => {
+    vi.mocked(show.findMatchingRequestIds).mockImplementation(findMatchingRequestIds);
+    const response = await request(app)
+      .get('/api/v1/quote-requests?state=OPEN&page=1')
+      .set(auth(artisan));
+    expect(response.status).toBe(200);
+    expect(show.findMatchingRequestIds).toHaveBeenCalledTimes(1);
+    expect(
+      response.body.items.find(({ id }: { id: string }) => id === matchingOpenId),
+    ).toMatchObject({ isMatch: true });
+  });
+
   it('rejects invalid filters with ERR-RFQ-01', async () => {
     const response = await request(app).get('/api/v1/quote-requests?state=DRAFT');
     expect(response.status).toBe(400);
@@ -351,6 +404,9 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
     expect(own.body).toMatchObject({ viewerClass: 'V1', buyerName: 'RFQ04 owner' });
     expect(own.body).toHaveProperty('buyerContact.email');
     expect(own.body).toHaveProperty('budget');
+    expect(own.body.attachments).toEqual([
+      expect.objectContaining({ id: attachmentId, kind: 'PDF' }),
+    ]);
     expect(other.body.viewerClass).toBe('V7');
     expect(other.body).toHaveProperty('description');
     for (const forbidden of ['buyerName', 'budget', 'attachments', 'buyerContact']) {
@@ -422,7 +478,7 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
   it('keeps Guest cache isolated from an authenticated owner response', async ({ skip }) => {
     if (!redisUp) return skip('Redis is unavailable');
     const guest = await request(app).get(`/api/v1/quote-requests/${matchingOpenId}`);
-    const ttl = await redis.ttl(`cache:rfq:guest:detail:${matchingOpenId}`);
+    const ttl = await redis.ttl(`cache:rfq:guest:${matchingOpenId}`);
     const own = await request(app).get(`/api/v1/quote-requests/${matchingOpenId}`).set(auth(owner));
     expect(guest.body.viewerClass).toBe('V8');
     expect(ttl).toBeGreaterThan(0);

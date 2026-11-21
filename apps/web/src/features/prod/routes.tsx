@@ -2,7 +2,6 @@
 // Thay PlaceholderPage bằng trang thật và tải lười, vd.
 //   { path: '/x', lazy: () => import('./pages/XPage').then((m) => ({ Component: m.default })) }
 import type { RouteObject } from 'react-router-dom';
-import { RequireRole } from '../../shared/auth/RequireRole';
 import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const prodRoutes: RouteObject[] = [
@@ -20,26 +19,14 @@ export const prodRoutes: RouteObject[] = [
   },
   {
     path: '/xuong/san-pham',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage scr="SCR-22" title="Sản phẩm của tôi" owner="Trí" task="TASK-PROD-02" />
-      </RequireRole>
-    ),
+    lazy: async () => ({ Component: (await import('./ProductListPage')).default }),
   },
   {
     path: '/xuong/san-pham/moi',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage scr="SCR-23" title="Form sản phẩm (tạo)" owner="Trí" task="TASK-PROD-02" />
-      </RequireRole>
-    ),
+    lazy: async () => ({ Component: (await import('./ProductEditorPage')).default }),
   },
   {
     path: '/xuong/san-pham/:productId',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage scr="SCR-23" title="Form sản phẩm (sửa)" owner="Trí" task="TASK-PROD-02" />
-      </RequireRole>
-    ),
+    lazy: async () => ({ Component: (await import('./ProductEditorPage')).default }),
   },
 ];

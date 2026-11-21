@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: vCraft API
-  version: 1.3.0
+  version: 1.4.0
   description: |
     HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.3.
     ĐÓNG BĂNG sau 21/11/2026: muốn đổi phải mở PR và được 2 người còn lại duyệt (04-design §13).
@@ -2645,6 +2645,7 @@ components:
         gallery: {type: array, items: {$ref: '#/components/schemas/ImageRef'}}
         openingHours: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/OpeningHour'}}
         featuredProductIds: {type: array, items: {type: string, format: uuid}}
+        collectionProductIds: {type: array, description: 'Id mọi sản phẩm Công khai của hộ theo thứ tự bộ sưu tập hiện tại (FR-SHOW-10). Dùng để mở lại màn hình Tùy biến và gửi lại `collectionOrder` đầy đủ cho setShowroomCollection', items: {type: string, format: uuid}}
         missingForPublish: {type: array, description: Các mục còn thiếu để công khai (BRULE-09), items: {type: string, enum: [name, coverImage, story, address, location]}}
         version: {type: integer}
     UpdateShowroomInput:

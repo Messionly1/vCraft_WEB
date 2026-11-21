@@ -1,5 +1,7 @@
+import type { MediaAsset } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { BoardRow, DetailRow, MyQuoteRequestRow, OwnerDetailRow } from './rfq.repository';
+import { toImageRef } from '../media';
 
 export type ViewerClass = Schema<'ViewerClass'>;
 
@@ -66,6 +68,19 @@ export interface DetailMapperOptions {
   isMatch?: boolean;
   referenceProductIsPublic?: boolean;
   attachments?: Schema<'FileRef'>[];
+}
+
+export function toFileRefs(attachments: MediaAsset[]): Schema<'FileRef'>[] {
+  return attachments.map(({ id, kind, originalName, mimeType, sizeBytes, ...asset }) => ({
+    id,
+    kind,
+    originalName,
+    mimeType,
+    sizeBytes,
+    ...(kind === 'IMAGE'
+      ? { image: toImageRef({ id, ...asset }) }
+      : { url: `/api/v1/media/${id}/file` }),
+  }));
 }
 
 export function toQuoteRequestDetail(
@@ -150,12 +165,16 @@ export function toQuoteRequestDetail(
 
 export function toOwnerDetail(
   row: OwnerDetailRow,
+  attachments: MediaAsset[],
   now: Date = new Date(),
 ): Schema<'QuoteRequestDetail'> {
   return toQuoteRequestDetail(
     row,
     'V1',
-    { referenceProductIsPublic: row.referenceProductId != null },
+    {
+      referenceProductIsPublic: row.referenceProductId != null,
+      attachments: toFileRefs(attachments),
+    },
     now,
   );
 }

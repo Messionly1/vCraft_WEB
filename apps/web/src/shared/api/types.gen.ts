@@ -2097,6 +2097,8 @@ export interface components {
             gallery: components["schemas"]["ImageRef"][];
             openingHours: components["schemas"]["OpeningHour"][];
             featuredProductIds: string[];
+            /** @description Id mọi sản phẩm Công khai của hộ theo thứ tự bộ sưu tập hiện tại (FR-SHOW-10). Dùng để mở lại màn hình Tùy biến và gửi lại `collectionOrder` đầy đủ cho setShowroomCollection */
+            collectionProductIds?: string[];
             /** @description Các mục còn thiếu để công khai (BRULE-09) */
             missingForPublish: ("name" | "coverImage" | "story" | "address" | "location")[];
             version: number;

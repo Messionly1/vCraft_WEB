@@ -3,9 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../../shared/db/prisma';
 import { withRequestLock, withTx } from '../../shared/db/tx';
 import { bidClosesAt } from '../../shared/time/vn';
+import { bidErrors } from '../bid';
 import { applyExpiryIfDue } from './rfq.expiry';
-import { transition } from './rfq.state';
 import { rfqErrors } from './rfq.errors';
+import { transition } from './rfq.state';
 
 let dbUp = false;
 let buyerId: string;
@@ -95,7 +96,7 @@ describe('RFQ state machine and access expiry', () => {
     );
     expect(
       await prisma.quoteRequest.findUniqueOrThrow({ where: { id: request.id } }),
-    ).toMatchObject({ status: 'SENT' });
+    ).toMatchObject({ status: 'SENT', version: request.version + 1 });
     expect(
       await prisma.statusHistory.findMany({
         where: { quoteRequestId: request.id },
@@ -105,6 +106,50 @@ describe('RFQ state machine and access expiry', () => {
       { fromStatus: null, toStatus: 'DRAFT', transitionCode: 'ST-01' },
       { fromStatus: 'DRAFT', toStatus: 'SENT', transitionCode: 'ST-02' },
     ]);
+  });
+
+  it('runs operation guards before source-state errors and maps missing entities to 404 codes', async () => {
+    const request = await createRequest('DRAFT');
+    await prisma.quoteRequest.update({
+      where: { id: request.id },
+      data: { status: 'ACCEPTED' },
+    });
+    await expect(
+      withTx((tx) =>
+        transition(tx, {
+          code: 'ST-02',
+          entityType: 'QUOTE_REQUEST',
+          entityId: request.id,
+          quoteRequestId: request.id,
+          guard: () => {
+            throw rfqErrors.create('ERR-RFQ-07');
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'ERR-RFQ-07' });
+
+    await expect(
+      withTx((tx) =>
+        transition(tx, {
+          code: 'ST-02',
+          entityType: 'QUOTE_REQUEST',
+          entityId: randomUUID(),
+          quoteRequestId: randomUUID(),
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'ERR-RFQ-15', status: 404 });
+    await expect(
+      withTx((tx) =>
+        transition(tx, {
+          code: 'ST-14',
+          entityType: 'BID',
+          entityId: randomUUID(),
+          quoteRequestId: request.id,
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'ERR-BID-10', status: 404 });
+
+    expect(await prisma.statusHistory.count({ where: { quoteRequestId: request.id } })).toBe(0);
   });
 
   it('rolls back state when history insert fails and preserves append-only history', async () => {
@@ -135,7 +180,11 @@ describe('RFQ state machine and access expiry', () => {
     });
     expect(
       await prisma.quoteRequest.findUniqueOrThrow({ where: { id: request.id } }),
-    ).toMatchObject({ status: 'EXPIRED', expiredAt: closes });
+    ).toMatchObject({
+      status: 'EXPIRED',
+      expiredAt: closes,
+      version: request.version + 1,
+    });
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: request.id } })).toBe(1);
     expect(
       await prisma.notification.count({ where: { quoteRequestId: request.id, type: 'NTF_10' } }),
@@ -149,15 +198,34 @@ describe('RFQ state machine and access expiry', () => {
       status: 'EXPIRED',
     });
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: old.id } })).toBe(1);
-    await expect(withRequestLock(old.id, async () => 'should not run')).rejects.toMatchObject({
-      code: 'ERR-RFQ-08',
-    });
+    await expect(
+      withRequestLock(old.id, async () => {
+        throw rfqErrors.create('ERR-RFQ-25');
+      }),
+    ).rejects.toMatchObject({ code: 'ERR-RFQ-25' });
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: old.id } })).toBe(1);
     await expect(
-      withRequestLock(old.id, async () => 'should not run', {
-        expiryErrorCode: 'ERR-BID-08',
-      }),
-    ).rejects.toMatchObject({ code: 'ERR-BID-08' });
+      withRequestLock(
+        old.id,
+        async () => {
+          throw bidErrors.create('ERR-BID-11');
+        },
+        { expiryErrorCode: 'ERR-BID-08' },
+      ),
+    ).rejects.toMatchObject({ code: 'ERR-BID-11' });
+
+    const jobCandidate = await createRequest('SENT', new Date(Date.now() - 1000));
+    await expect(
+      withRequestLock(
+        jobCandidate.id,
+        async (tx) =>
+          (await tx.quoteRequest.findUniqueOrThrow({ where: { id: jobCandidate.id } })).status,
+        { skipLocked: true, continueAfterExpiry: true },
+      ),
+    ).resolves.toEqual({ found: true, value: 'EXPIRED' });
+    expect(await prisma.statusHistory.count({ where: { quoteRequestId: jobCandidate.id } })).toBe(
+      1,
+    );
   });
 
   it('uses seven full days after close for Bidding with a submitted bid', async () => {
@@ -185,6 +253,7 @@ describe('RFQ state machine and access expiry', () => {
       await prisma.quoteRequest.findUniqueOrThrow({ where: { id: request.id } }),
     ).toMatchObject({
       expiredAt: new Date(closes.getTime() + 7 * 86400000),
+      version: request.version + 1,
     });
     await prisma.bid.delete({ where: { id: bid.id } });
   });
@@ -209,13 +278,18 @@ describe('RFQ state machine and access expiry', () => {
   it('expires only once under concurrent access', async () => {
     const request = await createRequest('SENT', new Date(Date.now() - 1000));
     const results = await Promise.allSettled([
-      withRequestLock(request.id, async () => 'must not run'),
-      withRequestLock(request.id, async () => 'must not run'),
+      withRequestLock(request.id, async () => {
+        throw rfqErrors.create('ERR-RFQ-25');
+      }),
+      withRequestLock(request.id, async () => {
+        throw rfqErrors.create('ERR-RFQ-25');
+      }),
     ]);
-    expect(results).toMatchObject([
-      { status: 'rejected', reason: { code: 'ERR-RFQ-08' } },
-      { status: 'rejected', reason: { code: 'ERR-RFQ-08' } },
-    ]);
+    const codes = results
+      .filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+      .map(({ reason }) => reason.code)
+      .sort();
+    expect(codes).toEqual(['ERR-RFQ-08', 'ERR-RFQ-25']);
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: request.id } })).toBe(1);
     expect(await prisma.notification.count({ where: { quoteRequestId: request.id } })).toBe(1);
   });

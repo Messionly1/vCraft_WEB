@@ -28,6 +28,7 @@ let hiddenCategoryId: string;
 let hiddenProductId: string;
 let showroomId: string;
 const isActiveCategory = rfqRepo.isActiveCategory;
+const findMatchingArtisanIds = show.findMatchingArtisanIds;
 
 async function identity(role: Role, label: string) {
   const user = await prisma.user.create({
@@ -110,6 +111,19 @@ beforeAll(async () => {
   artisanId = artisan.id;
   artisanToken = artisan.token;
 
+  const nationalId = randomUUID().replace(/\D/g, '').padEnd(12, '0').slice(0, 12);
+  await prisma.artisanProfile.create({
+    data: {
+      userId: artisanId,
+      status: 'APPROVED',
+      ownerName: 'RFQ03 artisan owner',
+      nationalId,
+      activeNationalId: nationalId,
+      phone: '0912345678',
+      workshopAddress: 'Chàng Sơn, Thạch Thất, Hà Nội',
+    },
+  });
+
   const suffix = randomUUID().slice(0, 8);
   activeCategoryId = (
     await prisma.category.create({
@@ -133,6 +147,10 @@ beforeAll(async () => {
       },
     })
   ).id;
+  await prisma.showroom.update({
+    where: { id: showroomId },
+    data: { categories: { connect: { id: activeCategoryId } } },
+  });
   hiddenProductId = (
     await prisma.product.create({
       data: {
@@ -308,18 +326,19 @@ describe('TASK-RFQ-03 API', () => {
     vi.mocked(show.findMatchingArtisanIds).mockResolvedValue([artisanId]);
     const draft = await createDraft();
     const path = `/api/v1/quote-requests/${draft.body.id}`;
-    expect(
-      (await request(app).post(`${path}/publish`).set('Authorization', `Bearer ${buyerToken}`))
-        .status,
-    ).toBe(200);
+    const published = await request(app)
+      .post(`${path}/publish`)
+      .set('Authorization', `Bearer ${buyerToken}`);
+    expect(published.status).toBe(200);
+    expect(published.body.version).toBe(2);
     expect(await prisma.notification.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
 
     const updated = await request(app)
       .patch(path)
       .set('Authorization', `Bearer ${buyerToken}`)
-      .send({ version: 1, quantity: 600 });
+      .send({ version: published.body.version, quantity: 600 });
     expect(updated.status).toBe(200);
-    expect(updated.body).toMatchObject({ status: 'SENT', quantity: 600, version: 2 });
+    expect(updated.body).toMatchObject({ status: 'SENT', quantity: 600, version: 3 });
     expect(await prisma.notification.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
 
     await prisma.quoteRequest.update({
@@ -329,7 +348,7 @@ describe('TASK-RFQ-03 API', () => {
     const locked = await request(app)
       .patch(path)
       .set('Authorization', `Bearer ${buyerToken}`)
-      .send({ version: 2, quantity: 700 });
+      .send({ version: 3, quantity: 700 });
     expect(locked.status).toBe(409);
     expect(locked.body.code).toBe('ERR-RFQ-05');
   });
@@ -337,7 +356,7 @@ describe('TASK-RFQ-03 API', () => {
   it('serializes a Sent edit against the first-bid ST-03 lock so only one wins', async () => {
     const draft = await createDraft();
     const path = `/api/v1/quote-requests/${draft.body.id}`;
-    await request(app)
+    const published = await request(app)
       .post(`${path}/publish`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .expect(200);
@@ -366,7 +385,7 @@ describe('TASK-RFQ-03 API', () => {
     const edit = request(app)
       .patch(path)
       .set('Authorization', `Bearer ${buyerToken}`)
-      .send({ version: 1, quantity: 600 })
+      .send({ version: published.body.version, quantity: 600 })
       .then((response) => response);
     await new Promise((resolve) => setTimeout(resolve, 50));
     releaseLock();
@@ -377,7 +396,7 @@ describe('TASK-RFQ-03 API', () => {
     expect(editResult.body.code).toBe('ERR-RFQ-05');
     expect(
       await prisma.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } }),
-    ).toMatchObject({ status: 'BIDDING', quantity: 500, version: 1 });
+    ).toMatchObject({ status: 'BIDDING', quantity: 500, version: 3 });
     expect(
       await prisma.statusHistory.count({
         where: { quoteRequestId: draft.body.id, transitionCode: 'ST-03' },
@@ -390,6 +409,10 @@ describe('TASK-RFQ-03 API', () => {
     const draft = await createDraft({ title: 'Nháp có tệp', attachmentIds: [asset.id] });
     const other = await createDraft({ title: 'Nháp cần giữ lại' });
     expect(draft.status).toBe(201);
+    expect(draft.body.attachments).toEqual([
+      expect.objectContaining({ id: asset.id, kind: 'PDF', url: `/api/v1/media/${asset.id}/file` }),
+    ]);
+    expect(draft.body.buyerContact).toEqual({ email: expect.stringMatching(/@example\.test$/) });
     expect(
       (await prisma.mediaAsset.findUniqueOrThrow({ where: { id: asset.id } })).attachedAt,
     ).not.toBeNull();
@@ -451,6 +474,21 @@ describe('TASK-RFQ-03 API', () => {
       }),
     ).toBe(1);
     expect(await prisma.notification.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
+  });
+
+  it('publishes NTF-01 through the real show.findMatchingArtisanIds dependency', async () => {
+    vi.mocked(show.findMatchingArtisanIds).mockImplementation(findMatchingArtisanIds);
+    const draft = await createDraft();
+    const published = await request(app)
+      .post(`/api/v1/quote-requests/${draft.body.id}/publish`)
+      .set('Authorization', `Bearer ${buyerToken}`);
+
+    expect(published.status).toBe(200);
+    expect(
+      await prisma.notification.count({
+        where: { quoteRequestId: draft.body.id, recipientId: artisanId, type: 'NTF_01' },
+      }),
+    ).toBe(1);
   });
 
   it.each([

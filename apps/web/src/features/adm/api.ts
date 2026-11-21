@@ -1,0 +1,44 @@
+import { apiFetch, type AuthSession, type Schemas } from '../../shared/api/client';
+
+const profilesPath = '/admin/artisan-profiles';
+export type ProfileStatus = Schemas['ArtisanProfileStatus'];
+export type FilterStatus = ProfileStatus | 'ALL';
+
+export function registerArtisan(body: FormData) {
+  return apiFetch<AuthSession>('/auth/register/artisan', { method: 'POST', body });
+}
+
+export function getMyArtisanProfile(signal: AbortSignal) {
+  return apiFetch<Schemas['ArtisanProfileSelf']>('/me/artisan-profile', { signal });
+}
+
+export function listArtisanProfiles(
+  query: { status?: FilterStatus; q?: string; page?: number },
+  signal: AbortSignal,
+) {
+  return apiFetch<{ items: Schemas['ArtisanProfileListItem'][]; meta: Schemas['PageMeta'] }>(
+    profilesPath,
+    { query, signal },
+  );
+}
+
+function profilePath(id: string) {
+  return `${profilesPath}/${encodeURIComponent(id)}`;
+}
+
+export function getArtisanProfile(id: string, signal: AbortSignal) {
+  return apiFetch<Schemas['ArtisanProfileAdminDetail']>(profilePath(id), { signal });
+}
+
+export function approveArtisanProfile(id: string) {
+  return apiFetch<Schemas['ArtisanProfileListItem']>(`${profilePath(id)}/approve`, {
+    method: 'POST',
+  });
+}
+
+export function rejectArtisanProfile(id: string, body: Schemas['ReasonInput']) {
+  return apiFetch<Schemas['ArtisanProfileListItem']>(`${profilePath(id)}/reject`, {
+    method: 'POST',
+    body,
+  });
+}
