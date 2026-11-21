@@ -104,7 +104,7 @@ export function findOrphans(before: Date) {
   });
 }
 
-export function findExistingAssetIds(ids: string[]) {
+export async function findExistingAssetIds(ids: string[]) {
   return prisma.mediaAsset.findMany({ where: { id: { in: ids } }, select: { id: true } });
 }
 
