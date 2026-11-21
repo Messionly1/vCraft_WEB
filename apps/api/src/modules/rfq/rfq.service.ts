@@ -6,7 +6,7 @@ import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
 import type { Tx } from '../../shared/db/prisma';
-import { withRequestLock, withTx } from '../../shared/db/tx';
+import { withRequestAndUserLock, withRequestLock, withTx } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
 import { PAGE_SIZE, skipTake, toPage, type Page } from '../../shared/http/pagination';
 import { cached, hashQuery, invalidate, invalidatePrefix } from '../../shared/redis/cache';
@@ -327,9 +327,16 @@ export async function cancelQuoteRequest(
   input: CancelQuoteRequestBody = {},
   now: Date = new Date(),
 ): Promise<Schema<'QuoteRequestDetail'>> {
-  await assertOwner(requestId, buyerId);
-  const result = await withRequestLock(
+  const getCancellationUserIds = async (tx: Tx): Promise<string[]> => {
+    const request = await repo.findForWrite(tx, requestId);
+    if (!request) return [buyerId];
+    const bids = await repo.findCancellationBids(tx, requestId);
+    return [...new Set([request.buyerId, ...bids.map((bid) => bid.artisanId)])];
+  };
+
+  const result = await withRequestAndUserLock(
     requestId,
+    getCancellationUserIds,
     async (tx) => {
       const current = await repo.findForWrite(tx, requestId);
       if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
