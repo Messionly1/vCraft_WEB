@@ -20,7 +20,7 @@
 | `docs/05-ui-spec.md` | v0.2: §1 bảng route; §2 design token, §3 thành phần `shared/ui`, §5 quy tắc responsive / trợ năng (TASK-MEDIA-01, nhánh `feat/media-TASK-MEDIA-01`); §4 bố cục chờ TASK-MEDIA-05 |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28); SHOW-01; RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (cuối 21/11) | **Đã merge:** #1 … #22, #25 … #28, #31, #36, #40 … #42. **Đã review, chờ Trí sửa:** #37 (mức giả lập mạng, §9). **Chưa review:** #29 SHOW-02 web, #33 PROD-03 web (đã đổi base sang `main`), #34 MEDIA-05 (đổi base sang `main`, **đang conflict**); #30, #32, #35, #38 trỏ vào `stack/*-base`; #43 RFQ-05 (trên #24). **Draft:** #23 (đã đổi base sang `main`), #24 (Huy), #39 (Trí). #44 (context của Trí) được thay bằng PR này |
+| PR (cuối 21/11) | **Đã merge:** #1 … #22, #25 … #29, #31, #33, #36, #40 … #42. `main` sau merge: typecheck, lint, test, build web đều xanh. **Đã review, chờ Trí sửa:** #37 (mức giả lập mạng, §9). **Chưa review:** #34 MEDIA-05 (base `main`, **đang conflict**, Trí cần merge `main` vào); #30, #32, #35, #38 trỏ vào `stack/*-base`, cần rebase lên `main`; #43 RFQ-05 (trên #24). **Draft:** #23 (base `main`), #24 (Huy), #39 (Trí). #44 (context của Trí) được thay bằng PR này |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
@@ -95,6 +95,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 |---|---|---|
 | 21/11 | Thắng | Merge #42, #16, #22, #41, #26, #27, #20, #28 (Huy tự merge #19). #20 đổi base sang `main`, kiểm typecheck / lint / test trên bản gộp với `main` mới trước khi merge. Chốt #22: hộ bị khóa thì trang QR bỏ `product.id` |
 | 21/11 | Thắng | Review lại và approve #19, #20 (Huy), #16, #26, #27, #41 (Trí): mọi góp ý đã sửa đúng. Review #28 (approve, 2 điểm nhỏ), #37 (1 điểm quan trọng về mức giả lập mạng) |
+| 21/11 | Thắng | Review và merge #33 (SCR-04, SCR-05 web) và #29 (SCR-21 web), mỗi PR còn 1–2 điểm nhỏ (§9). Hỏi Huy về tham số `referenceProductId` cho form SCR-33 |
 | 21/11 | Trí | Review và approve 9 PR của Thắng (#7 … #15). Sửa review đợt 1 (#17, #18, #21, #25, #36) và đợt 2 (#16, #22, #26, #27, #41) của Thắng |
 | 21/11 | Thắng | PR #42 `registerArtisan` (FR-ADM-01): multipart + `prepareProfileImages`, một transaction gồm tài khoản, hồ sơ, ảnh, NTF-18, phiên; 17 ca test. `auth/index.ts` thêm `hashPassword`, `startSession` (design §3.3). Phụ thuộc #17 |
 | 21/11 | Thắng | Merge #8, #9, #7, #10, #11, #15, #12, #13, #14 vào `main` (merge commit, CI xanh từng bước). Sửa `test/infra.int.test.ts` thu hồi phiên qua `revokeSessions` (cache Redis của #10 che việc xóa row); gỡ conflict import `AppLayout.tsx` ở #12 |
@@ -138,10 +139,13 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - #21: lỗi `note` / `version` rơi vào thông báo của `ERR-BATCH-01` (`batch.routes.ts`); thông báo `ERR-MEDIA-10` viết cứng.
 - #36: `afterEach` xóa mọi key `rl:api:ip:*` trong Redis dùng chung (dễ phá test rate-limit chạy song song; nên nâng ngưỡng qua env). L5 còn `it.todo` kiểm `ERR-QR-01` (#22 đã merge, làm được).
 
-**Đợt 3, 4 (đã merge)**: #16, #22, #26, #27, #41, #28. Còn nhỏ:
+**Đợt 3, 4 (đã merge)**: #16, #22, #26, #27, #41, #28, #29, #33. Còn nhỏ:
 - ~~#22: hộ bị khóa thì bỏ `product.id`~~ Thắng chốt giữ cách của Trí (21/11).
 - #22: mã lô không tồn tại không được cache. Trí chấp nhận vì đã có rate-limit; xem lại nếu đo tải thấy bị dò.
 - #28: sửa mốc có `stageId` ngoài danh sách công đoạn thì lưu thành tên tự đặt; chuỗi `ERR-QR-02` viết cứng trong `BatchQr`.
+- #33 (nên sửa): xóa trống ô tìm rồi bấm Tìm → `?q=` → trang không hiện danh sách. Sửa `updateFilters({ q: keyword || undefined })`.
+- #33: CTA `/mua-si/yeu-cau/moi?referenceProductId=`: form SCR-33 của Huy (TASK-RFQ-06) phải đọc đúng tham số này.
+- #29: chuyển thẻ ở SCR-21 làm mất thay đổi chưa lưu, không cảnh báo. Thẻ Tùy biến (FR-SHOW-10) hết bị chặn vì #31 đã merge.
 
 **Mẫu lỗi hay gặp (soát ở mọi PR)**
 - Cache: tổng `max-age` trình duyệt cộng TTL Redis phải ≤ 60 giây; khi ghi phải xóa **mọi** key liên quan (ví dụ `cache:map:pins`), không chỉ key chính.
