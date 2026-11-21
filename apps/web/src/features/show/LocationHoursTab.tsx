@@ -154,7 +154,7 @@ function OpeningHoursForm({ showroom }: { showroom: Showroom }) {
           return (
             <div
               key={day.weekday}
-              className="grid gap-2 border-b border-paper-edge pb-2 sm:grid-cols-3"
+              className="grid gap-2 border-b border-paper-edge pb-2 md:grid-cols-3"
             >
               <FormField label={weekdays[index]}>
                 <Select
@@ -198,11 +198,15 @@ function OpeningHoursForm({ showroom }: { showroom: Showroom }) {
           );
         })}
       </FieldGroup>
-      <FormField label="Nhận khách tham quan hoặc trải nghiệm" error={form.fields.acceptsVisitors}>
+      <FormField
+        label="Nhận khách tham quan hoặc trải nghiệm"
+        error={form.fields.acceptsVisitors}
+        className="[&>label]:flex [&>label]:min-h-touch [&>label]:items-center"
+      >
         <Input
           type="checkbox"
           checked={acceptsVisitors}
-          className="h-11 !w-11 cursor-pointer accent-brand"
+          className="min-h-touch min-w-touch !w-auto justify-self-start self-start cursor-pointer accent-brand"
           onChange={(event) => {
             setAcceptsVisitors(event.target.checked);
             form.clearField('acceptsVisitors');

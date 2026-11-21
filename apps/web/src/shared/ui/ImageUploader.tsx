@@ -25,6 +25,7 @@ export interface ImageUploaderProps {
   max: number;
   label?: string;
   hint?: string;
+  fallbackAlt?: string;
   accept?: string;
   upload?: UploadFn;
 }
@@ -105,7 +106,7 @@ function ActionIcon({ d }: { d: string }) {
   );
 }
 
-function ItemPreview({ item }: { item: UploaderItem }) {
+function ItemPreview({ item, fallbackAlt }: { item: UploaderItem; fallbackAlt?: string }) {
   const preview = item.previewUrl;
   const image: Schemas['ImageRef'] | undefined = preview
     ? { id: item.key, isPrivate: false, urls: { thumb: preview, medium: preview, large: preview } }
@@ -113,7 +114,8 @@ function ItemPreview({ item }: { item: UploaderItem }) {
   return (
     <ImageFrame
       image={image && { ...image, alt: item.alt || undefined }}
-      alt={item.fileName}
+      alt={fallbackAlt ?? item.fileName}
+      variant="thumb"
       ratio="1/1"
     />
   );
@@ -128,6 +130,7 @@ export function ImageUploader({
   max,
   label = 'Ảnh',
   hint,
+  fallbackAlt,
   accept = DEFAULT_ACCEPT,
   upload = uploadMedia,
 }: ImageUploaderProps) {
@@ -334,7 +337,7 @@ export function ImageUploader({
         role="group"
         aria-label={`Thả tệp vào vùng ${label}`}
         className={cn(
-          'grid justify-items-start gap-2 rounded-card border border-dashed p-3',
+          'grid justify-items-start gap-2 rounded-card border border-dashed p-3 motion-safe:transition-colors motion-safe:duration-fast',
           draggingFiles ? 'border-brand bg-brand-50' : 'border-paper-edge',
         )}
         onDragEnter={(event) => {
@@ -412,7 +415,7 @@ export function ImageUploader({
                   draggedKey.current = undefined;
                 }}
               >
-                <ItemPreview item={item} />
+                <ItemPreview item={item} fallbackAlt={fallbackAlt} />
                 {index === 0 && (
                   <span className="absolute left-2 top-2 rounded-pill bg-paper-light px-2 py-1 text-xs font-semibold text-brand">
                     Ảnh đại diện

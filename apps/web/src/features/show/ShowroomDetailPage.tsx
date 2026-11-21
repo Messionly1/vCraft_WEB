@@ -2,22 +2,17 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
+import { Card, CardBody, ErrorBanner, ImageFrame, Skeleton, StatusBadge } from '../../shared/ui';
 import { getShowroom } from './api';
-import {
-  gridClass,
-  linkClass,
-  ShowroomImage,
-  ShowroomNotice,
-  ShowroomSkeleton,
-  ShowroomTags,
-} from './showroomUi';
+import { gridClass, linkClass, ShowroomSkeleton, ShowroomTags } from './showroomUi';
 import { useShowroomLoad } from './useShowroomLoad';
 
 const ShowroomMap = lazy(() => import('./ShowroomMap'));
 
 const mapPlaceholder = (
-  <div role="status" className="h-60 rounded-xl bg-paper-dark p-4">
-    Đang tải bản đồ
+  <div role="status" className="relative">
+    <Skeleton className="h-60 rounded-card" />
+    <span className="absolute left-4 top-4">Đang tải bản đồ</span>
   </div>
 );
 
@@ -40,7 +35,7 @@ function MapWhenNear({ children }: { children: ReactNode }) {
   return <div ref={anchor}>{near ? children : mapPlaceholder}</div>;
 }
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
-const pageClass = 'mx-auto max-w-6xl px-4 py-8 sm:py-12';
+const pageClass = 'mx-auto w-full min-w-0 max-w-page px-4 py-8 sm:py-12';
 const proseClass = 'whitespace-pre-line break-words leading-relaxed text-ink-muted';
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
@@ -54,35 +49,37 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function ProductGrid({ products }: { products: Schemas['ProductCard'][] }) {
   return (
-    <div className={gridClass}>
+    <ul className={gridClass}>
       {products.map((product) => (
-        <Link
-          key={product.id}
-          to={`/san-pham/${product.id}`}
-          className="group block overflow-hidden rounded-xl border border-paper-dark bg-white/55 hover:border-brand-light"
-        >
-          <ShowroomImage className="aspect-[4/3]" image={product.thumbnail} size="thumb" />
-          <div className="space-y-1 p-4">
-            <h4 className="break-words font-semibold text-brand-dark group-hover:underline">
-              {product.name}
-            </h4>
-            <p className="text-sm text-ink-muted">
-              Giá tham khảo {formatVnd(product.referencePrice)} / chiếc
-            </p>
-          </div>
-        </Link>
+        <Card as="li" key={product.id} interactive className="overflow-visible">
+          <Link
+            to={`/san-pham/${product.id}`}
+            className="group block h-full min-h-touch overflow-hidden rounded-card"
+          >
+            <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
+            <CardBody>
+              <h4 className="break-words font-semibold text-brand-dark group-hover:underline">
+                {product.name}
+              </h4>
+              <p className="text-sm text-ink-muted">
+                Giá tham khảo {formatVnd(product.referencePrice)} / chiếc
+              </p>
+            </CardBody>
+          </Link>
+        </Card>
       ))}
-    </div>
+    </ul>
   );
 }
 
 function OpeningHours({ showroom }: { showroom: Schemas['ShowroomPublic'] }) {
   return (
     <Block title="Giờ mở cửa">
-      <p className="text-sm font-semibold text-brand-dark">
-        {showroom.isOpenNow ? 'Đang mở cửa' : 'Hiện đóng cửa'}
-      </p>
-      <dl className="max-w-lg divide-y divide-paper-dark rounded-xl border border-paper-dark bg-white/55 px-4">
+      <StatusBadge
+        label={showroom.isOpenNow ? 'Đang mở cửa' : 'Hiện đóng cửa'}
+        tone={showroom.isOpenNow ? 'success' : 'neutral'}
+      />
+      <dl className="max-w-lg divide-y divide-paper-dark rounded-card border border-paper-edge bg-paper-light px-4">
         {weekdays.map((day, index) => {
           const hours = showroom.openingHours.find(({ weekday }) => weekday === index + 1);
           return (
@@ -132,153 +129,181 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
         <Link to="/showroom" className={linkClass}>
           Về danh bạ hộ
         </Link>
-        <ShowroomImage
+        <ImageFrame
           image={coverImage}
-          size="large"
-          className="aspect-[4/3] rounded-xl sm:aspect-[16/7]"
+          alt={name}
+          variant="large"
+          ratio="16/9"
+          priority
+          className="rounded-card"
         />
         <h1 className="break-words text-3xl font-bold text-brand-dark sm:text-5xl">{name}</h1>
         <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
       </header>
-      <Block title="Câu chuyện làm nghề">
-        <p className={proseClass}>{story}</p>
-      </Block>
-      {familyHistory?.trim() && (
-        <Block title="Lịch sử gia đình">
-          <p className={proseClass}>{familyHistory}</p>
-        </Block>
-      )}
-      {artisans.length > 0 && (
-        <Block title="Nghệ nhân">
-          <ul className={gridClass}>
-            {artisans.map((artisan, index) => (
-              <li
-                key={artisan.id ?? index}
-                className="overflow-hidden rounded-xl border border-paper-dark bg-white/55"
-              >
-                {artisan.portrait && (
-                  <ShowroomImage image={artisan.portrait} size="medium" className="aspect-[4/3]" />
-                )}
-                <div className="space-y-1 p-4">
-                  <h3 className="break-words font-semibold text-brand-dark">{artisan.name}</h3>
-                  {artisan.bio && <p className={proseClass}>{artisan.bio}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Block>
-      )}
-      {certificates.length > 0 && (
-        <Block title="Chứng nhận">
-          <ul className={gridClass}>
-            {certificates.map((certificate) => (
-              <li
-                key={certificate.id}
-                className="overflow-hidden rounded-xl border border-paper-dark bg-white/55"
-              >
-                {certificate.image && (
-                  <ShowroomImage image={certificate.image} size="medium" className="aspect-[4/3]" />
-                )}
-                <div className="space-y-1 p-4">
-                  <h3 className="break-words font-semibold text-brand-dark">{certificate.name}</h3>
-                  {(certificate.issuer || certificate.issuedYear) && (
-                    <p className="break-words text-sm text-ink-muted">
-                      {[certificate.issuer, certificate.issuedYear].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Block>
-      )}
-      {gallery.length > 0 && (
-        <Block title="Thư viện ảnh">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {gallery.map((image) => (
-              <ShowroomImage
-                key={image.id}
-                image={image}
-                size="medium"
-                className="aspect-[4/3] rounded-lg"
-              />
-            ))}
-          </div>
-        </Block>
-      )}
-      {(featuredProducts.length > 0 || products.length > 0) && (
-        <Block title="Bộ sưu tập sản phẩm">
-          {featuredProducts.length > 0 && (
-            <>
-              <h3 className="font-semibold text-brand-dark">Sản phẩm nổi bật</h3>
-              <ProductGrid products={featuredProducts} />
-            </>
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-8">
+          <Block title="Câu chuyện làm nghề">
+            <p className={proseClass}>{story}</p>
+          </Block>
+          {familyHistory?.trim() && (
+            <Block title="Lịch sử gia đình">
+              <p className={proseClass}>{familyHistory}</p>
+            </Block>
           )}
-          {products.length > 0 && (
-            <>
-              <h3 className="font-semibold text-brand-dark">Sản phẩm trong bộ sưu tập</h3>
-              <ProductGrid products={products} />
-            </>
+          {artisans.length > 0 && (
+            <Block title="Nghệ nhân">
+              <ul className={gridClass}>
+                {artisans.map((artisan, index) => (
+                  <li
+                    key={artisan.id ?? index}
+                    className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
+                  >
+                    {artisan.portrait && (
+                      <ImageFrame
+                        image={artisan.portrait}
+                        alt={artisan.name}
+                        variant="thumb"
+                        ratio="4/3"
+                      />
+                    )}
+                    <div className="space-y-1 p-4">
+                      <h3 className="break-words font-semibold text-brand-dark">{artisan.name}</h3>
+                      {artisan.bio && <p className={proseClass}>{artisan.bio}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Block>
           )}
-          {productTotal > 24 && (
-            <Link to={`/san-pham?showroomId=${id}`} className={linkClass}>
-              Xem tất cả
-            </Link>
+          {certificates.length > 0 && (
+            <Block title="Chứng nhận">
+              <ul className={gridClass}>
+                {certificates.map((certificate) => (
+                  <li
+                    key={certificate.id}
+                    className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
+                  >
+                    {certificate.image && (
+                      <ImageFrame
+                        image={certificate.image}
+                        alt={certificate.name}
+                        variant="thumb"
+                        ratio="4/3"
+                      />
+                    )}
+                    <div className="space-y-1 p-4">
+                      <h3 className="break-words font-semibold text-brand-dark">
+                        {certificate.name}
+                      </h3>
+                      {(certificate.issuer || certificate.issuedYear) && (
+                        <p className="break-words text-sm text-ink-muted">
+                          {[certificate.issuer, certificate.issuedYear].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Block>
           )}
-        </Block>
-      )}
-      {recentBatches.length > 0 && (
-        <Block title="Lô gần đây">
-          <ul className="space-y-2">
-            {recentBatches.map((batch) => (
-              <li key={batch.code}>
-                <Link to={batch.publicUrl} className={linkClass}>
-                  {batch.productName} · {batch.code}
+          {gallery.length > 0 && (
+            <Block title="Thư viện ảnh">
+              <div className={gridClass}>
+                {gallery.map((image) => (
+                  <ImageFrame
+                    key={image.id}
+                    image={image}
+                    alt={name}
+                    variant="medium"
+                    ratio="4/3"
+                    className="rounded-card"
+                  />
+                ))}
+              </div>
+            </Block>
+          )}
+          {(featuredProducts.length > 0 || products.length > 0) && (
+            <Block title="Bộ sưu tập sản phẩm">
+              {featuredProducts.length > 0 && (
+                <>
+                  <h3 className="font-semibold text-brand-dark">Sản phẩm nổi bật</h3>
+                  <ProductGrid products={featuredProducts} />
+                </>
+              )}
+              {products.length > 0 && (
+                <>
+                  <h3 className="font-semibold text-brand-dark">Sản phẩm trong bộ sưu tập</h3>
+                  <ProductGrid products={products} />
+                </>
+              )}
+              {productTotal > 24 && (
+                <Link to={`/san-pham?showroomId=${id}`} className={linkClass}>
+                  Xem tất cả
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </Block>
-      )}
-      <Block title="Vị trí trên bản đồ">
-        <p className="break-words text-ink-muted">{address}</p>
-        <MapWhenNear>
-          <Suspense fallback={mapPlaceholder}>
-            <ShowroomMap latitude={latitude} longitude={longitude} name={name} />
-          </Suspense>
-        </MapWhenNear>
-      </Block>
-      {openingHours.length > 0 && <OpeningHours showroom={showroom} />}
-      <Block title="Liên hệ">
-        <p>
-          Điện thoại{' '}
-          <a className={linkClass} href={`tel:${contactPhone}`}>
-            {contactPhone}
-          </a>
-        </p>
-        {contactEmail && (
-          <p className="break-words">
-            Email{' '}
-            <a className={linkClass} href={`mailto:${contactEmail}`}>
-              {contactEmail}
-            </a>
-          </p>
-        )}
-        {otherLinks?.trim() && (
-          <p className={proseClass}>
-            {/^https?:\/\/\S+$/i.test(otherLinks.trim()) ? (
-              <a className={linkClass} href={otherLinks.trim()}>
-                {otherLinks.trim()}
+              )}
+            </Block>
+          )}
+          {recentBatches.length > 0 && (
+            <Block title="Lô gần đây">
+              <ul className="space-y-2">
+                {recentBatches.map((batch) => (
+                  <li key={batch.code}>
+                    <Link to={batch.publicUrl} className={linkClass}>
+                      <span className="min-w-0">
+                        {batch.productName} · {batch.code}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+        </div>
+        <aside className="min-w-0 space-y-8">
+          <Block title="Vị trí trên bản đồ">
+            <p className="break-words text-ink-muted">{address}</p>
+            <MapWhenNear>
+              <Suspense fallback={mapPlaceholder}>
+                <ShowroomMap latitude={latitude} longitude={longitude} name={name} />
+              </Suspense>
+            </MapWhenNear>
+          </Block>
+          {openingHours.length > 0 && <OpeningHours showroom={showroom} />}
+          <Block title="Liên hệ">
+            <p>
+              Điện thoại{' '}
+              <a className={linkClass} href={`tel:${contactPhone}`}>
+                {contactPhone}
               </a>
-            ) : (
-              otherLinks
+            </p>
+            {contactEmail && (
+              <p className="break-words">
+                Email{' '}
+                <a className={linkClass} href={`mailto:${contactEmail}`}>
+                  {contactEmail}
+                </a>
+              </p>
             )}
-          </p>
-        )}
-        <p className="text-sm text-ink-muted">
-          {acceptsVisitors ? 'Có nhận khách tham quan' : 'Không nhận khách tham quan'}
-        </p>
-      </Block>
+            {otherLinks?.trim() && (
+              <p className={proseClass}>
+                {/^https?:\/\/\S+$/i.test(otherLinks.trim()) ? (
+                  <a className={linkClass} href={otherLinks.trim()}>
+                    {otherLinks.trim()}
+                  </a>
+                ) : (
+                  otherLinks
+                )}
+              </p>
+            )}
+            <div>
+              <StatusBadge
+                label={acceptsVisitors ? 'Có nhận khách tham quan' : 'Không nhận khách tham quan'}
+                tone={acceptsVisitors ? 'success' : 'neutral'}
+              />
+            </div>
+          </Block>
+        </aside>
+      </div>
     </article>
   );
 }
@@ -292,22 +317,28 @@ export default function ShowroomDetailPage() {
   return (
     <section className={pageClass}>
       {result ? (
-        <ShowroomNotice
-          title={unavailable ? 'Không tìm thấy showroom' : 'Không tải được showroom'}
-          error={result.error}
-        >
-          {unavailable ? (
-            <Link to="/showroom" className={linkClass}>
-              Về danh bạ hộ
-            </Link>
-          ) : (
-            <button type="button" onClick={retry} className={linkClass}>
-              Thử lại
-            </button>
-          )}
-        </ShowroomNotice>
+        <>
+          <h1 className="sr-only">Showroom</h1>
+          <ErrorBanner
+            title={unavailable ? 'Không tìm thấy showroom' : 'Không tải được showroom'}
+            error={
+              result.error instanceof ApiError ? result.error.message : 'Vui lòng thử lại sau.'
+            }
+            onRetry={unavailable ? undefined : retry}
+            action={
+              unavailable && (
+                <Link to="/showroom" className={linkClass}>
+                  Về danh bạ hộ
+                </Link>
+              )
+            }
+          />
+        </>
       ) : (
-        <ShowroomSkeleton detail />
+        <>
+          <h1 className="sr-only">Showroom</h1>
+          <ShowroomSkeleton detail />
+        </>
       )}
     </section>
   );

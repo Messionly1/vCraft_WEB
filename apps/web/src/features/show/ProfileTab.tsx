@@ -170,6 +170,7 @@ export function ProfileTab({ showroom }: { showroom: Showroom }) {
       </FormField>
       <ShowroomImages
         label="Ảnh bìa"
+        fallbackAlt={values.name.trim() || 'Ảnh bìa'}
         max={1}
         value={cover}
         error={form.fields.coverImageId}
@@ -259,6 +260,7 @@ export function ProfileTab({ showroom }: { showroom: Showroom }) {
             </FormField>
             <ShowroomImages
               label="Ảnh chân dung"
+              fallbackAlt={name.trim() || 'Ảnh chân dung'}
               max={1}
               value={images}
               initialImages={portrait ? [portrait] : []}

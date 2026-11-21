@@ -1,15 +1,19 @@
 import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
-import { listCategories, listProcessStages, listShowrooms } from './api';
+import { ApiError } from '../../shared/api/client';
 import {
-  gridClass,
-  linkClass,
-  ShowroomImage,
-  ShowroomNotice,
-  ShowroomSkeleton,
-  ShowroomTags,
-} from './showroomUi';
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorBanner,
+  ImageFrame,
+  Select,
+  Skeleton,
+  StatusBadge,
+} from '../../shared/ui';
+import { listCategories, listProcessStages, listShowrooms } from './api';
+import { gridClass, linkClass, ShowroomSkeleton, ShowroomTags } from './showroomUi';
 import { useShowroomLoad } from './useShowroomLoad';
 
 async function loadFilters(signal: AbortSignal) {
@@ -22,21 +26,28 @@ async function loadFilters(signal: AbortSignal) {
 
 function DirectoryCard({ showroom }: { showroom: Schemas['ShowroomCard'] }) {
   return (
-    <Link
-      to={`/showroom/${encodeURIComponent(showroom.slug)}`}
-      className="group block overflow-hidden rounded-xl border border-paper-dark bg-white/55 hover:border-brand-light"
-    >
-      <ShowroomImage className="aspect-[4/3]" image={showroom.coverImage} size="thumb" />
-      <div className="space-y-2.5 p-4">
-        <h2 className="break-words text-lg font-semibold text-brand-dark group-hover:underline">
-          {showroom.name}
-        </h2>
-        <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
-        <p className="text-sm text-ink-muted">
-          {showroom.acceptsVisitors ? 'Có nhận khách tham quan' : 'Không nhận khách tham quan'}
-        </p>
-      </div>
-    </Link>
+    <Card as="li" interactive className="overflow-visible">
+      <Link
+        to={`/showroom/${encodeURIComponent(showroom.slug)}`}
+        className="group block h-full min-h-touch overflow-hidden rounded-card"
+      >
+        <ImageFrame image={showroom.coverImage} alt={showroom.name} variant="thumb" ratio="1/1" />
+        <CardBody>
+          <h2 className="break-words text-lg font-semibold text-brand-dark group-hover:underline">
+            {showroom.name}
+          </h2>
+          <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
+          <div>
+            <StatusBadge
+              label={
+                showroom.acceptsVisitors ? 'Có nhận khách tham quan' : 'Không nhận khách tham quan'
+              }
+              tone={showroom.acceptsVisitors ? 'success' : 'neutral'}
+            />
+          </div>
+        </CardBody>
+      </Link>
+    </Card>
   );
 }
 
@@ -54,8 +65,8 @@ function DirectoryFilter({
   return (
     <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-brand-dark">
       {label}
-      <select
-        className="min-w-0 rounded-md border border-brand-light bg-white px-3 py-2 font-normal text-ink"
+      <Select
+        className="font-normal"
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -68,7 +79,7 @@ function DirectoryFilter({
             {name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -105,10 +116,10 @@ export default function ShowroomDirectoryPage() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:py-12">
+    <section className="mx-auto max-w-page space-y-6 px-4 py-8 sm:py-12">
       <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Danh bạ hộ làm nghề</h1>
       {filters.result?.data && (
-        <div className="grid gap-3 rounded-xl border border-paper-dark bg-white/55 p-4 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-2">
           <DirectoryFilter
             label="Danh mục"
             value={categoryId}
@@ -123,43 +134,69 @@ export default function ShowroomDirectoryPage() {
           />
         </div>
       )}
+      {!filters.result && (
+        <div
+          role="status"
+          aria-label="Đang tải bộ lọc"
+          className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-2"
+        >
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+        </div>
+      )}
       {filters.result && 'error' in filters.result && (
-        <ShowroomNotice title="Không tải được bộ lọc" error={filters.result.error}>
-          <button type="button" className={linkClass} onClick={filters.retry}>
-            Thử lại
-          </button>
-        </ShowroomNotice>
+        <ErrorBanner
+          title="Không tải được bộ lọc"
+          error={
+            filters.result.error instanceof ApiError
+              ? filters.result.error.message
+              : 'Vui lòng thử lại sau.'
+          }
+          onRetry={filters.retry}
+        />
       )}
       {!directory.result && <ShowroomSkeleton />}
       {directory.result && 'error' in directory.result && (
-        <ShowroomNotice title="Không tải được danh bạ hộ" error={directory.result.error}>
-          <div className="flex flex-wrap justify-center gap-4">
-            <button type="button" className={linkClass} onClick={directory.retry}>
-              Thử lại
-            </button>
-            {(categoryId || stageId) && (
+        <ErrorBanner
+          title="Không tải được danh bạ hộ"
+          error={
+            directory.result.error instanceof ApiError
+              ? directory.result.error.message
+              : 'Vui lòng thử lại sau.'
+          }
+          onRetry={directory.retry}
+          action={
+            (categoryId || stageId) && (
               <Link to="/showroom" className={linkClass}>
                 Xóa bộ lọc
               </Link>
-            )}
-          </div>
-        </ShowroomNotice>
+            )
+          }
+        />
       )}
       {data &&
         (data.items.length ? (
-          <div className={gridClass}>
+          <ul className={gridClass}>
             {data.items.map((showroom) => (
               <DirectoryCard key={showroom.id} showroom={showroom} />
             ))}
-          </div>
+          </ul>
         ) : (
-          <ShowroomNotice title="Không có showroom phù hợp">
-            {(categoryId || stageId) && (
-              <Link to="/showroom" className={linkClass}>
-                Xóa bộ lọc
-              </Link>
-            )}
-          </ShowroomNotice>
+          <EmptyState
+            title="Không có showroom phù hợp"
+            description={
+              categoryId || stageId
+                ? 'Thử chọn danh mục hoặc công đoạn khác.'
+                : 'Danh bạ chưa có hộ làm nghề để hiển thị.'
+            }
+            action={
+              (categoryId || stageId) && (
+                <Link to="/showroom" className={linkClass}>
+                  Xóa bộ lọc
+                </Link>
+              )
+            }
+          />
         ))}
       {data && (pageCount > 1 || page > 1) && (
         <nav
@@ -172,7 +209,7 @@ export default function ShowroomDirectoryPage() {
             </Link>
           )}
           {page <= pageCount && (
-            <span>
+            <span aria-current="page" className="min-h-touch content-center break-all">
               Trang {page} / {pageCount}
             </span>
           )}

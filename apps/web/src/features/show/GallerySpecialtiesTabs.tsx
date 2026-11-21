@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { z } from 'zod';
 import { useLoad } from '../../shared/api/useLoad';
-import { ErrorBanner, SkeletonText } from '../../shared/ui';
+import { EmptyState, ErrorBanner, Skeleton } from '../../shared/ui';
 import { listCategories } from '../prod/api';
 import { listProcessStages, setShowroomGallery, setShowroomSpecialties } from './api';
 import {
@@ -42,6 +42,7 @@ export function GalleryTab({ showroom }: { showroom: Showroom }) {
     >
       <ShowroomImages
         label="Ảnh thư viện"
+        fallbackAlt={showroom.name}
         max={30}
         value={images}
         initialImages={showroom.gallery}
@@ -85,9 +86,7 @@ function SpecialtyChoices({
   const unavailable = selected.filter(({ id }) => !options.some((option) => option.id === id));
   return (
     <FieldGroup label={`${label} (${selected.length}/${max})`} error={error}>
-      {options.length === 0 && unavailable.length === 0 && (
-        <p className="text-sm text-ink-muted">Chưa có lựa chọn.</p>
-      )}
+      {options.length === 0 && unavailable.length === 0 && <EmptyState title="Chưa có lựa chọn." />}
       <div className="grid gap-x-4 sm:grid-cols-2">
         {[...options, ...unavailable].map((option) => {
           const checked = selected.some(({ id }) => id === option.id);
@@ -96,7 +95,7 @@ function SpecialtyChoices({
               <input
                 type="checkbox"
                 checked={checked}
-                className="h-5 w-5 shrink-0 cursor-pointer accent-brand"
+                className="min-h-touch min-w-touch shrink-0 cursor-pointer accent-brand"
                 disabled={!checked && selected.length >= max}
                 onChange={() =>
                   onChange(
@@ -172,7 +171,22 @@ function SpecialtiesForm({ showroom, options }: { showroom: Showroom; options: O
 
 export function SpecialtiesTab({ showroom }: { showroom: Showroom }) {
   const { resource, reload } = useLoad(loadOptions);
-  if (resource.status === 'loading') return <SkeletonText lines={4} />;
+  if (resource.status === 'loading') {
+    return (
+      <div role="status" aria-label="Đang tải chuyên môn" className="grid gap-4">
+        {[0, 1].map((group) => (
+          <div key={group} className="grid gap-2">
+            <Skeleton className="h-4 w-36" />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((row) => (
+                <Skeleton key={row} className="min-h-touch" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (resource.status === 'error') return <ErrorBanner error={resource.error} onRetry={reload} />;
   return <SpecialtiesForm showroom={showroom} options={resource.data} />;
 }

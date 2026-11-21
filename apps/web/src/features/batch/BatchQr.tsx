@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import QRCode from 'qrcode';
+import { Link } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { buttonClasses, ButtonLink, Card, CardBody, ErrorBanner, Skeleton } from '../../shared/ui';
@@ -13,10 +14,10 @@ async function makeQr(url: string, code: string): Promise<string> {
   image.height = size + 82;
   const context = image.getContext('2d');
   if (!context) throw new Error('Canvas context unavailable');
-  context.fillStyle = '#fff';
+  context.fillStyle = 'white';
   context.fillRect(0, 0, image.width, image.height);
   context.drawImage(qr, 0, 0, size, size);
-  context.fillStyle = '#000';
+  context.fillStyle = 'black';
   context.font = 'bold 48px monospace';
   context.textAlign = 'center';
   context.fillText(code, size / 2, size + 30);
@@ -30,7 +31,9 @@ export function BatchQr({ code, publicUrl }: Pick<Schemas['MyBatchDetail'], 'cod
     <Card>
       <CardBody className="grid justify-items-start gap-3">
         <h2 className="font-display text-xl font-semibold">Mã QR của lô</h2>
-        {resource.status === 'loading' && <Skeleton className="aspect-square w-full max-w-60" />}
+        {resource.status === 'loading' && (
+          <Skeleton className="aspect-[1100/1182] w-full max-w-60" />
+        )}
         {resource.status === 'error' && (
           <ErrorBanner
             title="Không tạo được mã QR"
@@ -47,14 +50,14 @@ export function BatchQr({ code, publicUrl }: Pick<Schemas['MyBatchDetail'], 'cod
             className="h-auto w-full max-w-60 rounded-control border border-paper-edge"
           />
         )}
-        <a
-          href={publicUrl}
-          className="max-w-full break-all text-sm text-brand underline"
+        <Link
+          to={publicUrl}
+          className="flex min-h-touch min-w-0 max-w-full items-center break-all text-sm text-brand underline"
           target="_blank"
           rel="noreferrer"
         >
-          {publicUrl}
-        </a>
+          <span className="min-w-0">{publicUrl}</span>
+        </Link>
         <div className="flex flex-wrap gap-2">
           {resource.status === 'ready' && (
             <a href={resource.data} download={`vcraft-${code}.png`} className={buttonClasses()}>

@@ -106,6 +106,7 @@ function CertificateEditor({
       </FormField>
       <ShowroomImages
         label="Ảnh chứng nhận"
+        fallbackAlt={name.trim() || 'Ảnh chứng nhận'}
         max={1}
         value={images}
         error={form.fields.imageId}
@@ -169,7 +170,7 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
     <>
       {actions.error != null && <ErrorBanner error={actions.error} />}
       {notice && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="rounded-control bg-success-soft px-3 py-2 text-sm text-success">
           {notice}
         </p>
       )}
@@ -192,7 +193,12 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
           >
             {certificate.image && (
               <div className="w-28">
-                <ImageFrame image={certificate.image} alt={certificate.name} ratio="1/1" />
+                <ImageFrame
+                  image={certificate.image}
+                  alt={certificate.name}
+                  variant="thumb"
+                  ratio="1/1"
+                />
               </div>
             )}
             <div className="grid min-w-0 content-start gap-2">

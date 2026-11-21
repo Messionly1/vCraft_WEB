@@ -18,15 +18,13 @@ export function EmptyState({ title, description, action, icon, className }: Empt
     <div
       className={cn(
         'flex flex-col items-center gap-3 rounded-card border border-dashed border-paper-edge',
-        'bg-paper-light px-6 py-10 text-center',
+        'min-w-0 bg-paper-light px-6 py-10 text-center [overflow-wrap:anywhere]',
         className,
       )}
     >
-      {icon ?? (
-        <span aria-hidden="true">
-          <Logo variant="mark" size={48} className="text-brand-light" />
-        </span>
-      )}
+      <span aria-hidden="true">
+        {icon ?? <Logo variant="mark" size={48} className="text-brand-light" />}
+      </span>
       <p className="font-display text-lg font-semibold text-ink">{title}</p>
       {description && <p className="max-w-md text-sm text-ink-muted">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
