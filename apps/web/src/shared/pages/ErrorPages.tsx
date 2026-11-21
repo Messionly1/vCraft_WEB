@@ -1,5 +1,5 @@
 // SCR-15 Trang lỗi: không tìm thấy / không có quyền, có đường về trang phù hợp (NFR-19.3).
-import { Link } from 'react-router-dom';
+import { ButtonLink } from '../ui';
 
 function ErrorLayout({ title, message }: { title: string; message: string }) {
   return (
@@ -7,12 +7,10 @@ function ErrorLayout({ title, message }: { title: string; message: string }) {
       <h1 className="font-display text-3xl font-semibold text-brand-dark">{title}</h1>
       <p className="mt-3 text-ink-muted">{message}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link to="/" className="rounded-md bg-brand px-4 py-2 text-paper hover:bg-brand-dark">
-          Về trang chủ
-        </Link>
-        <Link to="/showroom" className="rounded-md border border-brand px-4 py-2 text-brand">
+        <ButtonLink to="/">Về trang chủ</ButtonLink>
+        <ButtonLink to="/showroom" variant="secondary">
           Xem các hộ làm nghề
-        </Link>
+        </ButtonLink>
       </div>
     </section>
   );
