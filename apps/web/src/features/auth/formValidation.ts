@@ -18,7 +18,7 @@ export function validate(mode: AuthMode, input: Schemas['RegisterBuyerInput']): 
   }
   if (mode === 'register') {
     if (input.password.length < 8 || input.password.length > 72 ||
-        !/[a-z]/i.test(input.password) || !/[0-9]/.test(input.password)) {
+        !/\p{L}/u.test(input.password) || !/[0-9]/.test(input.password)) {
       fields.password = passwordPolicy;
     }
     if (input.displayName.length < 2 || input.displayName.length > 60) {

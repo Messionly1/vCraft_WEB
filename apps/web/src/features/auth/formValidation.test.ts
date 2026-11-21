@@ -10,6 +10,10 @@ describe('credential validation', () => {
     expect(validate('register', { ...buyer, phone: '0912345678' })).toBeNull();
   });
 
+  it('counts accented letters as letters, matching the server policy', () => {
+    expect(validate('register', { ...buyer, password: 'ươđêôă12' })).toBeNull();
+  });
+
   it.each([
     ['email', 'bad'], ['email', 'a'.repeat(250) + '@ex.vn'],
     ['password', 'quat123'], ['password', '12345678'], ['password', 'abcdefgh'],
