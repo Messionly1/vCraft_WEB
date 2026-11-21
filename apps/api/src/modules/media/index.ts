@@ -11,6 +11,7 @@ export {
   listFor,
   prepareProfileImages,
   release,
+  sweepOrphanFiles,
 } from './media.service';
 export type { PreparedProfileImages, ProfileImageFiles } from './media.service';
 

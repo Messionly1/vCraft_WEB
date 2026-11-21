@@ -20,7 +20,16 @@ import {
   withImageGate,
 } from './media.processing';
 import * as repository from './media.repository';
-import { ensureDir, pathsOf, removeAssetFiles, storageKeyOf, tempDirectory } from './media.storage';
+import {
+  ensureDir,
+  hasSafeAssetParents,
+  listAssetFileCandidates,
+  listTempFiles,
+  pathsOf,
+  removeAssetFiles,
+  storageKeyOf,
+  tempDirectory,
+} from './media.storage';
 
 const guid = z.guid();
 const HOUR_MS = 3600_000;
@@ -492,4 +501,49 @@ export async function cleanupOrphans(): Promise<void> {
       console.warn('[media] orphan cleanup failed', id, error);
     }
   }
+}
+
+export async function sweepOrphanFiles(now = new Date()): Promise<{ removed: number }> {
+  const cutoff = now.getTime() - 24 * HOUR_MS;
+  const batchSize = 500;
+  let removed = 0;
+
+  for await (const { month, candidates } of listAssetFileCandidates(cutoff)) {
+    for (let offset = 0; offset < candidates.length; offset += batchSize) {
+      const batch = candidates.slice(offset, offset + batchSize);
+      const ids = [...new Set(batch.map(({ id }) => id))];
+      let existing: Set<string>;
+      try {
+        existing = new Set((await repository.findExistingAssetIds(ids)).map(({ id }) => id));
+      } catch (error) {
+        console.warn('[media] orphan file sweep failed', month, error);
+        continue;
+      }
+
+      for (const { id, storageKey } of batch) {
+        if (existing.has(id)) continue;
+        try {
+          if (!(await hasSafeAssetParents(storageKey))) {
+            console.warn('[media] orphan file sweep skipped unsafe parents', storageKey);
+            continue;
+          }
+          await removeAssetFiles(storageKey);
+          removed++;
+        } catch (error) {
+          console.warn('[media] orphan file sweep failed', storageKey, error);
+        }
+      }
+    }
+  }
+
+  for await (const { filePath, recursive } of listTempFiles(cutoff)) {
+    try {
+      await rm(filePath, { force: true, recursive });
+      removed++;
+    } catch (error) {
+      console.warn('[media] orphan file sweep failed', filePath, error);
+    }
+  }
+
+  return { removed };
 }
