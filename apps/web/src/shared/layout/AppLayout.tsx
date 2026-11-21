@@ -3,6 +3,7 @@
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
+import { WORKSPACE } from '../auth/workspace';
 import { ButtonLink } from '../ui';
 
 const NAV = [
@@ -12,8 +13,6 @@ const NAV = [
   { to: '/san-yeu-cau', label: 'Sàn yêu cầu' },
   { to: '/tin-tuc', label: 'Tin tức' },
 ];
-
-const WORKSPACE = { BUYER: '/mua-si/yeu-cau', ARTISAN: '/xuong', ADMIN: '/quan-tri' } as const;
 
 export function AppLayout() {
   const { status, user, logout } = useAuth();
