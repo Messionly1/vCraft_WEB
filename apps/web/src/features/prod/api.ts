@@ -1,6 +1,28 @@
 import { apiFetch, type Schemas } from '../../shared/api/client';
+import type { operations } from '../../shared/api/types.gen';
 
 type ProductStatus = Schemas['ProductStatus'];
+type ListProducts = operations['listProducts'];
+type GetProduct = operations['getProduct'];
+
+export type ListProductsQuery = NonNullable<ListProducts['parameters']['query']>;
+
+export function listProducts(query: ListProductsQuery, signal?: AbortSignal) {
+  return apiFetch<ListProducts['responses'][200]['content']['application/json']>('/products', {
+    query,
+    signal,
+  });
+}
+
+export function getProduct(
+  id: GetProduct['parameters']['path']['productId'],
+  signal?: AbortSignal,
+) {
+  return apiFetch<GetProduct['responses'][200]['content']['application/json']>(
+    `/products/${encodeURIComponent(id)}`,
+    { signal },
+  );
+}
 
 export function listCategories(signal?: AbortSignal) {
   return apiFetch<{ items: Schemas['Category'][] }>('/categories', { signal });
