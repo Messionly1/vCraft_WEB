@@ -22,7 +22,7 @@ export function RequireRole({ roles = [], allowUnapproved = false, children }: P
 
   if (status === 'loading') return <p className="p-6 text-ink-muted">Đang tải…</p>;
   if (status === 'guest' || !user) {
-    const returnTo = encodeURIComponent(location.pathname + location.search);
+    const returnTo = encodeURIComponent(location.pathname + location.search + location.hash);
     return <Navigate to={`/dang-nhap?returnTo=${returnTo}`} replace />;
   }
   if (roles.length > 0 && !roles.includes(user.role)) return <ForbiddenPage />;
