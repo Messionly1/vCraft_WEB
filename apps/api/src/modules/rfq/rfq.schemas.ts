@@ -51,7 +51,33 @@ export const listQuoteRequestsQuery = z
   })
   .strict();
 
+export const listMyQuoteRequestsQuery = z
+  .object({
+    status: z
+      .enum([
+        'DRAFT',
+        'SENT',
+        'BIDDING',
+        'ACCEPTED',
+        'IN_PRODUCTION',
+        'DELIVERED',
+        'CANCELLED',
+        'EXPIRED',
+      ])
+      .optional(),
+    page: pageQuery,
+  })
+  .strict();
+
+export const cancelQuoteRequestBody = z
+  .object({
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
 export type CreateQuoteRequestBody = z.infer<typeof createQuoteRequestBody>;
 export type UpdateQuoteRequestBody = z.infer<typeof updateQuoteRequestBody>;
 export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
 export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuery>;
+export type ListMyQuoteRequestsQuery = z.infer<typeof listMyQuoteRequestsQuery>;
+export type CancelQuoteRequestBody = z.infer<typeof cancelQuoteRequestBody>;

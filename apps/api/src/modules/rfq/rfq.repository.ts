@@ -108,6 +108,74 @@ export function deleteDraft(tx: Tx, requestId: string) {
   return tx.quoteRequest.delete({ where: { id: requestId } });
 }
 
+export function cancelRequest(
+  tx: Tx,
+  requestId: string,
+  reason: string | undefined,
+  now: Date,
+) {
+  return tx.quoteRequest.update({
+    where: { id: requestId },
+    data: {
+      cancelledBy: 'BUYER',
+      cancelReason: reason,
+      cancelledAt: now,
+    },
+  });
+}
+
+export function findCancellationBids(tx: Tx, requestId: string) {
+  return tx.bid.findMany({
+    where: {
+      quoteRequestId: requestId,
+      status: { in: ['SUBMITTED', 'WITHDRAWN'] },
+    },
+    select: { id: true, artisanId: true, status: true },
+  });
+}
+
+export const myQuoteRequestSelect = {
+  id: true,
+  title: true,
+  category: { select: { id: true, name: true } },
+  quantity: true,
+  bidDeadline: true,
+  status: true,
+  bidCount: true,
+  cancelledBy: true,
+  cancelReason: true,
+  updatedAt: true,
+} satisfies Prisma.QuoteRequestSelect;
+
+export type MyQuoteRequestRow = Prisma.QuoteRequestGetPayload<{
+  select: typeof myQuoteRequestSelect;
+}>;
+
+export function findMyQuoteRequests(
+  buyerId: string,
+  status: QuoteRequestStatus | undefined,
+  paging: { skip: number; take: number },
+) {
+  return prisma.quoteRequest.findMany({
+    where: {
+      buyerId,
+      ...(status ? { status } : {}),
+    },
+    select: myQuoteRequestSelect,
+    orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    ...paging,
+  });
+}
+
+export function countMyQuoteRequests(buyerId: string, status: QuoteRequestStatus | undefined) {
+  return prisma.quoteRequest.count({
+    where: {
+      buyerId,
+      ...(status ? { status } : {}),
+    },
+  });
+}
+
 export function statusDetails(status: QuoteRequestStatus, version: number) {
   return { currentStatus: status, currentVersion: version };
 }

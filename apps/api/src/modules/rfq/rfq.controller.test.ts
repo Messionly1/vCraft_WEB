@@ -10,6 +10,8 @@ vi.mock('./rfq.service', () => ({
   updateQuoteRequest: vi.fn(),
   deleteQuoteRequest: vi.fn(),
   publishQuoteRequest: vi.fn(),
+  cancelQuoteRequest: vi.fn(),
+  listMyQuoteRequests: vi.fn(),
 }));
 
 const buyerId = '00000000-0000-4000-8000-000000000001';
@@ -93,6 +95,38 @@ describe('RFQ-04 read controllers', () => {
     expect(service.listQuoteRequests).toHaveBeenCalledWith(req.user, query);
     expect(res.set).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
     expect(res.json).toHaveBeenCalledWith(result);
+  });
+
+  describe('RFQ-05 cancellation and owner list controllers', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it('delegates cancellation params, body and buyer id', async () => {
+      const result = { id: requestId, status: 'CANCELLED' };
+      vi.mocked(service.cancelQuoteRequest).mockResolvedValue(result as never);
+      const { req, res } = http({ params: { requestId }, body: { reason: 'Không còn nhu cầu' } });
+
+      await controller.cancelQuoteRequest(req, res);
+
+      expect(service.cancelQuoteRequest).toHaveBeenCalledWith(
+        buyerId,
+        requestId,
+        { reason: 'Không còn nhu cầu' },
+      );
+      expect(res.json).toHaveBeenCalledWith(result);
+    });
+
+    it('delegates owner list and disables caching', async () => {
+      const query = { status: 'DRAFT' as const, page: 2 };
+      const result = { items: [], meta: { page: 2, pageSize: 20, total: 0 } };
+      vi.mocked(service.listMyQuoteRequests).mockResolvedValue(result);
+      const { req, res } = http({ query });
+
+      await controller.listMyQuoteRequests(req, res);
+
+      expect(service.listMyQuoteRequests).toHaveBeenCalledWith(buyerId, query);
+      expect(res.set).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
+      expect(res.json).toHaveBeenCalledWith(result);
+    });
   });
 
   it('delegates detail and marks a Guest response public for 30 seconds', async () => {

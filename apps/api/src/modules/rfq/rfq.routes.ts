@@ -9,7 +9,9 @@ import * as controller from './rfq.controller';
 import { rfqErrors } from './rfq.errors';
 import {
   createQuoteRequestBody,
+  cancelQuoteRequestBody,
   listQuoteRequestsQuery,
+  listMyQuoteRequestsQuery,
   quoteRequestParams,
   updateQuoteRequestBody,
 } from './rfq.schemas';
@@ -76,4 +78,28 @@ rfqRouter.post(
   requireRole('BUYER'),
   validate({ params: quoteRequestParams }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
   controller.publishQuoteRequest,
+);
+
+rfqRouter.post(
+  '/quote-requests/:requestId/cancel',
+  authenticate('cancelQuoteRequest'),
+  requireRole('BUYER'),
+  validate(
+    { params: quoteRequestParams, body: cancelQuoteRequestBody.optional() },
+    'ERR-RFQ-01',
+    rfqErrors.messages['ERR-RFQ-01'],
+  ),
+  controller.cancelQuoteRequest,
+);
+
+rfqRouter.get(
+  '/me/quote-requests',
+  authenticate('listMyQuoteRequests'),
+  requireRole('BUYER'),
+  validate(
+    { query: listMyQuoteRequestsQuery },
+    'ERR-RFQ-01',
+    rfqErrors.messages['ERR-RFQ-01'],
+  ),
+  controller.listMyQuoteRequests,
 );

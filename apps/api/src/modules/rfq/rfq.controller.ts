@@ -5,6 +5,8 @@ import type {
   ListQuoteRequestsQuery,
   QuoteRequestParams,
   UpdateQuoteRequestBody,
+  ListMyQuoteRequestsQuery,
+  CancelQuoteRequestBody,
 } from './rfq.schemas';
 
 function setReadCachePolicy(req: Request, res: Response): void {
@@ -49,5 +51,21 @@ export async function deleteQuoteRequest(req: Request, res: Response): Promise<v
 export async function publishQuoteRequest(req: Request, res: Response): Promise<void> {
   const { params } = res.locals.input as { params: QuoteRequestParams };
   const result = await service.publishQuoteRequest(req.user!.id, params.requestId);
+  res.json(result);
+}
+
+export async function cancelQuoteRequest(req: Request, res: Response): Promise<void> {
+  const { params, body } = res.locals.input as {
+    params: QuoteRequestParams;
+    body: CancelQuoteRequestBody | undefined;
+  };
+  const result = await service.cancelQuoteRequest(req.user!.id, params.requestId, body);
+  res.json(result);
+}
+
+export async function listMyQuoteRequests(req: Request, res: Response): Promise<void> {
+  const { query } = res.locals.input as { query: ListMyQuoteRequestsQuery };
+  const result = await service.listMyQuoteRequests(req.user!.id, query);
+  res.set('Cache-Control', 'private, no-store');
   res.json(result);
 }

@@ -1,8 +1,13 @@
 import type { AccountStatus, ArtisanProfileStatus, Role } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import type { AuthUser } from '../../shared/auth/types';
-import { toQuoteRequestDetail, toQuoteRequestSummary, type ViewerClass } from './rfq.mapper';
-import type { BoardRow, DetailRow } from './rfq.repository';
+import {
+  toMyQuoteRequestItem,
+  toQuoteRequestDetail,
+  toQuoteRequestSummary,
+  type ViewerClass,
+} from './rfq.mapper';
+import type { BoardRow, DetailRow, MyQuoteRequestRow } from './rfq.repository';
 import { resolveViewerClass } from './rfq.service';
 
 const NOW = new Date('2026-11-21T05:00:00.000Z');
@@ -173,5 +178,38 @@ describe('QuoteRequestSummary public boundary', () => {
     for (const forbidden of ['buyerName', 'description', 'budget', 'attachments', 'bids']) {
       expect(mapped).not.toHaveProperty(forbidden);
     }
+  });
+});
+
+describe('MyQuoteRequestItem owner boundary', () => {
+  it('maps only owner-list fields and preserves cancellation details', () => {
+    const row = {
+      id: '00000000-0000-4000-8000-000000000099',
+      title: 'Yêu cầu của Buyer',
+      category: { id: '00000000-0000-4000-8000-000000000098', name: 'Quạt giấy' },
+      quantity: 500,
+      bidDeadline: new Date('2026-11-30T00:00:00.000Z'),
+      status: 'CANCELLED',
+      bidCount: 2,
+      cancelledBy: 'ADMIN',
+      cancelReason: 'Vi phạm quy định',
+      updatedAt: new Date('2026-11-21T05:00:00.000Z'),
+    } as unknown as MyQuoteRequestRow;
+
+    const mapped = toMyQuoteRequestItem(row);
+    expect(mapped).toEqual({
+      id: row.id,
+      title: row.title,
+      category: row.category,
+      quantity: 500,
+      bidDeadline: '2026-11-30',
+      status: 'CANCELLED',
+      bidCount: 2,
+      cancelledBy: 'ADMIN',
+      cancelReason: 'Vi phạm quy định',
+      updatedAt: '2026-11-21T05:00:00.000Z',
+    });
+    expect(JSON.stringify(mapped)).not.toContain('buyer');
+    expect(JSON.stringify(mapped)).not.toContain('bids');
   });
 });
