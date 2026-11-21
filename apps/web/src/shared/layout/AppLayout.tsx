@@ -3,6 +3,7 @@
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
+import { ButtonLink } from '../ui';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -18,8 +19,8 @@ export function AppLayout() {
   const { status, user, logout } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="border-b border-paper-dark bg-paper/95">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <header className="z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link to="/" className="font-display text-xl font-bold text-brand-dark">
             vCraft
           </Link>
@@ -52,12 +53,7 @@ export function AppLayout() {
                 </button>
               </>
             ) : (
-              <Link
-                to="/dang-nhap"
-                className="rounded-md bg-brand px-3 py-1.5 text-paper hover:bg-brand-dark"
-              >
-                Đăng nhập
-              </Link>
+              <ButtonLink to="/dang-nhap">Đăng nhập</ButtonLink>
             )}
           </div>
         </div>
@@ -65,7 +61,7 @@ export function AppLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-paper-dark py-6 text-center text-xs text-ink-muted">
+      <footer className="border-t border-paper-edge py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
       </footer>
       <ScrollRestoration />

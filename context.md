@@ -11,15 +11,15 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 19/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 20/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
-| BRD v1.3, SRS v1.2, Design v1.3 | Draft; Thắng và Trí đã ký (19/11). Đã sửa theo review của Huy ở PR #1 (design lên 1.3): **chờ Trí xác nhận lại design 1.3, Huy ký** để chuyển Approved |
+| BRD v1.3, SRS v1.2, Design v1.3 | Đủ 3 chữ ký (Trí xác nhận design 1.3 ngày 20/11), PR #1 đã merge vào `main`. **Còn:** đổi Trạng thái sang Approved, gắn tag `contract-v1.3.0` |
 | Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
-| `docs/05-ui-spec.md` | v0.1 khung: §1 bảng route đã chốt; §2 … §5 chờ Trí (TASK-MEDIA-01) |
+| `docs/05-ui-spec.md` | v0.2: §1 bảng route; §2 design token, §3 thành phần `shared/ui`, §5 quy tắc responsive / trợ năng (TASK-MEDIA-01, nhánh `feat/media-TASK-MEDIA-01`); §4 bố cục chờ TASK-MEDIA-05 |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
-| Code | Khung xong (TASK-SYS-01 … 03) trên nhánh `feat/sys-TASK-SYS-01`, đã sửa theo review (rate-limit MULTI, `TRUST_PROXY`, kiểm tra claim JWT, `npm run dev`…), chờ merge sau PR #1: lint, typecheck, 20 test đều qua. Migration chưa chạy trên DB thật (máy chưa có Docker) |
+| Code | Khung (TASK-SYS-01 … 03) đã merge vào `main` (PR #2). Design system + `shared/ui` đợt 1 và 2 (TASK-MEDIA-01) ở nhánh `feat/media-TASK-MEDIA-01`, chờ review. Migration chưa chạy trên DB thật (máy chưa có Docker) |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
 ## 3. Lịch
@@ -91,6 +91,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 20/11 | Trí | TASK-MEDIA-01: token màu tre / sơn son / giấy dó / mực, font Be Vietnam Pro + Lora, `shared/ui` đợt 1 (`Button`, `Card`, `FormField`, `ErrorBanner`) và đợt 2 (`Skeleton`, `EmptyState`, `StatusBadge`, `Pagination`, `PageHeader`); test tương phản và test nhãn trạng thái đối chiếu `openapi.yaml`. `05-ui-spec.md` v0.2 |
 | 19/11 | Thắng | Xử lý review của Huy (PR #1, #2) và Trí (PR #2). PR #1: hợp đồng 1.3.0 tách `QuoteRequestInput`; SRS ghi ngoại lệ "xóa nháp xóa dòng ST-01" (FR-RFQ-02, 21, NFR-15.3, 15.5); design 1.3 thêm `withRequestLock(..., { skipLocked })`, đóng OI-DES-01. PR #2: sửa 3 lỗi bảo mật, `npm run dev`, các điểm nhỏ (cache 60 giây, `headersSent`, `lockRow` kiểm tra UUID, logout, timer health) |
 | 19/11 | Thắng | Rà phần AUTH, ADM, NEWS, MAP, NTF với hợp đồng: thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo, FR-ADM-06 thêm ERR-ADM-12. Ký duyệt BRD, SRS, design |
 | 19/11 | Thắng | Thêm `.github/CODEOWNERS` (Tuna-ble, Messionly1, BuiHuy16) cho 2 file hợp đồng. Chờ Trí bật branch protection `main`: review từ Code Owners + 2 approval |
