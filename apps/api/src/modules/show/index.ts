@@ -1,8 +1,9 @@
 // API công khai của module SHOW cho module khác (design §3.3). Phụ trách: Trí.
-// STUB chạy được (TASK-SYS-02). Bản thật: TASK-SHOW-01 (createDraftShowroom, getShowroomRefs hạn 24/11;
-// findMatchingArtisanIds, isMatch hạn 26/11). Không đổi chữ ký.
 import type { Schema } from '../../contract';
 import type { Tx } from '../../shared/db/prisma';
+import { toShowroomRef } from './show.mapper';
+import * as repository from './show.repository';
+import { idSchema } from './show.schemas';
 
 export type ShowroomRef = Schema<'ShowroomRef'>;
 
@@ -32,8 +33,20 @@ export async function createDraftShowroom(
 }
 
 /** Tên hộ + slug (vắng slug khi chưa công khai hoặc hộ bị khóa), theo userId của chủ hộ */
-export async function getShowroomRefs(_userIds: string[]): Promise<Map<string, ShowroomRef>> {
-  return new Map();
+export async function getShowroomRefs(userIds: string[]): Promise<Map<string, ShowroomRef>> {
+  const keys = userIds.flatMap((id) => {
+    const parsed = idSchema.safeParse(id);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (!keys.length) return new Map();
+  const rows = await repository.findRefs([...new Set(keys)]);
+  const refs = new Map(rows.map((row) => [row.ownerId, toShowroomRef(row)]));
+  const result = new Map<string, ShowroomRef>();
+  for (const id of userIds) {
+    const ref = refs.get(id.toLowerCase());
+    if (ref) result.set(id, ref);
+  }
+  return result;
 }
 
 export interface MatchCriteria {
@@ -42,12 +55,14 @@ export interface MatchCriteria {
   referenceProductId?: string | null;
 }
 
-/** userId của các Artisan Đã duyệt, không khóa, có danh mục / công đoạn chuyên môn trùng (FR-RFQ-05) */
-export async function findMatchingArtisanIds(_tx: Tx, _criteria: MatchCriteria): Promise<string[]> {
-  return [];
+/** userId của các Artisan đã duyệt và phù hợp theo danh mục, công đoạn hoặc sản phẩm mẫu. */
+export async function findMatchingArtisanIds(tx: Tx, criteria: MatchCriteria): Promise<string[]> {
+  const rows = await repository.findMatchingOwners(tx, criteria);
+  return rows.map(({ ownerId }) => ownerId);
 }
 
 /** Hộ có phù hợp với yêu cầu không (nhãn "Phù hợp với xưởng của bạn") */
-export async function isMatch(_artisanId: string, _request: MatchCriteria): Promise<boolean> {
-  return false;
+export async function isMatch(artisanId: string, request: MatchCriteria): Promise<boolean> {
+  if (!idSchema.safeParse(artisanId).success) return false;
+  return Boolean(await repository.findMatchingShowroom(artisanId, request));
 }
