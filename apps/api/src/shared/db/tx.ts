@@ -1,9 +1,12 @@
 // Transaction và khóa bản ghi (ADR-03, design §5.1).
 // Người phụ trách: Huy (TASK-RFQ-01): hoàn thiện retry deadlock, đổi mã lỗi khi hết thời gian chờ khóa,
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
-import { Prisma } from '@prisma/client';
-import { AppError } from '../http/errors';
+import { Prisma, type QuoteRequestStatus } from '@prisma/client';
+import { bidErrors } from '../../modules/bid';
+import { rfqErrors } from '../../modules/rfq';
 import { applyExpiryIfDue } from '../../modules/rfq/rfq.expiry';
+import { AppError } from '../http/errors';
+import { sysErrors } from '../http/sys.errors';
 import { prisma, type Tx } from './prisma';
 
 const TX_OPTIONS = {
@@ -13,31 +16,45 @@ const TX_OPTIONS = {
 } as const;
 
 const MAX_DEADLOCK_RETRIES = 2;
+const PRISMA_TRANSACTION_CONFLICT = 'P2034';
 const POSTGRES_DEADLOCK = '40P01';
 const POSTGRES_LOCK_TIMEOUT = '55P03';
 
 type DatabaseError = {
   code?: unknown;
-  message?: unknown;
   meta?: unknown;
   cause?: unknown;
 };
 
-/** Prisma bọc SQLSTATE trong `meta.code` (P2010), nhưng giữ fallback cho driver / phiên bản khác. */
+/**
+ * Prisma bọc SQLSTATE trong `meta.code` (P2010). Chỉ UnknownRequestError được fallback sang
+ * message vì lỗi này không có code/meta; ValidationError có thể chứa input người dùng nên bị loại.
+ */
 function hasDatabaseCode(error: unknown, expected: string, seen = new Set<unknown>()): boolean {
   if (!error || typeof error !== 'object' || seen.has(error)) return false;
   seen.add(error);
   const candidate = error as DatabaseError;
   if (candidate.code === expected) return true;
-  if (typeof candidate.message === 'string' && candidate.message.includes(expected)) return true;
+  if (error instanceof Prisma.PrismaClientUnknownRequestError && error.message.includes(expected)) {
+    return true;
+  }
   return (
     hasDatabaseCode(candidate.meta, expected, seen) ||
     hasDatabaseCode(candidate.cause, expected, seen)
   );
 }
 
-/** Mở transaction READ COMMITTED với lock_timeout 3s, statement_timeout 5s (design §5.1) */
-export async function withTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+export interface WithTxOptions {
+  /** Mã trả về khi quá 3 giây chờ khóa; `null` để caller ánh xạ lỗi theo domain. */
+  conflictCode?: 'ERR-SYS-04' | null;
+}
+
+/**
+ * Mở transaction READ COMMITTED với lock_timeout 3s, statement_timeout 5s (design §5.1).
+ * Deadlock có thể chạy lại `fn` tối đa hai lần: callback phải idempotent, chỉ tạo side effect
+ * qua `tx`; Redis, file, HTTP và biến trạng thái ngoài DB chỉ được xử lý sau khi hàm commit.
+ */
+export async function withTx<T>(fn: (tx: Tx) => Promise<T>, opts: WithTxOptions = {}): Promise<T> {
   for (let retry = 0; ; retry++) {
     try {
       return await prisma.$transaction(async (tx) => {
@@ -46,9 +63,14 @@ export async function withTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
         return fn(tx);
       }, TX_OPTIONS);
     } catch (error) {
-      if (!hasDatabaseCode(error, POSTGRES_DEADLOCK) || retry >= MAX_DEADLOCK_RETRIES) {
-        throw error;
+      const retryable =
+        hasDatabaseCode(error, PRISMA_TRANSACTION_CONFLICT) ||
+        hasDatabaseCode(error, POSTGRES_DEADLOCK);
+      if (retryable && retry < MAX_DEADLOCK_RETRIES) continue;
+      if (hasDatabaseCode(error, POSTGRES_LOCK_TIMEOUT) && opts.conflictCode !== null) {
+        throw sysErrors.create(opts.conflictCode ?? 'ERR-SYS-04');
       }
+      throw error;
     }
   }
 }
@@ -66,33 +88,38 @@ export interface LockOptions {
   /** Thêm SKIP LOCKED: dòng đang bị khóa thì coi như không lấy được, không chờ (chỉ job hết hạn dùng, design §6) */
   skipLocked?: boolean;
   /** Mã trả về khi quá 3 giây chờ khóa; mặc định là thao tác RFQ. */
-  conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15' | 'ERR-SYS-04';
+  conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15';
   /** Domain error returned after an expiry transition has committed. */
   expiryErrorCode?: 'ERR-RFQ-08' | 'ERR-BID-08';
 }
+
+const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
+  DRAFT: 'Nháp',
+  SENT: 'Đã gửi',
+  BIDDING: 'Đang nhận báo giá',
+  ACCEPTED: 'Đã chốt',
+  IN_PRODUCTION: 'Đang sản xuất',
+  DELIVERED: 'Đã giao',
+  CANCELLED: 'Đã hủy',
+  EXPIRED: 'Đã hết hạn',
+};
 
 async function lockConflictError(
   requestId: string,
   code: NonNullable<LockOptions['conflictCode']>,
 ): Promise<AppError> {
-  if (code === 'ERR-BID-15') {
-    return new AppError(
-      code,
-      'Báo giá vừa được cập nhật ở nơi khác. Vui lòng tải lại để xem trạng thái mới nhất.',
-    );
-  }
-  if (code === 'ERR-SYS-04') {
-    return new AppError(code, 'Dữ liệu vừa được thay đổi ở nơi khác. Vui lòng tải lại trang.');
-  }
   const request = await prisma.quoteRequest
     .findUnique({ where: { id: requestId }, select: { status: true } })
     .catch(() => null);
-  const status = request?.status ?? 'không xác định';
-  return new AppError(
-    code,
-    `Yêu cầu vừa được cập nhật bởi một thao tác khác. Trạng thái hiện tại: ${status}.`,
-    { status },
-  );
+  const status = request?.status ?? null;
+  if (code === 'ERR-BID-15') {
+    return bidErrors.create(code, { details: { status } });
+  }
+  const statusLabel = status ? REQUEST_STATUS_LABELS[status] : 'không xác định';
+  return rfqErrors.create(code, {
+    params: { status: statusLabel },
+    details: { status },
+  });
 }
 
 /**
@@ -119,6 +146,7 @@ export async function lockRow(
  * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
  * Expiry is checked immediately after locking. Its transition commits before the caller receives
  * `expiryErrorCode`, so an expired request cannot be revived by a rolled-back operation.
+ * `fn` tuân theo cùng ràng buộc retry-safe của `withTx`: chỉ tạo side effect qua `tx`.
  */
 export async function withRequestLock<T>(
   requestId: string,
@@ -126,15 +154,18 @@ export async function withRequestLock<T>(
   opts: LockOptions = {},
 ): Promise<{ found: false } | { found: true; value: T }> {
   try {
-    const result = await withTx(async (tx) => {
-      const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
-      if (!found) return { found: false } as const;
-      const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
-      if (request.status === 'EXPIRED' || (await applyExpiryIfDue(tx, request))) {
-        return { found: true, expired: true } as const;
-      }
-      return { found: true, value: await fn(tx) } as const;
-    });
+    const result = await withTx(
+      async (tx) => {
+        const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
+        if (!found) return { found: false } as const;
+        const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
+        if (request.status === 'EXPIRED' || (await applyExpiryIfDue(tx, request))) {
+          return { found: true, expired: true } as const;
+        }
+        return { found: true, value: await fn(tx) } as const;
+      },
+      { conflictCode: null },
+    );
     if (result.found && 'expired' in result) {
       const expiryCode =
         opts.expiryErrorCode ?? (opts.conflictCode === 'ERR-BID-15' ? 'ERR-BID-08' : 'ERR-RFQ-08');

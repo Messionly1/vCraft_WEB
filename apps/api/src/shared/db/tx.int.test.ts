@@ -148,7 +148,95 @@ describe('transaction and request locks', () => {
     expect(attempts).toContain(2);
   });
 
-  it('returns immediately for skipLocked and maps lock timeouts by caller', async () => {
+  it('retries an ORM deadlock reported as Prisma P2034 or raw 40P01', async () => {
+    const before = await prisma.quoteRequest.findMany({
+      where: { id: { in: [requestId, otherRequestId] } },
+      select: { id: true, version: true },
+    });
+    const versions = new Map(before.map(({ id, version }) => [id, version]));
+    let waiting = 0;
+    let openBarrier!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      openBarrier = resolve;
+    });
+    const attempts: [number, number] = [0, 0];
+
+    async function updateInOppositeOrder(operation: 0 | 1, first: string, second: string) {
+      return withTx(async (tx) => {
+        attempts[operation]++;
+        await tx.quoteRequest.update({
+          where: { id: first },
+          data: { version: { increment: 1 } },
+        });
+        if (attempts[operation] === 1) {
+          waiting++;
+          if (waiting === 2) openBarrier();
+          await barrier;
+        }
+        await tx.quoteRequest.update({
+          where: { id: second },
+          data: { version: { increment: 1 } },
+        });
+      });
+    }
+
+    await Promise.all([
+      updateInOppositeOrder(0, requestId, otherRequestId),
+      updateInOppositeOrder(1, otherRequestId, requestId),
+    ]);
+
+    expect(attempts[0] + attempts[1]).toBe(3);
+    expect(attempts).toContain(2);
+    await expect(
+      prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestId } }),
+    ).resolves.toMatchObject({ version: (versions.get(requestId) ?? 0) + 2 });
+    await expect(
+      prisma.quoteRequest.findUniqueOrThrow({ where: { id: otherRequestId } }),
+    ).resolves.toMatchObject({ version: (versions.get(otherRequestId) ?? 0) + 2 });
+  });
+
+  it('does not infer SQLSTATE from an error message containing user input', async () => {
+    const validationError = new Error('invalid title contains 40P01 and 55P03');
+    let attempts = 0;
+
+    await expect(
+      withTx(async () => {
+        attempts++;
+        throw validationError;
+      }),
+    ).rejects.toBe(validationError);
+    expect(attempts).toBe(1);
+  });
+
+  it('maps a direct withTx lock timeout to ERR-SYS-04', async () => {
+    let signalLocked!: () => void;
+    let releaseLock!: () => void;
+    const locked = new Promise<void>((resolve) => {
+      signalLocked = resolve;
+    });
+    const released = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    const holder = withTx(async (tx) => {
+      expect(await lockRow(tx, 'QuoteRequest', requestId)).toBe(true);
+      signalLocked();
+      await released;
+    });
+    await locked;
+
+    try {
+      await expect(
+        withTx(async (tx) => {
+          await lockRow(tx, 'QuoteRequest', requestId);
+        }),
+      ).rejects.toMatchObject({ code: 'ERR-SYS-04' });
+    } finally {
+      releaseLock();
+      await holder;
+    }
+  });
+
+  it('returns immediately for skipLocked and maps RFQ lock timeouts', async () => {
     let signalLocked!: () => void;
     let releaseLock!: () => void;
     const locked = new Promise<void>((resolve) => {
@@ -168,15 +256,38 @@ describe('transaction and request locks', () => {
       await expect(
         withRequestLock(requestId, async () => 'must not run', { skipLocked: true }),
       ).resolves.toEqual({ found: false });
-
       await expect(withRequestLock(requestId, async () => 'must not run')).rejects.toMatchObject({
         code: 'ERR-RFQ-13',
+        details: { status: 'DRAFT' },
       });
+    } finally {
+      releaseLock();
+      await holder;
+    }
+  });
+
+  it('maps BID lock timeouts with the current request status', async () => {
+    let signalLocked!: () => void;
+    let releaseLock!: () => void;
+    const locked = new Promise<void>((resolve) => {
+      signalLocked = resolve;
+    });
+    const released = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    const holder = withTx(async (tx) => {
+      expect(await lockRow(tx, 'QuoteRequest', requestId)).toBe(true);
+      signalLocked();
+      await released;
+    });
+    await locked;
+
+    try {
       await expect(
         withRequestLock(requestId, async () => 'must not run', {
           conflictCode: 'ERR-BID-15',
         }),
-      ).rejects.toMatchObject({ code: 'ERR-BID-15' });
+      ).rejects.toMatchObject({ code: 'ERR-BID-15', details: { status: 'DRAFT' } });
     } finally {
       releaseLock();
       await holder;
