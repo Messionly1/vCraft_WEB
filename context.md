@@ -11,16 +11,19 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 20/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 21/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
 | BRD v1.3, SRS v1.2, Design v1.3 | Đủ 3 chữ ký (Trí xác nhận design 1.3 ngày 20/11), PR #1 đã merge vào `main`. **Còn:** đổi Trạng thái sang Approved, gắn tag `contract-v1.3.0` |
-| Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
+| Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. PR #31 thêm `MyShowroom.collectionProductIds`. **Đóng băng 21/11/2026**: từ nay đổi hợp đồng phải mở PR `contract: …` và được 2 người duyệt. Branch protection không bật được (repo private gói Free), nên quy tắc 2 người duyệt chỉ dựa vào kỷ luật nhóm |
 | `docs/05-ui-spec.md` | v0.2: §1 bảng route; §2 design token, §3 thành phần `shared/ui`, §5 quy tắc responsive / trợ năng (TASK-MEDIA-01, nhánh `feat/media-TASK-MEDIA-01`); §4 bố cục chờ TASK-MEDIA-05 |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
-| Code | Khung (TASK-SYS-01 … 03) đã merge vào `main` (PR #2). Design system + `shared/ui` đợt 1 và 2 (TASK-MEDIA-01) ở nhánh `feat/media-TASK-MEDIA-01`, chờ review. Migration chưa chạy trên DB thật (máy chưa có Docker) |
-| Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
+| Code đã merge | Khung SYS-01 … 03, SYS-04 (hạ tầng integration test), MEDIA-01, MEDIA-02 (pipeline), PROD-01; AUTH-01 … 03, ADM-01 … 03, NTF-01, 02 (PR #7 … #15) |
+| Code chờ merge (Trí) | Đã approve: #17 MEDIA-02 `prepareProfileImages`, #18 PROD-02 API, #21 BATCH-01, #25 MEDIA-04, #36 BATCH-04, #40 design §5.1. Đang sửa theo review đợt 2 của Thắng: #16 SHOW-01, #22 QR-01, #26 PROD-03, #27 MEDIA-03, #41 MEDIA-02 sweep. Chờ review: #28 … #35, #37, #38, #39 (nháp) |
+| Code chờ merge (Huy) | #19 RFQ-01, #20 RFQ-02, #43 hủy + danh sách của Buyer; nháp #23 RFQ-03, #24 RFQ-04 |
+| Còn nợ | `registerArtisan` (FR-ADM-01, Thắng; `prepareProfileImages` có ở #17). Đổi Trạng thái tài liệu sang Approved và gắn tag `contract-v1.3.0` |
+| Sprint hiện tại | **Sprint 0 kết thúc 21/11** → Sprint 1 bắt đầu CN 22/11 |
 
 ## 3. Lịch
 
@@ -91,6 +94,8 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 21/11 | Trí | Review và approve 9 PR của Thắng (#7 … #15), Thắng đã merge cả 9. Góp ý còn mở: regex mật khẩu phía web (#12), dùng `ProtectedImage` thay `ProfileImages` (#14), giới hạn 72 byte của bcrypt (#10) |
+| 21/11 | Trí | Sửa review đợt 1 của Thắng ở #17, #18, #21, #25, #36, đã được approve. Review đợt 2 (#16, #22, #26, #27, #41) đang sửa |
 | 20/11 | Trí | TASK-MEDIA-01: token màu tre / sơn son / giấy dó / mực, font Be Vietnam Pro + Lora, `shared/ui` đợt 1 (`Button`, `Card`, `FormField`, `ErrorBanner`) và đợt 2 (`Skeleton`, `EmptyState`, `StatusBadge`, `Pagination`, `PageHeader`); test tương phản và test nhãn trạng thái đối chiếu `openapi.yaml`. `05-ui-spec.md` v0.2 |
 | 19/11 | Thắng | Xử lý review của Huy (PR #1, #2) và Trí (PR #2). PR #1: hợp đồng 1.3.0 tách `QuoteRequestInput`; SRS ghi ngoại lệ "xóa nháp xóa dòng ST-01" (FR-RFQ-02, 21, NFR-15.3, 15.5); design 1.3 thêm `withRequestLock(..., { skipLocked })`, đóng OI-DES-01. PR #2: sửa 3 lỗi bảo mật, `npm run dev`, các điểm nhỏ (cache 60 giây, `headersSent`, `lockRow` kiểm tra UUID, logout, timer health) |
 | 19/11 | Thắng | Rà phần AUTH, ADM, NEWS, MAP, NTF với hợp đồng: thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo, FR-ADM-06 thêm ERR-ADM-12. Ký duyệt BRD, SRS, design |
