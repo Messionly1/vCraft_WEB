@@ -1,0 +1,198 @@
+import { useCallback, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ApiError } from '../../shared/api/client';
+import { useLoad } from '../../shared/api/useLoad';
+import { RequireRole } from '../../shared/auth/RequireRole';
+import {
+  Button,
+  Card,
+  CardBody,
+  ErrorBanner,
+  PageHeader,
+  SkeletonText,
+  StatusBadge,
+} from '../../shared/ui';
+import { getMyShowroom, publishShowroom } from './api';
+import { CertificatesTab } from './CertificatesTab';
+import { GalleryTab, SpecialtiesTab } from './GallerySpecialtiesTabs';
+import { LocationHoursTab } from './LocationHoursTab';
+import { ProfileTab } from './ProfileTab';
+import { isMissingItem, missingItems } from './helpers';
+import { EditorContext, type Showroom } from './showroomForm';
+
+const tabs = [
+  { id: 'profile', label: 'Hồ sơ xưởng', Panel: ProfileTab },
+  { id: 'certificates', label: 'Chứng nhận', Panel: CertificatesTab },
+  { id: 'gallery', label: 'Thư viện ảnh', Panel: GalleryTab },
+  { id: 'specialties', label: 'Chuyên môn', Panel: SpecialtiesTab },
+  { id: 'location', label: 'Vị trí & giờ mở cửa', Panel: LocationHoursTab },
+  // TODO(TASK-SHOW-02): thẻ Tùy biến (FR-SHOW-10) chờ hợp đồng trả về thứ tự bộ sưu tập
+] as const;
+
+function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => void }) {
+  const [params] = useSearchParams();
+  const tab = tabs.find(({ id }) => id === params.get('tab')) ?? tabs[0];
+  const [showroom, setShowroom] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [uploads, setUploads] = useState<ReadonlySet<string>>(() => new Set());
+  const [publishError, setPublishError] = useState<unknown>();
+  const saving = useRef(false);
+
+  const trackUpload = useCallback((id: string, active: boolean) => {
+    setUploads((previous) => {
+      if (previous.has(id) === active) return previous;
+      const next = new Set(previous);
+      if (active) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  async function save(request: () => Promise<Showroom>) {
+    if (saving.current || uploads.size) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      const updated = await request();
+      setShowroom(updated);
+      setPublishError(undefined);
+      return updated;
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function publish() {
+    if (missing.length || busy || uploads.size) return;
+    setPublishing(true);
+    setPublishError(undefined);
+    try {
+      await save(publishShowroom);
+    } catch (error) {
+      setPublishError(error);
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  function tabUrl(id: string) {
+    const search = new URLSearchParams(params);
+    search.set('tab', id);
+    return { search: `?${search}` };
+  }
+
+  const published = showroom.status === 'PUBLISHED';
+  // Danh sách mục còn thiếu do máy chủ tính (BRULE-09), không tự tính lại ở web.
+  const missing = showroom.missingForPublish.filter(isMissingItem);
+  const serverMissing =
+    publishError instanceof ApiError && publishError.code === 'ERR-SHOW-02'
+      ? publishError.details?.missing
+      : undefined;
+  const remaining = Array.isArray(serverMissing) ? serverMissing.filter(isMissingItem) : missing;
+  const publicUrl = showroom.slug ? `/showroom/${showroom.slug}` : undefined;
+
+  return (
+    <EditorContext.Provider
+      value={{ busy, uploading: uploads.size > 0, save, trackUpload, reload }}
+    >
+      <Card>
+        <CardBody className="grid gap-3">
+          <div>
+            <StatusBadge kind="showroom" status={showroom.status} />
+          </div>
+          {publicUrl && published ? (
+            <p className="break-words">
+              <Link
+                className="inline-flex min-h-touch items-center text-brand underline"
+                to={publicUrl}
+              >
+                {publicUrl}
+              </Link>
+              {' · Đường dẫn này không bao giờ thay đổi.'}
+            </p>
+          ) : (
+            <p className="break-words text-sm text-ink-muted">
+              {publicUrl
+                ? `Đường dẫn dự kiến: ${publicUrl}`
+                : 'Đường dẫn showroom sẽ được tạo khi công khai.'}
+            </p>
+          )}
+          {!published && (
+            <>
+              {publishError != null && <ErrorBanner error={publishError} />}
+              {remaining.length > 0 && (
+                <div>
+                  <h2 className="text-base font-semibold">Thông tin còn thiếu để công khai</h2>
+                  <ul className="flex flex-wrap gap-x-4">
+                    {remaining.map((item) => (
+                      <li key={item}>
+                        <Link
+                          className="inline-flex min-h-touch items-center text-brand underline"
+                          to={tabUrl(missingItems[item].tab)}
+                        >
+                          {missingItems[item].label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div>
+                <Button
+                  loading={publishing}
+                  disabled={busy || uploads.size > 0 || remaining.length > 0 || missing.length > 0}
+                  onClick={() => void publish()}
+                >
+                  Công khai
+                </Button>
+              </div>
+            </>
+          )}
+        </CardBody>
+      </Card>
+      <nav aria-label="Các thẻ quản lý showroom" className="min-w-0 overflow-x-auto p-1">
+        <ul className="flex w-max gap-1">
+          {tabs.map(({ id, label }) => (
+            <li key={id}>
+              <Link
+                to={tabUrl(id)}
+                aria-current={tab.id === id ? 'page' : undefined}
+                className={`flex min-h-touch items-center whitespace-nowrap rounded-control px-3 text-sm font-medium ${tab.id === id ? 'bg-brand-100 text-brand-800' : 'text-ink hover:bg-brand-50'}`}
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <Card>
+        <CardBody className="grid min-w-0 gap-4">
+          <h2 className="text-xl font-semibold">{tab.label}</h2>
+          <tab.Panel key={tab.id} showroom={showroom} />
+        </CardBody>
+      </Card>
+    </EditorContext.Provider>
+  );
+}
+
+function ShowroomPage() {
+  const { resource, reload } = useLoad(getMyShowroom);
+  return (
+    <section className="mx-auto grid w-full min-w-0 max-w-4xl gap-4 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader title="Quản lý showroom" />
+      {resource.status === 'loading' && <SkeletonText lines={5} />}
+      {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+      {resource.status === 'ready' && <ShowroomEditor initial={resource.data} reload={reload} />}
+    </section>
+  );
+}
+
+export default function ShowroomEditorPage() {
+  return (
+    <RequireRole roles={['ARTISAN']}>
+      <ShowroomPage />
+    </RequireRole>
+  );
+}

@@ -2,8 +2,6 @@
 // Thay PlaceholderPage bằng trang thật và tải lười, vd.
 //   { path: '/x', lazy: () => import('./pages/XPage').then((m) => ({ Component: m.default })) }
 import type { RouteObject } from 'react-router-dom';
-import { RequireRole } from '../../shared/auth/RequireRole';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const showRoutes: RouteObject[] = [
   {
@@ -16,10 +14,6 @@ export const showRoutes: RouteObject[] = [
   },
   {
     path: '/xuong/showroom',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage scr="SCR-21" title="Quản lý showroom" owner="Trí" task="TASK-SHOW-02" />
-      </RequireRole>
-    ),
+    lazy: () => import('./ShowroomEditorPage').then((m) => ({ Component: m.default })),
   },
 ];
