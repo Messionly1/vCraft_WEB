@@ -10,12 +10,12 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.3 |
-| Ngày phát hành | 19/11/2026 |
+| Phiên bản | 1.4 |
+| Ngày phát hành | 21/11/2026 |
 | Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
-| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.3.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
+| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.4.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
 **Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
@@ -34,6 +34,7 @@
 | 1.1 | 16/11/2026 | Nhóm 7 | Đồng bộ với SRS v1.2: bỏ 8 operation (`requestPasswordReset`, `confirmPasswordReset`, `getAdminStats`, `listCategoriesAdmin`, `createCategory`, `updateCategory`, `deleteCategory`, `addBatchCorrection`), model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount`, rate-limit tải tệp và đặt lại mật khẩu, biến thể cache "artisan" của tin tức. Cập nhật §15 theo MoSCoW mới; đóng OI-DES-05. Thêm §17 đáp ứng tiêu chí chấm điểm (NFR-18 … NFR-20) · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; ảnh tin tức kín theo trạng thái Nháp / Đã đăng (§7.5, ADR-05) |
 | 1.2 | 19/11/2026 | Nhóm 7 | Theo review PR #1 (Trí): thêm `media.claim` / `media.release` cho 3 cột ảnh gắn bằng khóa ngoại (`Showroom.coverImageId`, `ShowroomArtisan.portraitImageId`, `Certificate.imageId`) và cho `cleanupMedia` bỏ qua ảnh còn được 3 cột này tham chiếu (§3.3, §7.2); `BatchTrace.showroom` thêm `id`, `latitude`, `longitude` cho khối "Lối đi tiếp" của FR-QR-03 (§8, hợp đồng 1.2.0) |
 | 1.3 | 19/11/2026 | Nhóm 7 | Theo review PR #1 và PR #2 (Huy): (1) C8 (§4.3) ghi rõ ngoại lệ xóa nháp làm xóa dòng lịch sử ST-01 (khớp FR-RFQ-21, NFR-15.3 của SRS); (2) hợp đồng 1.3.0 tách `QuoteRequestInput` thành `QuoteRequestCreateInput` / `QuoteRequestUpdateInput`; (3) §5.1, §6: `withRequestLock` có tùy chọn `{ skipLocked: true }` cho job hết hạn; (4) đóng OI-DES-01, ADR-15 được nhóm xác nhận |
+| 1.4 | 21/11/2026 | Trí | Hợp đồng 1.4.0 (cộng thêm, sau đóng băng, theo §13): thêm `MyShowroom.collectionProductIds` để màn hình Tùy biến (FR-SHOW-10) đọc được thứ tự bộ sưu tập đã lưu. Ghi ở §13.1 |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -667,6 +668,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | 16/11/2026 | 1.1.0 | – (trước khi đóng băng) | Đồng bộ SRS v1.2: bỏ 8 operation, model `BatchCorrection`, enum `NewsVisibility`, `Message.readAt`, `unreadMessageCount` | 12 FR đã hủy ở SRS v1.2 | Chờ duyệt khi đóng băng 21/11 |
 | 19/11/2026 | 1.3.0 | PR #1 (trước khi đóng băng) | Tách `QuoteRequestInput` thành `QuoteRequestCreateInput` (bắt buộc `title`, không có `version`) cho `createQuoteRequest` và `QuoteRequestUpdateInput` (mọi trường nội dung tùy chọn, bắt buộc `version`) cho `updateQuoteRequest`. Thân JSON hợp lệ không đổi với tạo nháp; với sửa, `version` thành bắt buộc như design §5 đã quy định. Chưa có code nào dùng nên tăng bản phụ | FR-RFQ-01, 02, 08 | Chờ duyệt khi đóng băng 21/11 |
 | 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. Thêm `FR-NTF-01` vào `x-fr` của 7 operation có phát thông báo (`registerArtisan`, `resubmitArtisanProfile`, `approveArtisanProfile`, `rejectArtisanProfile`, `lockUser`, `cancelQuoteRequest`, `adminCancelQuoteRequest`). §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03, FR-NTF-01 | Chờ duyệt khi đóng băng 21/11 |
+| 21/11/2026 | 1.4.0 | PR contract (sau đóng băng) | Cộng thêm: `MyShowroom.collectionProductIds` (tùy chọn, id sản phẩm Công khai theo thứ tự bộ sưu tập). Trước đó `setShowroomCollection` bắt buộc gửi `collectionOrder` đầy đủ nhưng không operation nào trả thứ tự đã lưu, nên web không mở lại được thứ tự cũ và sẽ ghi đè nó. Chỉ module SHOW (Trí) phải sửa theo | FR-SHOW-10 | Thắng, Huy |
 
 ---
 
