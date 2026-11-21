@@ -392,6 +392,8 @@ describe('owner showroom API', () => {
         categoryId: category.id,
         name: 'Quạt lụa',
         nameNormalized: 'quat lua',
+        status: 'PUBLIC',
+        publishedAt: new Date(),
         featuredOrder: 1,
       },
     });
