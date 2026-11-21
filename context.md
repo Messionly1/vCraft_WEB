@@ -11,15 +11,17 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 20/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 21/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
 | BRD v1.3, SRS v1.2, Design v1.3 | Đủ 3 chữ ký (Trí xác nhận design 1.3 ngày 20/11), PR #1 đã merge vào `main`. **Còn:** đổi Trạng thái sang Approved, gắn tag `contract-v1.3.0` |
-| Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026** |
+| Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026**: đổi hợp đồng phải mở PR `contract: …` và được 2 người duyệt. Branch protection không bật được (repo private gói Free), nên quy tắc này dựa vào kỷ luật nhóm |
 | `docs/05-ui-spec.md` | v0.2: §1 bảng route; §2 design token, §3 thành phần `shared/ui`, §5 quy tắc responsive / trợ năng (TASK-MEDIA-01, nhánh `feat/media-TASK-MEDIA-01`); §4 bố cục chờ TASK-MEDIA-05 |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
-| Code | Khung (TASK-SYS-01 … 03) đã merge vào `main` (PR #2). Design system + `shared/ui` đợt 1 và 2 (TASK-MEDIA-01) ở nhánh `feat/media-TASK-MEDIA-01`, chờ review. Migration chưa chạy trên DB thật (máy chưa có Docker) |
+| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28); SHOW-01; RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
+| PR (cuối 21/11) | **Đã merge:** #1 … #22, #25 … #28, #31, #36, #40 … #42. **Đã review, chờ Trí sửa:** #37 (mức giả lập mạng, §9). **Chưa review:** #29 SHOW-02 web, #33 PROD-03 web (đã đổi base sang `main`), #34 MEDIA-05 (đổi base sang `main`, **đang conflict**); #30, #32, #35, #38 trỏ vào `stack/*-base`; #43 RFQ-05 (trên #24). **Draft:** #23 (đã đổi base sang `main`), #24 (Huy), #39 (Trí). #44 (context của Trí) được thay bằng PR này |
+| Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Còn: resolver ảnh hồ sơ (§9), `describeDb` / `loginAs` cho test, `ProtectedImage` cho #14 (#27 đã merge), nối `onUploadingChange` vào form đăng ký Artisan |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
 ## 3. Lịch
@@ -91,6 +93,15 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 21/11 | Thắng | Merge #42, #16, #22, #41, #26, #27, #20, #28 (Huy tự merge #19). #20 đổi base sang `main`, kiểm typecheck / lint / test trên bản gộp với `main` mới trước khi merge. Chốt #22: hộ bị khóa thì trang QR bỏ `product.id` |
+| 21/11 | Thắng | Review lại và approve #19, #20 (Huy), #16, #26, #27, #41 (Trí): mọi góp ý đã sửa đúng. Review #28 (approve, 2 điểm nhỏ), #37 (1 điểm quan trọng về mức giả lập mạng) |
+| 21/11 | Trí | Review và approve 9 PR của Thắng (#7 … #15). Sửa review đợt 1 (#17, #18, #21, #25, #36) và đợt 2 (#16, #22, #26, #27, #41) của Thắng |
+| 21/11 | Thắng | PR #42 `registerArtisan` (FR-ADM-01): multipart + `prepareProfileImages`, một transaction gồm tài khoản, hồ sơ, ảnh, NTF-18, phiên; 17 ca test. `auth/index.ts` thêm `hashPassword`, `startSession` (design §3.3). Phụ thuộc #17 |
+| 21/11 | Thắng | Merge #8, #9, #7, #10, #11, #15, #12, #13, #14 vào `main` (merge commit, CI xanh từng bước). Sửa `test/infra.int.test.ts` thu hồi phiên qua `revokeSessions` (cache Redis của #10 che việc xóa row); gỡ conflict import `AppLayout.tsx` ở #12 |
+| 21/11 | Thắng | Trí approve cả #7 … #15. Sửa #12 (client kiểm chữ cái bằng `/\p{L}/u`, 892bd99); #10 giữ giới hạn 72 **ký tự** theo SRS, không thêm kiểm theo byte (đã trả lời). Còn: `registerArtisan` sau khi #17 merge, chuyển test sang `describeDb` / `loginAs` (#8), `ProtectedImage` cho #14 sau #27 |
+| 21/11 | Thắng | Review đợt 1–2: #17, #18, #19, #20, #21, #25, #36 (40 bình luận inline). Trí sửa xong, approve #17, #18, #21, #25, #36; #19, #20 chờ Huy sửa. Lỗi còn mở ghi ở §9 |
+| 20/11 | Thắng | Dựng luồng Claude điều phối + Codex code (`AGENTS.md`, `tools/codex/`, nhánh `chore/codex-orchestration`); cài Docker để chạy integration test thật. Xong 9 task Sprint 1 trên nhánh local (NTF-01/02, SYS-04, ADM-01/02/03, AUTH-01/02/03), trừ `registerArtisan` chờ MEDIA |
+| 20/11 | Thắng | Review PR của Trí: #4, #5 approve (Trí đã merge); #3 request changes vì vòng focus bị `shadow-card` đè trên nút primary / danger và chỉ đạt 1,5:1. Việc tồn của Thắng: regex `fill()` trong `shared/http/errors.ts` → `\{([^{}]+)\}`; design §9.1 TTL `cache:categories` / `cache:stages` → 60 giây; `fileParallelism: false` cho integration test (TASK-SYS-04); `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media` (TASK-SYS-09) |
 | 20/11 | Trí | TASK-MEDIA-01: token màu tre / sơn son / giấy dó / mực, font Be Vietnam Pro + Lora, `shared/ui` đợt 1 (`Button`, `Card`, `FormField`, `ErrorBanner`) và đợt 2 (`Skeleton`, `EmptyState`, `StatusBadge`, `Pagination`, `PageHeader`); test tương phản và test nhãn trạng thái đối chiếu `openapi.yaml`. `05-ui-spec.md` v0.2 |
 | 19/11 | Thắng | Xử lý review của Huy (PR #1, #2) và Trí (PR #2). PR #1: hợp đồng 1.3.0 tách `QuoteRequestInput`; SRS ghi ngoại lệ "xóa nháp xóa dòng ST-01" (FR-RFQ-02, 21, NFR-15.3, 15.5); design 1.3 thêm `withRequestLock(..., { skipLocked })`, đóng OI-DES-01. PR #2: sửa 3 lỗi bảo mật, `npm run dev`, các điểm nhỏ (cache 60 giây, `headersSent`, `lockRow` kiểm tra UUID, logout, timer health) |
 | 19/11 | Thắng | Rà phần AUTH, ADM, NEWS, MAP, NTF với hợp đồng: thêm `FR-NTF-01` vào `x-fr` của 7 operation phát thông báo, FR-ADM-06 thêm ERR-ADM-12. Ký duyệt BRD, SRS, design |
@@ -103,3 +114,35 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 | 19/11 | Thắng | Sửa R1 … R9 trong BRD / SRS / design; thêm bảng duyệt (R10, chờ ký) |
 | 19/11 | Thắng | Rà soát BRD v1.3 / SRS v1.2: dùng được, 11 lỗi hình thức. Viết `06-tasks.md` v1.0 (3 sprint) và file này |
 | 16/11 | Thắng | BRD v1.3, SRS v1.2 (rút gọn theo tiêu chí chấm), design v1.1, hợp đồng 1.1.0; validate / lint qua |
+
+## 9. Lỗi còn mở từ review (kiểm lại khi review PR sau; xong thì gạch dòng)
+
+**`shared/db/tx.ts` (#19, #20)**: Huy đã sửa hết các lỗi review (P2034 / 40P01 retry, 55P03 → ERR-SYS-04, bỏ dò message, JSDoc retry-safe, `continueAfterExpiry`, `version`), đã merge. **Khi review PR sau: không gửi NTF / Redis / file trong callback của `withTx` / `withRequestLock` (callback có thể chạy lại).** Còn nhỏ:
+- `tx.ts` import `modules/rfq`, `modules/bid` (chiều shared → module). Khi `rfq/index.ts` re-export service sẽ thành vòng import, cần soát.
+- `06-tasks.md` §6.5 dòng RFQ-01: cột "còn" vẫn ghi `applyExpiryIfDue`.
+
+**#37 (TASK-MEDIA-06), chờ Trí sửa**: script throttle bằng CDP nhưng dùng RTT 150 ms (thông số Lighthouse simulated). Preset Slow 4G của DevTools là 562,5 ms, nên SCR-03 (2,96 s) và SCR-06 có thể vượt 3 giây. Còn nhỏ: chưa có lệnh chạy script; chưa ghi `CS-N8NJE-7VC8D` là lô 9 mốc.
+
+**Việc của Thắng**
+- ~~`registerArtisan`~~ xong ở #42. Còn: resolver xem ảnh `PROFILE_WORKSHOP` / `PROFILE_CERTIFICATE` (#25 đã merge, làm được). Nối `onUploadingChange` (#27) vào form đăng ký Artisan để chặn Lưu khi ảnh đang tải. Ghi chú cũ: `prepareProfileImages` (#17) không còn kiểm tra ảnh xưởng, ADM phải tự trả `ERR-ADM-05` khi `workshopImages` rỗng, trước khi gọi.
+
+**Nhỏ, chưa sửa (đã approve)**
+- ~~#17: tệp mồ côi trên đĩa~~ xong ở #41.
+- #18: ~~thứ tự khóa Showroom / MediaAsset~~ đã vào design §5.1 (#40). Chờ Trí xác nhận: sản phẩm Công khai trong danh mục đã ẩn thì sửa gì cũng ra `ERR-PROD-05`.
+- #21: lỗi `note` / `version` rơi vào thông báo của `ERR-BATCH-01` (`batch.routes.ts`); thông báo `ERR-MEDIA-10` viết cứng.
+- #36: `afterEach` xóa mọi key `rl:api:ip:*` trong Redis dùng chung (dễ phá test rate-limit chạy song song; nên nâng ngưỡng qua env). L5 còn `it.todo` kiểm `ERR-QR-01` (#22 đã merge, làm được).
+
+**Đợt 3, 4 (đã merge)**: #16, #22, #26, #27, #41, #28. Còn nhỏ:
+- ~~#22: hộ bị khóa thì bỏ `product.id`~~ Thắng chốt giữ cách của Trí (21/11).
+- #22: mã lô không tồn tại không được cache. Trí chấp nhận vì đã có rate-limit; xem lại nếu đo tải thấy bị dò.
+- #28: sửa mốc có `stageId` ngoài danh sách công đoạn thì lưu thành tên tự đặt; chuỗi `ERR-QR-02` viết cứng trong `BatchQr`.
+
+**Mẫu lỗi hay gặp (soát ở mọi PR)**
+- Cache: tổng `max-age` trình duyệt cộng TTL Redis phải ≤ 60 giây; khi ghi phải xóa **mọi** key liên quan (ví dụ `cache:map:pins`), không chỉ key chính.
+- Một row dữ liệu xấu không được làm cả danh sách ra 500: lọc ở `where`, đừng throw trong mapper.
+- Chuỗi không `.trim()` trước khi kiểm độ dài (tên, stageName, description).
+- Thông báo lỗi viết cứng thay vì `<mod>Errors.create(...)` (catalog sinh từ SRS §10).
+- Map lỗi Zod rơi vào mã fallback sai (lỗi field này hiện thông báo của field khác).
+- Kiểm tra chỉ chạy khi field có trong PATCH, quên giá trị hiện có (ví dụ danh mục khi publish).
+- Update có version không khớp row nào: phân biệt 404 (đã xóa) và 409 (đã đổi).
+- Import xuyên module không qua `index.ts`; commit / PR thiếu ID FR.
