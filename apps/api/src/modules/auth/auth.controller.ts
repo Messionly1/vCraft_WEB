@@ -18,16 +18,16 @@ function refreshCookie(req: Request): string {
   return cookie;
 }
 
-function sendSession(
+export function sendSession(
   res: Response,
   status: number,
-  result: Awaited<ReturnType<typeof service.login>>,
+  result: { cookie: string; body: unknown },
 ) {
   res.cookie('vc_rt', result.cookie, { ...cookieOptions, maxAge: REFRESH_LIFETIME_MS });
   res.status(status).json(result.body);
 }
 
-const clientInfo = (req: Request) => ({ userAgent: req.get('user-agent'), ipAddress: req.ip });
+export const clientInfo = (req: Request) => ({ userAgent: req.get('user-agent'), ipAddress: req.ip });
 
 export async function registerBuyer(req: Request, res: Response) {
   const input = registerBuyerInput.safeParse(req.body);

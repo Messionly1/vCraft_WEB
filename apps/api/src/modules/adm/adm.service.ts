@@ -3,14 +3,23 @@ import { lockRow, withTx } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
 import { PAGE_SIZE, toPage } from '../../shared/http/pagination';
 import { sysErrors } from '../../shared/http/sys.errors';
-import { invalidateUserSnapshot } from '../auth';
-import { listFor } from '../media';
-import { notify } from '../ntf';
+import { prisma, type Tx } from '../../shared/db/prisma';
+import {
+  authErrors,
+  hashPassword,
+  invalidateUserSnapshot,
+  isDuplicateEmail,
+  startSession,
+  type ClientInfo,
+  type StartedSession,
+} from '../auth';
+import { listFor, prepareProfileImages, type ProfileImageFiles } from '../media';
+import { notify, notifyMany } from '../ntf';
 import { createDraftShowroom } from '../show';
 import { admErrors } from './adm.errors';
 import { toAdminDetail, toListItem } from './adm.mapper';
 import * as repo from './adm.repository';
-import type { ListQuery } from './adm.schemas';
+import type { ListQuery, RegisterArtisanInput } from './adm.schemas';
 import { audit } from './index';
 
 export async function listArtisanProfiles(query: ListQuery) {
@@ -103,4 +112,60 @@ export async function getMyArtisanProfile(userId: string): Promise<Schema<'Artis
       reviewedAt: profile.reviewedAt?.toISOString(),
     }),
   };
+}
+
+const conflictErrors = {
+  EMAIL: () => authErrors.create('ERR-AUTH-04'),
+  ADMIN_NATIONAL_ID: () => admErrors.create('ERR-ADM-04'),
+  ACTIVE_NATIONAL_ID: () => admErrors.create('ERR-ADM-03'),
+} as const;
+
+async function assertRegistrable(db: Tx | typeof prisma, input: RegisterArtisanInput) {
+  const conflict = await repo.findRegistrationConflict(db, input.email, input.nationalId);
+  if (conflict) throw conflictErrors[conflict]();
+}
+
+/**
+ * FR-ADM-01 (A1): account + PENDING profile + images + NTF-18 to every Admin, atomically; then a session.
+ * Text fields and "at least one workshop image" (ERR-ADM-05) are validated by the controller.
+ */
+export async function registerArtisan(
+  input: RegisterArtisanInput,
+  files: ProfileImageFiles,
+  client: ClientInfo,
+) {
+  // Cheap checks first, so a duplicate does not pay for image processing; the transaction re-checks.
+  await assertRegistrable(prisma, input);
+  const passwordHash = await hashPassword(input.password);
+  const images = await prepareProfileImages(files);
+  let started: StartedSession;
+  try {
+    // Not withTx: images.attach may run only once, so this callback must never be retried.
+    started = await prisma.$transaction(async (tx) => {
+      await assertRegistrable(tx, input);
+      const { userId, profileId, submissionId } = await repo.createArtisanAccount(tx, {
+        ...input,
+        passwordHash,
+      });
+      await images.attach(tx, userId, submissionId);
+      const admins = await repo.listAdminIds(tx);
+      await notifyMany(
+        tx,
+        admins.map((recipientId) => ({
+          recipientId,
+          type: 'NTF_18' as const,
+          targetType: 'ARTISAN_PROFILE' as const,
+          targetId: profileId,
+          summary: 'Có hồ sơ chờ duyệt: ' + input.ownerName,
+        })),
+      );
+      return startSession(tx, userId, client);
+    });
+  } catch (error) {
+    await images.discard();
+    if (isDuplicateEmail(error)) throw authErrors.create('ERR-AUTH-04');
+    if (repo.isDuplicateActiveNationalId(error)) throw admErrors.create('ERR-ADM-03');
+    throw error;
+  }
+  return started.finish();
 }
