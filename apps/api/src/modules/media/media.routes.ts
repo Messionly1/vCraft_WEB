@@ -4,9 +4,9 @@
 import { MediaContext } from '@prisma/client';
 import { Router, type ErrorRequestHandler } from 'express';
 import multer from 'multer';
-import { authenticate } from '../../shared/auth/authenticate';
+import { authenticate, optionalAuth } from '../../shared/auth/authenticate';
 import { AppError } from '../../shared/http/errors';
-import { deleteUnattachedMedia, uploadMedia } from './media.controller';
+import { deleteUnattachedMedia, getProtectedMedia, uploadMedia } from './media.controller';
 import { mediaErrors } from './media.errors';
 import { canUpload, UPLOAD_REQUEST_MESSAGES } from './media.service';
 import { ensureDir, tempDirectory } from './media.storage';
@@ -73,3 +73,4 @@ const handleUploadError: ErrorRequestHandler = (error, _req, res, next) => {
 
 mediaRouter.post('/media', authenticate('uploadMedia'), upload, handleUploadError, uploadMedia);
 mediaRouter.delete('/media/:mediaId', authenticate('deleteUnattachedMedia'), deleteUnattachedMedia);
+mediaRouter.get('/media/:mediaId/:variant', optionalAuth, getProtectedMedia);

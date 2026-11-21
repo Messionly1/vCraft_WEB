@@ -9,6 +9,7 @@ import type { Tx } from '../../shared/db/prisma';
 import { withTx } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
 import type { AttachOptions, ClaimOptions, ImageRef, MediaInput } from './index';
+import { decideMediaAccess } from './media.access';
 import { mediaErrors } from './media.errors';
 import { toFileRef, toImageRef } from './media.mapper';
 import {
@@ -143,6 +144,23 @@ export async function uploadFiles(
     throw new AppError('ERR-AUTH-03', 'Bạn không có quyền thực hiện thao tác này.');
   }
   return runPool(files, 3, (file) => processUpload(user.id, context, file));
+}
+
+export async function resolveProtectedMedia(params: unknown, viewer: AuthUser | undefined) {
+  const decision = await decideMediaAccess(params, viewer, repository.findProtectedAsset);
+  if (!decision) throw mediaErrors.create('ERR-MEDIA-06');
+
+  const { asset, variant, publicCache } = decision;
+  const { directory, pdf } = pathsOf(asset.storageKey, asset.visibility);
+  const isPdf = variant === 'file';
+  return {
+    path: isPdf ? pdf : path.join(directory, `${variant}.webp`),
+    contentType: isPdf ? 'application/pdf' : 'image/webp',
+    disposition: isPdf
+      ? `attachment; filename*=UTF-8''${encodeURIComponent(asset.originalName)}`
+      : undefined,
+    cacheControl: publicCache ? 'public, max-age=300' : 'private, no-store',
+  };
 }
 
 async function removeUnreferencedAsset(
