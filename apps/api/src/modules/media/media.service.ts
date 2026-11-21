@@ -337,6 +337,7 @@ async function removeUnreferencedAsset(
 ): Promise<boolean> {
   // Xóa bản ghi trong transaction trước, xóa tệp SAU khi commit: transaction lỗi thì tệp vẫn còn nguyên,
   // xóa tệp lỗi thì chỉ để lại tệp rác (không có bản ghi trỏ tới ảnh đã mất). Không giữ khóa dòng khi đụng đĩa.
+  // Retry-safe: callback chỉ đụng DB qua tx; xóa file nằm sau khi transaction đã commit.
   const storageKey = await withTx(async (tx) => {
     await repository.lockAssets(tx, [id]);
     const asset = await repository.findUnreferencedAsset(tx, id, filter);
