@@ -19,6 +19,7 @@ export type ProductRow = Prisma.ProductGetPayload<{ include: typeof productRelat
 
 const publicProductWhere = {
   status: 'PUBLIC',
+  referencePrice: { not: null },
   showroom: {
     status: 'PUBLISHED',
     owner: { status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },

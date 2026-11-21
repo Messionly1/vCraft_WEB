@@ -20,6 +20,6 @@ export async function getPublicProductRef(productId: string): Promise<PublicProd
 
 /** n sản phẩm công khai mới nhất cho trang chủ (FR-SHOW-11) */
 export async function listLatestPublic(n: number): Promise<Schema<'ProductCard'>[]> {
-  if (n <= 0) return [];
-  return service.listLatestPublic(n);
+  if (!Number.isInteger(n) || n <= 0) return [];
+  return service.listLatestPublic(Math.min(n, 24));
 }
