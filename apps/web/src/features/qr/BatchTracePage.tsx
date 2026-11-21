@@ -1,0 +1,173 @@
+import { useCallback } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ApiError } from '../../shared/api/client';
+import { useLoad } from '../../shared/api/useLoad';
+import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
+import {
+  ButtonLink,
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorBanner,
+  ImageFrame,
+  PageHeader,
+  SkeletonText,
+  StatusBadge,
+} from '../../shared/ui';
+import { MilestoneTimeline } from '../batch/MilestoneTimeline';
+import { getBatchTrace } from './api';
+
+const pageWidth = 'mx-auto w-full max-w-3xl min-w-0 px-4 py-6 sm:px-6 sm:py-8';
+
+export default function BatchTracePage() {
+  const { code = '' } = useParams();
+  const load = useCallback((signal: AbortSignal) => getBatchTrace(code, signal), [code]);
+  const { resource, reload } = useLoad(load);
+  if (resource.status === 'loading') {
+    return (
+      <section aria-busy="true" className={pageWidth}>
+        <PageHeader title="Truy xuất lô sản xuất" />
+        <SkeletonText lines={4} />
+      </section>
+    );
+  }
+  if (resource.status === 'error') {
+    const error = resource.error;
+    if (error instanceof ApiError && error.status === 404) {
+      return (
+        <section className={pageWidth}>
+          <PageHeader title="Không tìm thấy lô" />
+          <EmptyState
+            title="Kiểm tra lại mã trên sản phẩm"
+            action={<ButtonLink to="/">Về trang chủ</ButtonLink>}
+          />
+        </section>
+      );
+    }
+    return (
+      <section className={pageWidth}>
+        <PageHeader title="Truy xuất lô sản xuất" />
+        <ErrorBanner error={error} onRetry={reload} />
+      </section>
+    );
+  }
+
+  const { showroom, product, batch, milestones } = resource.data;
+  const showroomPath =
+    !showroom.isSuspended && showroom.slug
+      ? `/showroom/${encodeURIComponent(showroom.slug)}`
+      : undefined;
+  const productPath =
+    !showroom.isSuspended && product.id ? `/san-pham/${encodeURIComponent(product.id)}` : undefined;
+  const productsPath =
+    showroomPath && showroom.id
+      ? `/san-pham?${new URLSearchParams({ showroomId: showroom.id })}`
+      : undefined;
+  const mapPath =
+    showroomPath && showroom.latitude !== undefined && showroom.longitude !== undefined
+      ? `/ban-do?${new URLSearchParams({ lat: String(showroom.latitude), lng: String(showroom.longitude), ...(showroom.id ? { showroomId: showroom.id } : {}) })}`
+      : undefined;
+  return (
+    <article className={`${pageWidth} grid gap-6`}>
+      <header className="overflow-hidden rounded-card border border-paper-edge bg-paper-light">
+        <ImageFrame
+          image={showroom.coverImage}
+          alt={showroom.name}
+          priority
+          variant="large"
+          ratio="16/9"
+        />
+        <div className="grid gap-3 p-4 sm:p-6">
+          <p className="text-sm font-medium text-brand">Truy xuất nguồn gốc</p>
+          <h1 className="break-words font-display text-3xl font-semibold">{showroom.name}</h1>
+          {showroom.isSuspended && (
+            <p className="rounded-control bg-warning-soft p-3 text-sm font-medium text-warning">
+              Hộ đang tạm ngừng hoạt động
+            </p>
+          )}
+          {showroom.storyExcerpt && (
+            <p className="whitespace-pre-wrap break-words text-ink-muted">
+              {showroom.storyExcerpt}
+            </p>
+          )}
+          {showroom.certificates.length > 0 && (
+            <section aria-label="Chứng nhận của xưởng">
+              <h2 className="font-semibold">Chứng nhận</h2>
+              <ul className="mt-1 grid list-disc gap-1 pl-5 text-sm text-ink-muted">
+                {showroom.certificates.map((item, index) => (
+                  <li key={index} className="break-words">
+                    {[item.name, item.issuer, item.issuedYear].filter(Boolean).join(' · ')}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </header>
+      <Card>
+        <CardBody className="grid min-w-0 gap-4 sm:grid-cols-[10rem_1fr]">
+          <ImageFrame image={product.thumbnail} alt={product.name} ratio="4/3" />
+          <div className="min-w-0">
+            <h2 className="break-words text-xl font-semibold">
+              {productPath ? (
+                <Link to={productPath} className="text-brand underline underline-offset-4">
+                  {product.name}
+                </Link>
+              ) : (
+                product.name
+              )}
+            </h2>
+            <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
+              <dt>Mã lô</dt>
+              <dd className="break-words font-mono">{batch.code}</dd>
+              <dt>Số lượng</dt>
+              <dd>{formatThousands(batch.quantity)} chiếc</dd>
+              <dt>Ngày bắt đầu</dt>
+              <dd>{formatCalendarDate(batch.startDate)}</dd>
+              <dt>Trạng thái</dt>
+              <dd>
+                <StatusBadge kind="batch" status={batch.status} />
+              </dd>
+              {batch.completedDate && (
+                <>
+                  <dt>Ngày hoàn thành</dt>
+                  <dd>{formatCalendarDate(batch.completedDate)}</dd>
+                </>
+              )}
+            </dl>
+            {batch.note && (
+              <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink-muted">
+                {batch.note}
+              </p>
+            )}
+          </div>
+        </CardBody>
+      </Card>
+      <section aria-labelledby="trace-timeline">
+        <h2 id="trace-timeline" className="mb-4 font-display text-2xl font-semibold">
+          Nhật ký sản xuất
+        </h2>
+        {milestones.length ? (
+          <MilestoneTimeline milestones={milestones} />
+        ) : (
+          <EmptyState title="Lô đang được chuẩn bị" />
+        )}
+      </section>
+      {(showroomPath || productsPath || mapPath) && (
+        <nav aria-label="Khám phá xưởng" className="grid gap-2 sm:flex sm:flex-wrap">
+          {showroomPath && <ButtonLink to={showroomPath}>Xem showroom</ButtonLink>}
+          {productsPath && (
+            <ButtonLink to={productsPath} variant="secondary">
+              Sản phẩm khác của hộ
+            </ButtonLink>
+          )}
+          {mapPath && (
+            <ButtonLink to={mapPath} variant="secondary">
+              Vị trí trên bản đồ
+            </ButtonLink>
+          )}
+        </nav>
+      )}
+    </article>
+  );
+}
