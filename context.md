@@ -21,7 +21,7 @@
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28); SHOW-01; RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
 | PR (cuối 21/11) | **Đã merge:** #1 … #22, #25 … #28, #31, #36, #40 … #42. **Đã review, chờ Trí sửa:** #37 (mức giả lập mạng, §9). **Chưa review:** #29 SHOW-02 web, #33 PROD-03 web (đã đổi base sang `main`), #34 MEDIA-05 (đổi base sang `main`, **đang conflict**); #30, #32, #35, #38 trỏ vào `stack/*-base`; #43 RFQ-05 (trên #24). **Draft:** #23 (đã đổi base sang `main`), #24 (Huy), #39 (Trí). #44 (context của Trí) được thay bằng PR này |
-| Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Còn: resolver ảnh hồ sơ (§9), `describeDb` / `loginAs` cho test, `ProtectedImage` cho #14 (#27 đã merge), nối `onUploadingChange` vào form đăng ký Artisan |
+| Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
 ## 3. Lịch
@@ -123,8 +123,14 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 **#37 (TASK-MEDIA-06), chờ Trí sửa**: script throttle bằng CDP nhưng dùng RTT 150 ms (thông số Lighthouse simulated). Preset Slow 4G của DevTools là 562,5 ms, nên SCR-03 (2,96 s) và SCR-06 có thể vượt 3 giây. Còn nhỏ: chưa có lệnh chạy script; chưa ghi `CS-N8NJE-7VC8D` là lô 9 mốc.
 
-**Việc của Thắng**
-- ~~`registerArtisan`~~ xong ở #42. Còn: resolver xem ảnh `PROFILE_WORKSHOP` / `PROFILE_CERTIFICATE` (#25 đã merge, làm được). Nối `onUploadingChange` (#27) vào form đăng ký Artisan để chặn Lưu khi ảnh đang tải. Ghi chú cũ: `prepareProfileImages` (#17) không còn kiểm tra ảnh xưởng, ADM phải tự trả `ERR-ADM-05` khi `workshopImages` rỗng, trước khi gọi.
+**Việc cần code của Thắng** (làm xong việc nào thì xóa dòng đó)
+- ADM: resolver quyền xem ảnh `PROFILE_WORKSHOP` / `PROFILE_CERTIFICATE` qua `media.registerAccessResolver` (#25 đã merge). Nhớ: `prepareProfileImages` không kiểm ảnh xưởng, ADM tự trả `ERR-ADM-05` khi `workshopImages` rỗng.
+- ADM web: form đăng ký Artisan nối `onUploadingChange` của `ImageUploader` (#27) để khóa nút Lưu khi ảnh đang tải.
+- ADM web (#14): thay `ProfileImages` bằng `ProtectedImage` của `shared/ui` (#27).
+- Test: chuyển `adm.int`, `adm.self.int`, `adm.audit.int`, `auth.int`, `ntf.int` sang `describeDb` / `loginAs` / factory của `test/index` (#8).
+- SYS: regex `fill()` trong `shared/http/errors.ts` đổi `\{(\w+)\}` → `\{([^{}]+)\}`.
+- Design §9.1: TTL `cache:categories` / `cache:stages` 300 → 60 giây (khớp code; cần tăng version design).
+- TASK-SYS-09 (Sprint 2): `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`.
 
 **Nhỏ, chưa sửa (đã approve)**
 - ~~#17: tệp mồ côi trên đĩa~~ xong ở #41.
