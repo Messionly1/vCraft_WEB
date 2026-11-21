@@ -14,6 +14,7 @@ import { qrRoutes } from './features/qr/routes';
 import { rfqRoutes } from './features/rfq/routes';
 import { showRoutes } from './features/show/routes';
 import { AppLayout } from './shared/layout/AppLayout';
+import { devRoutes } from './shared/pages/devRoutes';
 import { NotFoundPage } from './shared/pages/ErrorPages';
 
 export const router = createBrowserRouter([
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
       ...qrRoutes,
       ...rfqRoutes,
       ...bidRoutes,
+      ...devRoutes, // chỉ có khi chạy dev (/__ui)
       { path: '*', element: <NotFoundPage /> },
     ],
   },
