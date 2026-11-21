@@ -3,8 +3,8 @@
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
 import { Prisma, type QuoteRequestStatus } from '@prisma/client';
 import { bidErrors } from '../../modules/bid';
-import { rfqErrors } from '../../modules/rfq';
-import { AppError } from '../http/errors';
+import { applyExpiryIfDue, rfqErrors } from '../../modules/rfq';
+import type { AppError } from '../http/errors';
 import { sysErrors } from '../http/sys.errors';
 import { prisma, type Tx } from './prisma';
 
@@ -88,6 +88,10 @@ export interface LockOptions {
   skipLocked?: boolean;
   /** Mã trả về khi quá 3 giây chờ khóa; mặc định là thao tác RFQ. */
   conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15';
+  /** Domain error returned after an expiry transition has committed. */
+  expiryErrorCode?: 'ERR-RFQ-08' | 'ERR-BID-08';
+  /** Job hết hạn dùng để tiếp tục callback sau khi vừa chuyển request sang EXPIRED. */
+  continueAfterExpiry?: boolean;
 }
 
 const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
@@ -141,7 +145,9 @@ export async function lockRow(
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
  * `{ skipLocked: true }` chỉ dành cho job expireQuoteRequests (design §5.1, §6): dòng đang bị khóa
  * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
- * TODO(TASK-RFQ-02, Huy): gọi applyExpiryIfDue ngay sau khi khóa (design §5.1, "Hết hạn trong withRequestLock").
+ * Expiry is checked immediately after locking. A newly expired request commits before the caller
+ * receives `expiryErrorCode`; `{ continueAfterExpiry: true }` lets the expiry job continue `fn`.
+ * A request that was already EXPIRED is left to `fn` so each operation returns its specific error.
  * `fn` tuân theo cùng ràng buộc retry-safe của `withTx`: chỉ tạo side effect qua `tx`.
  */
 export async function withRequestLock<T>(
@@ -150,14 +156,26 @@ export async function withRequestLock<T>(
   opts: LockOptions = {},
 ): Promise<{ found: false } | { found: true; value: T }> {
   try {
-    return await withTx(
+    const result = await withTx(
       async (tx) => {
         const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
         if (!found) return { found: false } as const;
+        const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
+        const expiredNow = await applyExpiryIfDue(tx, request);
+        if (expiredNow && !opts.continueAfterExpiry) {
+          return { found: true, expired: true } as const;
+        }
         return { found: true, value: await fn(tx) } as const;
       },
       { conflictCode: null },
     );
+    if (result.found && 'expired' in result) {
+      const expiryCode =
+        opts.expiryErrorCode ?? (opts.conflictCode === 'ERR-BID-15' ? 'ERR-BID-08' : 'ERR-RFQ-08');
+      if (expiryCode === 'ERR-BID-08') throw bidErrors.create(expiryCode);
+      throw rfqErrors.create(expiryCode);
+    }
+    return result;
   } catch (error) {
     if (!hasDatabaseCode(error, POSTGRES_LOCK_TIMEOUT)) throw error;
     throw await lockConflictError(requestId, opts.conflictCode ?? 'ERR-RFQ-13');

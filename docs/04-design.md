@@ -249,7 +249,7 @@ rateLimit → authenticate | optionalAuth → requireRole(...) → requireApprov
 
 **Không có khóa idempotency riêng** (Q5): thao tác lặp được chặn tự nhiên vì lần thứ hai chạy sau khi lần đầu commit và thấy trạng thái đã đổi, nên nhận mã lỗi trạng thái. Thông báo, lịch sử, audit log nằm trong cùng transaction nên không bao giờ phát lần hai.
 
-**Hết hạn trong `withRequestLock`.** Ngay sau khi khóa dòng, hàm gọi `applyExpiryIfDue(tx, request)` (mục 6). Nếu yêu cầu vừa được chuyển Expired thì transaction **commit việc hết hạn trước**, không chạy `fn`, rồi mới ném ERR-RFQ-08 / ERR-BID-08; nếu ném lỗi bên trong transaction thì việc hết hạn sẽ bị rollback theo.
+**Hết hạn trong `withRequestLock`.** Ngay sau khi khóa dòng, hàm gọi `applyExpiryIfDue(tx, request)` (mục 6). Nếu yêu cầu vừa được chuyển Expired thì transaction **commit việc hết hạn trước**, không chạy `fn`, rồi mới ném ERR-RFQ-08 / ERR-BID-08. Request đã Expired từ trước được chuyển tiếp cho `fn` để operation trả mã trạng thái riêng. Job dùng `{ skipLocked: true, continueAfterExpiry: true }` để tiếp tục callback trong cùng transaction sau khi vừa expire. Mọi chuyển trạng thái `QuoteRequest`, gồm hết hạn, tăng `version` để vô hiệu form cũ.
 
 ### 5.2. Yêu cầu báo giá (ST-01 … ST-11)
 
@@ -364,7 +364,7 @@ sequenceDiagram
 
 | Cơ chế | Cách làm | Bảo đảm |
 |---|---|---|
-| **Job định kỳ** `expireQuoteRequests` | Chạy trong tiến trình `api` bằng `setInterval` **5 phút** một lần (yêu cầu ≤ 15 phút). Lấy khóa Redis `lock:job:expire-rfq` (`SET NX EX 240`) để chỉ một bản chạy. Truy vấn ứng viên bằng index `(status, bidClosesAt)`: `status IN (SENT, BIDDING) AND bidClosesAt <= now()`. Mỗi ứng viên xử lý trong **transaction riêng** qua `withRequestLock(id, fn, { skipLocked: true })`: dòng đang bị thao tác khác khóa thì bỏ qua, lượt chạy sau xử lý (thao tác kia cũng gọi `applyExpiryIfDue` nên không lỡ hạn) | Yêu cầu không ai mở vẫn hết hạn; Buyer và Artisan nhận NTF-10 trong ≤ 5 phút |
+| **Job định kỳ** `expireQuoteRequests` | Chạy trong tiến trình `api` bằng `setInterval` **5 phút** một lần (yêu cầu ≤ 15 phút). Lấy khóa Redis `lock:job:expire-rfq` (`SET NX EX 240`) để chỉ một bản chạy. Truy vấn ứng viên bằng index `(status, bidClosesAt)`: `status IN (SENT, BIDDING) AND bidClosesAt <= now()`. Mỗi ứng viên xử lý trong **transaction riêng** qua `withRequestLock(id, fn, { skipLocked: true, continueAfterExpiry: true })`: dòng đang bị thao tác khác khóa thì bỏ qua, lượt chạy sau xử lý (thao tác kia cũng gọi `applyExpiryIfDue` nên không lỡ hạn) | Yêu cầu không ai mở vẫn hết hạn; Buyer và Artisan nhận NTF-10 trong ≤ 5 phút |
 | **Kiểm tra khi truy cập** `applyExpiryIfDue` | Gọi ở đầu mọi `withRequestLock` (gửi / sửa / rút / gửi lại báo giá, chốt, hủy) và trong `getQuoteRequest` (khi thấy ứng viên thì mở transaction ngắn) | Không bao giờ có thao tác thành công trên yêu cầu đã quá hạn dù job chưa chạy (AC 4 của FR-RFQ-11) |
 
 Cả hai đường dùng chung một hàm `rfq.service.expire(tx, request)`: kiểm tra lại điều kiện ST-07 / ST-08 sau khi khóa, chuyển trạng thái, Void báo giá, ghi lịch sử với tác nhân "Hệ thống" (`actorId = NULL`), phát NTF-10.
