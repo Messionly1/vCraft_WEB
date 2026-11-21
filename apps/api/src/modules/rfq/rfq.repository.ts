@@ -2,7 +2,7 @@ import { Prisma, type QuoteRequestStatus } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
 
 export const ownerDetailInclude = {
-  buyer: { select: { displayName: true } },
+  buyer: { select: { displayName: true, email: true, phone: true } },
   category: { select: { id: true, name: true } },
   stages: { select: { id: true, name: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.QuoteRequestInclude;
@@ -66,6 +66,15 @@ export function findOwnerDetail(tx: Tx, requestId: string) {
     where: { id: requestId },
     include: ownerDetailInclude,
   });
+}
+
+export async function findOwnerAttachments(tx: Tx, requestId: string) {
+  const rows = await tx.mediaAttachment.findMany({
+    where: { ownerType: 'QUOTE_REQUEST', ownerId: requestId },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { media: true },
+  });
+  return rows.map(({ media }) => media);
 }
 
 export function isActiveCategory(tx: Tx, categoryId: string) {

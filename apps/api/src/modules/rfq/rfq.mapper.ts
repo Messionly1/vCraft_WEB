@@ -1,4 +1,6 @@
+import type { MediaAsset } from '@prisma/client';
 import type { Schema } from '../../contract';
+import { toImageRef } from '../media';
 import type { OwnerDetailRow } from './rfq.repository';
 
 function dateOnly(value: Date): string {
@@ -14,6 +16,7 @@ function allowedActions(row: OwnerDetailRow): Schema<'QuoteRequestDetail'>['allo
 
 export function toOwnerDetail(
   row: OwnerDetailRow,
+  attachments: MediaAsset[],
   now: Date = new Date(),
 ): Schema<'QuoteRequestDetail'> {
   const isAcceptingBids =
@@ -31,6 +34,20 @@ export function toOwnerDetail(
     version: row.version,
     updatedAt: row.updatedAt.toISOString(),
     buyerName: row.buyer.displayName,
+    buyerContact: {
+      email: row.buyer.email,
+      ...(row.buyer.phone ? { phone: row.buyer.phone } : {}),
+    },
+    attachments: attachments.map(({ id, kind, originalName, mimeType, sizeBytes, ...asset }) => ({
+      id,
+      kind,
+      originalName,
+      mimeType,
+      sizeBytes,
+      ...(kind === 'IMAGE'
+        ? { image: toImageRef({ id, ...asset }) }
+        : { url: `/api/v1/media/${id}/file` }),
+    })),
     ...(row.category ? { category: row.category } : {}),
     ...(row.quantity != null ? { quantity: row.quantity } : {}),
     ...(row.description != null ? { description: row.description } : {}),
@@ -46,6 +63,6 @@ export function toOwnerDetail(
           },
         }
       : {}),
-    ...(row.stages.length ? { stages: row.stages.map(({ id, name }) => ({ id, name })) } : {}),
+    stages: row.stages.map(({ id, name }) => ({ id, name })),
   };
 }

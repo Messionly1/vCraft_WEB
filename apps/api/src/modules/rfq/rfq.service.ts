@@ -143,6 +143,16 @@ function patchValues(
   return patch;
 }
 
+async function ownerDetail(
+  tx: Tx,
+  requestId: string,
+  now: Date = new Date(),
+): Promise<Schema<'QuoteRequestDetail'>> {
+  const row = await repo.findOwnerDetail(tx, requestId);
+  const attachments = await repo.findOwnerAttachments(tx, requestId);
+  return toOwnerDetail(row, attachments, now);
+}
+
 async function assertDatabasePublishRules(tx: Tx, request: QuoteRequest): Promise<void> {
   if (!request.categoryId || !(await repo.isActiveCategory(tx, request.categoryId))) {
     throw invalidFields(['categoryId']);
@@ -175,7 +185,7 @@ export async function createQuoteRequest(
         { context: 'RFQ_ATTACHMENT', uploaderId: buyerId, max: 5 },
       );
     }
-    return toOwnerDetail(await repo.findOwnerDetail(tx, request.id));
+    return ownerDetail(tx, request.id);
   });
 }
 
@@ -226,7 +236,7 @@ export async function updateQuoteRequest(
           { context: 'RFQ_ATTACHMENT', uploaderId: buyerId, max: 5 },
         );
       }
-      return toOwnerDetail(await repo.findOwnerDetail(tx, requestId));
+      return ownerDetail(tx, requestId);
     },
     { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' },
   );
@@ -285,7 +295,7 @@ export async function publishQuoteRequest(
       })),
       { actorId: buyerId },
     );
-    return toOwnerDetail(await repo.findOwnerDetail(tx, requestId), now);
+    return ownerDetail(tx, requestId, now);
   });
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   return result.value;
