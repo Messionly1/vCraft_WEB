@@ -3,7 +3,16 @@ import type { AttachmentOwnerType, MediaContext } from '@prisma/client';
 import type { Schema } from '../../contract';
 
 export { toImageRef } from './media.mapper';
-export { attach, claim, cleanupOrphans, detachAll, listFor, release } from './media.service';
+export {
+  attach,
+  claim,
+  cleanupOrphans,
+  detachAll,
+  listFor,
+  prepareProfileImages,
+  release,
+} from './media.service';
+export type { PreparedProfileImages, ProfileImageFiles } from './media.service';
 
 export type MediaInput = Schema<'MediaInput'>;
 export type ImageRef = Schema<'ImageRef'>;

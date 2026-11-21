@@ -1,9 +1,48 @@
 // Biến môi trường mặc định cho test; CI và máy dev có thể ghi đè (design §12.3).
+import Redis from 'ioredis';
+import { beforeAll } from 'vitest';
+import { dbAvailable, resetDb } from './db';
+import { defaultDatabaseUrl, workerDatabaseUrl, workerSchema } from './worker-db';
+
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL ??=
-  'postgresql://vcraft:vcraft@localhost:5433/vcraft_test?connect_timeout=2';
-process.env.REDIS_URL ??= 'redis://localhost:6380';
+process.env.DATABASE_URL = workerDatabaseUrl(
+  process.env.DATABASE_URL ?? defaultDatabaseUrl, workerSchema(),
+);
+const redisUrl = process.env.REDIS_URL ??= 'redis://localhost:6380';
 process.env.JWT_ACCESS_SECRET ??= 'test-secret-at-least-32-characters-long!!';
 process.env.PUBLIC_BASE_URL ??= 'http://localhost:5173';
 process.env.WEB_ORIGIN ??= 'http://localhost:5173';
 process.env.UPLOAD_DIR ??= './uploads-test';
+
+async function clearRedis(url: string) {
+  const redis = new Redis(url, {
+    lazyConnect: true,
+    connectTimeout: 1000,
+    retryStrategy: () => null,
+    enableOfflineQueue: false,
+  });
+  // connect() reports connection failures through its promise as well as the error event.
+  redis.on('error', () => {});
+  try {
+    try {
+      await redis.connect();
+    } catch {
+      return;
+    }
+    for (const prefix of ['auth:', 'rl:', 'lock:', 'cache:']) {
+      let cursor = '0';
+      do {
+        const [next, keys] = await redis.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
+        if (keys.length) await redis.del(...keys);
+        cursor = next;
+      } while (cursor !== '0');
+    }
+  } finally {
+    redis.disconnect();
+  }
+}
+
+beforeAll(async () => {
+  if (dbAvailable()) await resetDb();
+  await clearRedis(redisUrl);
+});

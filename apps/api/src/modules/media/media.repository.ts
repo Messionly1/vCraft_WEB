@@ -12,6 +12,33 @@ export function createAsset(data: Prisma.MediaAssetUncheckedCreateInput) {
   return prisma.mediaAsset.create({ data });
 }
 
+export async function findProtectedAsset(id: string) {
+  const asset = await prisma.mediaAsset.findUnique({
+    where: { id },
+    select: {
+      kind: true,
+      visibility: true,
+      uploaderId: true,
+      storageKey: true,
+      originalName: true,
+      attachments: { select: { ownerType: true, ownerId: true } },
+      _count: { select: { showroomCovers: true, artisanPortraits: true, certificates: true } },
+    },
+  });
+  if (!asset) return null;
+
+  const { _count, ...fields } = asset;
+  return {
+    ...fields,
+    hasForeignKeyReference: Object.values(_count).some((count) => count > 0),
+  };
+}
+
+/** Ghi nhiều MediaAsset trong transaction của module gọi (ảnh hồ sơ đăng ký, prepareProfileImages) */
+export function createAssets(tx: Tx, data: Prisma.MediaAssetCreateManyInput[]) {
+  return tx.mediaAsset.createMany({ data });
+}
+
 export async function lockOwner(tx: Tx, ownerType: AttachmentOwnerType, ownerId: string) {
   // ownerId là khóa đa hình. Khóa cả danh sách rỗng để hai lần ghi đè không đan xen.
   const key = `media:${ownerType}:${ownerId.toLowerCase()}`;
