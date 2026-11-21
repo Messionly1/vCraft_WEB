@@ -387,7 +387,9 @@ describe('L2 update batch and milestones', () => {
     {
       scenario: 'too many images',
       code: 'ERR-BATCH-05',
-      input: (image: Schema<'MediaInput'>) => ({ images: Array.from({ length: 11 }, () => image) }),
+      input: async () => ({
+        images: await Promise.all(Array.from({ length: 11 }, () => createImage())),
+      }),
     },
     {
       scenario: 'foreign evidence',
@@ -401,12 +403,11 @@ describe('L2 update batch and milestones', () => {
     },
   ])('rejects adding and editing with $scenario', async ({ code, input }) => {
     const { id } = await createBatch();
-    const image = await createImage();
-    const valid = milestoneInput([image]);
+    const valid = milestoneInput([await createImage()]);
     const invalid = {
       ...valid,
       description: 'Updated milestone description',
-      ...(await input(image)),
+      ...(await input()),
     };
     await rejectsWithoutChanges(id, () => add(id, invalid), 400, code);
     const saved = (await add(id, valid).expect(201)).body as Schema<'Milestone'>;
@@ -551,6 +552,8 @@ describe('L3 complete batch', () => {
 });
 
 describe('L5 delete batch', () => {
+  it.todo('L5: batch URL returns ERR-QR-01 (after #22 merges)');
+
   it('deletes a batch with neither milestones nor an allotment', async () => {
     const { id } = await createBatch();
     await remove(id).expect(204);
