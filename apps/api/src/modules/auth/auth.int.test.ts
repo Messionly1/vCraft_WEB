@@ -47,10 +47,17 @@ const register = (body: object, ip = testIp()) =>
     .post(path + '/register/buyer')
     .set('X-Forwarded-For', ip)
     .send(body);
-const login = (email: string, pwd = password) =>
-  request(app)
+function login(email: string, pwd = password, ip = testIp()) {
+  const digest = hash(email.trim().toLowerCase());
+  keys.add(`rl:login:email:${digest}`);
+  keys.add(`lock:login:email:${digest}`);
+  keys.add(`rl:login:ip:${ip}`);
+  keys.add(`lock:login:ip:${ip}`);
+  return request(app)
     .post(path + '/login')
+    .set('X-Forwarded-For', ip)
     .send({ email, password: pwd });
+}
 const refresh = (cookie: string) =>
   request(app)
     .post(path + '/refresh')
@@ -292,6 +299,65 @@ describe('login and getMe', () => {
     expect(locked.body.code).toBe('ERR-AUTH-08');
     expect(locked.body.message).toContain('Test lock');
   });
+});
+
+describe('login lockout', () => {
+  async function wrongLogin(address: string, ip: string) {
+    const res = await login(address, 'wrong', ip).expect(401);
+    expect(res.body.code).toBe('ERR-AUTH-06');
+  }
+
+  it('rejects even the correct password after five failures until the email lock expires', async () => {
+    const user = await account();
+    const ip = testIp();
+    const digest = hash(user.email);
+    for (let i = 0; i < 5; i++) await wrongLogin(user.email.toUpperCase(), ip);
+    const compare = vi.spyOn(bcrypt, 'compare');
+    try {
+      const locked = await login(user.email, password, ip).expect(429);
+      expect(compare).not.toHaveBeenCalled();
+      expect(locked.body.code).toBe('ERR-AUTH-07');
+      const seconds = Number(locked.get('Retry-After'));
+      expect(seconds).toBeGreaterThan(0);
+      expect(seconds).toBeLessThanOrEqual(900);
+      expect(locked.body.details.retryAfterSeconds).toBe(seconds);
+      expect(locked.body.message).toContain(`sau ${Math.ceil(seconds / 60)} phút`);
+      expect(await redis.mget(`rl:login:email:${digest}`, `rl:login:ip:${ip}`)).toEqual([null, '5']);
+    } finally {
+      compare.mockRestore();
+    }
+    expect(await redis.pexpire(`lock:login:email:${digest}`, 1)).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await login(user.email, password, ip).expect(200);
+  });
+
+  it('clears only the email counter after a correct password', async () => {
+    const user = await account();
+    const ip = testIp();
+    for (let round = 0; round < 2; round++) {
+      for (let i = 0; i < 4; i++) await wrongLogin(user.email, ip);
+      await login(user.email, password, ip).expect(200);
+    }
+    expect(await redis.get(`rl:login:ip:${ip}`)).toBe('8');
+  });
+
+  it('locks an unknown email even when the next attempt comes from another IP', async () => {
+    const address = email();
+    const ip = testIp();
+    for (let i = 0; i < 5; i++) await wrongLogin(address, ip);
+    const locked = await login(address).expect(429);
+    expect(locked.body.code).toBe('ERR-AUTH-07');
+  });
+
+  it('locks one IP after twenty failures across different emails', async () => {
+    const ip = testIp();
+    for (let i = 0; i < 20; i++) await wrongLogin(email(), ip);
+    const user = await account();
+    const locked = await login(user.email, password, ip).expect(429);
+    expect(locked.body.code).toBe('ERR-AUTH-07');
+    expect(await redis.get(`rl:login:ip:${ip}`)).toBeNull();
+    await login(user.email).expect(200);
+  }, 15000);
 });
 
 describe('session lifecycle', () => {

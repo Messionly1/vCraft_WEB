@@ -9,6 +9,7 @@ import {
 } from '../../shared/auth/session-cache';
 import { prisma } from '../../shared/db/prisma';
 import { authErrors } from './auth.errors';
+import { checkLoginLock, clearEmailFailures, loginKeys, recordLoginFailure } from './auth.lockout';
 import { toCurrentUser, type UserForResponse } from './auth.mapper';
 import * as repo from './auth.repository';
 import type { LoginInput, RegisterBuyerInput } from './auth.schemas';
@@ -59,11 +60,16 @@ export async function registerBuyer(input: RegisterBuyerInput, client: ClientInf
 }
 
 export async function login(input: LoginInput, client: ClientInfo) {
-  // TASK-AUTH-02 login lockout hook: check email/IP lockout before credential lookup.
+  const keys = loginKeys(input.email, client.ipAddress ?? 'unknown');
+  await checkLoginLock(keys);
   const generation = cacheGeneration();
   const credentials = await repo.findCredentials(input.email);
   const valid = await bcrypt.compare(input.password, credentials?.passwordHash ?? DUMMY_HASH);
-  if (!valid || !credentials) throw authErrors.create('ERR-AUTH-06');
+  if (!valid || !credentials) {
+    await recordLoginFailure(keys);
+    throw authErrors.create('ERR-AUTH-06');
+  }
+  await clearEmailFailures(keys);
   const cookie = newRefreshToken();
   const { user, session } = await prisma.$transaction(async (tx) => {
     const user = await repo.lockLoginUser(tx, credentials.id);
