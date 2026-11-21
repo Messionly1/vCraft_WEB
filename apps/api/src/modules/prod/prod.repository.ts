@@ -17,8 +17,10 @@ const productRelations = {
 
 export type ProductRow = Prisma.ProductGetPayload<{ include: typeof productRelations }>;
 
+const publishedProductStatus = 'PUBLIC';
+
 const publicProductWhere = {
-  status: 'PUBLIC',
+  status: publishedProductStatus,
   showroom: {
     status: 'PUBLISHED',
     owner: { status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
@@ -89,6 +91,86 @@ export function listNewestPublicProducts(take: number) {
     orderBy: newestFirst,
     include: publicProductRelations,
   });
+}
+
+const featuredOrder = [
+  { featuredOrder: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.ProductOrderByWithRelationInput[];
+
+export async function listShowroomPublicProducts(showroomId: string) {
+  const where = { ...publicProductWhere, showroomId };
+  const [featured, products, total] = await prisma.$transaction(
+    [
+      prisma.product.findMany({
+        where: { ...where, featuredOrder: { not: null } },
+        orderBy: featuredOrder,
+        take: 6,
+        include: publicProductRelations,
+      }),
+      prisma.product.findMany({
+        where,
+        orderBy: [{ collectionOrder: 'asc' }, ...newestFirst],
+        take: 24,
+        include: publicProductRelations,
+      }),
+      prisma.product.count({ where }),
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+  return { featured, products, total };
+}
+
+export async function listFeaturedProductIds(showroomId: string) {
+  const rows = await prisma.product.findMany({
+    where: { showroomId, status: publishedProductStatus, featuredOrder: { not: null } },
+    orderBy: featuredOrder,
+    select: { id: true },
+  });
+  return rows.map(({ id }) => id);
+}
+
+export async function setShowroomProductOrder(
+  tx: Tx,
+  showroomId: string,
+  {
+    featuredProductIds,
+    collectionOrder,
+  }: { featuredProductIds: string[]; collectionOrder: string[] },
+): Promise<boolean> {
+  const products = await tx.product.findMany({
+    where: { showroomId, status: publishedProductStatus },
+    select: { id: true },
+  });
+  const publicIds = new Set(products.map(({ id }) => id));
+  const featured = new Map(featuredProductIds.map((id, index) => [id, index + 1]));
+  if (
+    featured.size !== featuredProductIds.length ||
+    featuredProductIds.some((id) => !publicIds.has(id)) ||
+    collectionOrder.length !== publicIds.size ||
+    new Set(collectionOrder).size !== publicIds.size ||
+    collectionOrder.some((id) => !publicIds.has(id))
+  )
+    return false;
+  if (!collectionOrder.length) return true;
+  const order = collectionOrder.map((id, index) => ({
+    id,
+    collectionOrder: index + 1,
+    featuredOrder: featured.get(id) ?? null,
+  }));
+  await tx.$executeRaw`
+    UPDATE "Product" AS product
+    SET "collectionOrder" = ordering."collectionOrder", "featuredOrder" = ordering."featuredOrder"
+    FROM jsonb_to_recordset(${JSON.stringify(order)}::jsonb)
+      AS ordering(id uuid, "collectionOrder" integer, "featuredOrder" integer)
+    WHERE product.id = ordering.id
+  `;
+  return true;
+}
+
+export async function findShowroomSlug(tx: Tx, id: string) {
+  const showroom = await tx.showroom.findUnique({ where: { id }, select: { slug: true } });
+  return showroom?.slug;
 }
 
 export async function isActiveCategory(tx: Tx, id: string): Promise<boolean> {

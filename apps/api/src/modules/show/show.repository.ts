@@ -12,15 +12,95 @@ const showroomDetails = {
     orderBy: [{ issuedYear: { sort: 'desc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
   },
   openingHours: { orderBy: { weekday: 'asc' } },
-  products: {
-    where: { featuredOrder: { not: null } },
-    orderBy: [{ featuredOrder: 'asc' }, { id: 'asc' }],
-    select: { id: true },
-  },
 } satisfies Prisma.ShowroomInclude;
 
+const publicShowroomWhere = {
+  status: 'PUBLISHED',
+  owner: { status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
+} satisfies Prisma.ShowroomWhereInput;
+
+const showroomCard = {
+  id: true,
+  slug: true,
+  name: true,
+  coverImage: true,
+  categories: showroomDetails.categories,
+  stages: showroomDetails.stages,
+  acceptsVisitors: true,
+} satisfies Prisma.ShowroomSelect;
+
+export type ShowroomCardRow = Prisma.ShowroomGetPayload<{ select: typeof showroomCard }>;
 export type ShowroomDetails = Prisma.ShowroomGetPayload<{ include: typeof showroomDetails }>;
 export type CertificateWithImage = Prisma.CertificateGetPayload<{ include: { image: true } }>;
+
+export function findPublicShowroom(slug: string) {
+  return prisma.showroom.findUnique({
+    where: { ...publicShowroomWhere, slug },
+    select: { id: true },
+  });
+}
+
+export function findPublicDetails(slug: string) {
+  return prisma.showroom.findUnique({
+    where: { ...publicShowroomWhere, slug },
+    include: showroomDetails,
+  });
+}
+
+const vietnameseNames = new Intl.Collator('vi');
+
+export function compareShowroomNames(
+  first: { id: string; name: string },
+  second: { id: string; name: string },
+): number {
+  return vietnameseNames.compare(first.name, second.name) || first.id.localeCompare(second.id);
+}
+
+export async function listPublicShowrooms(
+  { categoryId, stageId }: { categoryId?: string; stageId?: string },
+  { skip, take }: { skip: number; take: number },
+) {
+  return prisma.$transaction(
+    async (tx) => {
+      const where: Prisma.ShowroomWhereInput = {
+        ...publicShowroomWhere,
+        ...(categoryId ? { categories: { some: { id: categoryId } } } : {}),
+        ...(stageId ? { stages: { some: { id: stageId } } } : {}),
+      };
+      // Sắp xếp toàn bộ tên khớp bộ lọc trước khi lấy một trang.
+      const names = await tx.showroom.findMany({ where, select: { id: true, name: true } });
+      const ids = names
+        .sort(compareShowroomNames)
+        .slice(skip, skip + take)
+        .map(({ id }) => id);
+      const rows = ids.length
+        ? await tx.showroom.findMany({ where: { id: { in: ids } }, select: showroomCard })
+        : [];
+      return { rows: rows.sort(compareShowroomNames), total: names.length };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+}
+
+export async function hasPublicShowrooms(ids: string[]): Promise<boolean> {
+  if (!ids.length) return true;
+  return (
+    (await prisma.showroom.count({ where: { ...publicShowroomWhere, id: { in: ids } } })) ===
+    ids.length
+  );
+}
+
+export async function arePublicFiltersValid(
+  categoryId?: string,
+  stageId?: string,
+): Promise<boolean> {
+  const [categories, stages] = await Promise.all([
+    categoryId ? countActiveCategories(prisma, [categoryId]) : 1,
+    // Công đoạn mẫu chỉ có danh sách cố định, không có trạng thái ẩn.
+    stageId ? countStages(prisma, [stageId]) : 1,
+  ]);
+  return categories === 1 && stages === 1;
+}
 
 export function findDetails(id: string) {
   return prisma.showroom.findUnique({ where: { id }, include: showroomDetails });

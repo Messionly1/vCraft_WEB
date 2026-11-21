@@ -1,7 +1,23 @@
 import { z } from 'zod';
+import { pageQuery } from '../../shared/http/pagination';
 
 export const idSchema = z.guid().transform((id) => id.toLowerCase());
 export const timePattern = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+export const listShowroomsQuery = z.object({
+  categoryId: idSchema.optional(),
+  stageId: idSchema.optional(),
+  page: pageQuery.catch(1),
+});
+
+export type ListShowroomsQuery = z.infer<typeof listShowroomsQuery>;
+
+export const publicShowroomParams = z.object({ slug: z.string().min(1).max(60) });
+
+export const collectionInput = z.object({
+  featuredProductIds: z.array(idSchema),
+  collectionOrder: z.array(idSchema),
+});
 
 const artisanInput = z.object({
   name: z.string().trim().min(2).max(80),

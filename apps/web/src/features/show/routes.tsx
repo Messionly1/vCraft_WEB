@@ -8,11 +8,11 @@ import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 export const showRoutes: RouteObject[] = [
   {
     path: '/showroom',
-    element: <PlaceholderPage scr="SCR-02" title="Danh bạ hộ" owner="Trí" task="TASK-SHOW-03" />,
+    lazy: () => import('./ShowroomDirectoryPage').then((page) => ({ Component: page.default })),
   },
   {
     path: '/showroom/:slug',
-    element: <PlaceholderPage scr="SCR-03" title="Showroom" owner="Trí" task="TASK-SHOW-03" />,
+    lazy: () => import('./ShowroomDetailPage').then((page) => ({ Component: page.default })),
   },
   {
     path: '/xuong/showroom',

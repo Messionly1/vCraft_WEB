@@ -24,6 +24,31 @@ const showroom = '/me/showroom';
 const certificates = '/me/showroom/certificates';
 const certificate = '/me/showroom/certificates/:certificateId';
 
+showRouter.get(
+  '/showrooms',
+  validate(
+    { query: schemas.listShowroomsQuery },
+    'ERR-SHOW-10',
+    showErrors.messages['ERR-SHOW-10'],
+  ),
+  controller.listShowrooms,
+);
+showRouter.get(
+  '/showrooms/:slug',
+  validate(
+    { params: schemas.publicShowroomParams },
+    'ERR-SHOW-06',
+    showErrors.messages['ERR-SHOW-06'],
+  ),
+  controller.getShowroom,
+);
+showRouter.put(
+  '/me/showroom/collection',
+  ...ownShowroom('setShowroomCollection'),
+  validate({ body: schemas.collectionInput }, 'ERR-SHOW-07', showErrors.messages['ERR-SHOW-07']),
+  controller.setShowroomCollection,
+);
+
 showRouter.get(showroom, ...ownShowroom('getMyShowroom'), controller.getMyShowroom);
 showRouter.patch(
   showroom,

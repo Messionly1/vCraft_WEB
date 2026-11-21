@@ -1,11 +1,28 @@
 import type { Request, Response } from 'express';
 import type { Schema } from '../../contract';
 import { sysErrors } from '../../shared/http/sys.errors';
+import type { ListShowroomsQuery } from './show.schemas';
 import * as service from './show.service';
 
 function scope(req: Request): service.ShowroomScope {
   if (!req.user?.showroomId) throw sysErrors.create('ERR-SYS-01');
   return { showroomId: req.user.showroomId, userId: req.user.id };
+}
+
+export async function listShowrooms(_req: Request, res: Response): Promise<void> {
+  const directory = await service.listShowrooms(res.locals.input.query as ListShowroomsQuery);
+  res.set('Cache-Control', 'public, max-age=30').json(directory);
+}
+
+export async function getShowroom(_req: Request, res: Response): Promise<void> {
+  const { slug } = res.locals.input.params as { slug: string };
+  const showroom = await service.getShowroom(slug);
+  res.set('Cache-Control', 'public, max-age=30').json(showroom);
+}
+
+export async function setShowroomCollection(req: Request, res: Response): Promise<void> {
+  const input = res.locals.input.body as Schema<'CollectionInput'>;
+  res.json(await service.setShowroomCollection(scope(req), input));
 }
 
 export async function getMyShowroom(req: Request, res: Response): Promise<void> {

@@ -3,16 +3,25 @@ import type { Schema } from '../../contract';
 import type { Tx } from '../../shared/db/prisma';
 import { lockRow, withTx } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
+import { PAGE_SIZE, skipTake, toPage } from '../../shared/http/pagination';
 import { sysErrors } from '../../shared/http/sys.errors';
-import { invalidate } from '../../shared/redis/cache';
+import { cached, hashQuery, invalidate, invalidatePrefix } from '../../shared/redis/cache';
 import { vnDate } from '../../shared/time/vn';
 import * as auth from '../auth';
 import * as media from '../media';
+import * as prod from '../prod';
 import { showErrors } from './show.errors';
 import { isInsideVillage } from './show.geo';
-import { missingForPublish, toCertificate, toMyShowroom } from './show.mapper';
+import {
+  isShowroomOpen,
+  missingForPublish,
+  toCertificate,
+  toMyShowroom,
+  toShowroomCard,
+  toShowroomPublic,
+} from './show.mapper';
 import * as repository from './show.repository';
-import { idSchema, timePattern } from './show.schemas';
+import { idSchema, timePattern, type ListShowroomsQuery } from './show.schemas';
 import { slugify, withSuffix } from './show.slug';
 
 const MAX_ARTISANS = 10;
@@ -20,6 +29,38 @@ const MAX_CERTIFICATES = 10;
 const MAX_GALLERY_IMAGES = 30;
 const MAX_CATEGORIES = 6;
 const MAX_STAGES = 9;
+
+export async function listShowrooms(query: ListShowroomsQuery) {
+  if (!(await repository.arePublicFiltersValid(query.categoryId, query.stageId))) {
+    throw showErrors.create('ERR-SHOW-10');
+  }
+  const key = `cache:showrooms:${hashQuery(query)}`;
+  const size = PAGE_SIZE.showrooms;
+  const load = async () => {
+    const { rows, total } = await repository.listPublicShowrooms(query, skipTake(query.page, size));
+    return toPage(rows.map(toShowroomCard), total, query.page, size);
+  };
+  const directory = await cached(key, load);
+  // Trạng thái hộ có thể thay đổi ở ngoài module SHOW.
+  if (await repository.hasPublicShowrooms(directory.items.map(({ id }) => id))) return directory;
+  await invalidate(key);
+  return load();
+}
+
+export async function getShowroom(slug: string) {
+  // Luôn kiểm tra quyền hiển thị, kể cả khi nội dung còn trong Redis.
+  if (!(await repository.findPublicShowroom(slug))) throw showErrors.create('ERR-SHOW-06');
+  const showroom = await cached(`cache:showroom:${slug}`, async () => {
+    const row = await repository.findPublicDetails(slug);
+    if (!row) throw showErrors.create('ERR-SHOW-06');
+    const [gallery, collection] = await Promise.all([
+      media.listFor('SHOWROOM_GALLERY', [row.id]),
+      prod.listShowroomCollection(row.id),
+    ]);
+    return toShowroomPublic(row, gallery.get(row.id) ?? [], collection);
+  });
+  return { ...showroom, isOpenNow: isShowroomOpen(showroom.openingHours) };
+}
 
 const publishLabels = {
   name: 'tên hộ',
@@ -45,7 +86,7 @@ async function changeShowroom<T>(
   showroomId: string,
   change: (tx: Tx, showroom: Showroom) => Promise<Change<T>>,
 ): Promise<T> {
-  const { result, publicSlug } = await withTx(async (tx) => {
+  const { result, publicSlug, directoryChanged } = await withTx(async (tx) => {
     if (!(await lockRow(tx, 'Showroom', showroomId))) throw sysErrors.create('ERR-SYS-01');
     const showroom = await repository.findShowroom(tx, showroomId);
     if (!showroom) throw sysErrors.create('ERR-SYS-01');
@@ -56,10 +97,19 @@ async function changeShowroom<T>(
     for (const id of [...new Set(mutation.releaseImages)].sort()) await media.release(tx, id);
     return {
       result: mutation.result,
-      publicSlug: updated.status === 'PUBLISHED' ? updated.slug : null,
+      publicSlug: updated.slug,
+      directoryChanged:
+        updated.status === 'PUBLISHED' &&
+        (showroom.status !== 'PUBLISHED' ||
+          mutation.data?.name !== undefined ||
+          mutation.data?.coverImage !== undefined ||
+          mutation.data?.categories !== undefined ||
+          mutation.data?.stages !== undefined ||
+          mutation.data?.acceptsVisitors !== undefined),
     };
   });
   if (publicSlug) await invalidate(`cache:showroom:${publicSlug}`);
+  if (directoryChanged) await invalidatePrefix('cache:showrooms:');
   return result;
 }
 
@@ -81,12 +131,25 @@ function invalidField(field: string, message: string): AppError {
 export async function loadMyShowroom(showroomId: string): Promise<Schema<'MyShowroom'>> {
   const row = await repository.findDetails(showroomId);
   if (!row) throw sysErrors.create('ERR-SYS-01');
-  const gallery = await media.listFor('SHOWROOM_GALLERY', [showroomId]);
-  return toMyShowroom(
-    row,
-    gallery.get(showroomId) ?? [],
-    row.products.map(({ id }) => id),
-  );
+  const [gallery, featuredProductIds] = await Promise.all([
+    media.listFor('SHOWROOM_GALLERY', [showroomId]),
+    prod.listFeaturedProductIds(showroomId),
+  ]);
+  return toMyShowroom(row, gallery.get(showroomId) ?? [], featuredProductIds);
+}
+
+export async function setShowroomCollection(
+  scope: ShowroomScope,
+  input: Schema<'CollectionInput'>,
+) {
+  if (input.featuredProductIds.length > 6) throw showErrors.create('ERR-SHOW-05');
+  await changeShowroom(scope.showroomId, async (tx) => {
+    if (!(await prod.setShowroomProductOrder(tx, scope.showroomId, input))) {
+      throw showErrors.create('ERR-SHOW-07');
+    }
+    return { result: undefined };
+  });
+  return loadMyShowroom(scope.showroomId);
 }
 
 export async function updateMyShowroom(scope: ShowroomScope, input: Schema<'UpdateShowroomInput'>) {
