@@ -2,6 +2,12 @@ import type { Schemas } from '../api/client';
 
 export const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp';
 
+const formats: Record<string, { extensions: string[]; label: string }> = {
+  'image/jpeg': { extensions: ['.jpg', '.jpeg'], label: 'JPG' },
+  'image/png': { extensions: ['.png'], label: 'PNG' },
+  'image/webp': { extensions: ['.webp'], label: 'WebP' },
+};
+
 export interface UploaderItem {
   key: string;
   status: 'uploading' | 'done' | 'error';
@@ -49,17 +55,30 @@ export function validateFile(
     .map((entry) => entry.trim())
     .filter(Boolean);
   const mime = type.toLowerCase();
+  const fileName = name.toLowerCase();
+  const extension = fileName.slice(fileName.lastIndexOf('.'));
+  const inferredMime =
+    mime ||
+    Object.entries(formats).find(([, format]) => format.extensions.includes(extension))?.[0];
   if (
     allowed.length === 0 ||
-    allowed.some(
-      (entry) =>
-        entry === mime ||
-        (entry.endsWith('/*') && mime.startsWith(entry.slice(0, -1))) ||
-        (entry.startsWith('.') && name.toLowerCase().endsWith(entry)),
-    )
+    allowed.some((entry) => {
+      if (entry.startsWith('.')) return fileName.endsWith(entry);
+      if (entry.endsWith('/*')) return inferredMime?.startsWith(entry.slice(0, -1));
+      const subtype = entry.split('/')[1]?.split('+')[0];
+      return entry === inferredMime || (!mime && subtype && extension === `.${subtype}`);
+    })
   )
     return null;
-  return `Tệp ${name} không đúng định dạng. Chỉ nhận JPG, PNG, WebP.`;
+  const labels = allowed.map((entry) => {
+    if (entry === 'image/*') return 'tệp ảnh';
+    if (entry.endsWith('/*')) return entry;
+    const format = entry.startsWith('.')
+      ? entry.slice(1)
+      : (entry.split('/')[1]?.split('+')[0] ?? entry);
+    return formats[entry]?.label ?? format.toUpperCase();
+  });
+  return `Tệp ${name} không đúng định dạng. Chỉ nhận ${[...new Set(labels)].join(', ')}.`;
 }
 
 export function chunk<T>(list: T[], size: number): T[][] {
