@@ -133,7 +133,9 @@ export async function updateProduct(
       status,
       data.referencePrice === undefined ? existing.referencePrice : data.referencePrice,
     );
-    if (data.categoryId !== undefined) await checkCategory(tx, data.categoryId);
+    if (status === 'PUBLIC' || data.categoryId !== undefined) {
+      await checkCategory(tx, data.categoryId ?? existing.categoryId);
+    }
 
     const updated = await repository.updateProduct(tx, existing.id, version, {
       ...data,
@@ -141,7 +143,12 @@ export async function updateProduct(
       ...(status === 'PUBLIC' && !existing.publishedAt ? { publishedAt: new Date() } : {}),
       ...(status === 'HIDDEN' && existing.status !== 'HIDDEN' ? { featuredOrder: null } : {}),
     });
-    if (!updated) throw sysErrors.create('ERR-SYS-04');
+    if (!updated) {
+      if (!(await repository.findOwnProduct(showroomId, id, tx))) {
+        throw prodErrors.create('ERR-PROD-04');
+      }
+      throw sysErrors.create('ERR-SYS-04');
+    }
     return toMyProduct(updated, await writeProductImages(tx, updated, uploaderId, images));
   });
   await invalidate(`cache:product:${result.id}`);

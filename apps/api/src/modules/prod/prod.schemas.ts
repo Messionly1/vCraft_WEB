@@ -2,7 +2,7 @@ import { ProductStatus } from '@prisma/client';
 import { z } from 'zod';
 import { pageQuery } from '../../shared/http/pagination';
 
-const name = z.string().min(3).max(120);
+const name = z.string().trim().min(3).max(120);
 const categoryId = z.guid();
 const description = z.string().max(5000);
 const material = z.string().max(200);
