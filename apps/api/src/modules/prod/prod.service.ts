@@ -4,13 +4,25 @@ import { lockRow, withTx } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
 import { PAGE_SIZE, skipTake, toPage } from '../../shared/http/pagination';
 import { sysErrors } from '../../shared/http/sys.errors';
-import { cached, invalidate } from '../../shared/redis/cache';
+import { cached, hashQuery, invalidate } from '../../shared/redis/cache';
 import * as media from '../media';
 import { prodErrors } from './prod.errors';
-import { toCategory, toMyProduct, toMyProductListItem, toProcessStage } from './prod.mapper';
+import {
+  toCategory,
+  toMyProduct,
+  toMyProductListItem,
+  toProcessStage,
+  toProductCard,
+  toProductPublic,
+} from './prod.mapper';
 import { normalizeProductName } from './prod.normalize';
 import * as repository from './prod.repository';
-import type { ListMyProductsQuery, ProductInput, ProductUpdateInput } from './prod.schemas';
+import type {
+  ListMyProductsQuery,
+  ListProductsQuery,
+  ProductInput,
+  ProductUpdateInput,
+} from './prod.schemas';
 
 export function listCategories() {
   return cached('cache:categories', async () => ({
@@ -22,6 +34,36 @@ export function listProcessStages() {
   return cached('cache:stages', async () => ({
     items: (await repository.findStages()).map(toProcessStage),
   }));
+}
+
+async function toPublicCards(rows: repository.PublicProductRow[]) {
+  const images = await media.listFor(
+    'PRODUCT',
+    rows.map(({ id }) => id),
+  );
+  return rows.map((row) => toProductCard(row, images.get(row.id)?.[0]));
+}
+
+export function listProducts(query: ListProductsQuery) {
+  return cached(`cache:products:${hashQuery(query)}`, async () => {
+    const size = PAGE_SIZE.products;
+    const { rows, total } = await repository.listPublicProducts(query, skipTake(query.page, size));
+    return toPage(await toPublicCards(rows), total, query.page, size);
+  });
+}
+
+export function getProduct(id: string) {
+  const productId = id.toLowerCase();
+  return cached(`cache:product:${productId}`, async () => {
+    const product = await repository.findPublicProduct(productId);
+    if (!product) throw prodErrors.create('ERR-PROD-04');
+    const images = await media.listFor('PRODUCT', [product.id]);
+    return toProductPublic(product, images.get(product.id) ?? []);
+  });
+}
+
+export async function listLatestPublic(n: number) {
+  return toPublicCards(await repository.listNewestPublicProducts(n));
 }
 
 const maxImages = 10;

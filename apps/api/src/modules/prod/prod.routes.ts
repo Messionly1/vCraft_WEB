@@ -8,6 +8,7 @@ import * as controller from './prod.controller';
 import { prodErrors } from './prod.errors';
 import {
   listMyProductsQuery,
+  listProductsQuery,
   productInput,
   productParams,
   productUpdateInput,
@@ -24,6 +25,13 @@ const validateProductId = validate(
   'ERR-PROD-04',
   prodErrors.messages['ERR-PROD-04'],
 );
+
+prodRouter.get(
+  '/products',
+  validate({ query: listProductsQuery }, 'ERR-PROD-01', prodErrors.messages['ERR-PROD-01']),
+  controller.listProducts,
+);
+prodRouter.get('/products/:productId', validateProductId, controller.getProduct);
 
 prodRouter.get(
   '/me/products',

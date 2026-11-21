@@ -11,3 +11,8 @@ export function normalizeProductName(name: string): string {
       .trim()
   );
 }
+
+export function normalizeProductSearchWords(query: string): string[] {
+  const normalized = normalizeProductName(query);
+  return normalized ? [...new Set(normalized.split(' '))].sort() : [];
+}

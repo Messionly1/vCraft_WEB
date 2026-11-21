@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { toCategory, toMyProduct, toMyProductListItem, toProcessStage } from './prod.mapper';
-import type { ProductRow } from './prod.repository';
+import {
+  toCategory,
+  toMyProduct,
+  toMyProductListItem,
+  toProcessStage,
+  toProductCard,
+  toProductPublic,
+} from './prod.mapper';
+import type { ProductRow, PublicProductRow } from './prod.repository';
 
 const category = { id: 'c1', name: 'Quạt giấy', sortOrder: 1, status: 'ACTIVE' } as const;
 
@@ -81,6 +88,33 @@ describe('PROD management mappers', () => {
       images: [image],
       version: 2,
       createdAt: date.toISOString(),
+    });
+  });
+
+  it('maps public fields and omits empty optional fields', () => {
+    const showroom = { id: product.showroomId, name: 'Chàng Sơn', slug: 'chang-son' };
+    const row: PublicProductRow = {
+      ...product,
+      showroom,
+      status: 'PUBLIC',
+      referencePrice: 35000,
+      dimensions: '',
+    };
+    const card = {
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      referencePrice: 35000,
+      showroom,
+    };
+    expect(toProductCard(row)).toStrictEqual(card);
+    expect(toProductCard(row, image)).toStrictEqual({ ...card, thumbnail: image });
+    const secondImage = { ...image, id: 'second-image' };
+    expect(toProductPublic({ ...row, material: 'Lụa' }, [secondImage, image])).toStrictEqual({
+      ...card,
+      material: 'Lụa',
+      images: [secondImage, image],
+      recentBatches: [],
     });
   });
 });
