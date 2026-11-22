@@ -95,7 +95,7 @@ describe('RFQ-04 read controllers', () => {
     expect(res.json).toHaveBeenCalledWith(result);
   });
 
-  it('delegates detail and marks a Guest response public for 30 seconds', async () => {
+  it('delegates detail and requires Guest responses to revalidate', async () => {
     const result = { id: requestId, viewerClass: 'V8' };
     vi.mocked(service.getQuoteRequest).mockResolvedValue(result as never);
     const { req, res } = http({ params: { requestId } }, false);
@@ -103,7 +103,7 @@ describe('RFQ-04 read controllers', () => {
     await controller.getQuoteRequest(req, res);
 
     expect(service.getQuoteRequest).toHaveBeenCalledWith(undefined, requestId);
-    expect(res.set).toHaveBeenCalledWith('Cache-Control', 'public, max-age=30');
+    expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-cache');
     expect(res.json).toHaveBeenCalledWith(result);
   });
 });

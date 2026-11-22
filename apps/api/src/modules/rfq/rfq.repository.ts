@@ -25,6 +25,7 @@ export interface DraftValues {
 }
 
 export interface ContentPatch extends Partial<Omit<DraftValues, 'stageIds'>> {
+  bidClosesAt?: Date | null;
   stageIds?: string[];
 }
 
