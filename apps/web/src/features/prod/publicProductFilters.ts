@@ -13,7 +13,7 @@ export function parseProductFilters(params: URLSearchParams): ProductFilters {
   return {
     categoryId: params.get('categoryId') ?? '',
     showroomId: params.get('showroomId') ?? '',
-    q: params.get('q')?.trim(),
+    q: params.get('q')?.trim() || undefined,
     sort: parseProductSort(params.get('sort')),
     page: parsePageParam(params.get('page')),
   };
@@ -23,7 +23,8 @@ export function buildProductParams(filters: ProductFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.categoryId) params.set('categoryId', filters.categoryId);
   if (filters.showroomId) params.set('showroomId', filters.showroomId);
-  if (filters.q !== undefined) params.set('q', filters.q.trim());
+  const q = filters.q?.trim();
+  if (q) params.set('q', q);
   if (filters.sort !== 'newest') params.set('sort', filters.sort);
   if (filters.page > 1) params.set('page', String(filters.page));
   return params;

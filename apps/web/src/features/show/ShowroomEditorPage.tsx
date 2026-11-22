@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
@@ -39,6 +39,26 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
   const [uploads, setUploads] = useState<ReadonlySet<string>>(() => new Set());
   const [publishError, setPublishError] = useState<unknown>();
   const saving = useRef(false);
+  const dirtyForms = useRef(new Set<string>());
+
+  const trackDirty = useCallback((id: string, dirty: boolean) => {
+    if (dirty) dirtyForms.current.add(id);
+    else dirtyForms.current.delete(id);
+  }, []);
+
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (dirtyForms.current.size) event.preventDefault();
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
+  function confirmLeaveTab(event: MouseEvent, id: string) {
+    if (id === tab.id || !dirtyForms.current.size) return;
+    if (!window.confirm('Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.'))
+      event.preventDefault();
+  }
 
   const trackUpload = useCallback((id: string, active: boolean) => {
     setUploads((previous) => {
@@ -96,7 +116,7 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
 
   return (
     <EditorContext.Provider
-      value={{ busy, uploading: uploads.size > 0, save, trackUpload, reload }}
+      value={{ busy, uploading: uploads.size > 0, save, trackUpload, trackDirty, reload }}
     >
       <Card>
         <CardBody className="grid gap-3">
@@ -132,6 +152,7 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
                         <Link
                           className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline [overflow-wrap:anywhere]"
                           to={tabUrl(missingItems[item].tab)}
+                          onClick={(event) => confirmLeaveTab(event, missingItems[item].tab)}
                         >
                           {missingItems[item].label}
                         </Link>
@@ -159,6 +180,7 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
             <li key={id}>
               <Link
                 to={tabUrl(id)}
+                onClick={(event) => confirmLeaveTab(event, id)}
                 aria-current={tab.id === id ? 'page' : undefined}
                 className={`flex min-h-touch items-center rounded-control px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast ${tab.id === id ? 'bg-brand-100 text-brand-800' : 'text-ink hover:bg-brand-50'}`}
               >

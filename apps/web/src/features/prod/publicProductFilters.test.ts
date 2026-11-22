@@ -25,6 +25,11 @@ describe('public product query', () => {
     expect(buildProductParams({ ...filters, page: 1 }).has('page')).toBe(false);
   });
 
+  it('treats an empty search keyword as no search', () => {
+    const filters = parseProductFilters(new URLSearchParams());
+    expect(buildProductParams({ ...filters, q: '  ' }).has('q')).toBe(false);
+  });
+
   it('uses default sort and page for missing or invalid values', () => {
     const defaults = { categoryId: '', showroomId: '', q: undefined, sort: 'newest', page: 1 };
     expect(parseProductFilters(new URLSearchParams())).toEqual(defaults);
@@ -38,8 +43,8 @@ describe('public product query', () => {
 
   it('validates short submitted keywords and allows an unfiltered URL', () => {
     const blank = parseProductFilters(new URLSearchParams('q=++'));
-    expect(buildProductParams(blank).toString()).toBe('q=');
-    expect(isProductSearchTooShort(blank.q)).toBe(true);
+    expect(buildProductParams(blank).toString()).toBe('');
+    expect(isProductSearchTooShort(blank.q)).toBe(false);
     expect(isProductSearchTooShort('á ')).toBe(true);
     expect(isProductSearchTooShort('🎨')).toBe(true);
     expect(isProductSearchTooShort(' áa ')).toBe(false);

@@ -44,7 +44,7 @@ export function createApp(): Express {
   }
 
   const api = express.Router();
-  api.use(rateLimit({ prefix: 'rl:api:ip', limit: 600, windowSeconds: 60 }));
+  api.use(rateLimit({ prefix: 'rl:api:ip', limit: env.API_RATE_LIMIT_PER_MIN, windowSeconds: 60 }));
   api.use((_req, res, next) => {
     // Mặc định không cache; route công khai tự đặt `public, max-age=30` (design §9.2 quy tắc 6)
     res.set('Cache-Control', 'private, no-store');
