@@ -6,7 +6,12 @@ import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
 import type { Tx } from '../../shared/db/prisma';
-import { withRequestAndUserLock, withRequestLock, withTx } from '../../shared/db/tx';
+import {
+  REQUEST_STATUS_LABELS,
+  withRequestAndUserLock,
+  withRequestLock,
+  withTx,
+} from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
 import { PAGE_SIZE, skipTake, toPage, type Page } from '../../shared/http/pagination';
 import { cached, hashQuery, invalidate, invalidatePrefix } from '../../shared/redis/cache';
@@ -29,6 +34,7 @@ import type {
   CancelQuoteRequestBody,
 } from './rfq.schemas';
 import { transition } from './rfq.state';
+import { rfqNotificationSummaries } from './rfq.notifications';
 
 type Publishable = Pick<
   QuoteRequest,
@@ -220,13 +226,13 @@ export async function updateQuoteRequest(
       if (current.status === 'BIDDING') throw rfqErrors.create('ERR-RFQ-05');
       if (current.status !== 'DRAFT' && current.status !== 'SENT') {
         throw rfqErrors.create('ERR-RFQ-06', {
-          params: { status: current.status },
+          params: { status: REQUEST_STATUS_LABELS[current.status] },
           details: { currentStatus: current.status },
         });
       }
       if (current.version !== input.version) {
         throw rfqErrors.create('ERR-RFQ-13', {
-          params: { status: current.status },
+          params: { status: REQUEST_STATUS_LABELS[current.status] },
           details: repo.statusDetails(current.status, current.version),
         });
       }
@@ -237,10 +243,13 @@ export async function updateQuoteRequest(
         const merged = { ...current, ...patch } as QuoteRequest;
         assertPublishRules(merged);
         await assertDatabasePublishRules(tx, merged);
+        if (hasOwn(input, 'bidDeadline')) {
+          patch.bidClosesAt = bidClosesAt(dateOnly(merged.bidDeadline!));
+        }
       }
       if (!(await repo.updateContentWithVersion(tx, requestId, input.version, patch))) {
         throw rfqErrors.create('ERR-RFQ-13', {
-          params: { status: current.status },
+          params: { status: REQUEST_STATUS_LABELS[current.status] },
           details: repo.statusDetails(current.status, current.version),
         });
       }
@@ -307,7 +316,7 @@ export async function publishQuoteRequest(
       [...new Set(recipientIds)].map((recipientId) => ({
         recipientId,
         type: 'NTF_01' as const,
-        summary: `Có yêu cầu mới phù hợp với xưởng của bạn: ${current.title}, ${current.quantity} chiếc`,
+        summary: rfqNotificationSummaries.newMatchingRequest(current.title, current.quantity!),
         targetType: 'QUOTE_REQUEST' as const,
         targetId: requestId,
         quoteRequestId: requestId,
@@ -350,10 +359,7 @@ export async function cancelQuoteRequest(
         throw rfqErrors.create('ERR-RFQ-07');
       }
       if (current.status !== 'SENT' && current.status !== 'BIDDING') {
-        throw rfqErrors.create('ERR-RFQ-06', {
-          params: { status: current.status },
-          details: { currentStatus: current.status },
-        });
+        throw rfqErrors.create('ERR-RFQ-15');
       }
 
       await transition(tx, {
@@ -493,8 +499,18 @@ async function loadBoardPage(
     );
   }
 
-  // Matching is a SHOW-owned calculation. It must run before pagination so match-first ordering is global.
-  const rows = await repo.findBoardRows(query.state, query.categoryId, now);
+  let rows: repo.BoardRow[];
+  let total: number;
+  if (query.state === 'OPEN') {
+    // OPEN results need a global match-first sort before pagination.
+    rows = await repo.findBoardRows(query.state, query.categoryId, now);
+    total = rows.length;
+  } else {
+    [rows, total] = await Promise.all([
+      repo.findBoardRows(query.state, query.categoryId, now, skipTake(query.page, size)),
+      repo.countBoardRows(query.state, query.categoryId, now),
+    ]);
+  }
   const bidIds = await repo.findBidRequestIds(
     user.id,
     rows.map(({ id }) => id),
@@ -519,18 +535,21 @@ async function loadBoardPage(
     isMatch: matchIds.has(row.id),
     hasMyBid: bidIds.has(row.id),
   }));
-  enriched.sort(
-    (a, b) =>
-      Number(b.isMatch) - Number(a.isMatch) ||
-      (b.row.postedAt?.getTime() ?? 0) - (a.row.postedAt?.getTime() ?? 0) ||
-      b.row.id.localeCompare(a.row.id),
-  );
+  if (query.state === 'OPEN') {
+    enriched.sort(
+      (a, b) =>
+        Number(b.isMatch) - Number(a.isMatch) ||
+        (b.row.postedAt?.getTime() ?? 0) - (a.row.postedAt?.getTime() ?? 0) ||
+        b.row.id.localeCompare(a.row.id),
+    );
+  }
   const start = (query.page - 1) * size;
+  const pageItems = query.state === 'OPEN' ? enriched.slice(start, start + size) : enriched;
   return toPage(
-    enriched
-      .slice(start, start + size)
-      .map(({ row, isMatch, hasMyBid }) => toQuoteRequestSummary(row, now, { isMatch, hasMyBid })),
-    enriched.length,
+    pageItems.map(({ row, isMatch, hasMyBid }) =>
+      toQuoteRequestSummary(row, now, { isMatch, hasMyBid }),
+    ),
+    total,
     query.page,
     size,
   );
@@ -559,7 +578,10 @@ async function applyReadExpiry(requestId: string, now: Date): Promise<void> {
     return;
   }
   try {
-    await withRequestLock(requestId, async () => undefined, { expiryErrorCode: 'ERR-RFQ-08' });
+    await withRequestLock(requestId, async () => undefined, {
+      skipLocked: true,
+      expiryErrorCode: 'ERR-RFQ-08',
+    });
   } catch (error) {
     if (!(error instanceof AppError) || error.code !== 'ERR-RFQ-08') throw error;
     await invalidateGuestReads(requestId);

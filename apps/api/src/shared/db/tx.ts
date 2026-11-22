@@ -3,7 +3,9 @@
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
 import { Prisma, type QuoteRequestStatus } from '@prisma/client';
 import { bidErrors } from '../../modules/bid';
-import { applyExpiryIfDue, rfqErrors } from '../../modules/rfq';
+// Import RFQ internals directly to avoid the public barrel cycling through rfq.service back to this file.
+import { rfqErrors } from '../../modules/rfq/rfq.errors';
+import { applyExpiryIfDue } from '../../modules/rfq/rfq.expiry';
 import type { AppError } from '../http/errors';
 import { sysErrors } from '../http/sys.errors';
 import { prisma, type Tx } from './prisma';
@@ -94,7 +96,7 @@ export interface LockOptions {
   continueAfterExpiry?: boolean;
 }
 
-const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
+export const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
   DRAFT: 'Nháp',
   SENT: 'Đã gửi',
   BIDDING: 'Đang nhận báo giá',

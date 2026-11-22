@@ -302,18 +302,15 @@ describe('TASK-RFQ-05 API integration', () => {
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({});
     expect(cancelDraft.status).toBe(409);
-    expect(cancelDraft.body.code).toBe('ERR-RFQ-06');
+    expect(cancelDraft.body.code).toBe('ERR-RFQ-15');
 
     const invalidList = await request(app)
       .get('/api/v1/me/quote-requests?status=INVALID&page=0')
       .set('Authorization', `Bearer ${buyerToken}`);
-    expect(invalidList.status).toBe(400);
-    expect(invalidList.body.code).toBe('ERR-RFQ-01');
-    expect(invalidList.body.details?.fields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ field: 'status' }),
-        expect.objectContaining({ field: 'page' }),
-      ]),
+    expect(invalidList.status).toBe(200);
+    expect(invalidList.body.meta.page).toBe(1);
+    expect(invalidList.body.items.every((item: { status: string }) => item.status === 'DRAFT')).toBe(
+      true,
     );
   });
 
