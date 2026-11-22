@@ -125,3 +125,28 @@ export async function apiFetch<T>(
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
+
+export async function fetchProtectedBlob(src: string, signal: AbortSignal): Promise<Blob> {
+  const url = new URL(src, window.location.origin);
+  if (url.origin !== window.location.origin || !url.pathname.startsWith(`${API_BASE}/media/`)) {
+    throw new ApiError(403, 'ERR-MEDIA-06', 'Bạn không có quyền xem tệp này.');
+  }
+
+  const request = () => {
+    const token = tokenStore.get();
+    return fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'same-origin',
+      redirect: 'error',
+      signal,
+    });
+  };
+
+  let res = await request();
+  if (res.status === 401 && (await refreshSession())) {
+    signal.throwIfAborted();
+    res = await request();
+  }
+  if (!res.ok) throw await toApiError(res);
+  return res.blob();
+}

@@ -11,24 +11,24 @@ import * as service from './prod.service';
 
 export async function listCategories(_req: Request, res: Response): Promise<void> {
   const result = await service.listCategories();
-  res.set('Cache-Control', 'public, max-age=30').json(result);
+  res.set('Cache-Control', 'no-cache').json(result);
 }
 
 export async function listProcessStages(_req: Request, res: Response): Promise<void> {
   const result = await service.listProcessStages();
-  res.set('Cache-Control', 'public, max-age=30').json(result);
+  res.set('Cache-Control', 'no-cache').json(result);
 }
 
 export async function listProducts(_req: Request, res: Response): Promise<void> {
   const { query } = res.locals.input as { query: ListProductsQuery };
   const result = await service.listProducts(query);
-  res.set('Cache-Control', 'public, max-age=30').json(result);
+  res.set('Cache-Control', 'no-cache').json(result);
 }
 
 export async function getProduct(_req: Request, res: Response): Promise<void> {
   const { params } = res.locals.input as { params: ProductParams };
   const result = await service.getProduct(params.productId);
-  res.set('Cache-Control', 'public, max-age=30').json(result);
+  res.set('Cache-Control', 'no-cache').json(result);
 }
 
 function artisanShowroom(req: Request) {
