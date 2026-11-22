@@ -518,6 +518,28 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
     ).toBe(1);
   });
 
+  it('applies a due expiry once when concurrent GETs race', async () => {
+    const dueId = await createRfq('SENT', { bidClosesAt: days(-1), bidCount: 0 });
+    const responses = await Promise.all([
+      request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner)),
+      request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner)),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    expect(responses.every(({ body }) => body.code !== 'ERR-RFQ-13')).toBe(true);
+    expect(await prisma.quoteRequest.findUnique({ where: { id: dueId } })).toMatchObject({
+      status: 'EXPIRED',
+    });
+    expect(
+      await prisma.statusHistory.count({
+        where: { quoteRequestId: dueId, transitionCode: 'ST-07' },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.notification.count({ where: { quoteRequestId: dueId, type: 'NTF_10' } }),
+    ).toBe(1);
+  });
+
   it('does not wait on a due request lock while applying read expiry', async () => {
     const dueId = await createRfq('SENT', { bidClosesAt: days(-1), bidCount: 0 });
     let releaseLock!: () => void;
@@ -535,7 +557,7 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
     });
 
     await lockAcquired;
-    let response: { status: number; body: { code?: string } };
+    let response: { status: number; body: { code?: string; status?: string } };
     try {
       response = await request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner));
     } finally {
@@ -545,6 +567,17 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.code).not.toBe('ERR-RFQ-13');
+    expect(response.body.status).toBe('SENT');
+    expect(await prisma.statusHistory.count({ where: { quoteRequestId: dueId } })).toBe(0);
+
+    const retry = await request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner));
+    expect(retry.status).toBe(200);
+    expect(retry.body.status).toBe('EXPIRED');
+    expect(
+      await prisma.statusHistory.count({
+        where: { quoteRequestId: dueId, transitionCode: 'ST-07' },
+      }),
+    ).toBe(1);
   });
 });
 
