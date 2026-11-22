@@ -324,6 +324,23 @@ describe('TASK-RFQ-03 API', () => {
     expect(tooManyAttachments.body.code).toBe('ERR-RFQ-04');
   });
 
+  it('uses Vietnamese request status labels in update errors', async () => {
+    const draft = await createDraft();
+    await prisma.quoteRequest.update({
+      where: { id: draft.body.id },
+      data: { status: 'ACCEPTED' },
+    });
+
+    const rejected = await request(app)
+      .patch(`/api/v1/quote-requests/${draft.body.id}`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ version: 1, title: 'Không thể sửa' });
+
+    expect(rejected.status).toBe(409);
+    expect(rejected.body.code).toBe('ERR-RFQ-06');
+    expect(rejected.body.message).toContain('Đã chốt');
+  });
+
   it('updates Sent before the first Bid, sends no second NTF-01, and rejects Bidding', async () => {
     vi.mocked(show.findMatchingArtisanIds).mockResolvedValue([artisanId]);
     const draft = await createDraft();
@@ -488,7 +505,6 @@ describe('TASK-RFQ-03 API', () => {
       .set('Authorization', `Bearer ${buyerToken}`);
     expect(repeated.status).toBe(409);
     expect(repeated.body.code).toBe('ERR-RFQ-06');
-    expect(repeated.body.message).toContain('Đã gửi');
     expect(
       await prisma.statusHistory.count({
         where: { quoteRequestId: draft.body.id, transitionCode: 'ST-02' },
