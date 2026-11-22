@@ -19,6 +19,14 @@ export function ShowroomImage({
       {image && (
         <img
           src={image.urls[size]}
+          // Ảnh bìa (large): màn hẹp tự chọn bản medium; tải trước các ảnh khác cùng màn đầu (NFR-02.5)
+          {...(size === 'large'
+            ? {
+                srcSet: `${image.urls.medium} 800w, ${image.urls.large} 1600w`,
+                sizes: '(min-width: 1152px) 1120px, 100vw',
+                fetchpriority: 'high',
+              }
+            : {})}
           alt={image.alt ?? ''}
           className="h-full w-full object-cover"
           loading={size === 'large' ? 'eager' : 'lazy'}
