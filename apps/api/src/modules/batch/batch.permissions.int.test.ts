@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createProduct, describeDb, loginAs } from '../../../test';
+import { createProduct, denialFor, describeDb, loginAs, sessionFor } from '../../../test';
 import { createApp } from '../../app';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
@@ -30,27 +30,6 @@ const ownedOperations = [
 const operations = [['get', ''], ['post', ''], ...ownedOperations] as const;
 type BatchOperation = (typeof operations)[number];
 type Session = Awaited<ReturnType<typeof loginAs>>;
-
-async function sessionFor(role: (typeof roles)[number]) {
-  if (role === 'GUEST') return undefined;
-  if (role === 'REJECTED') {
-    const session = await loginAs('ARTISAN_UNAPPROVED');
-    await prisma.artisanProfile.update({
-      where: { userId: session.user.id },
-      data: { status: 'REJECTED', activeNationalId: null },
-    });
-    return session;
-  }
-  if (role === 'LOCKED') {
-    const session = await loginAs('ARTISAN');
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { status: 'LOCKED', lockReason: 'Permission test' },
-    });
-    return session;
-  }
-  return loginAs(role);
-}
 
 async function createBatchFixture() {
   const owner = await loginAs('ARTISAN');
@@ -177,10 +156,8 @@ describeDb('BATCH and QR permissions', () => {
       const session = await sessionFor(role);
       const req = batchRequest([method, path], target, session);
       const before = method === 'get' ? undefined : await batchState();
-      const res = await req.expect(role === 'GUEST' ? 401 : 403);
-      expect(res.body.code).toBe(
-        role === 'GUEST' ? 'ERR-AUTH-01' : role === 'LOCKED' ? 'ERR-AUTH-08' : 'ERR-AUTH-03',
-      );
+      const res = await req.expect(denialFor(role).status);
+      expect(res.body.code).toBe(denialFor(role).code);
       if (before) expect(await batchState()).toEqual(before);
     });
 
