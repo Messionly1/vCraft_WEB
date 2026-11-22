@@ -135,6 +135,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
           variant="large"
           ratio="16/9"
           priority
+          sizes="(min-width: 1152px) 1120px, 100vw"
           className="rounded-card"
         />
         <h1 className="break-words text-3xl font-bold text-brand-dark sm:text-5xl">{name}</h1>
