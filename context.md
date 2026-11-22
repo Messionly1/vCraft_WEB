@@ -19,8 +19,8 @@
 | Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026**: đổi hợp đồng phải mở PR `contract: …` và được 2 người duyệt. Branch protection không bật được (repo private gói Free), nên quy tắc này dựa vào kỷ luật nhóm |
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
-| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 03 (#30); seed SHOW-04 / PROD-04 (#35); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), trang công khai nạp sẵn (#47); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (22/11, chiều) | **Đã merge:** #1 … #22, #25 … #36, #38, #40 … #42, #46, #47. **Huy, chờ sửa (request changes, chưa có commit mới):** #23 RFQ-03 (`bidClosesAt`), #24 RFQ-04 (cache Guest 90 giây, GET 409 khi chờ khóa), #43 RFQ-05 (sửa `openapi.yaml` trong nhánh tính năng); thứ tự merge #23 → #24 → #43. **Chờ Trí sửa:** #37 (3 điểm nhỏ, §9). **Draft:** #39 (đã đổi base sang `main`). #44 được thay bằng #45 |
+| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
+| PR (22/11, chiều) | **Đã merge:** #1 … #22, #25 … #47, #49. **Chờ duyệt:** #48 TTL cache 30 giây (Thắng; mời Trí, Huy), #50 ảnh bìa `srcset` + bỏ nạp sẵn (commit của Trí kẹt trên nhánh #47 sau khi merge, chờ Trí xác nhận). **Huy, chờ sửa (request changes, chưa có commit mới):** #23 RFQ-03, #24 RFQ-04 (còn GET 409 khi chờ khóa, `skipLocked`), #43 RFQ-05; thứ tự merge #23 → #24 → #43 |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
@@ -94,6 +94,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 22/11 | Thắng | Review và merge #37 (đo hiệu năng, mức 4G chuẩn), #39 (thẻ Tùy biến), #49 (test phân quyền của Trí, 253 ca). Mở #50 cho 2 commit của Trí bị đẩy lên nhánh #47 sau khi đã merge |
 | 22/11 | Thắng | Chốt TTL Redis của cache công khai 60 → 30 giây (tổng với `max-age=30` ≤ 60 giây, NFR-01.4 / R5); design v1.6, PR #48 |
 | 22/11 | Thắng | Review và merge #34, #30, #32, #35, #46, #47, #38 (đổi base các PR xếp chồng sang `main`; gỡ conflict import `BatchQr.tsx` ở #38). Gỡ tệp ảnh test `apps/api/uploads-test/` bị commit ở #30, #46 và thêm vào `.gitignore` |
 | 22/11 | Thắng | Chốt mức đo "4G" = Lighthouse mobile (RTT 150 ms, 1,6 Mbps), bỏ yêu cầu Slow 4G ở #37. Tải dữ liệu song song với JS để làm sau |
@@ -127,7 +128,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - `tx.ts` import `modules/rfq`, `modules/bid` (chiều shared → module). Khi `rfq/index.ts` re-export service sẽ thành vòng import, cần soát.
 - `06-tasks.md` §6.5 dòng RFQ-01: cột "còn" vẫn ghi `applyExpiryIfDue`.
 
-**#37 (TASK-MEDIA-06), chờ Trí sửa**: ~~mức giả lập mạng~~ giữ RTT 150 ms (chốt ở §4). Còn: ghi rõ thông số mạng trong script và báo cáo; thêm lệnh chạy script; ghi `CS-N8NJE-7VC8D` là lô 9 mốc.
+~~**#37**~~ đã merge 22/11. Bản sửa ảnh bìa SCR-03 (3,01 → 2,65–2,74 s) nằm ở #50.
 
 **Việc cần code của Thắng** (làm xong việc nào thì xóa dòng đó)
 - ADM: resolver quyền xem ảnh `PROFILE_WORKSHOP` / `PROFILE_CERTIFICATE` qua `media.registerAccessResolver` (#25 đã merge). Nhớ: `prepareProfileImages` không kiểm ảnh xưởng, ADM tự trả `ERR-ADM-05` khi `workshopImages` rỗng.
@@ -139,6 +140,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - Web khung (`AppLayout`): ở 360 px link thanh điều hướng chỉ cao 20 px (< 44 px, NFR-14) và thanh chiếm khoảng 150 px chiều cao; chữ footer sát mép trái (Trí báo ở #38).
 - ~~**Cache (design §9.2):** `max-age=30` + Redis 60 giây = 90 giây~~ → chốt TTL Redis công khai 30 giây, design v1.6, PR #48 (chờ Trí / Huy xem). Giải quyết luôn góp ý cache ở #24.
 - ~~Seed: chạy 2 lần trên Postgres thật~~ Trí đã chạy (comment #35): số lượng không đổi, không nhân đôi.
+- TASK-SYS-07: dựng khung chung cho test phân quyền, chuyển `sessionFor` của #49 sang `test/`; sửa ô P34 ở design §12.3 (Artisan không tải vào `NEWS`, `PROFILE`, `RFQ_ATTACHMENT`, theo FR-MEDIA-01).
 - TASK-SYS-09 (Sprint 2): `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`.
 
 **Nhỏ, chưa sửa (đã approve)**: ~~#18, #21, #36~~ xong ở #46 (#18 giữ `ERR-PROD-05`, Trí giải thích FR-PROD-09 đã hủy).
@@ -148,7 +150,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - #22: mã lô không tồn tại không được cache. Trí chấp nhận vì đã có rate-limit; xem lại nếu đo tải thấy bị dò.
 - ~~#28 (`stageId` ngoài danh sách, `ERR-QR-02` viết cứng), #33 (`?q=` trống)~~ xong ở #46.
 - #33: CTA `/mua-si/yeu-cau/moi?referenceProductId=`: form SCR-33 của Huy (TASK-RFQ-06) phải đọc đúng tham số này.
-- ~~#29: chuyển thẻ mất thay đổi chưa lưu~~ xong ở #46. Thẻ Tùy biến (FR-SHOW-10) ở #39 (draft); API chưa trả `MyShowroom.collectionProductIds` (hợp đồng 1.4.0), #39 cần.
+- ~~#29: chuyển thẻ mất thay đổi chưa lưu~~ xong ở #46. ~~Thẻ Tùy biến~~ xong ở #39; sau này có thể thêm nút "Lên đầu" / "Xuống cuối".
 
 **RFQ (Huy), chờ sửa ở #23, #24, #43**
 - #23: sửa `bidDeadline` khi Sent phải cập nhật `bidClosesAt` (expiry, `isAcceptingBids`, bộ lọc OPEN đều đọc cột này).
