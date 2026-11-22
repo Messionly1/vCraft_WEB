@@ -7,24 +7,28 @@ import { PrismaClient } from '@prisma/client';
 type SeedFn = (prisma: PrismaClient) => Promise<void>;
 
 const STEPS: Array<[string, () => Promise<{ seed: SeedFn }>]> = [
-  // ['auth', () => import('./auth.seed')],   // TASK-AUTH-01 (Thắng): 2 Admin
+  ['auth', () => import('./auth.seed')],
   ['prod', () => import('./prod.seed')], // TASK-PROD-01 (Trí): 6 danh mục, 9 công đoạn
   // ['show', () => import('./show.seed')],   // Trí
   // ['rfq', () => import('./rfq.seed')],     // Huy
 ];
 
+export async function runSeed(prisma: PrismaClient): Promise<void> {
+  for (const [name, load] of STEPS) {
+    const { seed } = await load();
+    console.log(`[seed] ${name}`);
+    await seed(prisma);
+  }
+  console.log(`[seed] done (${STEPS.length} module)`);
+}
+
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
-    for (const [name, load] of STEPS) {
-      const { seed } = await load();
-      console.log(`[seed] ${name}`);
-      await seed(prisma);
-    }
-    console.log(`[seed] done (${STEPS.length} module)`);
+    await runSeed(prisma);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-void main();
+if (typeof module !== 'undefined' && require.main === module) void main();

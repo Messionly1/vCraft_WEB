@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { pageQuery } from '../../shared/http/pagination';
 import { normalizeProductSearchWords } from './prod.normalize';
 
-const name = z.string().min(3).max(120);
+const name = z.string().trim().min(3).max(120);
 const categoryId = z.guid();
 const description = z.string().max(5000);
 const material = z.string().max(200);
@@ -43,7 +43,20 @@ export const listProductsQuery = z
   .object({
     categoryId: publicFilterId,
     showroomId: publicFilterId,
-    q: z.string().trim().min(2).max(100).optional(),
+    q: z
+      .string()
+      .trim()
+      .min(2)
+      .max(100)
+      .transform((q, ctx) => {
+        const words = normalizeProductSearchWords(q);
+        if (words.length === 0) {
+          ctx.addIssue({ code: 'too_small', origin: 'string', minimum: 2, inclusive: true });
+          return z.NEVER;
+        }
+        return words;
+      })
+      .optional(),
     sort: z.enum(['newest', 'price_asc', 'price_desc']).optional().catch(undefined),
     page: z.preprocess(
       (value) => (typeof value === 'string' ? value : undefined),
@@ -53,7 +66,7 @@ export const listProductsQuery = z
   .transform(({ categoryId, showroomId, q, sort, page }) => ({
     categoryId,
     showroomId,
-    words: normalizeProductSearchWords(q ?? ''),
+    words: q ?? [],
     sort: sort ?? ('newest' as const),
     page,
   }));

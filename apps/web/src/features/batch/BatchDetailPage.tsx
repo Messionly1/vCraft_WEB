@@ -1,0 +1,233 @@
+import { useCallback, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import type { Schemas } from '../../shared/api/client';
+import { useLoad } from '../../shared/api/useLoad';
+import { RequireRole } from '../../shared/auth/RequireRole';
+import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorBanner,
+  PageHeader,
+  SkeletonText,
+  StatusBadge,
+} from '../../shared/ui';
+import { completeBatch, deleteBatch, deleteBatchMilestone, getMyBatch, updateBatch } from './api';
+import { BatchForm } from './BatchForm';
+import { BatchQr } from './BatchQr';
+import { MilestoneTimeline } from './MilestoneTimeline';
+
+const listPath = '/xuong/lo';
+
+function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reload(): void }) {
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const inProduction = batch.status === 'IN_PRODUCTION';
+  const base = `${listPath}/${batch.id}`;
+
+  async function confirmAction(
+    message: string,
+    action: () => Promise<unknown>,
+    after: () => void = reload,
+  ) {
+    if (pending || !window.confirm(message)) return;
+    setError(undefined);
+    setPending(true);
+    try {
+      await action();
+      after();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto grid w-full max-w-page min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        title={batch.code}
+        description={batch.product.name}
+        breadcrumbs={[{ label: 'Lô của tôi', to: listPath }]}
+      />
+      {error != null && <ErrorBanner error={error} />}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <Card>
+          <CardBody className="grid gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-xl font-semibold">Thông tin lô</h2>
+              <StatusBadge kind="batch" status={batch.status} />
+            </div>
+            {editing ? (
+              <BatchForm
+                initial={batch}
+                onReload={reload}
+                onCancel={() => setEditing(false)}
+                onSave={async (data) => {
+                  await updateBatch(batch.id, {
+                    ...data,
+                    note: data.note ?? null,
+                    version: batch.version,
+                  });
+                  setEditing(false);
+                  reload();
+                }}
+              />
+            ) : (
+              <>
+                <dl className="grid grid-cols-2 gap-2 text-sm">
+                  <dt>Số lượng</dt>
+                  <dd>{formatThousands(batch.quantity)} chiếc</dd>
+                  <dt>Ngày bắt đầu</dt>
+                  <dd>{formatCalendarDate(batch.startDate)}</dd>
+                  {batch.completedDate && (
+                    <>
+                      <dt>Ngày hoàn thành</dt>
+                      <dd>{formatCalendarDate(batch.completedDate)}</dd>
+                    </>
+                  )}
+                </dl>
+                {batch.note && (
+                  <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">
+                    {batch.note}
+                  </p>
+                )}
+                {inProduction && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" disabled={pending} onClick={() => setEditing(true)}>
+                      Sửa lô
+                    </Button>
+                    <Button
+                      disabled={pending || !batch.milestones.length}
+                      onClick={() =>
+                        void confirmAction(
+                          'Đánh dấu lô Hoàn thành? Nhật ký sẽ được khóa sau thao tác này.',
+                          () => completeBatch(batch.id),
+                        )
+                      }
+                    >
+                      Đánh dấu Hoàn thành
+                    </Button>
+                    {!batch.milestones.length && !batch.allotments.length && (
+                      <Button
+                        variant="danger"
+                        disabled={pending}
+                        onClick={() =>
+                          void confirmAction(
+                            `Xóa lô ${batch.code}? Mã QR sẽ không còn mở được.`,
+                            () => deleteBatch(batch.id),
+                            () => navigate(listPath),
+                          )
+                        }
+                      >
+                        Xóa lô
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {inProduction && !batch.milestones.length && (
+                  <p className="text-sm text-ink-muted">
+                    Thêm ít nhất một mốc để đánh dấu hoàn thành.
+                  </p>
+                )}
+              </>
+            )}
+          </CardBody>
+        </Card>
+        <BatchQr code={batch.code} publicUrl={batch.publicUrl} />
+      </div>
+      <section aria-labelledby="batch-allotments">
+        <h2 id="batch-allotments" className="mb-2 font-display text-xl font-semibold">
+          Phần việc đã gắn
+        </h2>
+        {batch.allotments.length ? (
+          <ul className="grid gap-2">
+            {batch.allotments.map((item) => (
+              <li key={item.allotmentId} className="flex flex-wrap items-center gap-2">
+                <ButtonLink
+                  to={`/xuong/phan-viec/${encodeURIComponent(item.allotmentId)}`}
+                  variant="ghost"
+                >
+                  {item.quoteRequestTitle}
+                </ButtonLink>
+                <StatusBadge kind="allotment" status={item.status} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">Lô chưa gắn với phần việc nào.</p>
+        )}
+      </section>
+      <section aria-labelledby="batch-timeline">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="batch-timeline" className="font-display text-2xl font-semibold">
+            Nhật ký sản xuất
+          </h2>
+          {inProduction && !pending && <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>}
+        </div>
+        {batch.milestones.length ? (
+          <MilestoneTimeline
+            milestones={batch.milestones}
+            actions={
+              inProduction
+                ? (milestone) => (
+                    <>
+                      {!pending && (
+                        <ButtonLink to={`${base}/moc/${milestone.id}`} variant="secondary">
+                          Sửa mốc
+                        </ButtonLink>
+                      )}
+                      <Button
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() =>
+                          void confirmAction(`Xóa mốc “${milestone.stageName}”?`, () =>
+                            deleteBatchMilestone(batch.id, milestone.id),
+                          )
+                        }
+                      >
+                        Xóa mốc
+                      </Button>
+                    </>
+                  )
+                : undefined
+            }
+          />
+        ) : (
+          <EmptyState title="Chưa có mốc nhật ký" />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function BatchDetailLoader() {
+  const { batchId = '' } = useParams();
+  const load = useCallback((signal: AbortSignal) => getMyBatch(batchId, signal), [batchId]);
+  const { resource, reload } = useLoad(load);
+  if (resource.status === 'ready')
+    return <BatchDetail key={batchId} batch={resource.data} reload={reload} />;
+  return (
+    <section className="mx-auto w-full max-w-page px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader title="Chi tiết lô" breadcrumbs={[{ label: 'Lô của tôi', to: listPath }]} />
+      {resource.status === 'loading' ? (
+        <SkeletonText lines={5} />
+      ) : (
+        <ErrorBanner error={resource.error} onRetry={reload} />
+      )}
+    </section>
+  );
+}
+
+export default function BatchDetailPage() {
+  return (
+    <RequireRole roles={['ARTISAN']}>
+      <BatchDetailLoader />
+    </RequireRole>
+  );
+}

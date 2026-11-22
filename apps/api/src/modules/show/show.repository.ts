@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
 import type { MatchCriteria } from './index';
+import { idSchema } from './show.schemas';
 
 const showroomDetails = {
   coverImage: true,
@@ -199,23 +200,32 @@ export function findRefs(userIds: string[]) {
   `;
 }
 
-function specialtiesFilter(criteria: MatchCriteria): Pick<Prisma.ShowroomWhereInput, 'OR'> {
-  const conditions: Prisma.ShowroomWhereInput[] = [
-    { categories: { some: { id: criteria.categoryId } } },
-  ];
-  if (criteria.stageIds.length) {
-    conditions.push({ stages: { some: { id: { in: criteria.stageIds } } } });
+function specialtyConditions(criteria: MatchCriteria): Prisma.ShowroomWhereInput[] {
+  const category = idSchema.safeParse(criteria.categoryId);
+  const stageIds = criteria.stageIds.flatMap((id) => {
+    const stage = idSchema.safeParse(id);
+    return stage.success ? [stage.data] : [];
+  });
+  const referenceProduct = idSchema.safeParse(criteria.referenceProductId);
+  const conditions: Prisma.ShowroomWhereInput[] = [];
+  if (category.success) {
+    conditions.push({ categories: { some: { id: category.data } } });
   }
-  if (criteria.referenceProductId) {
-    conditions.push({ products: { some: { id: criteria.referenceProductId } } });
+  if (stageIds.length) {
+    conditions.push({ stages: { some: { id: { in: stageIds } } } });
   }
-  return { OR: conditions };
+  if (referenceProduct.success) {
+    conditions.push({ products: { some: { id: referenceProduct.data } } });
+  }
+  return conditions;
 }
 
-export function findMatchingOwners(tx: Tx, criteria: MatchCriteria) {
+export async function findMatchingOwners(tx: Tx, criteria: MatchCriteria) {
+  const conditions = specialtyConditions(criteria);
+  if (!conditions.length) return [];
   return tx.showroom.findMany({
     where: {
-      ...specialtiesFilter(criteria),
+      OR: conditions,
       owner: { role: 'ARTISAN', status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
     },
     orderBy: { ownerId: 'asc' },
@@ -223,9 +233,11 @@ export function findMatchingOwners(tx: Tx, criteria: MatchCriteria) {
   });
 }
 
-export function findMatchingShowroom(ownerId: string, criteria: MatchCriteria) {
+export async function findMatchingShowroom(ownerId: string, criteria: MatchCriteria) {
+  const conditions = specialtyConditions(criteria);
+  if (!conditions.length) return null;
   return prisma.showroom.findUnique({
-    where: { ownerId, ...specialtiesFilter(criteria) },
+    where: { ownerId, OR: conditions },
     select: { id: true },
   });
 }
