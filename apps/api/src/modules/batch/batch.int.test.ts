@@ -348,14 +348,18 @@ describe('artisan batches', () => {
     const changed = await edit(id, latest.id, {
       ...milestoneInput([first], dayBefore),
       stageId: stage!.id,
+      stageName: '  Chẻ nan  ',
+      description: '  Chuẩn bị nan quạt  ',
     }).expect(200);
     expect(changed.body).toMatchObject({
       id: latest.id,
       stageName: 'Chẻ nan',
       performedDate: dayBefore,
+      description: 'Chuẩn bị nan quạt',
       images: [{ id: first.mediaId }],
     });
     expect(changed.body).not.toHaveProperty('stageId');
+    expect((await get(id).expect(200)).body.milestones).toContainEqual(changed.body);
     expect(await prisma.mediaAsset.findUnique({ where: { id: second.mediaId } })).toMatchObject({
       attachedAt: null,
     });
@@ -375,12 +379,13 @@ describe('artisan batches', () => {
     const image = await createImage();
     const original = milestoneInput([image]);
     const invalid: [object, string][] = [
-      [{ ...original, images: [] }, 'ERR-BATCH-03'],
       [{ ...original, performedDate: addDays(vnDate(), 1) }, 'ERR-BATCH-04'],
       [{ ...original, images: Array(11).fill(image) }, 'ERR-BATCH-05'],
       [{ ...original, description: 'Too short' }, 'ERR-BATCH-05'],
+      [{ ...original, description: ' '.repeat(10) }, 'ERR-BATCH-05'],
       [{ ...original, description: 'a'.repeat(1001) }, 'ERR-BATCH-05'],
       [{ ...original, stageName: 'a' }, 'ERR-BATCH-05'],
+      [{ ...original, stageName: '  ' }, 'ERR-BATCH-05'],
       [{ ...original, stageName: undefined }, 'ERR-BATCH-05'],
       [{ ...original, stageName: undefined, stageId: randomUUID() }, 'ERR-BATCH-05'],
       [{ ...original, images: [await createImage(other.id)] }, 'ERR-MEDIA-10'],
@@ -391,13 +396,35 @@ describe('artisan batches', () => {
     }
     expect((await get(id).expect(200)).body.milestones).toEqual([]);
     const saved = (await add(id, original).expect(201)).body as Schema<'Milestone'>;
-    expect((await edit(id, saved.id, { ...original, images: [] }).expect(400)).body.code).toBe(
-      'ERR-BATCH-03',
-    );
+    const invalidImages = [
+      { images: undefined, code: 'ERR-BATCH-03', field: 'images' },
+      { images: [], code: 'ERR-BATCH-03', field: 'images' },
+      { images: {}, code: 'ERR-MEDIA-10', field: 'images' },
+      { images: [{ mediaId: 'invalid' }], code: 'ERR-MEDIA-10', field: 'images[0].mediaId' },
+      { images: [{ ...image, alt: 'a'.repeat(151) }], code: 'ERR-MEDIA-10', field: 'images[0].alt' },
+    ];
+    for (const { images, code, field } of invalidImages) {
+      const body = { ...original, images };
+      const expected = { code, details: { fields: [expect.objectContaining({ field })] } };
+      expect((await add(id, body).expect(400)).body).toMatchObject(expected);
+      expect((await edit(id, saved.id, body).expect(400)).body).toMatchObject(expected);
+    }
     expect((await edit(id, saved.id, invalid.at(-1)![0]).expect(400)).body.code).toBe(
       'ERR-MEDIA-10',
     );
     expect((await get(id).expect(200)).body.milestones).toEqual([saved]);
+  });
+
+  it('returns only milestone images in both write and read responses', async () => {
+    const { id, version } = await createBatch();
+    const [image, document] = await Promise.all([createImage(), createImage()]);
+    await add(id, milestoneInput([image, document])).expect(201);
+    await prisma.mediaAsset.update({ where: { id: document.mediaId }, data: { kind: 'PDF' } });
+
+    const updated = (await patch(id, { version, note: 'Updated note' }).expect(200))
+      .body as Schema<'MyBatchDetail'>;
+    expect(updated.milestones[0]?.images).toMatchObject([{ id: image.mediaId }]);
+    expect((await get(id).expect(200)).body.milestones).toEqual(updated.milestones);
   });
 
   it('completes a batch with milestones and freezes its info and log (L3)', async () => {

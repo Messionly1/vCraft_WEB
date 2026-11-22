@@ -65,14 +65,17 @@ describe('PROD reference data', () => {
     expect(await prisma.processStage.count({ where: { name: { in: STAGES } } })).toBe(9);
   });
 
-  it('lists categories in order with a public cache header', async () => {
+  it('lists categories in order with cache revalidation', async () => {
     const res = await request(app).get('/api/v1/categories').expect(200);
-    expect(res.headers['cache-control']).toBe('public, max-age=30');
-    expect(res.body.items.map(({ name }: { name: string }) => name)).toEqual(CATEGORIES);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    const items = res.body.items as Schema<'Category'>[];
+    const seededNames = items.map(({ name }) => name).filter((name) => CATEGORIES.includes(name));
+    expect(seededNames).toEqual(CATEGORIES);
   });
 
-  it('lists stages in order', async () => {
+  it('lists stages in order with cache revalidation', async () => {
     const res = await request(app).get('/api/v1/process-stages').expect(200);
+    expect(res.headers['cache-control']).toBe('no-cache');
     expect(res.body.items.map(({ name }: { name: string }) => name)).toEqual(STAGES);
   });
 

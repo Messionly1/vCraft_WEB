@@ -1,8 +1,5 @@
 // Chuỗi middleware xác thực / phân quyền (design §4.1, §4.2; SRS §4.0 "Kiểm tra chung" bước 1–4).
 //
-// BẢN KHUNG (TASK-SYS-02): đã kiểm chữ ký JWT, phiên còn trong bảng Session, tài khoản bị khóa,
-// cờ phải đổi mật khẩu, vai trò. TODO(TASK-AUTH-01, Thắng): đọc phiên / ảnh chụp quyền từ Redis
-// (`auth:session:{sid}`, `auth:user:{userId}` TTL 60 giây) trước khi rơi về DB.
 import type { Request, RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
@@ -11,10 +8,19 @@ import { env } from '../../config/env';
 import { prisma } from '../db/prisma';
 import { AppError } from '../http/errors';
 import type { AccessClaims, AuthUser } from './types';
+import {
+  cacheGeneration,
+  cachedSessionOwner,
+  cacheSession,
+  cachedSnapshot,
+  cacheSnapshot,
+  isLocallyRevoked,
+} from './session-cache';
 
 // Thông điệp chép từ SRS §10.1 (giữ ở đây để shared không phụ thuộc module auth)
 const MSG = {
   'ERR-AUTH-01': 'Vui lòng đăng nhập để tiếp tục.',
+  'ERR-AUTH-02': 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   'ERR-AUTH-03': 'Bạn không có quyền thực hiện thao tác này.',
   'ERR-AUTH-08': 'Tài khoản đã bị khóa. Lý do: {reason}. Vui lòng liên hệ Ban quản lý làng nghề.',
   'ERR-AUTH-10': 'Bạn cần đổi mật khẩu trước khi tiếp tục.',
@@ -49,36 +55,54 @@ async function resolveUser(token: string): Promise<AuthUser> {
     // Chữ ký sai, hết hạn hoặc claim sai dạng → 401 để web thử refresh (không để Prisma ném 500)
     throw err('ERR-AUTH-01');
   }
-  const session = await prisma.session.findUnique({
-    where: { id: claims.sid },
-    select: {
-      expiresAt: true,
-      user: {
-        select: {
-          id: true,
-          role: true,
-          status: true,
-          lockReason: true,
-          mustChangePassword: true,
-          artisanProfile: { select: { status: true } },
-          showroom: { select: { id: true } },
-        },
-      },
-    },
-  });
-  if (!session || session.user.id !== claims.sub || session.expiresAt <= new Date()) {
+  const generation = cacheGeneration();
+  if (isLocallyRevoked(claims.sid)) throw err('ERR-AUTH-01');
+  const owner = await cachedSessionOwner(claims.sid);
+  if (owner === null) {
+    const session = await prisma.session.findUnique({
+      where: { id: claims.sid },
+      select: { id: true, userId: true, expiresAt: true },
+    });
+    if (!session || session.userId !== claims.sub) throw err('ERR-AUTH-01');
+    if (session.expiresAt.getTime() <= Date.now()) throw err('ERR-AUTH-02');
+    await cacheSession(session, generation);
+  } else if (owner !== claims.sub) {
     throw err('ERR-AUTH-01');
   }
-  const u = session.user;
+  let u = await cachedSnapshot(claims.sub);
+  if (u === null) {
+    const user = await prisma.user.findUnique({
+      where: { id: claims.sub },
+      select: {
+        role: true,
+        status: true,
+        lockReason: true,
+        mustChangePassword: true,
+        artisanProfile: { select: { status: true } },
+        showroom: { select: { id: true } },
+      },
+    });
+    if (!user) throw err('ERR-AUTH-01');
+    u = {
+      role: user.role,
+      status: user.status,
+      lockReason: user.lockReason,
+      mustChangePassword: user.mustChangePassword,
+      profileStatus: user.artisanProfile?.status ?? null,
+      showroomId: user.showroom?.id ?? null,
+    };
+    await cacheSnapshot(claims.sub, u, generation);
+  }
+  if (isLocallyRevoked(claims.sid)) throw err('ERR-AUTH-01');
   if (u.status === 'LOCKED') throw err('ERR-AUTH-08', u.lockReason ?? '');
   return {
-    id: u.id,
+    id: claims.sub,
     sessionId: claims.sid,
     role: u.role,
     status: u.status,
     mustChangePassword: u.mustChangePassword,
-    profileStatus: u.artisanProfile?.status,
-    showroomId: u.showroom?.id,
+    profileStatus: u.profileStatus ?? undefined,
+    showroomId: u.showroomId ?? undefined,
   };
 }
 

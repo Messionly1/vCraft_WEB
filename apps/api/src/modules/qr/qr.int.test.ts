@@ -106,52 +106,61 @@ async function createBatch(tx: Tx, categoryId: string, status: AccountStatus) {
 
 describe('GET /api/v1/trace/:batchCode', () => {
   async function createFixtures() {
-    return prisma.$transaction(async (tx) => {
-      const category = await tx.category.create({
-        data: { name: `QR ${randomUUID()}`, sortOrder: 0 },
-      });
-      const active = await createBatch(tx, category.id, 'ACTIVE');
-      const locked = await createBatch(tx, category.id, 'LOCKED');
-      const milestoneData = { batchId: active.batch.id, description: 'Production log' };
+    return prisma.$transaction(
+      async (tx) => {
+        const category = await tx.category.create({
+          data: { name: `QR ${randomUUID()}`, sortOrder: 0 },
+        });
+        const active = await createBatch(tx, category.id, 'ACTIVE');
+        const locked = await createBatch(tx, category.id, 'LOCKED');
+        const milestoneData = { batchId: active.batch.id, description: 'Production log' };
 
-      await tx.batchMilestone.createMany({
-        data: [
-          {
+        await tx.batchMilestone.createMany({
+          data: [
+            {
+              ...milestoneData,
+              performedDate: startDate,
+              createdAt: new Date('2026-11-22'),
+              stageName: 'Second',
+            },
+            {
+              ...milestoneData,
+              performedDate: new Date('2026-11-21'),
+              createdAt: startDate,
+              stageName: 'Third',
+            },
+            {
+              batchId: locked.batch.id,
+              performedDate: startDate,
+              stageName: 'Frame assembly',
+              description: 'Assembled the fan frames',
+            },
+          ],
+        });
+        const first = await tx.batchMilestone.create({
+          data: {
             ...milestoneData,
             performedDate: startDate,
-            createdAt: new Date('2026-11-22'),
-            stageName: 'Second',
+            createdAt: new Date('2026-11-21'),
+            stageName: 'First',
           },
-          {
-            ...milestoneData,
-            performedDate: new Date('2026-11-21'),
-            createdAt: startDate,
-            stageName: 'Third',
-          },
-        ],
-      });
-      const first = await tx.batchMilestone.create({
-        data: {
-          ...milestoneData,
-          performedDate: startDate,
-          createdAt: new Date('2026-11-21'),
-          stageName: 'First',
-        },
-      });
-      const images = await Promise.all([
-        createImage(tx, active.owner.id, 'MILESTONE'),
-        createImage(tx, active.owner.id, 'MILESTONE'),
-      ]);
-      await tx.mediaAttachment.createMany({
-        data: images.map(({ id }, position) => ({
-          mediaId: id,
-          ownerId: first.id,
-          ownerType: 'MILESTONE',
-          position,
-        })),
-      });
-      return { category, active, locked, images };
-    });
+        });
+        const images = await Promise.all([
+          createImage(tx, active.owner.id, 'MILESTONE'),
+          createImage(tx, active.owner.id, 'MILESTONE'),
+        ]);
+        await tx.mediaAttachment.createMany({
+          data: images.map(({ id }, position) => ({
+            mediaId: id,
+            ownerId: first.id,
+            ownerType: 'MILESTONE',
+            position,
+          })),
+        });
+        return { category, active, locked, images };
+      },
+      { timeout: 20_000 },
+    );
   }
 
   let fixtures: Awaited<ReturnType<typeof createFixtures>> | undefined;
@@ -241,11 +250,18 @@ describe('GET /api/v1/trace/:batchCode', () => {
     expect(res.body.product).not.toHaveProperty('referencePrice');
   });
 
-  it('returns an empty timeline and omits links for a locked owner', async () => {
+  it('returns the batch milestone and omits links for a locked owner', async () => {
     const { locked } = fixtures!;
     const res = await request(app).get(`${path}/${locked.batch.code}`).expect(200);
 
-    expect(res.body.milestones).toEqual([]);
+    expect(res.body.milestones).toMatchObject([
+      {
+        stageName: 'Frame assembly',
+        performedDate: '2026-11-20',
+        description: 'Assembled the fan frames',
+        images: [],
+      },
+    ]);
     expect(res.body.showroom.isSuspended).toBe(true);
     for (const field of ['id', 'slug', 'latitude', 'longitude']) {
       expect(res.body.showroom).not.toHaveProperty(field);
