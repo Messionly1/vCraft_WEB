@@ -56,6 +56,31 @@ describe('validateFile', () => {
       validateFile({ name: 'quạt.png', size: 1024 * 1024, type: 'image/png' }, DEFAULT_ACCEPT),
     ).toBeNull();
   });
+
+  it.each(['jpg', 'jpeg', 'png', 'WEBP'])(
+    'falls back to .%s when the MIME type is empty',
+    (ext) => {
+      expect(validateFile({ name: `fan.${ext}`, size: 25, type: '' }, DEFAULT_ACCEPT)).toBeNull();
+    },
+  );
+
+  it('uses extensions from custom MIME and extension entries', () => {
+    const accept = 'image/svg+xml, .avif';
+    expect(validateFile({ name: 'fan.svg', size: 25, type: '' }, accept)).toBeNull();
+    expect(validateFile({ name: 'fan.AVIF', size: 25, type: '' }, accept)).toBeNull();
+  });
+
+  it('does not use the MIME fallback when a browser reports an unsupported type', () => {
+    expect(validateFile({ name: 'fan.png', size: 25, type: 'image/gif' }, 'image/png')).toBe(
+      'Tệp fan.png không đúng định dạng. Chỉ nhận PNG.',
+    );
+  });
+
+  it('describes the custom accept list in the error', () => {
+    expect(validateFile({ name: 'fan.webp', size: 25, type: '' }, 'image/png, .avif')).toBe(
+      'Tệp fan.webp không đúng định dạng. Chỉ nhận PNG, AVIF.',
+    );
+  });
 });
 
 it('chunks 23 items into batches of ten', () => {

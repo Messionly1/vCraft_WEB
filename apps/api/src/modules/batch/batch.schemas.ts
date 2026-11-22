@@ -24,9 +24,10 @@ export const batchUpdateInput = z.object({
 
 export const milestoneInput = z.object({
   stageId: z.string().optional(),
-  stageName: z.string().optional(),
+  // trim trước khi service kiểm độ dài: chuỗi toàn dấu cách không qua được, và lưu bản đã trim
+  stageName: z.string().trim().optional(),
   performedDate: z.iso.date(),
-  description: z.string(),
+  description: z.string().trim(),
   // Kiểm tra số ảnh trong service để phân biệt ERR-BATCH-03 và ERR-BATCH-05.
   images: z.array(z.object({ mediaId: z.guid(), alt: z.string().max(150).optional() })),
 });
