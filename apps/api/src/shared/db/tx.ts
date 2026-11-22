@@ -86,7 +86,7 @@ export type LockableTable =
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface LockOptions {
-  /** Thêm SKIP LOCKED: dòng đang bị khóa thì coi như không lấy được, không chờ (chỉ job hết hạn dùng, design §6) */
+  /** Skip a locked row without waiting for expiry jobs and read-side expiry checks (design §6). */
   skipLocked?: boolean;
   /** Mã trả về khi quá 3 giây chờ khóa; mặc định là thao tác RFQ. */
   conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15';
@@ -145,8 +145,8 @@ export async function lockRow(
 
 /**
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
- * `{ skipLocked: true }` chỉ dành cho job expireQuoteRequests (design §5.1, §6): dòng đang bị khóa
- * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
+ * `{ skipLocked: true }` lets expiry jobs defer a locked row and lets read-side expiry checks continue
+ * without turning lock contention into a request conflict. A locked or missing row returns `found: false`.
  * Expiry is checked immediately after locking. A newly expired request commits before the caller
  * receives `expiryErrorCode`; `{ continueAfterExpiry: true }` lets the expiry job continue `fn`.
  * A request that was already EXPIRED is left to `fn` so each operation returns its specific error.
