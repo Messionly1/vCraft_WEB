@@ -1,47 +1,29 @@
-import type { ReactNode } from 'react';
-import { ApiError, type Schemas } from '../../shared/api/client';
+import type { Schemas } from '../../shared/api/client';
 
-export const gridClass = 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3';
+import { Skeleton, SkeletonGrid, SkeletonText } from '../../shared/ui';
+
+export const gridClass = 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+export const showroomMapControls =
+  'w-full min-w-0 [&_.leaflet-control-zoom_a]:!grid [&_.leaflet-control-zoom_a]:!min-h-touch [&_.leaflet-control-zoom_a]:!min-w-touch [&_.leaflet-control-zoom_a]:!place-items-center [&_.leaflet-control-zoom_a]:!bg-paper-light [&_.leaflet-control-zoom_a]:!text-ink [&_.leaflet-control-zoom_a:focus-visible]:!outline [&_.leaflet-control-zoom_a:focus-visible]:!outline-2 [&_.leaflet-control-zoom_a:focus-visible]:!outline-brand-700 [&_.leaflet-control-attribution]:!bg-paper-light [&_.leaflet-control-attribution]:!text-ink [&_.leaflet-control-attribution_a]:inline-flex [&_.leaflet-control-attribution_a]:min-h-touch [&_.leaflet-control-attribution_a]:min-w-touch [&_.leaflet-control-attribution_a]:items-center [&_.leaflet-control-attribution_a]:!text-brand';
 export const linkClass =
-  'font-semibold text-brand-dark underline underline-offset-4 hover:text-accent';
-
-export function ShowroomImage({
-  image,
-  size,
-  className,
-}: {
-  image?: Schemas['ImageRef'];
-  size: 'thumb' | 'medium' | 'large';
-  className: string;
-}) {
-  return (
-    <div className={`overflow-hidden bg-paper-dark ${className}`}>
-      {image && (
-        <img
-          src={image.urls[size]}
-          alt={image.alt ?? ''}
-          className="h-full w-full object-cover"
-          loading={size === 'large' ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-      )}
-    </div>
-  );
-}
+  'inline-flex min-h-touch min-w-0 max-w-full items-center break-words font-semibold text-brand-dark underline underline-offset-4 hover:text-accent [overflow-wrap:anywhere]';
 
 export function ShowroomTags({
   categories,
   stages,
 }: Pick<Schemas['ShowroomCard'], 'categories' | 'stages'>) {
   return (
-    <div className="flex flex-wrap gap-2 text-xs">
+    <div className="flex min-w-0 flex-wrap gap-2 text-xs [overflow-wrap:anywhere]">
       {categories.map(({ id, name }) => (
-        <span key={id} className="rounded-full bg-paper-dark px-2.5 py-1 text-brand-dark">
+        <span key={id} className="max-w-full rounded-pill bg-brand-100 px-2.5 py-1 text-brand-800">
           {name}
         </span>
       ))}
       {stages.map(({ id, name }) => (
-        <span key={id} className="rounded-full border border-paper-dark px-2.5 py-1 text-ink-muted">
+        <span
+          key={id}
+          className="max-w-full rounded-pill border border-paper-edge px-2.5 py-1 text-ink-muted"
+        >
           {name}
         </span>
       ))}
@@ -50,43 +32,21 @@ export function ShowroomTags({
 }
 
 export function ShowroomSkeleton({ detail = false }: { detail?: boolean }) {
-  return (
-    <div role="status" className={detail ? 'space-y-4' : gridClass}>
-      <span className="sr-only">Đang tải showroom</span>
-      {Array.from({ length: detail ? 1 : 6 }, (_, index) => (
-        <div key={index} className="animate-pulse space-y-3" aria-hidden="true">
-          <div
-            className={`rounded-xl bg-paper-dark ${detail ? 'aspect-[16/7]' : 'aspect-[4/3]'}`}
-          />
-          <div className="h-5 w-2/3 rounded bg-paper-dark" />
-          <div className="h-4 w-1/2 rounded bg-paper-dark" />
-        </div>
-      ))}
-    </div>
-  );
-}
+  if (!detail) {
+    return (
+      <SkeletonGrid count={6} className={gridClass} mediaClassName="aspect-square">
+        <SkeletonText lines={3} />
+      </SkeletonGrid>
+    );
+  }
 
-export function ShowroomNotice({
-  children,
-  title,
-  error,
-}: {
-  children?: ReactNode;
-  title: string;
-  error?: unknown;
-}) {
   return (
-    <div
-      role={error === undefined ? undefined : 'alert'}
-      className="rounded-xl border border-paper-dark px-4 py-10 text-center"
-    >
-      <h2 className="text-xl font-semibold text-brand-dark">{title}</h2>
-      {error !== undefined && (
-        <p className="mt-2 text-ink-muted">
-          {error instanceof ApiError ? error.message : 'Vui lòng thử lại sau.'}
-        </p>
-      )}
-      {children && <div className="mt-4">{children}</div>}
+    <div role="status" aria-label="Đang tải showroom" className="space-y-4">
+      <Skeleton className="h-11 w-32" />
+      <Skeleton className="aspect-video rounded-card" />
+      <SkeletonText lines={2} />
+      <SkeletonText lines={4} />
+      <SkeletonGrid count={4} className={gridClass} mediaClassName="aspect-square" />
     </div>
   );
 }

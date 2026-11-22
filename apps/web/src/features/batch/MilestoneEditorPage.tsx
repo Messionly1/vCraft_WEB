@@ -16,7 +16,7 @@ import {
   Input,
   PageHeader,
   Select,
-  SkeletonText,
+  Skeleton,
   Textarea,
 } from '../../shared/ui';
 import { addBatchMilestone, getMyBatch, listProcessStages, updateBatchMilestone } from './api';
@@ -102,34 +102,38 @@ function MilestoneForm({
         <form onSubmit={(event) => void submit(event)} noValidate>
           <fieldset disabled={saving} className="grid min-w-0 gap-4">
             {error != null && <ErrorBanner error={error} />}
-            <FormField label="Công đoạn" required error={fields.stageId}>
-              <Select value={stage} onChange={(event) => setStage(event.target.value)}>
-                <option value="">Chọn công đoạn</option>
-                {options.map(({ id, name }) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-                <option value={custom}>Tự đặt tên công đoạn</option>
-              </Select>
-            </FormField>
-            {stage === custom && (
-              <FormField label="Tên công đoạn" required error={fields.stageName}>
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+              <div className="grid min-w-0 content-start gap-4">
+                <FormField label="Công đoạn" required error={fields.stageId}>
+                  <Select value={stage} onChange={(event) => setStage(event.target.value)}>
+                    <option value="">Chọn công đoạn</option>
+                    {options.map(({ id, name }) => (
+                      <option value={id} key={id}>
+                        {name}
+                      </option>
+                    ))}
+                    <option value={custom}>Tự đặt tên công đoạn</option>
+                  </Select>
+                </FormField>
+                {stage === custom && (
+                  <FormField label="Tên công đoạn" required error={fields.stageName}>
+                    <Input
+                      value={stageName}
+                      maxLength={60}
+                      onChange={(event) => setStageName(event.target.value)}
+                    />
+                  </FormField>
+                )}
+              </div>
+              <FormField label="Ngày thực hiện" required error={fields.performedDate}>
                 <Input
-                  value={stageName}
-                  maxLength={60}
-                  onChange={(event) => setStageName(event.target.value)}
+                  type="date"
+                  max={todayInVietnam()}
+                  value={performedDate}
+                  onChange={(event) => setPerformedDate(event.target.value)}
                 />
               </FormField>
-            )}
-            <FormField label="Ngày thực hiện" required error={fields.performedDate}>
-              <Input
-                type="date"
-                max={todayInVietnam()}
-                value={performedDate}
-                onChange={(event) => setPerformedDate(event.target.value)}
-              />
-            </FormField>
+            </div>
             <FormField label="Mô tả" required error={fields.description}>
               <Textarea
                 maxLength={1000}
@@ -139,6 +143,11 @@ function MilestoneForm({
             </FormField>
             <ImageUploader
               context="MILESTONE"
+              fallbackAlt={
+                (stage === custom
+                  ? stageName.trim()
+                  : options.find(({ id }) => id === stage)?.name) || 'Ảnh minh chứng'
+              }
               max={10}
               label="Ảnh minh chứng"
               value={images}
@@ -191,7 +200,22 @@ function MilestoneEditor() {
           { label: batch?.code ?? 'Chi tiết lô', to: path },
         ]}
       />
-      {resource.status === 'loading' && <SkeletonText lines={5} />}
+      {resource.status === 'loading' && (
+        <Card
+          padded
+          role="status"
+          aria-label="Đang tải biểu mẫu mốc nhật ký"
+          className="grid gap-4"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+          <Skeleton className="h-32" />
+          <Skeleton className="h-24" />
+          <Skeleton className="min-h-touch w-24" />
+        </Card>
+      )}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' &&
         (milestoneId && !milestone ? (

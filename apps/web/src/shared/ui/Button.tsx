@@ -14,9 +14,9 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3 text-sm',
+  sm: 'min-h-touch px-3 text-sm sm:min-h-9',
   md: 'min-h-touch px-4 text-sm',
-  lg: 'min-h-12 px-6 text-base',
+  lg: 'min-h-touch px-6 text-base sm:min-h-12',
 };
 
 interface StyleOptions {
@@ -28,8 +28,8 @@ interface StyleOptions {
 /** Class của nút; dùng khi cần style nút cho phần tử khác */
 export function buttonClasses({ variant = 'primary', size = 'md', fullWidth }: StyleOptions = {}) {
   return cn(
-    'inline-flex select-none items-center justify-center gap-2 rounded-control font-semibold',
-    'transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50',
+    'inline-flex min-w-0 max-w-full select-none items-center justify-center gap-2 break-words text-center [overflow-wrap:anywhere] rounded-control font-semibold',
+    'motion-safe:transition-colors motion-safe:duration-fast disabled:cursor-not-allowed disabled:opacity-50',
     VARIANT[variant],
     SIZE[size],
     fullWidth && 'w-full',
@@ -40,7 +40,7 @@ function Spinner() {
   return (
     <span
       aria-hidden="true"
-      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+      className="h-4 w-4 motion-safe:animate-spin rounded-pill border-2 border-current border-r-transparent"
     />
   );
 }

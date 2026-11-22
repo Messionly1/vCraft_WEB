@@ -1,9 +1,45 @@
 import { useEffect } from 'react';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { icon, type LatLngTuple } from 'leaflet';
+import { icon, type LatLngTuple, type PointTuple } from 'leaflet';
 import markerUrl from 'leaflet/dist/images/marker-icon.png';
 import markerRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
 import 'leaflet/dist/leaflet.css';
+import { showroomMapControls } from './showroomUi';
+
+const keyboardOffsets: Partial<Record<string, PointTuple>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+export function ReducedMotionMapKeyboard() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Leaflet cuộn bản đồ bằng JavaScript, nên cần bỏ hiệu ứng ngay khi xử lý phím mũi tên.
+    function pan(event: KeyboardEvent) {
+      const offset = keyboardOffsets[event.key];
+      if (
+        !offset ||
+        !preference.matches ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.target !== container
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      const distance = (map.options.keyboardPanDelta ?? 80) * (event.shiftKey ? 3 : 1);
+      map.panBy([offset[0] * distance, offset[1] * distance], { animate: false });
+    }
+    container.addEventListener('keydown', pan);
+    return () => container.removeEventListener('keydown', pan);
+  }, [map]);
+  return null;
+}
 
 const villageCenter: LatLngTuple = [21.02, 105.585];
 const workshopIcon = icon({
@@ -24,7 +60,9 @@ function WorkshopPin({
   const [latitude, longitude] = point ?? villageCenter;
   useEffect(() => {
     const next: LatLngTuple = [latitude, longitude];
-    if (!map.getBounds().contains(next)) map.panTo(next);
+    if (!map.getBounds().contains(next)) {
+      map.panTo(next, { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    }
   }, [map, latitude, longitude]);
 
   useMapEvents({
@@ -49,6 +87,7 @@ export default function LocationMap({
   point?: LatLngTuple;
   onPick: (point: LatLngTuple) => void;
 }) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return (
     <div
       className="relative isolate overflow-hidden rounded-card border border-paper-edge"
@@ -56,11 +95,15 @@ export default function LocationMap({
       aria-label="Bản đồ chọn vị trí xưởng"
     >
       <MapContainer
-        className="h-64 w-full [&_.leaflet-control-zoom_a]:!h-11 [&_.leaflet-control-zoom_a]:!w-11 [&_.leaflet-control-zoom_a]:!leading-[2.75rem] [&_.leaflet-control-attribution_a]:inline-flex [&_.leaflet-control-attribution_a]:min-h-touch [&_.leaflet-control-attribution_a]:min-w-touch [&_.leaflet-control-attribution_a]:items-center"
+        className={`h-64 ${showroomMapControls}`}
+        zoomAnimation={!reducedMotion}
+        inertia={!reducedMotion}
+        aria-label="Bản đồ chọn vị trí xưởng"
         center={point ?? villageCenter}
         zoom={14}
         scrollWheelZoom={false}
       >
+        <ReducedMotionMapKeyboard />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

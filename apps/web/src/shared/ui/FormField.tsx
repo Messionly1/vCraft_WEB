@@ -54,7 +54,7 @@ export function FormField({
   const errorId = error ? `${fieldId}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5 [overflow-wrap:anywhere]', className)}>
       <label htmlFor={fieldId} className="text-sm font-medium text-ink">
         {label}
         {required && (
@@ -100,8 +100,8 @@ function useFieldProps(invalidProp?: boolean) {
 /** Class chung của ô nhập; trường lỗi viền đỏ */
 export function controlClasses(invalid = false) {
   return cn(
-    'w-full min-h-touch rounded-control border bg-paper-light px-3 py-2 text-base text-ink',
-    'placeholder:text-ink-muted transition-colors duration-fast',
+    'w-full min-h-touch min-w-0 rounded-control border bg-paper-light px-3 py-2 text-base text-ink',
+    'placeholder:text-ink-muted motion-safe:transition-colors motion-safe:duration-fast',
     'focus:border-brand focus:shadow-focus focus:outline-none',
     'disabled:cursor-not-allowed disabled:bg-paper-dark disabled:text-ink-muted',
     // Viền ink-faint đạt ≥ 3:1 trên nền ô (WCAG 1.4.11): người dùng thấy rõ ranh giới ô nhập

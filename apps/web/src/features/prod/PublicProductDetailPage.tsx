@@ -17,7 +17,7 @@ import {
 import { getProduct } from './api';
 
 const catalogPath = '/san-pham';
-const detailColumns = 'grid min-w-0 gap-6 md:grid-cols-2';
+const detailColumns = 'grid min-w-0 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]';
 
 function ProductGallery({ images, name }: Pick<Schemas['ProductPublic'], 'images' | 'name'>) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -28,7 +28,8 @@ function ProductGallery({ images, name }: Pick<Schemas['ProductPublic'], 'images
         image={images[activeIndex]}
         variant="large"
         alt={name}
-        priority
+        ratio="4/3"
+        priority={activeIndex === 0}
         className="rounded-card"
       />
       {images.length > 1 && (
@@ -47,7 +48,13 @@ function ProductGallery({ images, name }: Pick<Schemas['ProductPublic'], 'images
                     : 'border-paper-edge hover:border-brand',
                 )}
               >
-                <ImageFrame image={image} variant="thumb" alt={name} className="rounded-control" />
+                <ImageFrame
+                  image={image}
+                  variant="thumb"
+                  alt={name}
+                  ratio="4/3"
+                  className="rounded-control"
+                />
               </button>
             </li>
           ))}
@@ -115,12 +122,12 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
       {recentBatches.length > 0 && (
         <Card as="section" padded>
           <h2 className="text-xl font-semibold">Lô gần đây</h2>
-          <ul className="mt-2 divide-y divide-paper-edge">
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {recentBatches.map((batch) => (
               <li key={batch.code}>
                 <Link
                   to={`/lo/${encodeURIComponent(batch.code)}`}
-                  className="flex min-h-touch flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control py-2 hover:bg-brand-50"
+                  className="flex min-h-touch flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-paper-edge p-2 hover:bg-brand-50 motion-safe:transition-colors motion-safe:duration-fast"
                 >
                   <span className="grid min-w-0 gap-1 break-words">
                     <span className="font-medium">{batch.productName}</span>
@@ -151,7 +158,7 @@ export default function PublicProductDetailPage() {
     resource.error.code === 'ERR-PROD-04'
   ) {
     return (
-      <section className="mx-auto max-w-xl px-4 py-16 text-center">
+      <section role="alert" className="mx-auto max-w-xl px-4 py-16 text-center">
         <h1 className="font-display text-3xl font-semibold text-brand-dark">
           Không tìm thấy sản phẩm
         </h1>
@@ -166,9 +173,23 @@ export default function PublicProductDetailPage() {
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
       {resource.status === 'loading' && (
-        <div className={detailColumns} role="status" aria-label="Đang tải chi tiết sản phẩm">
-          <Skeleton className="aspect-[4/3] rounded-card" />
-          <SkeletonText lines={6} />
+        <div className="grid gap-6" role="status" aria-label="Đang tải chi tiết sản phẩm">
+          <h1 className="sr-only">Chi tiết sản phẩm</h1>
+          <Skeleton className="h-8 w-2/3" />
+          <div className={detailColumns}>
+            <Skeleton className="aspect-[4/3] w-full rounded-card" />
+            <Card padded>
+              <SkeletonText lines={6} />
+            </Card>
+          </div>
+          <Card padded className="grid gap-2">
+            <Skeleton className="h-6 w-32" />
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((item) => (
+                <Skeleton key={item} className="h-20" />
+              ))}
+            </div>
+          </Card>
         </div>
       )}
       {resource.status === 'error' && (
