@@ -56,6 +56,10 @@ export function setShowroomOpeningHours(body: Schemas['OpeningHoursInput']) {
   return apiFetch<Schemas['MyShowroom']>(`${path}/opening-hours`, { method: 'PUT', body });
 }
 
+export function setShowroomCollection(body: Schemas['CollectionInput']) {
+  return apiFetch<Schemas['MyShowroom']>(`${path}/collection`, { method: 'PUT', body });
+}
+
 export function publishShowroom() {
   return apiFetch<Schemas['MyShowroom']>(`${path}/publish`, { method: 'POST' });
 }

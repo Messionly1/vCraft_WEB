@@ -144,11 +144,15 @@ function invalidField(field: string, message: string): AppError {
 export async function loadMyShowroom(showroomId: string): Promise<Schema<'MyShowroom'>> {
   const row = await repository.findDetails(showroomId);
   if (!row) throw sysErrors.create('ERR-SYS-01');
-  const [gallery, featuredProductIds] = await Promise.all([
+  const [gallery, featuredProductIds, collectionProductIds] = await Promise.all([
     media.listFor('SHOWROOM_GALLERY', [showroomId]),
     prod.listFeaturedProductIds(showroomId),
+    prod.listCollectionProductIds(showroomId),
   ]);
-  return toMyShowroom(row, gallery.get(showroomId) ?? [], featuredProductIds);
+  return toMyShowroom(row, gallery.get(showroomId) ?? [], {
+    featuredProductIds,
+    collectionProductIds,
+  });
 }
 
 export async function setShowroomCollection(

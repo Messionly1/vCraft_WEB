@@ -64,3 +64,29 @@ export function toOpeningHours(days: Day[]): Schemas['OpeningHour'][] {
     return [{ weekday, isClosed: false, openTime, closeTime }];
   });
 }
+
+export const MAX_FEATURED_PRODUCTS = 6;
+
+export function moveItem(ids: string[], index: number, direction: -1 | 1): string[] {
+  const target = index + direction;
+  if (index < 0 || index >= ids.length || target < 0 || target >= ids.length) return ids;
+
+  const next = [...ids];
+  const moved = next.splice(index, 1);
+  next.splice(target, 0, ...moved);
+  return next;
+}
+
+export function toggleFeaturedProduct(ids: string[], id: string): string[] {
+  if (ids.includes(id)) return ids.filter((selected) => selected !== id);
+  return ids.length < MAX_FEATURED_PRODUCTS ? [...ids, id] : ids;
+}
+
+export function mergeCollectionOrder(
+  collectionProductIds: readonly string[] | undefined,
+  publicProductIds: Iterable<string>,
+): string[] {
+  const remaining = new Set(publicProductIds);
+  const ordered = (collectionProductIds ?? []).filter((id) => remaining.delete(id));
+  return [...ordered, ...remaining];
+}

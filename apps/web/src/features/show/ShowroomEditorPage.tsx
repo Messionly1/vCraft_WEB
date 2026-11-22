@@ -15,6 +15,7 @@ import {
 } from '../../shared/ui';
 import { getMyShowroom, publishShowroom } from './api';
 import { CertificatesTab } from './CertificatesTab';
+import { CustomizeTab } from './CustomizeTab';
 import { GalleryTab, SpecialtiesTab } from './GallerySpecialtiesTabs';
 import { LocationHoursTab } from './LocationHoursTab';
 import { ProfileTab } from './ProfileTab';
@@ -27,7 +28,7 @@ const tabs = [
   { id: 'gallery', label: 'Thư viện ảnh', Panel: GalleryTab },
   { id: 'specialties', label: 'Chuyên môn', Panel: SpecialtiesTab },
   { id: 'location', label: 'Vị trí & giờ mở cửa', Panel: LocationHoursTab },
-  // TODO(TASK-SHOW-02): thẻ Tùy biến (FR-SHOW-10) chờ hợp đồng trả về thứ tự bộ sưu tập
+  { id: 'customize', label: 'Tùy biến', Panel: CustomizeTab },
 ] as const;
 
 function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => void }) {

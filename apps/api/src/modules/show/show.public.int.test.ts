@@ -505,6 +505,7 @@ describe('public showroom API', () => {
     expect(ids((await detail(workshop.slug)).body.featuredProducts)).toEqual([]);
     const { body } = await orderCollection(token, { featuredProductIds, collectionOrder });
     expect(body.featuredProductIds).toEqual(featuredProductIds);
+    expect(body.collectionProductIds).toEqual(collectionOrder);
     const ordered = (await detail(workshop.slug)).body;
     expect(ids(ordered.featuredProducts)).toEqual(featuredProductIds);
     expect(ids(ordered.products)).toEqual(collectionOrder);
