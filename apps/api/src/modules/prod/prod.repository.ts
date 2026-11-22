@@ -21,6 +21,7 @@ const publishedProductStatus = 'PUBLIC';
 
 const publicProductWhere = {
   status: publishedProductStatus,
+  referencePrice: { not: null },
   showroom: {
     status: 'PUBLISHED',
     owner: { status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
@@ -202,17 +203,19 @@ export async function listOwnProducts(
   { skip, take }: { skip: number; take: number },
 ) {
   const where = { showroomId, status };
-  const total = await prisma.product.count({ where });
-  const rows =
-    skip >= total
-      ? []
-      : await prisma.product.findMany({
-          where,
-          skip,
-          take,
-          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-          include: productRelations,
-        });
+  const [total, rows] = await prisma.$transaction(
+    [
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        skip: Math.min(skip, Number.MAX_SAFE_INTEGER),
+        take,
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        include: productRelations,
+      }),
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
   return { rows, total };
 }
 

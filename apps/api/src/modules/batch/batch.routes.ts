@@ -4,6 +4,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { z } from 'zod';
 import { authenticate, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
+import { AppError } from '../../shared/http/errors';
 import { toFieldErrors, validate } from '../../shared/http/validate';
 import * as controller from './batch.controller';
 import { batchErrors } from './batch.errors';
@@ -45,16 +46,30 @@ function validateBody(
     if (!result.success) {
       const fields = toFieldErrors(result.error);
       const field = fields[0]?.field ?? '';
-      return next(batchErrors.create(fieldCodes[field] ?? fallback, { details: { fields } }));
+      const details = { fields };
+      if (result.error.issues[0]?.path[0] === 'images') {
+        if (
+          field === 'images' &&
+          (req.body?.images === undefined || fields[0]?.code === 'too_small')
+        ) {
+          return next(batchErrors.create('ERR-BATCH-03', { details }));
+        }
+        return next(
+          new AppError('ERR-MEDIA-10', 'Ảnh không hợp lệ. Vui lòng tải lại ảnh.', details),
+        );
+      }
+      return next(batchErrors.create(fieldCodes[field] ?? fallback, { details }));
     }
     res.locals.input = { ...res.locals.input, body: result.data };
     next();
   };
 }
 
-const validateMilestoneBody = validateBody(milestoneInput, 'ERR-BATCH-05', {
-  performedDate: 'ERR-BATCH-04',
-});
+const validateMilestoneBody = validateBody(
+  milestoneInput.extend({ images: milestoneInput.shape.images.min(1) }),
+  'ERR-BATCH-05',
+  { performedDate: 'ERR-BATCH-04' },
+);
 
 batchRouter.get(
   '/me/batches',

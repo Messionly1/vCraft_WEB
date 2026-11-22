@@ -7,6 +7,10 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'prisma/**/*.test.ts'],
     setupFiles: ['test/setup-env.ts'],
+    globalSetup: ['test/global-setup.ts'],
+    pool: 'forks',
+    // Files share the test Redis database, including rate-limit and lock keys.
+    maxWorkers: 1,
     testTimeout: 15000,
   },
 });
