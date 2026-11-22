@@ -66,7 +66,7 @@ export const listMyQuoteRequestsQuery = z
       ])
       .optional()
       .catch(undefined),
-    page: pageQuery,
+    page: pageQuery.catch(1),
   });
 
 export const cancelQuoteRequestBody = z

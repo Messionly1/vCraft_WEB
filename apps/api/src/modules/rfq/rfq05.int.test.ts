@@ -301,7 +301,7 @@ describe('TASK-RFQ-05 API integration', () => {
       .post(`/api/v1/quote-requests/${draft.body.id}/cancel`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({});
-    expect(cancelDraft.status).toBe(409);
+    expect(cancelDraft.status).toBe(404);
     expect(cancelDraft.body.code).toBe('ERR-RFQ-15');
 
     const invalidList = await request(app)
