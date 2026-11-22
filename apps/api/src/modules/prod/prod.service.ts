@@ -1,7 +1,6 @@
 import type { ProductStatus } from '@prisma/client';
 import type { Tx } from '../../shared/db/prisma';
 import { lockRow, withTx } from '../../shared/db/tx';
-import { AppError } from '../../shared/http/errors';
 import { PAGE_SIZE, skipTake, toPage } from '../../shared/http/pagination';
 import { sysErrors } from '../../shared/http/sys.errors';
 import { cached, hashQuery, invalidate } from '../../shared/redis/cache';
@@ -194,11 +193,12 @@ export async function updateProduct(
 
     const status = data.status ?? existing.status;
     if (!canTransitionProduct(existing.status, status)) {
-      // fill() của defineErrors chỉ thay tham số dạng {ascii}; tên tham số tiếng Việt phải tự thay chuỗi
-      const message = prodErrors.messages['ERR-PROD-09']
-        .replace('{trạng thái hiện tại}', statusLabels[existing.status])
-        .replace('{trạng thái mới}', statusLabels[status]);
-      throw new AppError('ERR-PROD-09', message);
+      throw prodErrors.create('ERR-PROD-09', {
+        params: {
+          'trạng thái hiện tại': statusLabels[existing.status],
+          'trạng thái mới': statusLabels[status],
+        },
+      });
     }
     checkImageLimit(images);
     checkPublicPrice(
