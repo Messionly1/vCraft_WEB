@@ -1,0 +1,115 @@
+import type { Schemas } from '../../shared/api/client';
+
+export interface RequestFormState {
+  title: string;
+  categoryId: string;
+  referenceProductId: string;
+  stageIds: string[];
+  quantity: string;
+  description: string;
+  budget: string;
+  bidDeadline: string;
+  deliveryDeadline: string;
+}
+
+export type RequestIntent = 'draft' | 'publish';
+
+const dateDiff = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+export function vietnamToday(now = new Date()): string {
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+export function validateRequestForm(
+  form: RequestFormState,
+  intent: RequestIntent,
+  today = vietnamToday(),
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const title = form.title.trim();
+  const description = form.description.trim();
+  const quantity = form.quantity ? Number(form.quantity) : undefined;
+  const budget = form.budget ? Number(form.budget) : undefined;
+
+  if (!title) errors.title = 'Nhập tiêu đề yêu cầu.';
+  if (title.length > 150) errors.title = 'Tiêu đề tối đa 150 ký tự.';
+  if (
+    quantity !== undefined &&
+    (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000)
+  ) {
+    errors.quantity = 'Nhập số lượng từ 1 đến 1.000.000 chiếc.';
+  }
+  if (description.length > 5_000) errors.description = 'Mô tả tối đa 5.000 ký tự.';
+  if (
+    budget !== undefined &&
+    (!Number.isSafeInteger(budget) || budget < 1 || budget > 999_999_999_999)
+  ) {
+    errors.budget = 'Nhập ngân sách hợp lệ.';
+  }
+
+  if (intent === 'publish') {
+    if (title.length < 10) errors.title = 'Tiêu đề cần ít nhất 10 ký tự để đăng.';
+    if (!form.categoryId) errors.categoryId = 'Chọn một danh mục.';
+    if (quantity === undefined) errors.quantity = 'Nhập số lượng cần làm.';
+    if (description.length < 30) errors.description = 'Mô tả cần ít nhất 30 ký tự để đăng.';
+    if (!form.bidDeadline) errors.bidDeadline = 'Chọn hạn nhận báo giá.';
+    if (!form.deliveryDeadline) errors.deliveryDeadline = 'Chọn hạn giao hàng.';
+    if (form.bidDeadline) {
+      const days = dateDiff(today, form.bidDeadline);
+      if (days < 1 || days > 30) {
+        errors.bidDeadline = 'Hạn nhận báo giá phải sau hôm nay từ 1 đến 30 ngày.';
+      }
+    }
+    if (
+      form.bidDeadline &&
+      form.deliveryDeadline &&
+      dateDiff(form.bidDeadline, form.deliveryDeadline) < 1
+    ) {
+      errors.deliveryDeadline = 'Hạn giao phải sau hạn nhận báo giá ít nhất 1 ngày.';
+    }
+  }
+  return errors;
+}
+
+export function toCreateInput(
+  form: RequestFormState,
+  attachmentIds: string[],
+): Schemas['QuoteRequestCreateInput'] {
+  return {
+    title: form.title.trim(),
+    categoryId: form.categoryId || undefined,
+    referenceProductId: form.referenceProductId || undefined,
+    stageIds: form.stageIds,
+    quantity: form.quantity ? Number(form.quantity) : undefined,
+    description: form.description.trim() || undefined,
+    attachmentIds,
+    budget: form.budget ? Number(form.budget) : undefined,
+    bidDeadline: form.bidDeadline || undefined,
+    deliveryDeadline: form.deliveryDeadline || undefined,
+  };
+}
+
+export function toUpdateInput(
+  form: RequestFormState,
+  attachmentIds: string[],
+  version: number,
+): Schemas['QuoteRequestUpdateInput'] {
+  return {
+    title: form.title.trim(),
+    categoryId: form.categoryId || null,
+    referenceProductId: form.referenceProductId || null,
+    stageIds: form.stageIds,
+    quantity: form.quantity ? Number(form.quantity) : null,
+    description: form.description.trim() || null,
+    attachmentIds,
+    budget: form.budget ? Number(form.budget) : null,
+    bidDeadline: form.bidDeadline || null,
+    deliveryDeadline: form.deliveryDeadline || null,
+    version,
+  };
+}
+
+export function boardState(value: string | null): 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'ALL' {
+  return value === 'IN_PROGRESS' || value === 'CLOSED' || value === 'ALL' ? value : 'OPEN';
+}

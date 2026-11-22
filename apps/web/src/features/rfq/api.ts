@@ -1,0 +1,81 @@
+import { apiFetch, type Schemas } from '../../shared/api/client';
+
+type RequestStatus = Schemas['QuoteRequestStatus'];
+type BoardState = 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'ALL';
+
+const requestUrl = (id: string) => `/quote-requests/${encodeURIComponent(id)}`;
+
+export function listQuoteRequests(
+  query: { state: BoardState; categoryId?: string; page: number },
+  signal?: AbortSignal,
+) {
+  return apiFetch<{
+    items: Schemas['QuoteRequestSummary'][];
+    meta: Schemas['PageMeta'];
+  }>('/quote-requests', { query, signal });
+}
+
+export function getQuoteRequest(id: string, signal?: AbortSignal) {
+  return apiFetch<Schemas['QuoteRequestDetail']>(requestUrl(id), { signal });
+}
+
+export function listMyQuoteRequests(
+  query: { status?: RequestStatus; page: number },
+  signal?: AbortSignal,
+) {
+  return apiFetch<{
+    items: Schemas['MyQuoteRequestItem'][];
+    meta: Schemas['PageMeta'];
+  }>('/me/quote-requests', { query, signal });
+}
+
+export function createQuoteRequest(body: Schemas['QuoteRequestCreateInput']) {
+  return apiFetch<Schemas['QuoteRequestDetail']>('/quote-requests', { method: 'POST', body });
+}
+
+export function updateQuoteRequest(id: string, body: Schemas['QuoteRequestUpdateInput']) {
+  return apiFetch<Schemas['QuoteRequestDetail']>(requestUrl(id), { method: 'PATCH', body });
+}
+
+export function deleteQuoteRequest(id: string) {
+  return apiFetch<void>(requestUrl(id), { method: 'DELETE' });
+}
+
+export function publishQuoteRequest(id: string) {
+  return apiFetch<Schemas['QuoteRequestDetail']>(`${requestUrl(id)}/publish`, {
+    method: 'POST',
+  });
+}
+
+export function cancelQuoteRequest(id: string, reason?: string) {
+  return apiFetch<Schemas['QuoteRequestDetail']>(`${requestUrl(id)}/cancel`, {
+    method: 'POST',
+    body: reason ? { reason } : undefined,
+  });
+}
+
+export function listCategories(signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['Category'][] }>('/categories', { signal });
+}
+
+export function listProcessStages(signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['ProcessStage'][] }>('/process-stages', { signal });
+}
+
+export function listReferenceProducts(signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['ProductCard'][]; meta: Schemas['PageMeta'] }>('/products', {
+    query: { page: 1, sort: 'newest' },
+    signal,
+  });
+}
+
+export function getMyShowroom(signal?: AbortSignal) {
+  return apiFetch<Schemas['MyShowroom']>('/me/showroom', { signal });
+}
+
+export function listMySubmittedBids(signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['MyBidItem'][]; meta: Schemas['PageMeta'] }>('/me/bids', {
+    query: { status: 'SUBMITTED', page: 1 },
+    signal,
+  });
+}
