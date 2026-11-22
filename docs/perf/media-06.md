@@ -77,15 +77,15 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 |---|---|---|
 | `loading="lazy"` của Chrome trên mạng chậm vẫn tải ảnh cách màn hình tới ~2.500 px: trang QR tải thêm 5 ảnh ngoài màn hình (vi phạm NFR-02.4), tranh băng thông với ảnh bìa | `ImageFrame` chỉ gắn `<img>` công khai khi khung ảnh cách màn hình ≤ 200 px (IntersectionObserver); ảnh `priority` và ảnh kín giữ nguyên. Commit trên #27 | LCP SCR-06: 3,29 s → 2,75 s; SCR-04 gắn 4 ảnh thay vì 24 |
 | SCR-03 tải chunk bản đồ Leaflet (~50 KB gzip) và ô bản đồ ngay từ đầu dù bản đồ nằm dưới màn hình | Chỉ render `ShowroomMap` khi khối bản đồ cách màn hình ≤ 400 px. Commit trên #30 | LCP SCR-03: 3,23 s → 2,90 s |
+| (22/11) Chunk của trang công khai chỉ tải sau khi bundle chính chạy xong, thêm 1 vòng khoảng 0,6 s trước khi gọi API | SCR-02 … 06 import thẳng vào bundle chính (+7 KB gzip). **PR #47** | Slow 4G, nội dung chính: SCR-02 4,13 → 3,5–3,6 s; SCR-04 4,40 → 3,7–3,8 s; SCR-06 3,91 → 3,6 s; SCR-03 4,13 → 3,6–3,7 s |
+| (22/11, đã bỏ) Tự host font, có / không preload | Chậm hơn: 8 tệp font cùng origin chiếm hết 6 kết nối HTTP/1.1 của `vite preview`, API phải xếp hàng; preload tranh băng thông với JS. Đo lại trên nginx HTTP/2 | – |
 
 ## 5. Còn lại
 
 - SCR-10 (sàn yêu cầu), NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s) và thao tác ghi: đo khi API của Huy merge.
 - NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS.
 - **Ở mức Slow 4G của DevTools, cả 4 trang chưa đạt (cần nhóm chốt).** Đề xuất theo thứ tự hiệu quả, dựa trên §2b:
-  1. Bắt đầu gọi API song song với việc tải chunk trang: dùng `loader` của React Router, hoặc gọi fetch ngay trong `lazy()`. Bớt 1 bước nối tiếp, khoảng 0,6 s.
-  2. Font: tự host, chỉ giữ subset `vietnamese` + `latin` và các độ đậm thật sự dùng, `font-display: swap`, preload 1 tệp chính. Bỏ kết nối tới 2 tên miền Google (DNS + TLS tốn nhiều RTT) và khoảng 170 KB tranh băng thông với API.
-  3. `<link rel=modulepreload>` cho chunk các trang công khai, hoặc bỏ tải lười SCR-02 / 04 / 06.
+  1. ~~Bỏ tải lười trang công khai~~: đã làm ở #47, còn khoảng 3,6 s.
+  2. Cho dữ liệu tải song song với JS: script inline nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, `useLoad` dùng lại promise đó. Theo waterfall có thể còn khoảng 2,5 s. Sửa `index.html` + `shared/api` (khung của Thắng): **cần nhóm chốt**.
+  3. Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).
   4. SCR-03: dùng bản medium cho ảnh bìa ở màn hình nhỏ.
-  
-  Mục 2 và 3 sửa `index.html` / design system (TASK-MEDIA-01), có thể cần ghi ADR nếu thêm gói font. Sau khi sửa: đo lại cả 2 mức.
