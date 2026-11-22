@@ -34,11 +34,15 @@ export const EditorContext = createContext<{
   uploading: boolean;
   save: (request: () => Promise<Showroom>) => Promise<Showroom | undefined>;
   trackUpload: (id: string, active: boolean) => void;
+  /** Đánh dấu form `id` có thay đổi chưa lưu, để hỏi lại trước khi chuyển thẻ (SCR-21). */
+  trackDirty: (id: string, dirty: boolean) => void;
   reload: () => void;
 }>(null!);
 
 export function useSave() {
   const editor = useContext(EditorContext);
+  const { trackDirty } = editor;
+  const formId = useId();
   const [error, setError] = useState<unknown>();
   const [fields, setFields] = useState<Fields>({});
   const [saved, setSaved] = useState(false);
@@ -58,6 +62,7 @@ export function useSave() {
       const showroom = await editor.save(request);
       if (!showroom) return;
       onSaved?.(showroom);
+      trackDirty(formId, false);
       setSaved(true);
     } catch (caught) {
       setFields(validationFields(caught));
@@ -65,7 +70,11 @@ export function useSave() {
     }
   }
 
+  useEffect(() => () => trackDirty(formId, false), [trackDirty, formId]);
+
+  // Mọi thẻ gọi clearField khi người dùng sửa một trường
   function clearField(...names: string[]) {
+    trackDirty(formId, true);
     setFields((previous) => {
       const next = { ...previous };
       for (const name of names) delete next[name];

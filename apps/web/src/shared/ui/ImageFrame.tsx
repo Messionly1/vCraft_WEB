@@ -86,11 +86,11 @@ function FramePicture({
 
   const imageProps = {
     src,
-    alt: image.alt ?? alt,
+    alt: image.alt?.trim() || alt,
     width: image.width,
     height: image.height,
     className: cn(
-      'h-full w-full object-cover motion-safe:transition-opacity duration-base',
+      'h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-base',
       status === 'loaded' ? 'opacity-100' : 'opacity-0',
     ),
     onLoad: () => setStatus('loaded'),

@@ -18,6 +18,7 @@ import {
   Pagination,
   Select,
   SkeletonGrid,
+  SkeletonText,
 } from '../../shared/ui';
 import { listCategories, listProducts } from './api';
 import {
@@ -29,16 +30,16 @@ import {
 } from './publicProductFilters';
 
 const path = '/san-pham';
-const columns = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+const grid = 'grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
 
 function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
   return (
     <Card as="li" interactive className="min-w-0 overflow-visible">
       <Link
         to={`${path}/${encodeURIComponent(product.id)}`}
-        className="block h-full overflow-hidden rounded-card"
+        className="block h-full min-h-touch overflow-hidden rounded-card"
       >
-        <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" />
+        <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
         <CardBody className="break-words">
           <h2 className="text-base font-semibold">{product.name}</h2>
           <p className="text-sm text-ink-muted">
@@ -89,11 +90,11 @@ export default function PublicProductListPage() {
     if (!input) return;
     const keyword = input.value.trim();
     input.value = keyword;
-    if (keyword === q && page === 1) {
+    if (keyword === (q ?? '') && page === 1) {
       if (resource.status === 'error') reload();
       return;
     }
-    updateFilters({ q: keyword });
+    updateFilters({ q: keyword || undefined });
   }
 
   return (
@@ -107,7 +108,7 @@ export default function PublicProductListPage() {
               error={searchError ? (fieldErrors(error).q ?? error.message) : undefined}
               hint={shortSearch && <span role="status">Nhập ít nhất 2 ký tự để tìm kiếm.</span>}
             >
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <Input ref={searchInput} name="q" type="search" defaultValue={q ?? ''} />
                 <Button type="submit">Tìm kiếm</Button>
               </div>
@@ -176,7 +177,11 @@ export default function PublicProductListPage() {
           onRetry={reloadCategories}
         />
       )}
-      {!shortSearch && resource.status === 'loading' && <SkeletonGrid className={columns} />}
+      {!shortSearch && resource.status === 'loading' && (
+        <SkeletonGrid className={grid} mediaClassName="aspect-square">
+          <SkeletonText lines={4} />
+        </SkeletonGrid>
+      )}
       {resource.status === 'error' && !searchError && (
         <ErrorBanner error={error} onRetry={reload} />
       )}
@@ -185,10 +190,11 @@ export default function PublicProductListPage() {
           {results.items.length === 0 ? (
             <EmptyState
               title="Không tìm thấy sản phẩm phù hợp"
+              description="Thử đổi từ khóa hoặc điều chỉnh bộ lọc."
               action={<ButtonLink to={path}>Xóa bộ lọc</ButtonLink>}
             />
           ) : (
-            <ul className={`grid gap-3 sm:gap-4 ${columns}`}>
+            <ul className={grid}>
               {results.items.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

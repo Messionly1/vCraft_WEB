@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
@@ -9,11 +9,13 @@ import {
   CardBody,
   ErrorBanner,
   PageHeader,
+  Skeleton,
   SkeletonText,
   StatusBadge,
 } from '../../shared/ui';
 import { getMyShowroom, publishShowroom } from './api';
 import { CertificatesTab } from './CertificatesTab';
+import { CustomizeTab } from './CustomizeTab';
 import { GalleryTab, SpecialtiesTab } from './GallerySpecialtiesTabs';
 import { LocationHoursTab } from './LocationHoursTab';
 import { ProfileTab } from './ProfileTab';
@@ -26,7 +28,7 @@ const tabs = [
   { id: 'gallery', label: 'Thư viện ảnh', Panel: GalleryTab },
   { id: 'specialties', label: 'Chuyên môn', Panel: SpecialtiesTab },
   { id: 'location', label: 'Vị trí & giờ mở cửa', Panel: LocationHoursTab },
-  // TODO(TASK-SHOW-02): thẻ Tùy biến (FR-SHOW-10) chờ hợp đồng trả về thứ tự bộ sưu tập
+  { id: 'customize', label: 'Tùy biến', Panel: CustomizeTab },
 ] as const;
 
 function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => void }) {
@@ -38,6 +40,26 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
   const [uploads, setUploads] = useState<ReadonlySet<string>>(() => new Set());
   const [publishError, setPublishError] = useState<unknown>();
   const saving = useRef(false);
+  const dirtyForms = useRef(new Set<string>());
+
+  const trackDirty = useCallback((id: string, dirty: boolean) => {
+    if (dirty) dirtyForms.current.add(id);
+    else dirtyForms.current.delete(id);
+  }, []);
+
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (dirtyForms.current.size) event.preventDefault();
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
+  function confirmLeaveTab(event: MouseEvent, id: string) {
+    if (id === tab.id || !dirtyForms.current.size) return;
+    if (!window.confirm('Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.'))
+      event.preventDefault();
+  }
 
   const trackUpload = useCallback((id: string, active: boolean) => {
     setUploads((previous) => {
@@ -95,7 +117,7 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
 
   return (
     <EditorContext.Provider
-      value={{ busy, uploading: uploads.size > 0, save, trackUpload, reload }}
+      value={{ busy, uploading: uploads.size > 0, save, trackUpload, trackDirty, reload }}
     >
       <Card>
         <CardBody className="grid gap-3">
@@ -105,10 +127,10 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
           {publicUrl && published ? (
             <p className="break-words">
               <Link
-                className="inline-flex min-h-touch items-center text-brand underline"
+                className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline [overflow-wrap:anywhere]"
                 to={publicUrl}
               >
-                {publicUrl}
+                <span className="min-w-0">{publicUrl}</span>
               </Link>
               {' · Đường dẫn này không bao giờ thay đổi.'}
             </p>
@@ -129,8 +151,9 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
                     {remaining.map((item) => (
                       <li key={item}>
                         <Link
-                          className="inline-flex min-h-touch items-center text-brand underline"
+                          className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline [overflow-wrap:anywhere]"
                           to={tabUrl(missingItems[item].tab)}
+                          onClick={(event) => confirmLeaveTab(event, missingItems[item].tab)}
                         >
                           {missingItems[item].label}
                         </Link>
@@ -152,14 +175,15 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
           )}
         </CardBody>
       </Card>
-      <nav aria-label="Các thẻ quản lý showroom" className="min-w-0 overflow-x-auto p-1">
-        <ul className="flex w-max gap-1">
+      <nav aria-label="Các thẻ quản lý showroom" className="min-w-0 p-1">
+        <ul className="grid gap-1 sm:flex sm:flex-wrap">
           {tabs.map(({ id, label }) => (
             <li key={id}>
               <Link
                 to={tabUrl(id)}
+                onClick={(event) => confirmLeaveTab(event, id)}
                 aria-current={tab.id === id ? 'page' : undefined}
-                className={`flex min-h-touch items-center whitespace-nowrap rounded-control px-3 text-sm font-medium ${tab.id === id ? 'bg-brand-100 text-brand-800' : 'text-ink hover:bg-brand-50'}`}
+                className={`flex min-h-touch items-center rounded-control px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast ${tab.id === id ? 'bg-brand-100 text-brand-800' : 'text-ink hover:bg-brand-50'}`}
               >
                 {label}
               </Link>
@@ -168,9 +192,9 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
         </ul>
       </nav>
       <Card>
-        <CardBody className="grid min-w-0 gap-4">
+        <CardBody className="grid min-w-0 gap-4 motion-safe:animate-fade-in" key={tab.id}>
           <h2 className="text-xl font-semibold">{tab.label}</h2>
-          <tab.Panel key={tab.id} showroom={showroom} />
+          <tab.Panel showroom={showroom} />
         </CardBody>
       </Card>
     </EditorContext.Provider>
@@ -182,7 +206,24 @@ function ShowroomPage() {
   return (
     <section className="mx-auto grid w-full min-w-0 max-w-4xl gap-4 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader title="Quản lý showroom" />
-      {resource.status === 'loading' && <SkeletonText lines={5} />}
+      {resource.status === 'loading' && (
+        <div role="status" aria-label="Đang tải showroom" className="grid gap-4">
+          <Card padded className="grid gap-3">
+            <SkeletonText lines={2} />
+            <Skeleton className="min-h-touch w-32" />
+          </Card>
+          <div className="grid gap-1 px-1 sm:grid-cols-5">
+            {tabs.map(({ id }) => (
+              <Skeleton key={id} className="min-h-touch" />
+            ))}
+          </div>
+          <Card padded className="grid gap-4">
+            <SkeletonText lines={2} />
+            <Skeleton className="min-h-touch" />
+            <Skeleton className="h-28" />
+          </Card>
+        </div>
+      )}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && <ShowroomEditor initial={resource.data} reload={reload} />}
     </section>

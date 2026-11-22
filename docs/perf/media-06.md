@@ -1,0 +1,122 @@
+# Đo hiệu năng – TASK-MEDIA-06 (lần 1, 21/11/2026; đo lại trang 22/11/2026)
+
+Đo NFR-01.1, NFR-01.2, NFR-02.3 … 02.5, NFR-03.1, NFR-03.2 trên dữ liệu seed (TASK-SHOW-04, TASK-PROD-04: 52 showroom, 500 sản phẩm, 60 lô).
+
+## 1. Cách đo
+
+| Mục | Thiết lập |
+|---|---|
+| Mã nguồn | 22/11: `feat/show-TASK-SHOW-03` (#30) sau khi gộp `main` (637e552), tức `main` + SCR-02 / SCR-03. Lần 21/11: gộp tạm #35 + #33 |
+| Web | Bản build production (`vite build` + `vite preview`), không dùng dev server |
+| API, DB | `tsx src/server.ts` + PostgreSQL 16, Redis 7 từ `docker-compose.yml`, cùng máy |
+| Mạng giả lập | **4G = Lighthouse mobile: RTT 150 ms, tải xuống 1,6 Mbps (1,6 × 1.024 Kbps), tải lên 750 Kbps.** Nhóm chốt 22/11: tài liệu chỉ ghi "4G", lấy thông số Lighthouse mobile làm chuẩn. Throttle trực tiếp qua CDP, mức mặc định `4g-lighthouse` của script. Mức tham khảo `devtools-slow4g` (preset "Slow 4G" của DevTools, tức "Fast 3G" cũ: RTT 562,5 ms) chỉ ghi ở §2c. CPU chậm 4×; tắt cache |
+| Màn hình | 360 × 740 px |
+| Số lần | 3 lần mỗi trang, lấy giá trị giữa (NFR-01.1) |
+| Script | `tools/perf/page-load.mjs`, chạy bằng `tools/perf/run.mjs` (Playwright không có trong `package.json`, cài tạm) |
+| Lô đo NFR-01.2 | `CS-N8NJE-7VC8D`: lô duy nhất có 9 mốc × 2 ảnh trong seed #35 (design §10.1). Mã lô sinh ngẫu nhiên: seed lại thì tìm lô 9 mốc rồi đặt `PERF_TRACE_CODE` |
+
+Lệnh chạy (web build production ở :4173, API ở :3000, seed đã nạp):
+
+```bash
+npm run build -w apps/web && npx -w apps/web vite preview --port 4173 &
+npm i --no-save playwright-core@1.49.1 && npx playwright-core@1.49.1 install chromium
+node tools/perf/run.mjs > 4g.json                                  # mức chuẩn
+PERF_NETWORK=devtools-slow4g node tools/perf/run.mjs > slow4g.json  # tham khảo
+# Tìm lô 9 mốc sau khi seed lại:
+# select b.code from "Batch" b join "BatchMilestone" m on m."batchId" = b.id group by b.code having count(*) = 9;
+```
+
+"Nội dung chính" = phần tử chỉ hiện khi đã có dữ liệu thật: thẻ hộ đầu tiên (SCR-02), thẻ sản phẩm đầu tiên (SCR-04), tiêu đề "Nhật ký sản xuất" (SCR-06, đã có tóm tắt hộ + thông tin lô + mốc đầu), tên hộ (SCR-03). Thời gian tính từ lúc bắt đầu điều hướng.
+
+## 2. Kết quả trang (mức 4G chuẩn, đo lại 22/11)
+
+Mã nguồn `main` + #30 (637e552). 2 lượt × 3 lần, mỗi ô ghi giá trị giữa của lượt 1 / lượt 2. NFR-01.1 / 01.2 xét cột "Nội dung chính"; NFR-02.5 xét "Ảnh đầu tiên" (ảnh bìa).
+
+| Trang | Nội dung chính | Ảnh đầu tiên | LCP | Ảnh màn đầu | Chỉ tiêu | Kết quả |
+|---|---|---|---|---|---|---|
+| SCR-02 danh bạ hộ | 2,12 / 2,27 s | 2,34 / 2,32 s | 2,31 / 2,32 s | 4 thumb, 23 KB | NFR-01.1 ≤ 3 s | Đạt |
+| SCR-04 sản phẩm | 2,79 / 2,60 s | 3,15 / 2,86 s | 3,33 / 3,08 s | 4 thumb, 17 KB | NFR-01.1 ≤ 3 s | Đạt (sát) |
+| SCR-06 trang QR | 2,05 / 1,89 s | 2,72 / 2,68 s | 2,93 / 2,89 s | 1 large + 1 thumb, 57 KB | NFR-01.2 ≤ 3 s; ảnh bìa ≤ 3 s | Đạt |
+| SCR-03 showroom | 2,42 / 2,35 s | 3,07 / 3,01 s | 3,10 / 3,04 s | 1 large + 3 medium + 1 thumb, 124 KB | NFR-02.5 ảnh bìa ≤ 3 s | **Vượt nhẹ**; sửa ở #50 (§4) |
+
+So với lần 21/11 (nội dung chính 1,80 / 2,38 / 1,80 / 2,24 s), lần này chậm hơn khoảng 0,1–0,4 s. Lý do: băng thông đúng hằng số Lighthouse, mã nguồn mới hơn (logo SVG trên thanh điều hướng, `AuthProvider`), và máy đo có tải nền. Trên máy này, số đo dao động khoảng ± 0,3 s giữa các lượt.
+
+SCR-10 (sàn yêu cầu): **chưa đo**, trang của Huy chưa có.
+
+| Chỉ tiêu | Kết quả |
+|---|---|
+| NFR-02.4: 100 % ảnh danh sách là thumbnail | Đạt (SCR-02, SCR-04 chỉ tải `thumb.webp`) |
+| NFR-02.4: tổng ảnh màn đầu ≤ 1 MB | Đạt (lớn nhất 124 KB, SCR-03; sau #50 là 71 KB) |
+| NFR-02.4: ảnh ngoài màn hình chưa tải | Đạt sau §4 (chỉ tải trước trong lề 200 px dưới màn hình) |
+| NFR-02.5: thumbnail đầu ≤ 1,5 s sau khi khung trang hiện | Đạt (SCR-02: 0,2 s; SCR-04: 0,3 s sau thẻ đầu) |
+| NFR-03.2: 0 yêu cầu ảnh gốc | Đạt (0 trên cả 4 trang) |
+
+### 2b. Waterfall SCR-02 ở mức Slow 4G (tham khảo, để thấy chuỗi tải nối tiếp)
+
+| Bắt đầu → xong | Tài nguyên |
+|---|---|
+| 0 → 0,88 s | HTML |
+| 0,89 → 2,03 s | CSS Google Fonts, 6 chunk JS (lớn nhất `react-dom` 42 KB) |
+| 2,07 → 2,68 s | Chunk trang `ShowroomDirectoryPage` (tải lười, chỉ bắt đầu khi bundle chính chạy xong) |
+| 2,71 → 4,27 s | 9 tệp font woff2, tổng khoảng 170 KB, tải cùng lúc với API |
+| 2,81 → 4,00 s | `/showrooms`, `/categories`, `/process-stages` |
+| 4,23 → 4,99 s | 4 thumbnail |
+
+Chuỗi nối tiếp HTML → bundle → chunk trang → API → ảnh có 5 bước. Ở RTT 562,5 ms mỗi bước tốn ít nhất 0,6 s; ở 4G (150 ms) khoảng 0,15–0,3 s. Font chiếm băng thông đúng lúc gọi API.
+
+### 2c. Tham khảo: mức `devtools-slow4g` (không phải chuẩn)
+
+| Trang | Nội dung chính | Ảnh đầu tiên | LCP |
+|---|---|---|---|
+| SCR-02 | 4,13 s | 4,51 s | 4,52 s |
+| SCR-04 | 4,40 s | 5,12 s | 5,34 s |
+| SCR-06 | 3,91 s | 4,79 s | 5,01 s |
+| SCR-03 | 4,13 s | 5,44 s | 5,46 s |
+
+Ghi lại để biết khoảng dư khi mạng thật chậm hơn 4G.
+
+## 3. Ảnh và xử lý ảnh
+
+| Chỉ tiêu | Đo | Kết quả |
+|---|---|---|
+| NFR-02.3 thumb trung bình ≤ 40 KB, không ảnh nào > 80 KB | 5,2 KB trung bình, lớn nhất 6,3 KB (40 ảnh seed) | Đạt |
+| NFR-02.3 medium ≤ 150 KB | 21,8 KB trung bình | Đạt |
+| NFR-02.3 large ≤ 400 KB | 51,3 KB trung bình | Đạt |
+| NFR-03.1 1 ảnh 10 MB ≤ 5 s | 0,41 s | Đạt |
+| NFR-03.1 10 ảnh × 10 MB ≤ 30 s | 1,88 s | Đạt |
+
+- Ảnh seed là ảnh tổng hợp, nén tốt hơn ảnh chụp. **Đo lại NFR-02.3 khi thay bằng bộ ảnh chụp thật.**
+- NFR-03.1 đo bằng cách gọi thẳng `uploadFiles` (pool 3 tệp, Sharp sinh 3 phiên bản) với JPEG 4000 × 3000, 9,4 MB, trên máy 20 nhân. VPS demo ít nhân hơn nhiều: **đo lại trên VPS** (TASK-SYS-05). Chưa đo qua HTTP vì API đăng nhập (#10) chưa merge.
+
+## 3b. Thời gian phản hồi API đọc (NFR-01.3, phần của Trí)
+
+20 yêu cầu song song mỗi thao tác, dữ liệu seed, API chạy cùng máy (gộp tạm AUTH #10 để đăng nhập). Script: `tools/perf/api-reads.mjs`. Chỉ tiêu: 95 % ≤ 500 ms.
+
+| Thao tác | p50 | p95 | Kết quả |
+|---|---|---|---|
+| `listShowrooms` | 34 ms | 42 ms | Đạt |
+| `getShowroom` | 25 ms | 41 ms | Đạt |
+| `listProducts` / tìm kiếm | 7 / 12 ms | 9 / 14 ms | Đạt |
+| `getProduct` | 6 ms | 6 ms | Đạt |
+| `getBatchTrace` | 6 ms | 9 ms | Đạt |
+| `getMyShowroom` | 35 ms | 48 ms | Đạt |
+| `listMyProducts` / `listMyBatches` / `getMyBatch` | 31 / 28 / 32 ms | 35 / 49 / 38 ms | Đạt |
+
+Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) và các thao tác RFQ / BID (của Huy).
+
+## 4. Đã tối ưu
+
+| Vấn đề (lần đo đầu) | Sửa | Trước → sau |
+|---|---|---|
+| `loading="lazy"` của Chrome trên mạng chậm vẫn tải ảnh cách màn hình tới ~2.500 px: trang QR tải thêm 5 ảnh ngoài màn hình (vi phạm NFR-02.4), tranh băng thông với ảnh bìa | `ImageFrame` chỉ gắn `<img>` công khai khi khung ảnh cách màn hình ≤ 200 px (IntersectionObserver); ảnh `priority` và ảnh kín giữ nguyên. Commit trên #27 | LCP SCR-06: 3,29 s → 2,75 s; SCR-04 gắn 4 ảnh thay vì 24 |
+| SCR-03 tải chunk bản đồ Leaflet (~50 KB gzip) và ô bản đồ ngay từ đầu dù bản đồ nằm dưới màn hình | Chỉ render `ShowroomMap` khi khối bản đồ cách màn hình ≤ 400 px. Commit trên #30 | LCP SCR-03: 3,23 s → 2,90 s |
+| (22/11) SCR-03 tải ảnh bìa bản `large` 1.600 px trên màn 360 px, tranh băng thông với 3 ảnh medium cùng màn đầu | Ảnh bìa SCR-03: `srcset` medium / large + `fetchpriority=high`; `ImageFrame variant="large"` có `srcset` (SCR-05, 06). **PR #50** | Đo xen kẽ 7 vòng ở 4G, ảnh bìa: SCR-03 3,42 → 3,01 s; SCR-06 2,76 → 2,65 s (máy lúc đo chậm hơn §2). Theo `run.mjs`: SCR-03 2,65–2,74 s. Ảnh màn đầu SCR-03 124 → 71 KB |
+| (22/11, đã bỏ) Nạp sẵn trang công khai thay vì tải lười | Chỉ có ích ở Slow 4G (nội dung chính −0,5 s); ở 4G không đo được khác biệt, mà bundle chính tăng 7 KB gzip | – |
+| (22/11, đã bỏ) Tự host font, có / không preload | Chậm hơn: 8 tệp font cùng origin chiếm hết 6 kết nối HTTP/1.1 của `vite preview`, API phải xếp hàng; preload tranh băng thông với JS. Đo lại trên nginx HTTP/2 | – |
+
+## 5. Còn lại
+
+- SCR-10 (sàn yêu cầu), NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s) và thao tác ghi: đo khi API của Huy merge.
+- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS.
+- Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
+- Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).

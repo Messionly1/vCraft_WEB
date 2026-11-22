@@ -6,6 +6,7 @@ import { PAGE_SIZE, skipTake, toPage } from '../../shared/http/pagination';
 import { sysErrors } from '../../shared/http/sys.errors';
 import { cached, hashQuery, invalidate } from '../../shared/redis/cache';
 import * as media from '../media';
+import { listRecentBatches } from '../qr';
 import { prodErrors } from './prod.errors';
 import {
   toCategory,
@@ -57,8 +58,11 @@ export function getProduct(id: string) {
   return cached(`cache:product:${productId}`, async () => {
     const product = await repository.findPublicProduct(productId);
     if (!product) throw prodErrors.create('ERR-PROD-04');
-    const images = await media.listFor('PRODUCT', [product.id]);
-    return toProductPublic(product, images.get(product.id) ?? []);
+    const [images, recentBatches] = await Promise.all([
+      media.listFor('PRODUCT', [product.id]),
+      listRecentBatches({ productId: product.id }),
+    ]);
+    return toProductPublic(product, images.get(product.id) ?? [], recentBatches);
   });
 }
 

@@ -18,7 +18,7 @@ export interface PaginationProps {
 }
 
 const ITEM =
-  'inline-flex min-h-touch min-w-touch items-center justify-center rounded-control px-3 text-sm font-medium transition-colors duration-fast';
+  'inline-flex min-h-touch min-w-touch items-center justify-center rounded-control px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast';
 
 export function Pagination({ meta, param = 'page', className }: PaginationProps) {
   const [params] = useSearchParams();
@@ -40,7 +40,7 @@ export function Pagination({ meta, param = 'page', className }: PaginationProps)
   const current = Math.min(Math.max(meta.page, 1), pages);
   const edge = (p: number, label: string, text: string, disabled: boolean) =>
     disabled ? (
-      <span className={cn(ITEM, 'text-ink-muted/50')} aria-disabled="true">
+      <span className={cn(ITEM, 'text-ink-muted')} aria-disabled="true">
         {text}
       </span>
     ) : (
@@ -59,7 +59,10 @@ export function Pagination({ meta, param = 'page', className }: PaginationProps)
         ? edge(pages, 'Về trang cuối', '‹', false)
         : edge(current - 1, 'Trang trước', '‹', current <= 1)}
       {/* Màn hình hẹp chỉ hiện "Trang x / y" để không tràn ngang ở 360 px */}
-      <span className="px-2 text-sm text-ink-muted sm:hidden">
+      <span
+        className="inline-flex min-h-touch min-w-0 items-center break-all px-2 text-sm text-ink-muted sm:hidden"
+        aria-current={outOfRange ? undefined : 'page'}
+      >
         {outOfRange ? `Không có trang ${meta.page}` : `Trang ${current} / ${pages}`}
       </span>
       <ul className="hidden items-center gap-1 sm:flex">

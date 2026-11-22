@@ -9,11 +9,17 @@ import type { Schema } from '../../contract';
 import { prisma } from '../../shared/db/prisma';
 import { invalidatePrefix } from '../../shared/redis/cache';
 import { connectRedis, redis } from '../../shared/redis/client';
+import { vnDate } from '../../shared/time/vn';
+import { generateBatchCode } from '../batch/batch.code';
+import { completeBatch, createBatch, deleteBatch } from '../batch/batch.service';
+import { getProduct } from '../prod/prod.service';
+import { getShowroom } from './show.service';
 
 const app = createApp();
 const directoryPath = '/api/v1/showrooms';
 const collectionPath = '/api/v1/me/showroom/collection';
 const productsPath = '/api/v1/me/products';
+const publicProductsPath = '/api/v1/products';
 const phone = '0900000000';
 const address = 'Làng quạt Chàng Sơn, Thạch Thất';
 const story = 'Gia đình chúng tôi đã làm quạt tre và quạt giấy nhiều thế hệ tại làng Chàng Sơn.';
@@ -21,6 +27,14 @@ const owners: string[] = [];
 const categories: string[] = [];
 const stages: string[] = [];
 let dbUp = false;
+
+async function clearBatchBlockCache(slug: string, ...productIds: string[]) {
+  try {
+    await redis.del(`cache:showroom:${slug}`, ...productIds.map((id) => `cache:product:${id}`));
+  } catch {
+    // Redis có thể không chạy khi kiểm thử.
+  }
+}
 
 async function clearCache() {
   try {
@@ -183,6 +197,9 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (owners.length) {
+      const ownedBatches = { showroom: { ownerId: { in: owners } } };
+      await prisma.batchMilestone.deleteMany({ where: { batch: ownedBatches } });
+      await prisma.batch.deleteMany({ where: ownedBatches });
       await prisma.product.deleteMany({ where: { showroom: { ownerId: { in: owners } } } });
       await prisma.showroom.deleteMany({ where: { ownerId: { in: owners } } });
       await prisma.mediaAsset.deleteMany({ where: { uploaderId: { in: owners } } });
@@ -366,6 +383,94 @@ describe('public showroom API', () => {
       expect(body).not.toHaveProperty(key);
   });
 
+  it('shows the five newest batches of public products and scopes product detail to one product', async () => {
+    const workshop = await makeShowroom();
+    const category = await makeCategory();
+    const [first, second, hidden] = await Promise.all([
+      makeProduct(workshop.id, category.id, 1),
+      makeProduct(workshop.id, category.id, 2),
+      makeProduct(workshop.id, category.id, 3, 'HIDDEN'),
+    ]);
+    const [lowerId, higherId] = [randomUUID(), randomUUID()].sort();
+    const hiddenBatchCode = generateBatchCode();
+    const batches = await Promise.all(
+      [first, second, first, second, first, second, hidden].map((product, index) =>
+        prisma.batch.create({
+          data: {
+            id: index === 4 ? lowerId : index === 5 ? higherId : undefined,
+            code: product.id === hidden.id ? hiddenBatchCode : generateBatchCode(),
+            productId: product.id,
+            showroomId: workshop.id,
+            quantity: 12,
+            startDate: new Date('2026-11-01'),
+            createdAt: new Date(Date.UTC(2026, 10, index === 5 ? 5 : index + 1)),
+            status: index % 2 ? 'COMPLETED' : 'IN_PRODUCTION',
+          },
+          include: { product: { select: { name: true } } },
+        }),
+      ),
+    );
+    const summaries = batches.map(({ code, status, product }) => ({
+      code,
+      productName: product.name,
+      status,
+      publicUrl: `${env.PUBLIC_BASE_URL.replace(/\/+$/, '')}/lo/${code}`,
+    }));
+    await clearBatchBlockCache(workshop.slug, first.id, second.id, hidden.id);
+
+    expect((await detail(workshop.slug)).body.recentBatches).toEqual([
+      summaries[4],
+      summaries[5],
+      summaries[3],
+      summaries[2],
+      summaries[1],
+    ]);
+    const response = await request(app).get(`${publicProductsPath}/${first.id}`).expect(200);
+    expect(response.body.recentBatches).toEqual([summaries[4], summaries[2], summaries[0]]);
+    await request(app).get(`/api/v1/trace/${hiddenBatchCode}`).expect(200);
+  });
+
+  it('refreshes both recent batch blocks after creation, completion and deletion', async () => {
+    const workshop = await makeShowroom();
+    const category = await makeCategory();
+    const product = await makeProduct(workshop.id, category.id, 1);
+    const artisan = { showroomId: workshop.id, artisanId: workshop.ownerId };
+    const input = { productId: product.id, quantity: 12, startDate: vnDate() };
+    await clearBatchBlockCache(workshop.slug, product.id);
+
+    async function expectRecentBatches(expected: Pick<Schema<'RecentBatch'>, 'code' | 'status'>[]) {
+      const [showroom, productDetail] = await Promise.all([
+        getShowroom(workshop.slug),
+        getProduct(product.id),
+      ]);
+      for (const detail of [showroom, productDetail]) {
+        expect(detail.recentBatches.map(({ code, status }) => ({ code, status }))).toEqual(
+          expected,
+        );
+      }
+    }
+
+    await expectRecentBatches([]);
+    const batch = await createBatch(artisan, input);
+    const inProduction = { code: batch.code, status: batch.status };
+    await expectRecentBatches([inProduction]);
+    await deleteBatch(workshop.id, batch.id);
+    await expectRecentBatches([]);
+
+    const toComplete = await createBatch(artisan, input);
+    await prisma.batchMilestone.create({
+      data: {
+        batchId: toComplete.id,
+        stageName: 'Fan assembly',
+        performedDate: new Date(input.startDate),
+        description: 'Assembled the fan frames.',
+      },
+    });
+    await expectRecentBatches([{ code: toComplete.code, status: 'IN_PRODUCTION' }]);
+    await completeBatch(artisan, toComplete.id);
+    await expectRecentBatches([{ code: toComplete.code, status: 'COMPLETED' }]);
+  });
+
   it('uses ERR-SHOW-06 for missing, unpublished, locked and unapproved workshops', async () => {
     const draft = await makeShowroom({ status: 'DRAFT' });
     const locked = await makeShowroom({ locked: true });
@@ -400,6 +505,7 @@ describe('public showroom API', () => {
     expect(ids((await detail(workshop.slug)).body.featuredProducts)).toEqual([]);
     const { body } = await orderCollection(token, { featuredProductIds, collectionOrder });
     expect(body.featuredProductIds).toEqual(featuredProductIds);
+    expect(body.collectionProductIds).toEqual(collectionOrder);
     const ordered = (await detail(workshop.slug)).body;
     expect(ids(ordered.featuredProducts)).toEqual(featuredProductIds);
     expect(ids(ordered.products)).toEqual(collectionOrder);

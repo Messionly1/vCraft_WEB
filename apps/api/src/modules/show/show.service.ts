@@ -10,6 +10,7 @@ import { vnDate } from '../../shared/time/vn';
 import * as auth from '../auth';
 import * as media from '../media';
 import * as prod from '../prod';
+import { listRecentBatches } from '../qr';
 import { showErrors } from './show.errors';
 import { isInsideVillage } from './show.geo';
 import {
@@ -53,11 +54,12 @@ export async function getShowroom(slug: string) {
   const showroom = await cached(`cache:showroom:${slug}`, async () => {
     const row = await repository.findPublicDetails(slug);
     if (!row) throw showErrors.create('ERR-SHOW-06');
-    const [gallery, collection] = await Promise.all([
+    const [gallery, collection, recentBatches] = await Promise.all([
       media.listFor('SHOWROOM_GALLERY', [row.id]),
       prod.listShowroomCollection(row.id),
+      listRecentBatches({ showroomId: row.id }),
     ]);
-    return toShowroomPublic(row, gallery.get(row.id) ?? [], collection);
+    return toShowroomPublic(row, gallery.get(row.id) ?? [], collection, recentBatches);
   });
   return { ...showroom, isOpenNow: isShowroomOpen(showroom.openingHours) };
 }
@@ -142,11 +144,15 @@ function invalidField(field: string, message: string): AppError {
 export async function loadMyShowroom(showroomId: string): Promise<Schema<'MyShowroom'>> {
   const row = await repository.findDetails(showroomId);
   if (!row) throw sysErrors.create('ERR-SYS-01');
-  const [gallery, featuredProductIds] = await Promise.all([
+  const [gallery, featuredProductIds, collectionProductIds] = await Promise.all([
     media.listFor('SHOWROOM_GALLERY', [showroomId]),
     prod.listFeaturedProductIds(showroomId),
+    prod.listCollectionProductIds(showroomId),
   ]);
-  return toMyShowroom(row, gallery.get(showroomId) ?? [], featuredProductIds);
+  return toMyShowroom(row, gallery.get(showroomId) ?? [], {
+    featuredProductIds,
+    collectionProductIds,
+  });
 }
 
 export async function setShowroomCollection(
