@@ -2,11 +2,11 @@
 // Mỗi route: authenticate / requireRole / validate → handler trùng operationId (design §3.1, §4.2).
 // Lớp: media.routes.ts → media.controller.ts → media.service.ts → media.repository.ts (xem modules/_template).
 import { MediaContext } from '@prisma/client';
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import multer from 'multer';
 import { authenticate } from '../../shared/auth/authenticate';
 import { AppError } from '../../shared/http/errors';
-import { deleteUnattachedMedia, uploadMedia } from './media.controller';
+import { deleteUnattachedMedia, getProtectedMedia, uploadMedia } from './media.controller';
 import { mediaErrors } from './media.errors';
 import { canUpload, UPLOAD_REQUEST_MESSAGES } from './media.service';
 import { ensureDir, tempDirectory } from './media.storage';
@@ -73,3 +73,8 @@ const handleUploadError: ErrorRequestHandler = (error, _req, res, next) => {
 
 mediaRouter.post('/media', authenticate('uploadMedia'), upload, handleUploadError, uploadMedia);
 mediaRouter.delete('/media/:mediaId', authenticate('deleteUnattachedMedia'), deleteUnattachedMedia);
+const authenticateMedia = authenticate('getProtectedMedia');
+const authenticateMediaViewer: RequestHandler = (req, res, next) =>
+  req.headers.authorization === undefined ? next() : authenticateMedia(req, res, next);
+
+mediaRouter.get('/media/:mediaId/:variant', authenticateMediaViewer, getProtectedMedia);

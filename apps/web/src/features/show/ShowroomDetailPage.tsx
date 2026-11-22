@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
@@ -14,6 +14,31 @@ import {
 import { useShowroomLoad } from './useShowroomLoad';
 
 const ShowroomMap = lazy(() => import('./ShowroomMap'));
+
+const mapPlaceholder = (
+  <div role="status" className="h-60 rounded-xl bg-paper-dark p-4">
+    Đang tải bản đồ
+  </div>
+);
+
+// The Leaflet chunk (~50 KB gzip) is below the fold; loading it early competes with the cover (NFR-02.5).
+function MapWhenNear({ children }: { children: ReactNode }) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const node = anchor.current;
+    if (near || !node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [near]);
+  return <div ref={anchor}>{near ? children : mapPlaceholder}</div>;
+}
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const pageClass = 'mx-auto max-w-6xl px-4 py-8 sm:py-12';
 const proseClass = 'whitespace-pre-line break-words leading-relaxed text-ink-muted';
@@ -217,15 +242,11 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
       )}
       <Block title="Vị trí trên bản đồ">
         <p className="break-words text-ink-muted">{address}</p>
-        <Suspense
-          fallback={
-            <div role="status" className="h-60 rounded-xl bg-paper-dark p-4">
-              Đang tải bản đồ
-            </div>
-          }
-        >
-          <ShowroomMap latitude={latitude} longitude={longitude} name={name} />
-        </Suspense>
+        <MapWhenNear>
+          <Suspense fallback={mapPlaceholder}>
+            <ShowroomMap latitude={latitude} longitude={longitude} name={name} />
+          </Suspense>
+        </MapWhenNear>
       </Block>
       {openingHours.length > 0 && <OpeningHours showroom={showroom} />}
       <Block title="Liên hệ">

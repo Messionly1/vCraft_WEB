@@ -15,15 +15,17 @@ export function toProcessStage(stage: ProcessStage): Schema<'ProcessStage'> {
 }
 
 function publicProductFields({ id, name, referencePrice, category, showroom }: PublicProductRow) {
-  if (referencePrice === null || showroom.slug === null) {
-    throw new Error(`Missing publication data for product ${id}`);
-  }
   return {
     id,
     name,
-    referencePrice,
+    // The public product queries exclude null prices, but Prisma keeps the field nullable.
+    referencePrice: referencePrice as number,
     category,
-    showroom: { id: showroom.id, name: showroom.name, slug: showroom.slug },
+    showroom: {
+      id: showroom.id,
+      name: showroom.name,
+      ...(showroom.slug !== null ? { slug: showroom.slug } : {}),
+    },
   };
 }
 

@@ -1,6 +1,5 @@
 // Trạng thái đăng nhập toàn app (design §3.2: AuthProvider + state cục bộ, không dùng thư viện state).
 // Khởi động: gọi refreshSession để lấy lại phiên từ cookie (F5 không mất phiên).
-// TODO(TASK-AUTH-03, Thắng): login(), registerBuyer(), logout() gọi API thật; điều hướng theo vai trò.
 import {
   createContext,
   useCallback,
@@ -11,12 +10,13 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  apiFetch,
   refreshSession,
   tokenStore,
   type AuthSession,
   type CurrentUser,
+  type Schemas,
 } from '../api/client';
+import * as authApi from '../../features/auth/api';
 
 type Status = 'loading' | 'guest' | 'authenticated';
 
@@ -25,6 +25,8 @@ interface AuthContextValue {
   user: CurrentUser | null;
   /** Gọi sau login / registerBuyer thành công */
   setSession: (session: AuthSession) => void;
+  login: (input: Schemas['LoginInput']) => Promise<void>;
+  registerBuyer: (input: Schemas['RegisterBuyerInput']) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -44,19 +46,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setSession = useCallback((session: AuthSession) => tokenStore.set(session), []);
 
+  const login = useCallback(async (input: Schemas['LoginInput']) => {
+    setSession(await authApi.login(input));
+  }, [setSession]);
+
+  const registerBuyer = useCallback(async (input: Schemas['RegisterBuyerInput']) => {
+    setSession(await authApi.registerBuyer(input));
+  }, [setSession]);
+
   const logout = useCallback(async () => {
     try {
-      await apiFetch<void>('/auth/logout', { method: 'POST' });
+      await authApi.logout();
     } catch {
-      // Lỗi mạng / phiên đã hết: phía client vẫn đăng xuất; refresh token sẽ hết hạn ở máy chủ
+      // Even an expired or unreachable session must be cleared locally.
     } finally {
       tokenStore.set(null);
+      window.location.replace('/');
     }
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, setSession, logout }),
-    [status, user, setSession, logout],
+    () => ({ status, user, setSession, login, registerBuyer, logout }),
+    [status, user, setSession, login, registerBuyer, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

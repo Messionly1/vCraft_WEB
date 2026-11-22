@@ -26,6 +26,8 @@ let showroom: Awaited<ReturnType<typeof createShowroom>>;
 let fanId: string;
 let otherShowroomProductId: string;
 let otherCategoryProductId: string;
+let sluglessProductId: string;
+let sluglessShowroom: Awaited<ReturnType<typeof createShowroom>>;
 
 async function createCategory() {
   const category = await prisma.category.create({
@@ -40,10 +42,12 @@ async function createShowroom({
   status = 'PUBLISHED',
   locked = false,
   profileStatus = 'APPROVED',
+  slug = status === 'PUBLISHED' ? `public-product-${randomUUID()}` : null,
 }: {
   status?: ShowroomStatus;
   locked?: boolean;
   profileStatus?: ArtisanProfileStatus;
+  slug?: string | null;
 } = {}) {
   const { id: ownerId } = await prisma.user.create({
     data: {
@@ -70,7 +74,7 @@ async function createShowroom({
       name: 'Public product showroom',
       contactPhone: '0900000000',
       status,
-      slug: status === 'PUBLISHED' ? `public-product-${randomUUID()}` : null,
+      slug,
     },
     select: { id: true, name: true, slug: true, ownerId: true },
   });
@@ -90,7 +94,7 @@ async function createProduct({
   categoryId?: string;
   name?: string;
   status?: ProductStatus;
-  referencePrice?: number;
+  referencePrice?: number | null;
   publishedAt?: Date;
 } = {}) {
   const { id } = await prisma.product.create({
@@ -144,6 +148,7 @@ describe('Public products', () => {
     const draftShowroom = await createShowroom({ status: 'DRAFT' });
     const lockedShowroom = await createShowroom({ locked: true });
     const pendingShowroom = await createShowroom({ profileStatus: 'PENDING' });
+    sluglessShowroom = await createShowroom({ slug: null });
 
     fanId = await createProduct();
     const earlier = new Date('2099-01-01T00:00:00Z');
@@ -159,7 +164,13 @@ describe('Public products', () => {
       referencePrice: 40000,
       publishedAt: earlier,
     });
+    sluglessProductId = await createProduct({
+      showroomId: sluglessShowroom.id,
+      categoryId: otherCategory.id,
+      publishedAt: new Date('2099-01-01T12:00:00Z'),
+    });
     const later = new Date('2099-01-03T00:00:00Z');
+    excluded.push(await createProduct({ referencePrice: null, publishedAt: later }));
     excluded.push(await createProduct({ status: 'HIDDEN', publishedAt: later }));
     excluded.push(await createProduct({ status: 'DRAFT', publishedAt: later }));
     for (const unavailable of [draftShowroom, lockedShowroom, pendingShowroom]) {
@@ -222,7 +233,7 @@ describe('Public products', () => {
     };
     const first = await list(query);
     const second = await list({ ...query, page: 2 });
-    expect(first.headers['cache-control']).toBe('public, max-age=30');
+    expect(first.headers['cache-control']).toBe('no-cache');
     expect(first.body.meta).toEqual({ page: 1, pageSize: 24, total: 26 });
     expect(first.body.items).toHaveLength(24);
     expect(second.body.items).toHaveLength(2);
@@ -253,15 +264,12 @@ describe('Public products', () => {
     expect(ids).not.toContain(otherShowroomProductId);
   });
 
-  it('finds all words in any order and rejects short queries with a field error', async () => {
+  it('finds all words in any order', async () => {
     for (const q of ['lua sen', 'sen lụa']) {
       const result = await list({ categoryId: category.id, q });
       expect(cardIds(result.body.items)).toEqual([fanId]);
     }
     expect((await list({ categoryId: category.id, q: 'sen xanh' })).body.items).toEqual([]);
-    const { body } = await list({ q: ' a ' }, 400);
-    expect(body.code).toBe('ERR-PROD-01');
-    expect(body.details.fields).toContainEqual(expect.objectContaining({ field: 'q' }));
   });
 
   it('sorts prices in both directions and breaks price ties by newest publication', async () => {
@@ -278,7 +286,7 @@ describe('Public products', () => {
 
   it('serves public detail with ordered images and rejects unavailable or invalid ids', async () => {
     const res = await detail(fanId.toUpperCase());
-    expect(res.headers['cache-control']).toBe('public, max-age=30');
+    expect(res.headers['cache-control']).toBe('no-cache');
     const product = res.body as Schema<'ProductPublic'>;
     expect(product).toMatchObject({
       id: fanId,
@@ -295,6 +303,16 @@ describe('Public products', () => {
     }
   });
 
+  it('returns cards and detail for a showroom without a slug', async () => {
+    const showroomRef = { id: sluglessShowroom.id, name: sluglessShowroom.name };
+    const { body } = await list({ showroomId: sluglessShowroom.id });
+    expect(cardIds(body.items)).toEqual([sluglessProductId]);
+    expect(body.items[0].showroom).toStrictEqual(showroomRef);
+    expect((await detail(sluglessProductId)).body.showroom).toStrictEqual(showroomRef);
+    const latest = await listLatestPublic(24);
+    expect(latest.find(({ id }) => id === sluglessProductId)?.showroom).toStrictEqual(showroomRef);
+  });
+
   it('returns live RFQ references and the newest visible cards for the home page', async () => {
     expect(await getPublicProductRef(fanId.toUpperCase())).toEqual({
       id: fanId,
@@ -307,6 +325,23 @@ describe('Public products', () => {
     }
     const { body } = await list({ categoryId: category.id });
     expect(await listLatestPublic(1)).toEqual([body.items[0]]);
-    expect(await listLatestPublic(0)).toEqual([]);
+    const latest = await listLatestPublic(Number.MAX_SAFE_INTEGER);
+    expect(latest).toHaveLength(24);
+    for (const id of excluded) expect(cardIds(latest)).not.toContain(id);
   });
 });
+
+it('rejects queries that normalize to no words with the same field error as short queries', async () => {
+  const short = await list({ q: ' a ' }, 400);
+  expect(short.body.code).toBe('ERR-PROD-01');
+  expect(short.body.details.fields).toContainEqual(expect.objectContaining({ field: 'q' }));
+  const emptyAfterNormalization = await list({ q: '\u0301\u0301' }, 400);
+  expect(emptyAfterNormalization.body).toEqual(short.body);
+});
+
+it.each([0, -1, NaN, 1.5, Infinity])(
+  'returns no latest cards for an invalid limit of %s',
+  async (n) => {
+    expect(await listLatestPublic(n)).toEqual([]);
+  },
+);
