@@ -3,7 +3,9 @@
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
 import { Prisma, type QuoteRequestStatus } from '@prisma/client';
 import { bidErrors } from '../../modules/bid';
-import { applyExpiryIfDue, rfqErrors } from '../../modules/rfq';
+// Import RFQ internals directly to avoid the public barrel cycling through rfq.service back to this file.
+import { rfqErrors } from '../../modules/rfq/rfq.errors';
+import { applyExpiryIfDue } from '../../modules/rfq/rfq.expiry';
 import type { AppError } from '../http/errors';
 import { sysErrors } from '../http/sys.errors';
 import { prisma, type Tx } from './prisma';
@@ -84,7 +86,7 @@ export type LockableTable =
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface LockOptions {
-  /** Thêm SKIP LOCKED: dòng đang bị khóa thì coi như không lấy được, không chờ (chỉ job hết hạn dùng, design §6) */
+  /** Skip a locked row without waiting for expiry jobs and read-side expiry checks (design §6). */
   skipLocked?: boolean;
   /** Mã trả về khi quá 3 giây chờ khóa; mặc định là thao tác RFQ. */
   conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15';
@@ -94,7 +96,7 @@ export interface LockOptions {
   continueAfterExpiry?: boolean;
 }
 
-const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
+export const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
   DRAFT: 'Nháp',
   SENT: 'Đã gửi',
   BIDDING: 'Đang nhận báo giá',
@@ -220,8 +222,8 @@ export async function withRequestAndUserLock<T>(
 
 /**
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
- * `{ skipLocked: true }` chỉ dành cho job expireQuoteRequests (design §5.1, §6): dòng đang bị khóa
- * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
+ * `{ skipLocked: true }` lets expiry jobs defer a locked row and lets read-side expiry checks continue
+ * without turning lock contention into a request conflict. A locked or missing row returns `found: false`.
  * Expiry is checked immediately after locking. A newly expired request commits before the caller
  * receives `expiryErrorCode`; `{ continueAfterExpiry: true }` lets the expiry job continue `fn`.
  * A request that was already EXPIRED is left to `fn` so each operation returns its specific error.

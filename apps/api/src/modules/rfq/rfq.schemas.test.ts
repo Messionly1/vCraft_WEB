@@ -60,6 +60,7 @@ describe('RFQ-04 list query schema', () => {
 describe('RFQ-05 cancellation and owner list schemas', () => {
   it('accepts no reason and trims a valid reason', () => {
     expect(cancelQuoteRequestBody.parse({})).toEqual({});
+    expect(cancelQuoteRequestBody.parse({ reason: '   ' })).toEqual({ reason: undefined });
     expect(cancelQuoteRequestBody.parse({ reason: '  Không còn nhu cầu  ' })).toEqual({
       reason: 'Không còn nhu cầu',
     });
@@ -75,6 +76,9 @@ describe('RFQ-05 cancellation and owner list schemas', () => {
     expect(listMyQuoteRequestsQuery.parse({ status: 'CANCELLED', page: '2' })).toEqual({
       status: 'CANCELLED',
       page: 2,
+    });
+    expect(listMyQuoteRequestsQuery.parse({ status: 'INVALID', page: '0', ignored: 'value' })).toEqual({
+      page: 1,
     });
   });
 });

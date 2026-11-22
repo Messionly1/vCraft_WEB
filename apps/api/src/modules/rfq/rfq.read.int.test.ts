@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createApp } from '../../app';
 import { env } from '../../config/env';
 import { prisma } from '../../shared/db/prisma';
+import { lockRow, withTx } from '../../shared/db/tx';
 import { connectRedis, redis } from '../../shared/redis/client';
 import * as media from '../media';
 import * as show from '../show';
@@ -366,6 +367,20 @@ describe('TASK-RFQ-04 listQuoteRequests', () => {
     expect(first.headers['cache-control']).toBe('private, no-store');
   });
 
+  it('paginates non-OPEN Artisan boards in the database', async () => {
+    await Promise.all(Array.from({ length: 21 }, () => createRfq('EXPIRED')));
+    const findMatches = vi.mocked(show.findMatchingRequestIds);
+    const response = await request(app)
+      .get('/api/v1/quote-requests?state=CLOSED&page=2')
+      .set(auth(artisan));
+
+    expect(response.status).toBe(200);
+    expect(response.body.meta).toMatchObject({ page: 2, pageSize: 20, total: 24 });
+    expect(response.body.items).toHaveLength(4);
+    expect(findMatches).toHaveBeenCalledTimes(1);
+    expect(findMatches.mock.calls[0]?.[1]).toHaveLength(4);
+  });
+
   it('uses the real SHOW batch dependency without an RFQ-per-query N+1', async () => {
     vi.mocked(show.findMatchingRequestIds).mockImplementation(findMatchingRequestIds);
     const response = await request(app)
@@ -393,7 +408,7 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
     expect(response.body).not.toHaveProperty('description');
     expect(response.body).not.toHaveProperty('deliveryDeadline');
     expect(response.body).not.toHaveProperty('buyerName');
-    expect(response.headers['cache-control']).toBe('public, max-age=30');
+    expect(response.headers['cache-control']).toBe('no-cache');
   });
 
   it('returns V1 owner data and V7 other-Buyer data without leaking D4/D5', async () => {
@@ -496,6 +511,68 @@ describe('TASK-RFQ-04 getQuoteRequest', () => {
     expect(await prisma.quoteRequest.findUnique({ where: { id: dueId } })).toMatchObject({
       status: 'EXPIRED',
     });
+    expect(
+      await prisma.statusHistory.count({
+        where: { quoteRequestId: dueId, transitionCode: 'ST-07' },
+      }),
+    ).toBe(1);
+  });
+
+  it('applies a due expiry once when concurrent GETs race', async () => {
+    const dueId = await createRfq('SENT', { bidClosesAt: days(-1), bidCount: 0 });
+    const responses = await Promise.all([
+      request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner)),
+      request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner)),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    expect(responses.every(({ body }) => body.code !== 'ERR-RFQ-13')).toBe(true);
+    expect(await prisma.quoteRequest.findUnique({ where: { id: dueId } })).toMatchObject({
+      status: 'EXPIRED',
+    });
+    expect(
+      await prisma.statusHistory.count({
+        where: { quoteRequestId: dueId, transitionCode: 'ST-07' },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.notification.count({ where: { quoteRequestId: dueId, type: 'NTF_10' } }),
+    ).toBe(1);
+  });
+
+  it('does not wait on a due request lock while applying read expiry', async () => {
+    const dueId = await createRfq('SENT', { bidClosesAt: days(-1), bidCount: 0 });
+    let releaseLock!: () => void;
+    let signalLockAcquired!: () => void;
+    const lockAcquired = new Promise<void>((resolve) => {
+      signalLockAcquired = resolve;
+    });
+    const lockReleased = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    const heldLock = withTx(async (tx) => {
+      expect(await lockRow(tx, 'QuoteRequest', dueId)).toBe(true);
+      signalLockAcquired();
+      await lockReleased;
+    });
+
+    await lockAcquired;
+    let response: { status: number; body: { code?: string; status?: string } };
+    try {
+      response = await request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner));
+    } finally {
+      releaseLock();
+      await heldLock;
+    }
+
+    expect(response.status).toBe(200);
+    expect(response.body.code).not.toBe('ERR-RFQ-13');
+    expect(response.body.status).toBe('SENT');
+    expect(await prisma.statusHistory.count({ where: { quoteRequestId: dueId } })).toBe(0);
+
+    const retry = await request(app).get(`/api/v1/quote-requests/${dueId}`).set(auth(owner));
+    expect(retry.status).toBe(200);
+    expect(retry.body.status).toBe('EXPIRED');
     expect(
       await prisma.statusHistory.count({
         where: { quoteRequestId: dueId, transitionCode: 'ST-07' },

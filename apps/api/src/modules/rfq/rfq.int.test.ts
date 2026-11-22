@@ -11,6 +11,7 @@ import { redis } from '../../shared/redis/client';
 import { addDays, bidClosesAt, vnDate } from '../../shared/time/vn';
 import * as show from '../show';
 import * as rfqRepo from './rfq.repository';
+import { applyExpiryIfDue } from './rfq.expiry';
 import { transition } from './rfq.state';
 
 const app = createApp();
@@ -310,6 +311,7 @@ describe('TASK-RFQ-03 API', () => {
       code: 'ERR-RFQ-13',
       details: { currentStatus: 'DRAFT', currentVersion: 2 },
     });
+    expect(conflict.body.message).toContain('Nháp');
 
     const tooManyAttachments = await request(app)
       .patch(path)
@@ -320,6 +322,23 @@ describe('TASK-RFQ-03 API', () => {
       });
     expect(tooManyAttachments.status).toBe(400);
     expect(tooManyAttachments.body.code).toBe('ERR-RFQ-04');
+  });
+
+  it('uses Vietnamese request status labels in update errors', async () => {
+    const draft = await createDraft();
+    await prisma.quoteRequest.update({
+      where: { id: draft.body.id },
+      data: { status: 'ACCEPTED' },
+    });
+
+    const rejected = await request(app)
+      .patch(`/api/v1/quote-requests/${draft.body.id}`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ version: 1, title: 'Không thể sửa' });
+
+    expect(rejected.status).toBe(409);
+    expect(rejected.body.code).toBe('ERR-RFQ-06');
+    expect(rejected.body.message).toContain('Đã chốt');
   });
 
   it('updates Sent before the first Bid, sends no second NTF-01, and rejects Bidding', async () => {
@@ -333,13 +352,31 @@ describe('TASK-RFQ-03 API', () => {
     expect(published.body.version).toBe(2);
     expect(await prisma.notification.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
 
+    const originalBidClosesAt = bidClosesAt(draft.body.bidDeadline);
+    const revisedBidDeadline = addDays(vnDate(), 7);
     const updated = await request(app)
       .patch(path)
       .set('Authorization', `Bearer ${buyerToken}`)
-      .send({ version: published.body.version, quantity: 600 });
+      .send({ version: published.body.version, quantity: 600, bidDeadline: revisedBidDeadline });
     expect(updated.status).toBe(200);
-    expect(updated.body).toMatchObject({ status: 'SENT', quantity: 600, version: 3 });
+    expect(updated.body).toMatchObject({
+      status: 'SENT',
+      quantity: 600,
+      version: 3,
+      bidDeadline: revisedBidDeadline,
+    });
+    const stored = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } });
+    expect(stored.bidClosesAt).toEqual(bidClosesAt(revisedBidDeadline));
     expect(await prisma.notification.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
+
+    const expiryCheck = await withRequestLock(draft.body.id, async (tx) => {
+      const requestRow = await tx.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } });
+      return applyExpiryIfDue(tx, requestRow, originalBidClosesAt);
+    });
+    expect(expiryCheck).toMatchObject({ found: true, value: false });
+    expect(
+      await prisma.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } }),
+    ).toMatchObject({ status: 'SENT' });
 
     await prisma.quoteRequest.update({
       where: { id: draft.body.id },
@@ -474,6 +511,12 @@ describe('TASK-RFQ-03 API', () => {
       }),
     ).toBe(1);
     expect(await prisma.notification.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
+    await expect(
+      prisma.notification.findFirstOrThrow({ where: { quoteRequestId: draft.body.id } }),
+    ).resolves.toMatchObject({
+      type: 'NTF_01',
+      summary: `Có yêu cầu mới phù hợp với xưởng của bạn: ${draft.body.title}, ${draft.body.quantity} chiếc`,
+    });
   });
 
   it('publishes NTF-01 through the real show.findMatchingArtisanIds dependency', async () => {
