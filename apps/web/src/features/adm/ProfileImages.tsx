@@ -1,63 +1,48 @@
-import { useEffect, useState } from 'react';
-import { API_BASE, refreshSession, tokenStore, type Schemas } from '../../shared/api/client';
+import { useState } from 'react';
+import type { Schemas } from '../../shared/api/client';
+import { ProtectedImage } from '../../shared/ui';
 import { heading, Modal, panel, secondary } from './ui';
 
 type ImageRef = Schemas['ImageRef'];
 type Variant = keyof ImageRef['urls'];
 
-async function privateImage(src: string, signal: AbortSignal) {
-  const origin = window.location.origin;
-  const url = new URL(src.startsWith('/media/') ? API_BASE + src : src, origin + API_BASE + '/');
-  if (url.origin !== origin) throw new Error('Unexpected private image origin');
-  const fetchImage = (token: string | null) =>
-    fetch(url, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      signal,
-      redirect: 'error',
-    });
-  let response = await fetchImage(tokenStore.get());
-  if (response.status === 401 && (await refreshSession()))
-    response = await fetchImage(tokenStore.get());
-  if (!response.ok) throw new Error('Image request failed');
-  return response.blob();
-}
+function ProfileImage({
+  image,
+  variant,
+  alt,
+  priority = false,
+}: {
+  image: ImageRef;
+  variant: Variant;
+  alt: string;
+  priority?: boolean;
+}) {
+  const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const thumbnail = variant === 'thumb';
+  const imageProps = {
+    src: image.urls[variant],
+    alt,
+    className: thumbnail
+      ? 'h-28 w-full object-cover'
+      : 'mx-auto max-h-[65vh] max-w-full object-contain',
+    onError: () => setStatus('error'),
+  };
 
-function ProfileImage({ image, variant, alt }: { image: ImageRef; variant: Variant; alt: string }) {
-  const src = image.urls[variant];
-  const [local, setLocal] = useState<string>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!image.isPrivate) return;
-    const controller = new AbortController();
-    let url: string | undefined;
-    void privateImage(src, controller.signal)
-      .then((blob) => {
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        setLocal(url);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [src, image.isPrivate]);
-  if (failed) return <span className="p-2 text-sm text-accent">Không tải được {alt}.</span>;
-  if (image.isPrivate && !local)
-    return <span className="p-2 text-sm text-ink-muted">Đang tải ảnh…</span>;
+  if (status === 'error')
+    return <span className="block p-2 text-sm text-accent">Không tải được {alt}.</span>;
+  if (!image.isPrivate) return <img {...imageProps} loading={priority ? 'eager' : undefined} />;
+
   return (
-    <img
-      src={image.isPrivate ? local : src}
-      alt={alt}
-      onError={() => setFailed(true)}
-      className={
-        variant === 'thumb'
-          ? 'h-28 w-full object-cover'
-          : 'mx-auto max-h-[65vh] max-w-full object-contain'
-      }
-    />
+    <span className={thumbnail ? 'relative block h-28' : 'block'}>
+      <ProtectedImage {...imageProps} priority={priority} onLoad={() => setStatus('loaded')} />
+      {status === 'loading' && (
+        <span
+          className={`${thumbnail ? 'absolute inset-0 grid place-items-center' : 'block'} p-2 text-sm text-ink-muted`}
+        >
+          Đang tải ảnh…
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -82,7 +67,7 @@ export function ProfileImages({
             <li key={image.id}>
               <button
                 type="button"
-                className="w-full overflow-hidden rounded-md border border-paper-dark"
+                className="min-h-11 w-full min-w-[44px] overflow-hidden rounded-md border border-paper-dark"
                 aria-label={`Xem ${title.toLowerCase()} ${i + 1}`}
                 onClick={() => setSelected(image)}
               >
@@ -104,8 +89,14 @@ export function ProfileImages({
             image={selected}
             variant={size}
             alt={selected.alt || title}
+            priority
           />
-          <button className={secondary + ' mt-4'} onClick={() => setSelected(undefined)}>
+          <button
+            type="button"
+            aria-label="Đóng ảnh"
+            className={secondary + ' mt-4 min-h-11 min-w-[44px]'}
+            onClick={() => setSelected(undefined)}
+          >
             Đóng ảnh
           </button>
         </Modal>
