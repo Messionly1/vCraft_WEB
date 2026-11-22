@@ -1,13 +1,14 @@
 import type { ProductStatus } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tx } from '../../shared/db/prisma';
-import { withTx } from '../../shared/db/tx';
+import { lockRow, withTx } from '../../shared/db/tx';
 import * as repository from './prod.repository';
 import { canTransitionProduct, updateProduct } from './prod.service';
 
-vi.mock('../../shared/db/tx', () => ({ withTx: vi.fn() }));
+vi.mock('../../shared/db/tx', () => ({ lockRow: vi.fn(), withTx: vi.fn() }));
 vi.mock('./prod.repository', () => ({
   findOwnProduct: vi.fn(),
+  findShowroomSlug: vi.fn(),
   isActiveCategory: vi.fn(),
   updateProduct: vi.fn(),
 }));
@@ -55,6 +56,7 @@ describe('updateProduct', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(withTx).mockImplementation((run) => run(tx));
+    vi.mocked(lockRow).mockResolvedValue(true);
   });
 
   it.each(['DRAFT', 'PUBLIC', 'HIDDEN'] as const)(

@@ -6,6 +6,7 @@ import { PAGE_SIZE, skipTake, toPage } from '../../shared/http/pagination';
 import { sysErrors } from '../../shared/http/sys.errors';
 import { cached, hashQuery, invalidate } from '../../shared/redis/cache';
 import * as media from '../media';
+import { listRecentBatches } from '../qr';
 import { prodErrors } from './prod.errors';
 import {
   toCategory,
@@ -57,13 +58,37 @@ export function getProduct(id: string) {
   return cached(`cache:product:${productId}`, async () => {
     const product = await repository.findPublicProduct(productId);
     if (!product) throw prodErrors.create('ERR-PROD-04');
-    const images = await media.listFor('PRODUCT', [product.id]);
-    return toProductPublic(product, images.get(product.id) ?? []);
+    const [images, recentBatches] = await Promise.all([
+      media.listFor('PRODUCT', [product.id]),
+      listRecentBatches({ productId: product.id }),
+    ]);
+    return toProductPublic(product, images.get(product.id) ?? [], recentBatches);
   });
 }
 
 export async function listLatestPublic(n: number) {
   return toPublicCards(await repository.listNewestPublicProducts(n));
+}
+
+export async function listShowroomCollection(showroomId: string) {
+  const { featured, products, total } = await repository.listShowroomPublicProducts(showroomId);
+  const images = await media.listFor(
+    'PRODUCT',
+    [...featured, ...products].map(({ id }) => id),
+  );
+  const toCard = (row: repository.PublicProductRow) => toProductCard(row, images.get(row.id)?.[0]);
+  return {
+    featuredProducts: featured.map(toCard),
+    products: products.map(toCard),
+    productTotal: total,
+  };
+}
+
+function invalidateProduct(id: string, showroomSlug: string | null | undefined) {
+  return invalidate(
+    `cache:product:${id}`,
+    ...(showroomSlug ? [`cache:showroom:${showroomSlug}`] : []),
+  );
 }
 
 const maxImages = 10;
@@ -135,7 +160,7 @@ export async function createProduct(
   const { images, ...data } = input;
   checkImageLimit(images);
   checkPublicPrice(data.status, data.referencePrice);
-  const result = await withTx(async (tx) => {
+  const { result, showroomSlug } = await withTx(async (tx) => {
     await checkCategory(tx, data.categoryId);
     // Tuần tự hóa việc lấy vị trí cuối giữa các lần tạo của cùng showroom.
     if (!(await lockRow(tx, 'Showroom', showroomId))) throw sysErrors.create('ERR-SYS-01');
@@ -146,9 +171,12 @@ export async function createProduct(
       collectionOrder: await repository.nextCollectionOrder(tx, showroomId),
       publishedAt: data.status === 'PUBLIC' ? new Date() : null,
     });
-    return toMyProduct(product, await writeProductImages(tx, product, uploaderId, images));
+    const result = toMyProduct(product, await writeProductImages(tx, product, uploaderId, images));
+    const showroomSlug =
+      product.status === 'PUBLIC' ? await repository.findShowroomSlug(tx, showroomId) : undefined;
+    return { result, showroomSlug };
   });
-  await invalidate(`cache:product:${result.id}`);
+  await invalidateProduct(result.id, showroomSlug);
   return result;
 }
 
@@ -157,7 +185,9 @@ export async function updateProduct(
   id: string,
   { images, version, ...data }: ProductUpdateInput,
 ) {
-  const result = await withTx(async (tx) => {
+  const { result, showroomSlug } = await withTx(async (tx) => {
+    // Cùng khóa với thao tác đặt bộ sưu tập và các lần công khai khác.
+    if (!(await lockRow(tx, 'Showroom', showroomId))) throw prodErrors.create('ERR-PROD-04');
     const existing = await repository.findOwnProduct(showroomId, id, tx);
     if (!existing) throw prodErrors.create('ERR-PROD-04');
     if (existing.version !== version) throw sysErrors.create('ERR-SYS-04');
@@ -179,11 +209,17 @@ export async function updateProduct(
       await checkCategory(tx, data.categoryId ?? existing.categoryId);
     }
 
+    const firstPublication = status === 'PUBLIC' && !existing.publishedAt;
     const updated = await repository.updateProduct(tx, existing.id, version, {
       ...data,
       nameNormalized: normalizeProductName(data.name ?? existing.name),
-      ...(status === 'PUBLIC' && !existing.publishedAt ? { publishedAt: new Date() } : {}),
-      ...(status === 'HIDDEN' && existing.status !== 'HIDDEN' ? { featuredOrder: null } : {}),
+      ...(firstPublication
+        ? {
+            publishedAt: new Date(),
+            collectionOrder: await repository.nextCollectionOrder(tx, showroomId),
+          }
+        : {}),
+      ...(existing.status === 'PUBLIC' && status !== 'PUBLIC' ? { featuredOrder: null } : {}),
     });
     if (!updated) {
       if (!(await repository.findOwnProduct(showroomId, id, tx))) {
@@ -191,23 +227,30 @@ export async function updateProduct(
       }
       throw sysErrors.create('ERR-SYS-04');
     }
-    return toMyProduct(updated, await writeProductImages(tx, updated, uploaderId, images));
+    const result = toMyProduct(updated, await writeProductImages(tx, updated, uploaderId, images));
+    const showroomSlug =
+      existing.status === 'PUBLIC' || status === 'PUBLIC'
+        ? await repository.findShowroomSlug(tx, showroomId)
+        : undefined;
+    return { result, showroomSlug };
   });
-  await invalidate(`cache:product:${result.id}`);
+  await invalidateProduct(result.id, showroomSlug);
   return result;
 }
 
 export async function deleteProduct(showroomId: string, id: string): Promise<void> {
   const productId = id.toLowerCase();
-  await withTx(async (tx) => {
+  const showroomSlug = await withTx(async (tx) => {
+    if (!(await lockRow(tx, 'Showroom', showroomId))) throw prodErrors.create('ERR-PROD-04');
     if (!(await repository.lockOwnProductForDeletion(tx, showroomId, productId))) {
       throw prodErrors.create('ERR-PROD-04');
     }
     if (await repository.countProductBatches(tx, productId)) throw prodErrors.create('ERR-PROD-03');
     await media.detachAll(tx, 'PRODUCT', productId);
     if (!(await repository.deleteProduct(tx, productId))) throw prodErrors.create('ERR-PROD-03');
+    return repository.findShowroomSlug(tx, showroomId);
   });
-  await invalidate(`cache:product:${productId}`);
+  await invalidateProduct(productId, showroomSlug);
 }
 
 export async function listMyProducts(showroomId: string, { status, page }: ListMyProductsQuery) {

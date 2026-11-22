@@ -1,9 +1,24 @@
 import type { ReactNode } from 'react';
 import type { Schemas } from '../../shared/api/client';
 import { formatCalendarDate } from '../../shared/lib/format';
-import { Card, CardBody, ImageFrame } from '../../shared/ui';
+import { Card, CardBody, ImageFrame, Skeleton, SkeletonText } from '../../shared/ui';
 
 type Milestone = Schemas['Milestone'];
+const timelineClass = 'grid gap-4 border-l border-paper-edge pl-4 sm:pl-6';
+const evidenceGrid = 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3';
+
+export function MilestoneTimelineSkeleton() {
+  return (
+    <div className={timelineClass} aria-hidden="true">
+      <Card padded className="grid gap-3">
+        <SkeletonText lines={4} />
+        <div className={evidenceGrid}>
+          <Skeleton className="aspect-square" />
+        </div>
+      </Card>
+    </div>
+  );
+}
 
 export function MilestoneTimeline({
   milestones,
@@ -13,12 +28,12 @@ export function MilestoneTimeline({
   actions?: (milestone: Milestone) => ReactNode;
 }) {
   return (
-    <ol className="grid gap-4 border-l border-paper-edge pl-4 sm:pl-6">
+    <ol className={timelineClass}>
       {milestones.map((milestone) => (
         <li key={milestone.id} className="relative min-w-0">
           <span
             aria-hidden="true"
-            className="absolute -left-[1.3rem] top-6 h-2 w-2 rounded-full bg-brand sm:-left-[1.8rem]"
+            className="absolute -left-4 top-6 h-2 w-2 -translate-x-1/2 rounded-pill bg-brand sm:-left-6"
           />
           <Card>
             <CardBody className="grid gap-3">
@@ -30,7 +45,7 @@ export function MilestoneTimeline({
               </header>
               <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
               {milestone.images.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className={evidenceGrid}>
                   {milestone.images.map((image, index) => {
                     const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
                     return image.isPrivate ? (
@@ -48,7 +63,7 @@ export function MilestoneTimeline({
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`Xem ảnh lớn: ${alt}`}
-                        className="block min-w-0 overflow-hidden rounded-control"
+                        className="block min-h-touch min-w-touch overflow-hidden rounded-control"
                       >
                         <ImageFrame image={image} variant="medium" ratio="1/1" alt={alt} />
                       </a>

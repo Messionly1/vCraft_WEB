@@ -1,21 +1,17 @@
 // Route của feature PROD (phụ trách: Trí). Đường dẫn chốt ở docs/05-ui-spec.md §1.
-// Thay PlaceholderPage bằng trang thật và tải lười, vd.
-//   { path: '/x', lazy: () => import('./pages/XPage').then((m) => ({ Component: m.default })) }
+// Trang công khai (SCR-04, SCR-05) nạp sẵn để bớt một vòng tải chunk trên mạng chậm (TASK-MEDIA-06).
 import type { RouteObject } from 'react-router-dom';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
+import PublicProductListPage from './PublicProductListPage';
+import PublicProductDetailPage from './PublicProductDetailPage';
 
 export const prodRoutes: RouteObject[] = [
   {
     path: '/san-pham',
-    element: (
-      <PlaceholderPage scr="SCR-04" title="Danh sách sản phẩm" owner="Trí" task="TASK-PROD-03" />
-    ),
+    Component: PublicProductListPage,
   },
   {
     path: '/san-pham/:productId',
-    element: (
-      <PlaceholderPage scr="SCR-05" title="Chi tiết sản phẩm" owner="Trí" task="TASK-PROD-03" />
-    ),
+    Component: PublicProductDetailPage,
   },
   {
     path: '/xuong/san-pham',

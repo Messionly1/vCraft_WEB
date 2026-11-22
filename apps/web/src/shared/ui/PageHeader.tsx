@@ -37,10 +37,13 @@ export function PageHeader({
           <nav aria-label="Đường dẫn" className="mb-2">
             <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-muted">
               {breadcrumbs.map((c, i) => (
-                <li key={`${c.label}-${i}`} className="flex items-center gap-1">
+                <li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1 break-words">
                   {i > 0 && <span aria-hidden="true">/</span>}
                   {c.to ? (
-                    <Link to={c.to} className="hover:text-brand hover:underline">
+                    <Link
+                      to={c.to}
+                      className="inline-flex min-h-touch min-w-0 items-center hover:text-brand hover:underline [overflow-wrap:anywhere]"
+                    >
                       {c.label}
                     </Link>
                   ) : (
@@ -54,7 +57,7 @@ export function PageHeader({
         <h1 className="break-words font-display text-2xl font-semibold text-ink sm:text-3xl">
           {title}
         </h1>
-        {description && <p className="mt-2 max-w-2xl text-ink-muted">{description}</p>}
+        {description && <p className="mt-2 max-w-2xl break-words text-ink-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2 sm:shrink-0">{actions}</div>}
     </header>

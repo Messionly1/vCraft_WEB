@@ -2,8 +2,12 @@ import type { Schema } from '../../contract';
 import { cached } from '../../shared/redis/cache';
 import { listFor } from '../media';
 import { qrErrors } from './qr.errors';
-import { toBatchTrace } from './qr.mapper';
-import { findBatchTrace } from './qr.repository';
+import { toBatchTrace, toRecentBatch } from './qr.mapper';
+import { findBatchTrace, findRecentBatches, type RecentBatchScope } from './qr.repository';
+
+export async function listRecentBatches(scope: RecentBatchScope): Promise<Schema<'RecentBatch'>[]> {
+  return (await findRecentBatches(scope)).map(toRecentBatch);
+}
 
 export function getBatchTrace(code: string): Promise<Schema<'BatchTrace'>> {
   return cached(`cache:trace:${code}`, async () => {

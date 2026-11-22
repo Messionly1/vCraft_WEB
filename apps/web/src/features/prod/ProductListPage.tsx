@@ -16,7 +16,9 @@ import {
   PageHeader,
   Pagination,
   Select,
+  Skeleton,
   SkeletonGrid,
+  SkeletonText,
   STATUS,
   StatusBadge,
   parsePageParam,
@@ -104,13 +106,23 @@ function ProductList() {
         </Select>
       </FormField>
       {error != null && <ErrorBanner error={error} />}
-      {resource.status === 'loading' && <SkeletonGrid count={3} />}
+      {resource.status === 'loading' && (
+        <SkeletonGrid count={4} className="sm:grid-cols-2 lg:grid-cols-4">
+          <SkeletonText lines={4} />
+          <Skeleton className="min-h-touch w-24" />
+        </SkeletonGrid>
+      )}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && (
         <>
           {resource.data.items.length === 0 ? (
             <EmptyState
               title={status ? 'Chưa có sản phẩm ở trạng thái này' : 'Chưa có sản phẩm'}
+              description={
+                page > 1 || status
+                  ? 'Thử về trang đầu hoặc xem tất cả sản phẩm.'
+                  : 'Tạo sản phẩm để thêm vào danh mục của xưởng.'
+              }
               action={
                 page > 1 ? (
                   <ButtonLink to={status ? `${path}?status=${status}` : path}>
@@ -124,13 +136,18 @@ function ProductList() {
               }
             />
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {resource.data.items.map((item) => {
                 const batches = `/xuong/lo?productId=${encodeURIComponent(item.id)}`;
                 return (
                   <li key={item.id} className="min-w-0">
                     <Card className="h-full overflow-hidden">
-                      <ImageFrame image={item.thumbnail} alt={item.name} />
+                      <ImageFrame
+                        image={item.thumbnail}
+                        alt={item.name}
+                        variant="thumb"
+                        ratio="4/3"
+                      />
                       <CardBody className="grid gap-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <h2 className="min-w-0 break-words text-lg font-semibold">{item.name}</h2>

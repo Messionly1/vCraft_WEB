@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request, { type Test } from 'supertest';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app';
 import { env } from '../../config/env';
 import type { Schema } from '../../contract';
@@ -79,13 +79,6 @@ beforeAll(async () => {
 
 beforeEach(({ skip }) => {
   if (!dbUp) skip('PostgreSQL is unavailable');
-});
-
-// 3 nhánh × 20 vòng gửi hàng trăm request từ cùng một IP. Xóa bộ đếm rate-limit chung (600 / phút / IP)
-// sau mỗi vòng để không làm file test khác chạy song song nhận 429.
-afterEach(async () => {
-  const keys = await redis.keys('rl:api:ip:*').catch(() => []);
-  if (keys.length) await redis.del(...keys).catch(() => undefined);
 });
 
 afterAll(async () => {

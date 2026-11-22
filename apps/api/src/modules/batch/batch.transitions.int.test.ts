@@ -552,7 +552,13 @@ describe('L3 complete batch', () => {
 });
 
 describe('L5 delete batch', () => {
-  it.todo('L5: batch URL returns ERR-QR-01 (after #22 merges)');
+  it('makes the batch QR page return ERR-QR-01 once deleted, even after it was cached', async () => {
+    const { id, code } = await createBatch();
+    const trace = () => request(app).get(`/api/v1/trace/${code}`);
+    expect((await trace().expect(200)).body.batch.code).toBe(code);
+    await remove(id).expect(204);
+    expect((await trace().expect(404)).body.code).toBe('ERR-QR-01');
+  });
 
   it('deletes a batch with neither milestones nor an allotment', async () => {
     const { id } = await createBatch();

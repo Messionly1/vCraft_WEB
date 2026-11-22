@@ -56,3 +56,16 @@ export function findBatchTrace(code: string) {
 }
 
 export type BatchTraceRow = NonNullable<Awaited<ReturnType<typeof findBatchTrace>>>;
+
+export type RecentBatchScope = { showroomId: string } | { productId: string };
+
+export function findRecentBatches(scope: RecentBatchScope) {
+  return prisma.batch.findMany({
+    where: { ...scope, product: { status: 'PUBLIC' } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    take: 5,
+    select: { code: true, status: true, product: { select: { name: true } } },
+  });
+}
+
+export type RecentBatchRow = Awaited<ReturnType<typeof findRecentBatches>>[number];

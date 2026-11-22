@@ -4,6 +4,9 @@ import { findPublicProductRef } from './prod.repository';
 import { productParams } from './prod.schemas';
 import * as service from './prod.service';
 
+export { listFeaturedProductIds, setShowroomProductOrder } from './prod.repository';
+export { listShowroomCollection } from './prod.service';
+
 export interface PublicProductRef {
   id: string;
   name: string;
