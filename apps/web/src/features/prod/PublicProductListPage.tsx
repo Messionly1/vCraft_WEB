@@ -89,11 +89,11 @@ export default function PublicProductListPage() {
     if (!input) return;
     const keyword = input.value.trim();
     input.value = keyword;
-    if (keyword === q && page === 1) {
+    if (keyword === (q ?? '') && page === 1) {
       if (resource.status === 'error') reload();
       return;
     }
-    updateFilters({ q: keyword });
+    updateFilters({ q: keyword || undefined });
   }
 
   return (

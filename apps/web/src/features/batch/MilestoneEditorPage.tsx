@@ -36,7 +36,16 @@ function MilestoneForm({
 }) {
   const navigate = useNavigate();
   const path = `/xuong/lo/${batch.id}`;
-  const initialStage = stages.find(({ id }) => id === milestone?.stageId);
+  // Mốc gắn công đoạn không còn trong danh sách vẫn giữ stageId, không đổi thành tên tự đặt khi lưu
+  const ownStageId = milestone?.stageId;
+  const stageOptions =
+    ownStageId && !stages.some(({ id }) => id === ownStageId)
+      ? [
+          ...stages,
+          { id: ownStageId, name: milestone.stageName, sortOrder: Number.MAX_SAFE_INTEGER },
+        ]
+      : stages;
+  const initialStage = stageOptions.find(({ id }) => id === ownStageId);
   const [stage, setStage] = useState(initialStage?.id ?? (milestone ? custom : ''));
   const [stageName, setStageName] = useState(initialStage ? '' : (milestone?.stageName ?? ''));
   const [performedDate, setPerformedDate] = useState(milestone?.performedDate ?? todayInVietnam);
@@ -49,7 +58,7 @@ function MilestoneForm({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>();
   const used = new Set(batch.milestones.map(({ stageId }) => stageId));
-  const options = [...stages].sort(
+  const options = [...stageOptions].sort(
     (a, b) => Number(used.has(a.id)) - Number(used.has(b.id)) || a.sortOrder - b.sortOrder,
   );
 

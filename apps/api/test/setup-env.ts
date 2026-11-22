@@ -13,6 +13,8 @@ process.env.JWT_ACCESS_SECRET ??= 'test-secret-at-least-32-characters-long!!';
 process.env.PUBLIC_BASE_URL ??= 'http://localhost:5173';
 process.env.WEB_ORIGIN ??= 'http://localhost:5173';
 process.env.UPLOAD_DIR ??= './uploads-test';
+// Mọi file test gửi request từ cùng một IP: không để giới hạn chung 600 / phút gây 429 ngẫu nhiên
+process.env.API_RATE_LIMIT_PER_MIN ??= '100000';
 
 async function clearRedis(url: string) {
   const redis = new Redis(url, {
