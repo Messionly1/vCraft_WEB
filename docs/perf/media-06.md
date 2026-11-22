@@ -1,4 +1,4 @@
-# Đo hiệu năng – TASK-MEDIA-06 (lần 1, 21/11/2026)
+# Đo hiệu năng – TASK-MEDIA-06 (lần 1, 21/11/2026; đo lại trang 22/11/2026)
 
 Đo NFR-01.1, NFR-01.2, NFR-02.3 … 02.5, NFR-03.1, NFR-03.2 trên dữ liệu seed (TASK-SHOW-04, TASK-PROD-04: 52 showroom, 500 sản phẩm, 60 lô).
 
@@ -6,32 +6,40 @@
 
 | Mục | Thiết lập |
 |---|---|
-| Mã nguồn | Gộp tạm các nhánh chưa merge: `feat/show-TASK-SHOW-04` (#35, gồm #16, #18, #21, #22, #26, #30) + `feat/prod-TASK-PROD-03-web` (#33, gồm #27, #28) |
+| Mã nguồn | 22/11: `feat/show-TASK-SHOW-03` (#30) sau khi gộp `main` (637e552), tức `main` + SCR-02 / SCR-03. Lần 21/11: gộp tạm #35 + #33 |
 | Web | Bản build production (`vite build` + `vite preview`), không dùng dev server |
 | API, DB | `tsx src/server.ts` + PostgreSQL 16, Redis 7 từ `docker-compose.yml`, cùng máy |
-| Mạng giả lập | "Slow 4G" của Lighthouse: RTT 150 ms, tải xuống 1,6 Mbps, tải lên 750 Kbps; CPU chậm 4×; tắt cache |
+| Mạng giả lập | Throttle trực tiếp qua CDP (`Network.emulateNetworkConditions`), 2 mức (biến `PERF_NETWORK`): **`devtools-slow4g`** = preset "Slow 4G" của Chrome DevTools, cũng là mức Lighthouse dùng ở chế độ devtools: RTT 562,5 ms, tải xuống 1,44 Mbps, tải lên 675 Kbps. **`lighthouse-sim`** = RTT 150 ms, 1,6 Mbps, 750 Kbps: thông số mặc định của Lighthouse cho chế độ *simulated*; áp trực tiếp qua CDP thì lạc quan hơn DevTools, chỉ dùng để so với lần 21/11. CPU chậm 4×; tắt cache |
 | Màn hình | 360 × 740 px |
 | Số lần | 3 lần mỗi trang, lấy giá trị giữa (NFR-01.1) |
-| Script | `tools/perf/page-load.mjs` (Playwright) |
+| Script | `tools/perf/page-load.mjs`, chạy bằng `tools/perf/run.mjs` (Playwright không có trong `package.json`, cài tạm) |
+| Lô đo NFR-01.2 | `CS-N8NJE-7VC8D`: lô duy nhất có 9 mốc × 2 ảnh trong seed #35 (design §10.1). Mã lô sinh ngẫu nhiên: seed lại thì tìm lô 9 mốc rồi đặt `PERF_TRACE_CODE` |
+
+Lệnh chạy (web build production ở :4173, API ở :3000, seed đã nạp):
+
+```bash
+npm run build -w apps/web && npx -w apps/web vite preview --port 4173 &
+npm i --no-save playwright-core@1.49.1 && npx playwright-core@1.49.1 install chromium
+PERF_NETWORK=devtools-slow4g node tools/perf/run.mjs > slow4g.json
+PERF_NETWORK=lighthouse-sim node tools/perf/run.mjs > sim.json
+# Tìm lô 9 mốc sau khi seed lại:
+# select b.code from "Batch" b join "BatchMilestone" m on m."batchId" = b.id group by b.code having count(*) = 9;
+```
 
 "Nội dung chính" = phần tử chỉ hiện khi đã có dữ liệu thật: thẻ hộ đầu tiên (SCR-02), thẻ sản phẩm đầu tiên (SCR-04), tiêu đề "Nhật ký sản xuất" (SCR-06, đã có tóm tắt hộ + thông tin lô + mốc đầu), tên hộ (SCR-03). Thời gian tính từ lúc bắt đầu điều hướng.
 
-## 2. Kết quả trang (sau tối ưu ở §4)
+## 2. Kết quả trang (đo lại 22/11)
+
+Giá trị giữa của 3 lần. NFR-01.1 / 01.2 xét cột "Nội dung chính"; NFR-02.5 xét "Ảnh đầu tiên" (ảnh bìa).
+
+**Mức `devtools-slow4g` (preset Slow 4G của DevTools): không đạt**
 
 | Trang | Nội dung chính | Ảnh đầu tiên | LCP | Ảnh màn đầu | Chỉ tiêu | Kết quả |
-|---|---|---|---|---|---|---|
-| SCR-02 danh bạ hộ | 1,80 s | 2,15 s | 2,16 s | 4 thumb, 23 KB | NFR-01.1 ≤ 3 s | Đạt |
-| SCR-04 sản phẩm | 2,38 s | 2,47 s | 2,68 s | 4 thumb, 17 KB | NFR-01.1 ≤ 3 s | Đạt |
-| SCR-06 trang QR | 1,80 s | 2,59 s | 2,75 s | 1 large + 1 thumb, 57 KB | NFR-01.2 ≤ 3 s; ảnh bìa ≤ 3 s | Đạt |
-| SCR-03 showroom | 2,24 s | 2,93 s | 2,96 s | 1 large + 3 medium + 1 thumb, 123 KB | NFR-02.5 ảnh bìa ≤ 3 s | Đạt (sát) |
-| SCR-10 sàn yêu cầu | – | – | – | – | NFR-01.1 | **Chưa đo**: trang của Huy chưa có |
-
-| Chỉ tiêu | Kết quả |
 |---|---|
 | NFR-02.4: 100 % ảnh danh sách là thumbnail | Đạt (SCR-02, SCR-04 chỉ tải `thumb.webp`) |
-| NFR-02.4: tổng ảnh màn đầu ≤ 1 MB | Đạt (lớn nhất 123 KB) |
+| NFR-02.4: tổng ảnh màn đầu ≤ 1 MB | Đạt (lớn nhất 136 KB, SCR-03 ở Slow 4G) |
 | NFR-02.4: ảnh ngoài màn hình chưa tải | Đạt sau §4 (chỉ tải trước trong lề 200 px dưới màn hình) |
-| NFR-02.5: thumbnail đầu ≤ 1,5 s sau khi khung trang hiện | Đạt (SCR-02: 0,35 s; SCR-04: 0,1 s sau thẻ đầu) |
+| NFR-02.5: thumbnail đầu ≤ 1,5 s sau khi khung trang hiện | Đạt ở cả 2 mức (Slow 4G: SCR-02 0,38 s, SCR-04 0,72 s sau thẻ đầu) |
 | NFR-03.2: 0 yêu cầu ảnh gốc | Đạt (0 trên cả 4 trang) |
 
 ## 3. Ảnh và xử lý ảnh
@@ -74,4 +82,10 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 
 - SCR-10 (sàn yêu cầu), NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s) và thao tác ghi: đo khi API của Huy merge.
 - NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS.
-- SCR-03 còn sát ngưỡng (2,9 s). Nếu tăng nội dung màn đầu, cân nhắc: tự host font (hiện tải ~10 tệp woff2 từ Google Fonts cùng lúc với ảnh bìa), hoặc dùng bản medium cho ảnh bìa ở màn hình nhỏ.
+- **Ở mức Slow 4G của DevTools, cả 4 trang chưa đạt (cần nhóm chốt).** Đề xuất theo thứ tự hiệu quả, dựa trên §2b:
+  1. Bắt đầu gọi API song song với việc tải chunk trang: dùng `loader` của React Router, hoặc gọi fetch ngay trong `lazy()`. Bớt 1 bước nối tiếp, khoảng 0,6 s.
+  2. Font: tự host, chỉ giữ subset `vietnamese` + `latin` và các độ đậm thật sự dùng, `font-display: swap`, preload 1 tệp chính. Bỏ kết nối tới 2 tên miền Google (DNS + TLS tốn nhiều RTT) và khoảng 170 KB tranh băng thông với API.
+  3. `<link rel=modulepreload>` cho chunk các trang công khai, hoặc bỏ tải lười SCR-02 / 04 / 06.
+  4. SCR-03: dùng bản medium cho ảnh bìa ở màn hình nhỏ.
+  
+  Mục 2 và 3 sửa `index.html` / design system (TASK-MEDIA-01), có thể cần ghi ADR nếu thêm gói font. Sau khi sửa: đo lại cả 2 mức.

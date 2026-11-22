@@ -1,15 +1,23 @@
 /* global process, Buffer, document, innerHeight, PerformanceObserver, setTimeout */
 // Page-load measurement for NFR-01.1, NFR-01.2, NFR-02.4, NFR-02.5, NFR-03.2 (TASK-MEDIA-06).
-// Emulated mobile: 360 × 740 viewport, Lighthouse "Slow 4G" (150 ms RTT, 1.6 Mbps down, 750 Kbps up),
-// CPU slowed 4×, cache disabled. Each page is loaded 3 times; the median is reported.
+// Emulated mobile: 360 × 740 viewport, CPU slowed 4×, cache disabled, network throttled through CDP
+// with one of the profiles below (PERF_NETWORK). Each page is loaded 3 times; the median is reported.
 //
-// Playwright script: default export receives a Playwright `page` already opened at the web origin.
+// Default export receives a Playwright `page`; tools/perf/run.mjs launches Chromium and prints the JSON.
 // Run against a production build (`npm run build -w apps/web` then `vite preview --port 4173`),
-// with the API on :3000 and the seed data loaded. See docs/perf/media-06.md.
+// with the API on :3000 and the seed data loaded. See docs/perf/media-06.md §1.
 const BASE = process.env.PERF_BASE ?? 'http://localhost:4173';
 const TRACE_CODE = process.env.PERF_TRACE_CODE ?? 'CS-N8NJE-7VC8D';
 const SHOWROOM_SLUG = process.env.PERF_SHOWROOM_SLUG ?? 'xuong-quat-minh-tam';
 const RUNS = 3;
+
+// Throttling applied directly through CDP (not Lighthouse's simulated mode).
+export const NETWORKS = {
+  // Chrome DevTools "Slow 4G" preset, also used by Lighthouse in devtools throttling mode.
+  'devtools-slow4g': { latency: 562.5, downKbps: 1440, upKbps: 675 },
+  // Lighthouse mobile defaults, which are meant for its simulated mode: optimistic when applied via CDP.
+  'lighthouse-sim': { latency: 150, downKbps: 1600, upKbps: 750 },
+};
 
 // `main` must only appear once real data has rendered (not the page heading shown while loading).
 const pages = [
@@ -24,15 +32,20 @@ const median = (values) => {
   return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
 };
 
-export default async function run(page) {
+export default async function run(
+  page,
+  networkName = process.env.PERF_NETWORK ?? 'devtools-slow4g',
+) {
+  const network = NETWORKS[networkName];
+  if (!network) throw new Error(`Unknown PERF_NETWORK: ${networkName}`);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
-    latency: 150,
-    downloadThroughput: (1.6 * 1024 * 1024) / 8,
-    uploadThroughput: (750 * 1024) / 8,
+    latency: network.latency,
+    downloadThroughput: (network.downKbps * 1000) / 8,
+    uploadThroughput: (network.upKbps * 1000) / 8,
   });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.setViewportSize({ width: 360, height: 740 });
