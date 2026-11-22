@@ -1,7 +1,8 @@
 import type { Showroom } from '@prisma/client';
 import type { Schema } from '../../contract';
+import { vnIsoWeekday, vnTimeOfDay } from '../../shared/time/vn';
 import { toImageRef, type ImageRef } from '../media';
-import type { CertificateWithImage, ShowroomDetails } from './show.repository';
+import type { CertificateWithImage, ShowroomCardRow, ShowroomDetails } from './show.repository';
 
 type PublishField = Schema<'MyShowroom'>['missingForPublish'][number];
 
@@ -40,17 +41,33 @@ export function toMyShowroom(
   gallery: ImageRef[],
   featuredProductIds: string[],
 ): Schema<'MyShowroom'> {
-  const { id, status, name, contactPhone, acceptsVisitors, version } = row;
+  return {
+    ...showroomFields(row, gallery),
+    status: row.status,
+    version: row.version,
+    ...(row.publishedAt != null ? { publishedAt: row.publishedAt.toISOString() } : {}),
+    featuredProductIds,
+    missingForPublish: missingForPublish(row),
+  };
+}
+
+function cardFields(row: ShowroomCardRow) {
+  const { id, name, acceptsVisitors } = row;
   return {
     id,
-    status,
     name,
-    contactPhone,
     acceptsVisitors,
-    version,
-    ...(row.slug != null ? { slug: row.slug } : {}),
-    ...(row.publishedAt != null ? { publishedAt: row.publishedAt.toISOString() } : {}),
+    categories: row.categories.map(({ id, name }) => ({ id, name })),
+    stages: row.stages.map(({ id, name }) => ({ id, name })),
     ...(row.coverImage != null ? { coverImage: toImageRef(row.coverImage) } : {}),
+  };
+}
+
+function showroomFields(row: ShowroomDetails, gallery: ImageRef[]) {
+  return {
+    ...cardFields(row),
+    contactPhone: row.contactPhone,
+    ...(row.slug != null ? { slug: row.slug } : {}),
     ...(row.story != null ? { story: row.story } : {}),
     ...(row.familyHistory != null ? { familyHistory: row.familyHistory } : {}),
     ...(row.address != null ? { address: row.address } : {}),
@@ -58,8 +75,6 @@ export function toMyShowroom(
     ...(row.otherLinks != null ? { otherLinks: row.otherLinks } : {}),
     ...(row.latitude != null ? { latitude: row.latitude.toNumber() } : {}),
     ...(row.longitude != null ? { longitude: row.longitude.toNumber() } : {}),
-    categories: row.categories.map(({ id, name }) => ({ id, name })),
-    stages: row.stages.map(({ id, name }) => ({ id, name })),
     artisans: row.artisans.map(({ id, name, bio, portraitImage }) => ({
       id,
       name,
@@ -74,7 +89,61 @@ export function toMyShowroom(
       ...(openTime != null ? { openTime } : {}),
       ...(closeTime != null ? { closeTime } : {}),
     })),
-    featuredProductIds,
-    missingForPublish: missingForPublish(row),
   };
+}
+
+export function toShowroomCard(row: ShowroomCardRow): Schema<'ShowroomCard'> {
+  if (row.slug === null) throw new Error(`Missing publication data for showroom ${row.id}`);
+  return { ...cardFields(row), slug: row.slug };
+}
+
+type PublicCollection = Pick<
+  Schema<'ShowroomPublic'>,
+  'featuredProducts' | 'products' | 'productTotal'
+>;
+
+export function toShowroomPublic(
+  row: ShowroomDetails,
+  gallery: ImageRef[],
+  collection: PublicCollection,
+): Schema<'ShowroomPublic'> {
+  const fields = showroomFields(row, gallery);
+  const { slug, coverImage, story, address, latitude, longitude } = fields;
+  if (
+    slug === undefined ||
+    coverImage === undefined ||
+    story === undefined ||
+    address === undefined ||
+    latitude === undefined ||
+    longitude === undefined
+  ) {
+    throw new Error(`Missing publication data for showroom ${row.id}`);
+  }
+  return {
+    ...fields,
+    slug,
+    coverImage,
+    story,
+    address,
+    latitude,
+    longitude,
+    ...collection,
+    // TODO(TASK-QR-02): lô gần đây (FR-QR-05)
+    recentBatches: [],
+    isOpenNow: isShowroomOpen(fields.openingHours),
+  };
+}
+
+export function isShowroomOpen(hours: Schema<'OpeningHour'>[], now = new Date()): boolean {
+  const weekday = vnIsoWeekday(now);
+  const time = vnTimeOfDay(now);
+  return hours.some(
+    (hour) =>
+      hour.weekday === weekday &&
+      !hour.isClosed &&
+      hour.openTime !== undefined &&
+      hour.closeTime !== undefined &&
+      hour.openTime <= time &&
+      time < hour.closeTime,
+  );
 }
