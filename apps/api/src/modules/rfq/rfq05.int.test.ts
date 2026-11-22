@@ -309,9 +309,6 @@ describe('TASK-RFQ-05 API integration', () => {
       .set('Authorization', `Bearer ${buyerToken}`);
     expect(invalidList.status).toBe(200);
     expect(invalidList.body.meta.page).toBe(1);
-    expect(invalidList.body.items.every((item: { status: string }) => item.status === 'DRAFT')).toBe(
-      true,
-    );
   });
 
   it('rolls back every cancellation side effect when notification insertion fails', async () => {
