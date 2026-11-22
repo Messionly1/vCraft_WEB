@@ -319,6 +319,12 @@ describe('artisan batches', () => {
       (await patch(id, { version: version + 1, startDate: addDays(vnDate(), 1) }).expect(400)).body
         .code,
     ).toBe('ERR-BATCH-02');
+    // note / version không có mã riêng: giữ ERR-BATCH-01 nhưng không báo sai về số lượng
+    for (const body of [{ version: version + 1, note: 'x'.repeat(501) }, { version: 'v' }]) {
+      const rejected = (await patch(id, body).expect(400)).body;
+      expect(rejected.code).toBe('ERR-BATCH-01');
+      expect(rejected.message).not.toMatch(/Số lượng/);
+    }
   });
 
   it('adds, orders, edits and removes milestones and their photo attachments (L2)', async () => {
@@ -401,7 +407,11 @@ describe('artisan batches', () => {
       { images: [], code: 'ERR-BATCH-03', field: 'images' },
       { images: {}, code: 'ERR-MEDIA-10', field: 'images' },
       { images: [{ mediaId: 'invalid' }], code: 'ERR-MEDIA-10', field: 'images[0].mediaId' },
-      { images: [{ ...image, alt: 'a'.repeat(151) }], code: 'ERR-MEDIA-10', field: 'images[0].alt' },
+      {
+        images: [{ ...image, alt: 'a'.repeat(151) }],
+        code: 'ERR-MEDIA-10',
+        field: 'images[0].alt',
+      },
     ];
     for (const { images, code, field } of invalidImages) {
       const body = { ...original, images };

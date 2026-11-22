@@ -99,11 +99,12 @@ describe('showroom DTO', () => {
         },
       ],
     };
-    const out = toShowroomPublic(published, [], {
-      featuredProducts: [],
-      products: [],
-      productTotal: 0,
-    });
+    const out = toShowroomPublic(
+      published,
+      [],
+      { featuredProducts: [], products: [], productTotal: 0 },
+      [],
+    );
     expect(out).toMatchObject({
       slug: 'xuong-quat',
       latitude: 0,

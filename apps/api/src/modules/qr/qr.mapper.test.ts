@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
-import { toBatchTrace } from './qr.mapper';
+import { env } from '../../config/env';
+import { toBatchTrace, toRecentBatch } from './qr.mapper';
 import type { BatchTraceRow } from './qr.repository';
 
 const row: BatchTraceRow = {
@@ -25,6 +26,20 @@ const row: BatchTraceRow = {
   },
   milestones: [],
 };
+
+describe('toRecentBatch', () => {
+  it.each(['IN_PRODUCTION', 'COMPLETED'] as const)(
+    'maps a %s batch to its public summary',
+    (status) => {
+      expect(toRecentBatch({ ...row, status })).toStrictEqual({
+        code: row.code,
+        productName: row.product.name,
+        status,
+        publicUrl: `${env.PUBLIC_BASE_URL.replace(/\/+$/, '')}/lo/${row.code}`,
+      });
+    },
+  );
+});
 
 describe('toBatchTrace', () => {
   it('omits the hidden product ID while keeping the showroom link and coordinates', () => {

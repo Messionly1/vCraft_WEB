@@ -42,6 +42,7 @@ export function toProductCard(
 export function toProductPublic(
   product: PublicProductRow,
   images: Schema<'ImageRef'>[],
+  recentBatches: Schema<'RecentBatch'>[],
 ): Schema<'ProductPublic'> {
   const { description, material, dimensions } = product;
   return {
@@ -50,8 +51,7 @@ export function toProductPublic(
     ...(material ? { material } : {}),
     ...(dimensions ? { dimensions } : {}),
     images,
-    // TODO(TASK-QR-02): lô gần đây (FR-QR-05)
-    recentBatches: [],
+    recentBatches,
   };
 }
 

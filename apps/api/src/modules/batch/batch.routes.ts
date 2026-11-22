@@ -5,6 +5,7 @@ import { Router, type RequestHandler } from 'express';
 import type { z } from 'zod';
 import { authenticate, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
 import { AppError } from '../../shared/http/errors';
+import * as media from '../media';
 import { toFieldErrors, validate } from '../../shared/http/validate';
 import * as controller from './batch.controller';
 import { batchErrors } from './batch.errors';
@@ -36,10 +37,13 @@ const validateMilestoneIds = validate(
 
 type BatchErrorCode = keyof typeof batchErrors.messages;
 
+// Trường không có mã riêng (vd. note, version) vẫn trả mã `fallback` theo hợp đồng,
+// nhưng thông báo chung nếu thông báo của `fallback` nói về trường khác.
 function validateBody(
   schema: z.ZodType,
   fallback: BatchErrorCode,
   fieldCodes: Readonly<Record<string, BatchErrorCode>> = {},
+  fallbackMessage?: string,
 ): RequestHandler {
   return (req, res, next) => {
     const result = schema.safeParse(req.body);
@@ -54,16 +58,18 @@ function validateBody(
         ) {
           return next(batchErrors.create('ERR-BATCH-03', { details }));
         }
-        return next(
-          new AppError('ERR-MEDIA-10', 'Ảnh không hợp lệ. Vui lòng tải lại ảnh.', details),
-        );
+        return next(media.invalidImageError(details));
       }
-      return next(batchErrors.create(fieldCodes[field] ?? fallback, { details }));
+      const code = fieldCodes[field];
+      if (!code && fallbackMessage) return next(new AppError(fallback, fallbackMessage, details));
+      return next(batchErrors.create(code ?? fallback, { details }));
     }
     res.locals.input = { ...res.locals.input, body: result.data };
     next();
   };
 }
+
+const invalidBatchInput = 'Thông tin lô chưa hợp lệ. Vui lòng kiểm tra các trường được đánh dấu.';
 
 const validateMilestoneBody = validateBody(
   milestoneInput.extend({ images: milestoneInput.shape.images.min(1) }),
@@ -82,10 +88,12 @@ batchRouter.post(
   '/me/batches',
   authenticate('createBatch'),
   ...artisan,
-  validateBody(batchInput, 'ERR-BATCH-01', {
-    productId: 'ERR-BATCH-11',
-    startDate: 'ERR-BATCH-02',
-  }),
+  validateBody(
+    batchInput,
+    'ERR-BATCH-01',
+    { quantity: 'ERR-BATCH-01', productId: 'ERR-BATCH-11', startDate: 'ERR-BATCH-02' },
+    invalidBatchInput,
+  ),
   controller.createBatch,
 );
 batchRouter.get(
@@ -100,7 +108,12 @@ batchRouter.patch(
   authenticate('updateBatch'),
   ...artisan,
   validateBatchId,
-  validateBody(batchUpdateInput, 'ERR-BATCH-01', { startDate: 'ERR-BATCH-02' }),
+  validateBody(
+    batchUpdateInput,
+    'ERR-BATCH-01',
+    { quantity: 'ERR-BATCH-01', startDate: 'ERR-BATCH-02' },
+    invalidBatchInput,
+  ),
   controller.updateBatch,
 );
 batchRouter.delete(

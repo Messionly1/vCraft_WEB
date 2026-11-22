@@ -1,9 +1,12 @@
 import { useCallback } from 'react';
 import QRCode from 'qrcode';
 import { Link } from 'react-router-dom';
-import type { Schemas } from '../../shared/api/client';
+import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { buttonClasses, ButtonLink, Card, CardBody, ErrorBanner, Skeleton } from '../../shared/ui';
+
+// Lỗi dựng ảnh phía web (ERR-QR-02, SRS UC QR E1); thông báo theo danh mục lỗi qr.errors.ts
+const qrError = new ApiError(0, 'ERR-QR-02', 'Không tạo được ảnh QR. Vui lòng thử lại.');
 
 async function makeQr(url: string, code: string): Promise<string> {
   const size = 1100;
@@ -35,11 +38,7 @@ export function BatchQr({ code, publicUrl }: Pick<Schemas['MyBatchDetail'], 'cod
           <Skeleton className="aspect-[1100/1182] w-full max-w-60" />
         )}
         {resource.status === 'error' && (
-          <ErrorBanner
-            title="Không tạo được mã QR"
-            error="ERR-QR-02 · Vui lòng thử lại."
-            onRetry={reload}
-          />
+          <ErrorBanner title="Không tạo được mã QR" error={qrError} onRetry={reload} />
         )}
         {resource.status === 'ready' && (
           <img
