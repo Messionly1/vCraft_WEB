@@ -37,7 +37,7 @@ Mã nguồn `main` + #30 (637e552). 2 lượt × 3 lần, mỗi ô ghi giá tr�
 | SCR-02 danh bạ hộ | 2,12 / 2,27 s | 2,34 / 2,32 s | 2,31 / 2,32 s | 4 thumb, 23 KB | NFR-01.1 ≤ 3 s | Đạt |
 | SCR-04 sản phẩm | 2,79 / 2,60 s | 3,15 / 2,86 s | 3,33 / 3,08 s | 4 thumb, 17 KB | NFR-01.1 ≤ 3 s | Đạt (sát) |
 | SCR-06 trang QR | 2,05 / 1,89 s | 2,72 / 2,68 s | 2,93 / 2,89 s | 1 large + 1 thumb, 57 KB | NFR-01.2 ≤ 3 s; ảnh bìa ≤ 3 s | Đạt |
-| SCR-03 showroom | 2,42 / 2,35 s | 3,07 / 3,01 s | 3,10 / 3,04 s | 1 large + 3 medium + 1 thumb, 124 KB | NFR-02.5 ảnh bìa ≤ 3 s | **Vượt nhẹ**; sửa ở #47 (§4) |
+| SCR-03 showroom | 2,42 / 2,35 s | 3,07 / 3,01 s | 3,10 / 3,04 s | 1 large + 3 medium + 1 thumb, 124 KB | NFR-02.5 ảnh bìa ≤ 3 s | **Vượt nhẹ**; sửa ở #50 (§4) |
 
 So với lần 21/11 (nội dung chính 1,80 / 2,38 / 1,80 / 2,24 s), lần này chậm hơn khoảng 0,1–0,4 s. Lý do: băng thông đúng hằng số Lighthouse, mã nguồn mới hơn (logo SVG trên thanh điều hướng, `AuthProvider`), và máy đo có tải nền. Trên máy này, số đo dao động khoảng ± 0,3 s giữa các lượt.
 
@@ -46,7 +46,7 @@ SCR-10 (sàn yêu cầu): **chưa đo**, trang của Huy chưa có.
 | Chỉ tiêu | Kết quả |
 |---|---|
 | NFR-02.4: 100 % ảnh danh sách là thumbnail | Đạt (SCR-02, SCR-04 chỉ tải `thumb.webp`) |
-| NFR-02.4: tổng ảnh màn đầu ≤ 1 MB | Đạt (lớn nhất 124 KB, SCR-03; sau #47 là 71 KB) |
+| NFR-02.4: tổng ảnh màn đầu ≤ 1 MB | Đạt (lớn nhất 124 KB, SCR-03; sau #50 là 71 KB) |
 | NFR-02.4: ảnh ngoài màn hình chưa tải | Đạt sau §4 (chỉ tải trước trong lề 200 px dưới màn hình) |
 | NFR-02.5: thumbnail đầu ≤ 1,5 s sau khi khung trang hiện | Đạt (SCR-02: 0,2 s; SCR-04: 0,3 s sau thẻ đầu) |
 | NFR-03.2: 0 yêu cầu ảnh gốc | Đạt (0 trên cả 4 trang) |
@@ -110,7 +110,7 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 |---|---|---|
 | `loading="lazy"` của Chrome trên mạng chậm vẫn tải ảnh cách màn hình tới ~2.500 px: trang QR tải thêm 5 ảnh ngoài màn hình (vi phạm NFR-02.4), tranh băng thông với ảnh bìa | `ImageFrame` chỉ gắn `<img>` công khai khi khung ảnh cách màn hình ≤ 200 px (IntersectionObserver); ảnh `priority` và ảnh kín giữ nguyên. Commit trên #27 | LCP SCR-06: 3,29 s → 2,75 s; SCR-04 gắn 4 ảnh thay vì 24 |
 | SCR-03 tải chunk bản đồ Leaflet (~50 KB gzip) và ô bản đồ ngay từ đầu dù bản đồ nằm dưới màn hình | Chỉ render `ShowroomMap` khi khối bản đồ cách màn hình ≤ 400 px. Commit trên #30 | LCP SCR-03: 3,23 s → 2,90 s |
-| (22/11) SCR-03 tải ảnh bìa bản `large` 1.600 px trên màn 360 px, tranh băng thông với 3 ảnh medium cùng màn đầu | Ảnh bìa SCR-03: `srcset` medium / large + `fetchpriority=high`; `ImageFrame variant="large"` có `srcset` (SCR-05, 06). **PR #47** | Đo xen kẽ 7 vòng ở 4G, ảnh bìa: SCR-03 3,42 → 3,01 s; SCR-06 2,76 → 2,65 s (máy lúc đo chậm hơn §2). Theo `run.mjs`: SCR-03 2,65–2,74 s. Ảnh màn đầu SCR-03 124 → 71 KB |
+| (22/11) SCR-03 tải ảnh bìa bản `large` 1.600 px trên màn 360 px, tranh băng thông với 3 ảnh medium cùng màn đầu | Ảnh bìa SCR-03: `srcset` medium / large + `fetchpriority=high`; `ImageFrame variant="large"` có `srcset` (SCR-05, 06). **PR #50** | Đo xen kẽ 7 vòng ở 4G, ảnh bìa: SCR-03 3,42 → 3,01 s; SCR-06 2,76 → 2,65 s (máy lúc đo chậm hơn §2). Theo `run.mjs`: SCR-03 2,65–2,74 s. Ảnh màn đầu SCR-03 124 → 71 KB |
 | (22/11, đã bỏ) Nạp sẵn trang công khai thay vì tải lười | Chỉ có ích ở Slow 4G (nội dung chính −0,5 s); ở 4G không đo được khác biệt, mà bundle chính tăng 7 KB gzip | – |
 | (22/11, đã bỏ) Tự host font, có / không preload | Chậm hơn: 8 tệp font cùng origin chiếm hết 6 kết nối HTTP/1.1 của `vite preview`, API phải xếp hàng; preload tranh băng thông với JS. Đo lại trên nginx HTTP/2 | – |
 
