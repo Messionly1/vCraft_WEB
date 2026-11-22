@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createProduct, createShowroom, describeDb, loginAs } from '../../../test';
 import { createApp } from '../../app';
 import { env } from '../../config/env';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
+
+// Mỗi ca tạo phiên đăng nhập (bcrypt) và dữ liệu riêng; trên CI chạy song song nhiều file thì
+// beforeAll có thể vượt 10 giây mặc định (#48: hook timeout ở P17).
+vi.setConfig({ hookTimeout: 30_000, testTimeout: 30_000 });
 
 const app = createApp();
 const mine = '/api/v1/me/showroom';

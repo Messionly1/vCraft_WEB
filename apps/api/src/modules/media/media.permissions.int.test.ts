@@ -4,13 +4,17 @@ import path from 'node:path';
 import type { MediaContext } from '@prisma/client';
 import sharp from 'sharp';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeDb, loginAs } from '../../../test';
 import { createApp } from '../../app';
 import { env } from '../../config/env';
 import type { Schema } from '../../contract';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
+
+// Mỗi ca tạo phiên đăng nhập (bcrypt) và dữ liệu riêng; trên CI chạy song song nhiều file thì
+// beforeAll có thể vượt 10 giây mặc định (#48: hook timeout ở P17).
+vi.setConfig({ hookTimeout: 30_000, testTimeout: 30_000 });
 
 const roles = [
   'GUEST',
