@@ -10,7 +10,7 @@ import type {
 } from './rfq.schemas';
 
 function setReadCachePolicy(req: Request, res: Response): void {
-  res.set('Cache-Control', req.user ? 'private, no-store' : 'public, max-age=30');
+  res.set('Cache-Control', req.user ? 'private, no-store' : 'no-cache');
 }
 
 export async function listQuoteRequests(req: Request, res: Response): Promise<void> {

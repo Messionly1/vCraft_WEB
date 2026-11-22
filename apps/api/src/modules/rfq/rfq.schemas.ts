@@ -64,14 +64,14 @@ export const listMyQuoteRequestsQuery = z
         'CANCELLED',
         'EXPIRED',
       ])
-      .optional(),
-    page: pageQuery,
-  })
-  .strict();
+      .optional()
+      .catch(undefined),
+    page: pageQuery.catch(1),
+  });
 
 export const cancelQuoteRequestBody = z
   .object({
-    reason: z.string().trim().max(500).optional(),
+    reason: z.string().trim().max(500).transform((value) => value || undefined).optional(),
   })
   .strict();
 
