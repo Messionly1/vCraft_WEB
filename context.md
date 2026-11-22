@@ -94,6 +94,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 22/11 | Thắng | Chốt TTL Redis của cache công khai 60 → 30 giây (tổng với `max-age=30` ≤ 60 giây, NFR-01.4 / R5); design v1.6, PR #48 |
 | 22/11 | Thắng | Review và merge #34, #30, #32, #35, #46, #47, #38 (đổi base các PR xếp chồng sang `main`; gỡ conflict import `BatchQr.tsx` ở #38). Gỡ tệp ảnh test `apps/api/uploads-test/` bị commit ở #30, #46 và thêm vào `.gitignore` |
 | 22/11 | Thắng | Chốt mức đo "4G" = Lighthouse mobile (RTT 150 ms, 1,6 Mbps), bỏ yêu cầu Slow 4G ở #37. Tải dữ liệu song song với JS để làm sau |
 | 21/11 | Thắng | Merge #42, #16, #22, #41, #26, #27, #20, #28 (Huy tự merge #19). #20 đổi base sang `main`, kiểm typecheck / lint / test trên bản gộp với `main` mới trước khi merge. Chốt #22: hộ bị khóa thì trang QR bỏ `product.id` |
@@ -134,9 +135,9 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ADM web (#14): thay `ProfileImages` bằng `ProtectedImage` của `shared/ui` (#27).
 - Test: chuyển `adm.int`, `adm.self.int`, `adm.audit.int`, `auth.int`, `ntf.int` sang `describeDb` / `loginAs` / factory của `test/index` (#8).
 - SYS: regex `fill()` trong `shared/http/errors.ts` đổi `\{(\w+)\}` → `\{([^{}]+)\}`.
-- Design §9.1: TTL `cache:categories` / `cache:stages` 300 → 60 giây (khớp code; cần tăng version design).
+~~- Design §9.1: TTL `cache:categories` / `cache:stages` 300 → 60 giây~~ gộp vào #48 (30 giây).
 - Web khung (`AppLayout`): ở 360 px link thanh điều hướng chỉ cao 20 px (< 44 px, NFR-14) và thanh chiếm khoảng 150 px chiều cao; chữ footer sát mép trái (Trí báo ở #38).
-- **Cache (design §9.2, cắt ngang mọi module):** quy tắc 6 `public, max-age=30` cộng TTL Redis 60 giây (quy tắc 2) cho độ trễ tới 90 giây, vượt NFR-01.4 / R5 (≤ 60 giây). Đang có ở QR, PROD, SHOW (#30) và RFQ (#24). Đề xuất: TTL Redis của route công khai = 30 giây (`PUBLIC_TTL_SECONDS` trong `shared/redis/cache.ts`), design tăng version. Chốt xong thì báo Huy ở #24.
+- ~~**Cache (design §9.2):** `max-age=30` + Redis 60 giây = 90 giây~~ → chốt TTL Redis công khai 30 giây, design v1.6, PR #48 (chờ Trí / Huy xem). Giải quyết luôn góp ý cache ở #24.
 - ~~Seed: chạy 2 lần trên Postgres thật~~ Trí đã chạy (comment #35): số lượng không đổi, không nhân đôi.
 - TASK-SYS-09 (Sprint 2): `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`.
 
