@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isMissingItem, openingDays, toOpeningHours, validateOpeningDay } from './helpers';
+import {
+  isMissingItem,
+  mergeCollectionOrder,
+  moveItem,
+  openingDays,
+  toOpeningHours,
+  toggleFeaturedProduct,
+  validateOpeningDay,
+} from './helpers';
 
 describe('isMissingItem', () => {
   it('recognizes the server keys used for missing-item links', () => {
@@ -49,5 +57,61 @@ describe('opening hours', () => {
   it('ignores times for closed and unset days', () => {
     expect(validateOpeningDay({ ...open, status: 'closed', openTime: '' })).toEqual({});
     expect(validateOpeningDay({ ...open, status: 'unset', closeTime: '' })).toEqual({});
+  });
+});
+
+describe('moveItem', () => {
+  const ids = ['a', 'b', 'c'];
+
+  it('moves an item one position in either direction without mutating the input', () => {
+    expect(moveItem(ids, 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moveItem(ids, 1, 1)).toEqual(['a', 'c', 'b']);
+    expect(ids).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps the order at both ends and handles an empty list', () => {
+    expect(moveItem(ids, 0, -1)).toEqual(ids);
+    expect(moveItem(ids, 2, 1)).toEqual(ids);
+    expect(moveItem([], 0, 1)).toEqual([]);
+  });
+});
+
+describe('toggleFeaturedProduct', () => {
+  it('adds a product at the end and removes a selection without disturbing the order', () => {
+    expect(toggleFeaturedProduct([], 'a')).toEqual(['a']);
+    expect(toggleFeaturedProduct(['b', 'a'], 'c')).toEqual(['b', 'a', 'c']);
+    expect(toggleFeaturedProduct(['b', 'a', 'c'], 'a')).toEqual(['b', 'c']);
+    expect(toggleFeaturedProduct(['a'], 'a')).toEqual([]);
+  });
+
+  it('allows six selections and requires removing one before adding another', () => {
+    const firstFive = ['a', 'b', 'c', 'd', 'e'];
+    const full = toggleFeaturedProduct(firstFive, 'f');
+    expect(full).toEqual([...firstFive, 'f']);
+    expect(toggleFeaturedProduct(full, 'g')).toEqual(full);
+    expect(toggleFeaturedProduct(toggleFeaturedProduct(full, 'c'), 'g')).toEqual([
+      'a',
+      'b',
+      'd',
+      'e',
+      'f',
+      'g',
+    ]);
+  });
+});
+
+describe('mergeCollectionOrder', () => {
+  it('keeps saved order, drops unavailable IDs and appends new products once', () => {
+    expect(mergeCollectionOrder(['c', 'hidden', 'a', 'c'], ['a', 'b', 'c', 'd', 'b'])).toEqual([
+      'c',
+      'a',
+      'b',
+      'd',
+    ]);
+  });
+
+  it('uses the product list when the saved order is absent and handles no public products', () => {
+    expect(mergeCollectionOrder(undefined, ['b', 'a'])).toEqual(['b', 'a']);
+    expect(mergeCollectionOrder(['a'], [])).toEqual([]);
   });
 });
