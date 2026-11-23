@@ -4,7 +4,13 @@ import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
 import { Card, CardBody, ErrorBanner, ImageFrame, Skeleton, StatusBadge } from '../../shared/ui';
 import { getShowroom } from './api';
-import { gridClass, linkClass, ShowroomSkeleton, ShowroomTags } from './showroomUi';
+import {
+  gridClass,
+  linkClass,
+  showroomColumns,
+  ShowroomSkeleton,
+  ShowroomTags,
+} from './showroomUi';
 import { useShowroomLoad } from './useShowroomLoad';
 
 const ShowroomMap = lazy(() => import('./ShowroomMap'));
@@ -58,7 +64,10 @@ function ProductGrid({ products }: { products: Schemas['ProductCard'][] }) {
           >
             <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
             <CardBody>
-              <h4 className="break-words font-semibold text-brand-dark group-hover:underline">
+              <h4
+                className="line-clamp-2 break-words font-semibold text-brand-dark group-hover:underline"
+                title={product.name}
+              >
                 {product.name}
               </h4>
               <p className="text-sm text-ink-muted">
@@ -141,7 +150,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
         <h1 className="break-words text-3xl font-bold text-brand-dark sm:text-5xl">{name}</h1>
         <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
       </header>
-      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className={showroomColumns}>
         <div className="min-w-0 space-y-8">
           <Block title="Câu chuyện làm nghề">
             <p className={proseClass}>{story}</p>
@@ -159,14 +168,12 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
                     key={artisan.id ?? index}
                     className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
                   >
-                    {artisan.portrait && (
-                      <ImageFrame
-                        image={artisan.portrait}
-                        alt={artisan.name}
-                        variant="thumb"
-                        ratio="4/3"
-                      />
-                    )}
+                    <ImageFrame
+                      image={artisan.portrait}
+                      alt={artisan.name}
+                      variant="thumb"
+                      ratio="4/3"
+                    />
                     <div className="space-y-1 p-4">
                       <h3 className="break-words font-semibold text-brand-dark">{artisan.name}</h3>
                       {artisan.bio && <p className={proseClass}>{artisan.bio}</p>}
@@ -184,14 +191,12 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
                     key={certificate.id}
                     className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
                   >
-                    {certificate.image && (
-                      <ImageFrame
-                        image={certificate.image}
-                        alt={certificate.name}
-                        variant="thumb"
-                        ratio="4/3"
-                      />
-                    )}
+                    <ImageFrame
+                      image={certificate.image}
+                      alt={certificate.name}
+                      variant="thumb"
+                      ratio="4/3"
+                    />
                     <div className="space-y-1 p-4">
                       <h3 className="break-words font-semibold text-brand-dark">
                         {certificate.name}

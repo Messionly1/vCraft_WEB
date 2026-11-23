@@ -33,10 +33,13 @@ function DirectoryCard({ showroom }: { showroom: Schemas['ShowroomCard'] }) {
       >
         <ImageFrame image={showroom.coverImage} alt={showroom.name} variant="thumb" ratio="1/1" />
         <CardBody>
-          <h2 className="break-words text-lg font-semibold text-brand-dark group-hover:underline">
+          <h2
+            className="line-clamp-2 break-words text-lg font-semibold leading-tight text-brand-dark group-hover:underline"
+            title={showroom.name}
+          >
             {showroom.name}
           </h2>
-          <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
+          <ShowroomTags categories={showroom.categories} stages={showroom.stages} compact />
           <div>
             <StatusBadge
               label={
@@ -71,6 +74,7 @@ function DirectoryFilter({
         onChange={(event) => onChange(event.target.value)}
       >
         <option value="">Tất cả</option>
+        {options.length === 0 && <option disabled>Chưa có lựa chọn</option>}
         {value && !options.some(({ id }) => id === value) && (
           <option value={value}>Không hợp lệ</option>
         )}

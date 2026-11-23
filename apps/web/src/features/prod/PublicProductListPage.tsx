@@ -17,6 +17,7 @@ import {
   PageHeader,
   Pagination,
   Select,
+  Skeleton,
   SkeletonGrid,
   SkeletonText,
 } from '../../shared/ui';
@@ -41,7 +42,9 @@ function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
       >
         <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
         <CardBody className="break-words">
-          <h2 className="text-base font-semibold">{product.name}</h2>
+          <h2 className="line-clamp-2 text-base font-semibold" title={product.name}>
+            {product.name}
+          </h2>
           <p className="text-sm text-ink-muted">
             Giá tham khảo <strong className="text-ink">{formatVnd(product.referencePrice)}</strong>
           </p>
@@ -115,21 +118,28 @@ export default function PublicProductListPage() {
             </FormField>
           </form>
           <FormField label="Phân loại" className="min-w-0">
-            <Select
-              value={categoryId}
-              disabled={categories.status !== 'ready'}
-              onChange={(event) => updateFilters({ categoryId: event.target.value })}
-            >
-              <option value="">Tất cả phân loại</option>
-              {categoryId && !categoryItems.some((item) => item.id === categoryId) && (
-                <option value={categoryId}>Phân loại đã chọn</option>
-              )}
-              {categoryItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
+            {categories.status === 'loading' ? (
+              <Skeleton className="min-h-touch" />
+            ) : (
+              <Select
+                value={categoryId}
+                disabled={categories.status !== 'ready'}
+                onChange={(event) => updateFilters({ categoryId: event.target.value })}
+              >
+                <option value="">Tất cả phân loại</option>
+                {categories.status === 'ready' && categoryItems.length === 0 && (
+                  <option disabled>Chưa có phân loại</option>
+                )}
+                {categoryId && !categoryItems.some((item) => item.id === categoryId) && (
+                  <option value={categoryId}>Phân loại đã chọn</option>
+                )}
+                {categoryItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </FormField>
           <FormField label="Sắp xếp" className="min-w-0">
             <Select

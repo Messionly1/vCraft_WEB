@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.3 |
+| Phiên bản | 0.4 |
 | Ngày | 20/11/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -17,6 +17,7 @@
 | 0.1 | 19/11/2026 | Thắng | Khung tài liệu, §1 bảng route (TASK-SYS-03) |
 | 0.2 | 20/11/2026 | Trí | §2 design token, §3 thành phần dùng chung, §5 quy tắc responsive, trợ năng, trạng thái (TASK-MEDIA-01) |
 | 0.3 | 21/11/2026 | Trí | Hoàn thiện logo, họa tiết nan quạt và đặc tả bố cục màn hình chính (TASK-MEDIA-05, phần 1). |
+| 0.4 | 23/11/2026 | Trí | Bổ sung danh mục rà soát ảnh và trạng thái trong §5 (TASK-MEDIA-05, phần 2). |
 
 ---
 
@@ -274,3 +275,11 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 | Ba trạng thái của danh sách | Đang tải: khung xương (`Skeleton…`), không dùng vòng quay che cả trang · Trống: `EmptyState` · Lỗi: `ErrorBanner` có nút "Thử lại" | NFR-18.2 |
 | Không tải lại trang | Điều hướng bằng `Link` / `ButtonLink`; không dùng thẻ `<a href>` cho đường dẫn nội bộ. Bộ lọc và số trang nằm trên URL | NFR-19.1, NFR-19.3 |
 | Không ghi cứng | Không tự đặt mã màu, cỡ bóng, bán kính trong JSX / CSS. Cần giá trị mới thì thêm token ở `tailwind.config.ts` và ghi vào §2 | NFR-18.1 |
+
+### Danh mục rà soát ảnh và trạng thái
+
+- Dùng `ImageFrame` cho ảnh từ máy chủ, kể cả ảnh kín. Chọn `thumb` cho thẻ, ảnh đại diện và ảnh xem trước, `medium` cho chi tiết và nhật ký, `large` cho bìa hoặc ảnh phóng to. Khai báo `sizes` cho khung ảnh large.
+- Chỉ đặt `priority` cho ảnh chính ở đầu trang. Kiểm tra ảnh ngoài màn hình tải khi cuộn tới gần, ảnh thiếu hoặc lỗi vẫn giữ nguyên khung.
+- Dùng cùng tỉ lệ trong từng lưới. Đo vùng ảnh của thẻ SCR-02 và SCR-04 ở độ rộng 360 px và trên máy tính để kiểm tra mức tối thiểu 60%.
+- Đặt khung xương theo cột, tỉ lệ khung ảnh và hàng nội dung thật. Khi tải thành công mà danh sách trống, dùng `EmptyState` cùng hành động theo §4. Ẩn các khối showroom công khai không có dữ liệu (FR-SHOW-08).
+- Đặt `ErrorBanner` có nút “Thử lại” tại vùng lỗi. Với các khối cùng lấy dữ liệu từ một phản hồi, nút thử lại tải lại phản hồi đó.
