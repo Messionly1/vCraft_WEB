@@ -7,11 +7,11 @@
 
 - vCraft: "Triển lãm số" cho **làng quạt Chàng Sơn**. Mỗi hộ (Artisan) một showroom; mỗi lô hàng một QR dẫn tới trang truy xuất; mua sỉ qua **sàn yêu cầu báo giá** với **báo giá kín**. **Không bán lẻ.**
 - Vai trò: Guest, Buyer, Artisan (Chờ duyệt / Đã duyệt / Từ chối, có thể Bị khóa), Admin. **Admin không nhận đơn, không chọn hộ thay Buyer** (điều chỉnh GV-01).
-- Nhóm 7, INT3306 Fall 2026: Thắng (tech lead: AUTH, ADM, NEWS, MAP, NTF, SYS, trang chủ FR-SHOW-11) · Trí (SHOW, PROD, BATCH, QR, MEDIA, design system) · Huy (RFQ, BID, khóa bản ghi, state machine).
+- Nhóm 7, INT3306 Fall 2026: Thắng (tech lead: AUTH, ADM, NEWS, MAP, NTF, SYS, trang chủ TASK-SHOW-05 / FR-SHOW-11) · Phạm Vinh Trí (quản lý và trưng bày showroom, PROD, BATCH, QR, MEDIA, design system) · Huy (RFQ, BID, khóa bản ghi, state machine).
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 23/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 24/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -20,10 +20,10 @@
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (23/11, chiều) | **Đã merge:** #1 … #22, #25 … #42, #45 … #50 (#44 đóng). **Thắng đã approve, chờ tác giả merge:** Trí #51 (merge **trước**: sửa hook P17 làm CI đỏ ở #52, #56, #62, #63), #52, #53, #54 → #55, #56, #62, #63; Huy #61 (2 góp ý không chặn), #65 (recovery: #24, #43 bị merge vào nhánh xếp chồng thay vì `main`; head trùng bản đã approve, CI xanh). #23 đã merge. **Request changes:** #57 BID-01 (`ERR-BID-09` sai tên tham số), #58 RFQ-06 (sản phẩm mẫu), #59 RFQ-07 và #60 RFQ-08 (khóa `User` trước R, cùng ý review của Trí). Sau #65: đổi base #57 sang `main`; chuỗi #57 → #58 → #59 → #60 |
-| Tiến độ task (23/11) | 36/68 task đã merge (~53%), 12 task đang ở PR mở. Chưa bắt đầu: Trí SHOW-05; Huy BID-02 … 06, RFQ-10 … 14; Thắng ADM-04 … 08, AUTH-04, MAP-01, NEWS-01, NTF-03, SYS-05, 06, 08, 09. **Rủi ro M1 (28/11):** chuỗi RFQ/BID của Huy (#57 … #60) còn phải sửa rồi review lại |
+| PR (24/11) | **Đã merge:** #1 … #42, #45 … #56, #62, #63, #65 (#44 đóng). **Trí:** #66 (TASK-MEDIA-05) đã sửa hai lưới sản phẩm (5af552d, ảnh ≥ 60% thẻ ở 1024 px), chờ Thắng duyệt lại. **Huy:** #61 được Thắng duyệt, chờ merge. #57 (TASK-BID-01) đã sửa góp ý cũ, Trí review và [yêu cầu sửa hai điểm](https://github.com/Messionly1/vCraft_WEB/pull/57#pullrequestreview-6026010655). #58 → #59 → #60 còn yêu cầu thay đổi. |
+| Tiến độ task (24/11) | Trí: SHOW-01 … 04, PROD, BATCH, QR, MEDIA đã merge hoặc ở PR (#66); QR in 2 cm của TASK-BATCH-02 đã nghiệm thu bằng điện thoại. Chưa bắt đầu: Huy BID-02 … 06, RFQ-10 … 14; Thắng SHOW-05 (trang chủ), ADM-04 … 08, AUTH-04, MAP-01, NEWS-01, NTF-03, SYS-05, 06, 08, 09. **Rủi ro M1 (28/11):** chuỗi RFQ/BID của Huy (#57 … #60) còn phải sửa rồi review lại. Cookie đăng nhập `secure: true` cứng (`auth.controller.ts:10`) làm mất phiên khi demo HTTP qua LAN, đã báo Thắng |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
-| Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
+| Sprint hiện tại | Sprint 1 (22–28/11) |
 
 ## 3. Lịch
 
@@ -95,6 +95,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 24/11 | Phạm Vinh Trí | Chốt nghiệm thu QR in 2 cm của TASK-BATCH-02. Sửa FR-MEDIA-09 trên #66 (ảnh chiếm ít nhất 62,9% và 73,7% thẻ ở 1024 px) và gửi review yêu cầu sửa hai điểm phân quyền trên #57. |
 | 23/11 | Thắng | Review 16 PR. Approve #51 … #56, #62, #63 (Trí), #23, #24, #43, #61 (Huy). Request changes #57, #58, #59, #60. CI đỏ ở #52, #56, #62, #63 là do hook P17 quá thời gian chờ (#49 kéo seed demo vào test), #51 sửa |
 | 23/11 | Trí | Rà tiến độ: 15 PR mở đều chờ Thắng review (Thắng chưa hoạt động trên repo từ 13:06 ngày 22/11). Mở #62 (ERR-BATCH-09), comment #59, #60 của Huy |
 | 22/11 | Thắng | Review và merge #37 (đo hiệu năng, mức 4G chuẩn), #39 (thẻ Tùy biến), #49 (test phân quyền của Trí, 253 ca). Mở #50 cho 2 commit của Trí bị đẩy lên nhánh #47 sau khi đã merge |
@@ -157,7 +158,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 **RFQ / BID (Huy)**: #23, #24, #43 đã sửa hết, approve 23/11. Còn mở:
 - #43 (nhỏ): hủy nháp ra `ERR-RFQ-15` vì `cancelQuoteRequest` chưa có `ERR-RFQ-06`; NTF-08 viết cứng; `withRequestAndUserLock` lặp phần hết hạn của `withRequestLock`.
-- #57: `ERR-BID-09` truyền `{ status }` nhưng mẫu là `{trạng thái}` (cần #52 + nhãn tiếng Việt); `new AppError` viết cứng ERR-AUTH-08 / 03, ERR-RFQ-15; `showroomRef` throw làm bảng so sánh ra 500.
+- #57: đã sửa thông báo `ERR-BID-09`, nguồn mã lỗi và cách xử lý lỗi `showroomRef`. Review 24/11 của Trí yêu cầu bổ sung quyền ADMIN đọc ảnh mẫu sau khi yêu cầu đóng, và kiểm tra lại trạng thái Artisan trong transaction sửa / rút báo giá.
 - #58: form không đọc `?referenceProductId=` (CTA #33); ô chọn sản phẩm chỉ có trang 1 `/products`, khi sửa thì sản phẩm cũ có thể không hiện; chưa kiểm trên trình duyệt.
 - #59: `acceptBids` phải dùng `withRequestAndUserLock`; tách kiểm Submitted (3) trước phiên bản (4); `details.bids` dùng mapper `BidCompareRow` thật.
 - #60: `lockedAllotment` cũng khóa `User` trước; đổi sang `batch.lockBatchForShowroom` (#62); `invalidateGuestReads` sau ST-10 / ST-11; Buyer thấy mọi `progressUpdates` (FR-RFQ-16).
