@@ -55,7 +55,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function ProductGrid({ products }: { products: Schemas['ProductCard'][] }) {
   return (
-    <ul className={gridClass}>
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-4">
       {products.map((product) => (
         <Card as="li" key={product.id} interactive className="overflow-visible">
           <Link

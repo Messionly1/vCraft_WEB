@@ -31,7 +31,8 @@ import {
 } from './publicProductFilters';
 
 const path = '/san-pham';
-const grid = 'grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+const grid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4';
+const metadata = 'line-clamp-2 text-sm leading-5 text-ink-muted';
 
 function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
   return (
@@ -41,15 +42,21 @@ function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
         className="block h-full min-h-touch overflow-hidden rounded-card"
       >
         <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
-        <CardBody className="break-words">
-          <h2 className="line-clamp-2 text-base font-semibold" title={product.name}>
+        <CardBody className="break-words sm:!p-3">
+          <h2 className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
             {product.name}
           </h2>
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm leading-5 text-ink-muted">
             Giá tham khảo <strong className="text-ink">{formatVnd(product.referencePrice)}</strong>
           </p>
-          {product.category && <p className="text-sm text-ink-muted">{product.category.name}</p>}
-          <p className="text-sm text-ink-muted">{product.showroom.name}</p>
+          {product.category && (
+            <p className={metadata} title={product.category.name}>
+              {product.category.name}
+            </p>
+          )}
+          <p className={metadata} title={product.showroom.name}>
+            {product.showroom.name}
+          </p>
         </CardBody>
       </Link>
     </Card>
