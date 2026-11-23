@@ -34,6 +34,14 @@ export type ShowroomCardRow = Prisma.ShowroomGetPayload<{ select: typeof showroo
 export type ShowroomDetails = Prisma.ShowroomGetPayload<{ include: typeof showroomDetails }>;
 export type CertificateWithImage = Prisma.CertificateGetPayload<{ include: { image: true } }>;
 
+export function listPublicShowroomCards() {
+  return prisma.showroom.findMany({
+    where: publicShowroomWhere,
+    select: showroomCard,
+    orderBy: { id: 'asc' },
+  });
+}
+
 export function findPublicShowroom(slug: string) {
   return prisma.showroom.findUnique({
     where: { ...publicShowroomWhere, slug },
