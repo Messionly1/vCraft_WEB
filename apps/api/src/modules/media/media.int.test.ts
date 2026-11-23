@@ -19,11 +19,13 @@ import { pathsOf, tempDirectory } from './media.storage';
 
 const initialUploadDir = env.UPLOAD_DIR;
 const userIds: string[] = [];
+const requestIds: string[] = [];
 let uploadDir: string;
 let app: ReturnType<typeof createApp>;
 let dbUp = false;
 let artisan: Awaited<ReturnType<typeof createUser>>;
 let buyer: Awaited<ReturnType<typeof createUser>>;
+let admin: Awaited<ReturnType<typeof createUser>>;
 let jpeg: Buffer;
 let gif: Buffer;
 
@@ -90,6 +92,15 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (userIds.length > 0) {
+      const bids = await prisma.bid.findMany({
+        where: { quoteRequestId: { in: requestIds } },
+        select: { id: true, versions: { select: { id: true } } },
+      });
+      const versionIds = bids.flatMap((bid) => bid.versions.map((version) => version.id));
+      await prisma.mediaAttachment.deleteMany({ where: { ownerId: { in: versionIds } } });
+      await prisma.bidVersion.deleteMany({ where: { bidId: { in: bids.map(({ id }) => id) } } });
+      await prisma.bid.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
+      await prisma.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
       await prisma.showroom.deleteMany({ where: { ownerId: { in: userIds } } });
       await prisma.mediaAsset.deleteMany({ where: { uploaderId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
@@ -118,6 +129,7 @@ describe('MEDIA API and attachments', () => {
     if (!dbUp) return;
     artisan = await createUser('ARTISAN');
     buyer = await createUser('BUYER');
+    admin = await createUser('ADMIN');
     const picture = sharp({
       create: { width: 210, height: 100, channels: 3, background: '#8B5A2B' },
     });
@@ -241,6 +253,56 @@ describe('MEDIA API and attachments', () => {
       where: { id: result!.media!.id },
     });
     await expect(access(pathsOf(storageKey, 'PRIVATE').pdf)).resolves.toBeUndefined();
+  });
+
+  it('allows Admin to read bid sample images only after the request is closed', async () => {
+    const quote = await prisma.quoteRequest.create({
+      data: {
+        buyerId: buyer.id,
+        title: `Media bid access ${randomUUID().slice(0, 8)}`,
+        quantity: 20,
+        description: 'A private bid sample access fixture.',
+        bidDeadline: new Date(Date.now() + 86_400_000),
+        bidClosesAt: new Date(Date.now() + 86_400_000),
+        deliveryDeadline: new Date(Date.now() + 7 * 86_400_000),
+        status: 'BIDDING',
+        postedAt: new Date(),
+      },
+    });
+    requestIds.push(quote.id);
+    const bid = await prisma.bid.create({
+      data: {
+        quoteRequestId: quote.id,
+        artisanId: artisan.id,
+        versions: {
+          create: {
+            versionNo: 1,
+            unitPrice: 1_000,
+            quantity: 20,
+            completionDate: new Date(Date.now() + 8 * 86_400_000),
+          },
+        },
+      },
+      include: { versions: true },
+    });
+    const versionId = bid.versions[0]!.id;
+    const mediaId = await uploadImage('bid-sample.jpg', 'BID_SAMPLE');
+    await withTx((tx) =>
+      attach(tx, 'BID_VERSION', versionId, [{ mediaId }], {
+        context: 'BID_SAMPLE',
+        uploaderId: artisan.id,
+        max: 5,
+      }),
+    );
+
+    const path = `/api/v1/media/${mediaId}/thumb`;
+    const beforeClose = await request(app).get(path).auth(admin.token, { type: 'bearer' }).expect(403);
+    expect(beforeClose.body.code).toBe('ERR-MEDIA-06');
+
+    await prisma.quoteRequest.update({ where: { id: quote.id }, data: { status: 'ACCEPTED' } });
+    const afterClose = await request(app).get(path).auth(admin.token, { type: 'bearer' }).expect(200);
+    expect(afterClose.headers['content-type']).toMatch(/^image\/webp/u);
+    expect(afterClose.headers['cache-control']).toBe('private, no-store');
   });
 
   it('deletes only the caller’s unattached files', async () => {
