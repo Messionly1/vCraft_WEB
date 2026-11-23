@@ -94,7 +94,7 @@ export interface LockOptions {
   continueAfterExpiry?: boolean;
 }
 
-const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
+export const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
   DRAFT: 'Nháp',
   SENT: 'Đã gửi',
   BIDDING: 'Đang nhận báo giá',
