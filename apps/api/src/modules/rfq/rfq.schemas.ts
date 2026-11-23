@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pageQuery } from '../../shared/http/pagination';
 
 const requestId = z.uuid();
 const nullableUuid = z.uuid().nullable().optional();
@@ -42,6 +43,41 @@ export const updateQuoteRequestBody = z
 
 export const quoteRequestParams = z.object({ requestId }).strict();
 
+export const listQuoteRequestsQuery = z
+  .object({
+    state: z.enum(['OPEN', 'IN_PROGRESS', 'CLOSED', 'ALL']).default('OPEN'),
+    categoryId: z.uuid().optional(),
+    page: pageQuery,
+  })
+  .strict();
+
+export const listMyQuoteRequestsQuery = z
+  .object({
+    status: z
+      .enum([
+        'DRAFT',
+        'SENT',
+        'BIDDING',
+        'ACCEPTED',
+        'IN_PRODUCTION',
+        'DELIVERED',
+        'CANCELLED',
+        'EXPIRED',
+      ])
+      .optional()
+      .catch(undefined),
+    page: pageQuery.catch(1),
+  });
+
+export const cancelQuoteRequestBody = z
+  .object({
+    reason: z.string().trim().max(500).transform((value) => value || undefined).optional(),
+  })
+  .strict();
+
 export type CreateQuoteRequestBody = z.infer<typeof createQuoteRequestBody>;
 export type UpdateQuoteRequestBody = z.infer<typeof updateQuoteRequestBody>;
 export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
+export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuery>;
+export type ListMyQuoteRequestsQuery = z.infer<typeof listMyQuoteRequestsQuery>;
+export type CancelQuoteRequestBody = z.infer<typeof cancelQuoteRequestBody>;

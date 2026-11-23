@@ -2,13 +2,24 @@
 // Mỗi route: authenticate / requireRole / validate → handler trùng operationId (design §3.1, §4.2).
 // Lớp: rfq.routes.ts → rfq.controller.ts → rfq.service.ts → rfq.repository.ts (xem modules/_template).
 import { Router, type RequestHandler } from 'express';
-import { authenticate, requireRole } from '../../shared/auth/authenticate';
+import { authenticate, optionalAuth, requireRole } from '../../shared/auth/authenticate';
 import { validate } from '../../shared/http/validate';
+import * as media from '../media';
 import * as controller from './rfq.controller';
 import { rfqErrors } from './rfq.errors';
-import { createQuoteRequestBody, quoteRequestParams, updateQuoteRequestBody } from './rfq.schemas';
+import {
+  createQuoteRequestBody,
+  cancelQuoteRequestBody,
+  listQuoteRequestsQuery,
+  listMyQuoteRequestsQuery,
+  quoteRequestParams,
+  updateQuoteRequestBody,
+} from './rfq.schemas';
+import * as service from './rfq.service';
 
 export const rfqRouter = Router();
+
+media.registerAccessResolver('QUOTE_REQUEST', service.canAccessAttachments);
 
 const enforceAttachmentLimit: RequestHandler = (req, _res, next) => {
   if (Array.isArray(req.body?.attachmentIds) && req.body.attachmentIds.length > 5) {
@@ -16,6 +27,20 @@ const enforceAttachmentLimit: RequestHandler = (req, _res, next) => {
   }
   next();
 };
+
+rfqRouter.get(
+  '/quote-requests',
+  optionalAuth,
+  validate({ query: listQuoteRequestsQuery }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
+  controller.listQuoteRequests,
+);
+
+rfqRouter.get(
+  '/quote-requests/:requestId',
+  optionalAuth,
+  validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.getQuoteRequest,
+);
 
 rfqRouter.post(
   '/quote-requests',
@@ -53,4 +78,28 @@ rfqRouter.post(
   requireRole('BUYER'),
   validate({ params: quoteRequestParams }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
   controller.publishQuoteRequest,
+);
+
+rfqRouter.post(
+  '/quote-requests/:requestId/cancel',
+  authenticate('cancelQuoteRequest'),
+  requireRole('BUYER'),
+  validate(
+    { params: quoteRequestParams, body: cancelQuoteRequestBody.optional() },
+    'ERR-RFQ-01',
+    rfqErrors.messages['ERR-RFQ-01'],
+  ),
+  controller.cancelQuoteRequest,
+);
+
+rfqRouter.get(
+  '/me/quote-requests',
+  authenticate('listMyQuoteRequests'),
+  requireRole('BUYER'),
+  validate(
+    { query: listMyQuoteRequestsQuery },
+    'ERR-RFQ-01',
+    rfqErrors.messages['ERR-RFQ-01'],
+  ),
+  controller.listMyQuoteRequests,
 );
