@@ -8,6 +8,8 @@ import { useAuth } from './AuthProvider';
 
 export type Role = Schemas['Role'];
 
+const CHANGE_PASSWORD_PATH = '/tai-khoan';
+
 interface Props {
   /** Rỗng = mọi người đã đăng nhập */
   roles?: Role[];
@@ -24,6 +26,10 @@ export function RequireRole({ roles = [], allowUnapproved = false, children }: P
   if (status === 'guest' || !user) {
     const returnTo = encodeURIComponent(location.pathname + location.search + location.hash);
     return <Navigate to={`/dang-nhap?returnTo=${returnTo}`} replace />;
+  }
+  // FR-AUTH-08: tài khoản còn cờ "phải đổi mật khẩu" chỉ được vào SCR-16.
+  if (user.mustChangePassword && location.pathname !== CHANGE_PASSWORD_PATH) {
+    return <Navigate to={CHANGE_PASSWORD_PATH} replace />;
   }
   if (roles.length > 0 && !roles.includes(user.role)) return <ForbiddenPage />;
   if (user.role === 'ARTISAN' && user.artisanProfileStatus !== 'APPROVED' && !allowUnapproved) {
