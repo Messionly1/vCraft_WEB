@@ -171,3 +171,12 @@ export function isDuplicateActiveNationalId(error: unknown): boolean {
   const target = error.meta?.target;
   return Array.isArray(target) && target.includes('activeNationalId');
 }
+
+/** Chủ tài khoản của một lần nộp hồ sơ, dùng cho quyền xem ảnh hồ sơ (adm.access.ts) */
+export async function findSubmissionOwnerId(submissionId: string): Promise<string | undefined> {
+  const row = await prisma.artisanProfileSubmission.findUnique({
+    where: { id: submissionId },
+    select: { profile: { select: { userId: true } } },
+  });
+  return row?.profile.userId;
+}

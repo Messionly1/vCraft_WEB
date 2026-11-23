@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+const requestId = z.uuid();
+const nullableUuid = z.uuid().nullable().optional();
+const nullableDate = z.iso.date().nullable().optional();
+
+const editableFields = {
+  title: z.string().trim().min(1).max(150),
+  categoryId: nullableUuid,
+  referenceProductId: nullableUuid,
+  stageIds: z
+    .array(z.uuid())
+    .max(9)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Danh sách công đoạn không được trùng lặp.',
+    })
+    .optional(),
+  quantity: z.number().int().min(1).max(1_000_000).nullable().optional(),
+  description: z.string().max(5_000).nullable().optional(),
+  attachmentIds: z
+    .array(z.uuid())
+    .max(5)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Danh sách tệp đính kèm không được trùng lặp.',
+    })
+    .optional(),
+  budget: z.number().int().min(1).max(999_999_999_999).nullable().optional(),
+  bidDeadline: nullableDate,
+  deliveryDeadline: nullableDate,
+} as const;
+
+export const createQuoteRequestBody = z.object(editableFields).required({ title: true }).strict();
+
+export const updateQuoteRequestBody = z
+  .object({
+    ...Object.fromEntries(
+      Object.entries(editableFields).map(([key, schema]) => [key, schema.optional()]),
+    ),
+    version: z.number().int().min(1),
+  })
+  .strict() as z.ZodType<Partial<z.infer<typeof createQuoteRequestBody>> & { version: number }>;
+
+export const quoteRequestParams = z.object({ requestId }).strict();
+
+export type CreateQuoteRequestBody = z.infer<typeof createQuoteRequestBody>;
+export type UpdateQuoteRequestBody = z.infer<typeof updateQuoteRequestBody>;
+export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
