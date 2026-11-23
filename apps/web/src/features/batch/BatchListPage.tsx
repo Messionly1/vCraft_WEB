@@ -77,7 +77,17 @@ function BatchList() {
         <Card className="w-full max-w-3xl">
           <CardBody className="grid gap-4">
             <h2 className="font-display text-xl font-semibold">Tạo lô sản xuất</h2>
-            {options.resource.status === 'loading' && <SkeletonText lines={3} />}
+            {options.resource.status === 'loading' && (
+              <div role="status" aria-label="Đang tải biểu mẫu tạo lô" className="grid gap-4">
+                <Skeleton className="h-16" />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Skeleton className="h-16" />
+                  <Skeleton className="h-16" />
+                </div>
+                <Skeleton className="h-28" />
+                <Skeleton className="min-h-touch w-28" />
+              </div>
+            )}
             {options.resource.status === 'error' && (
               <ErrorBanner error={options.resource.error} onRetry={options.reload} />
             )}
@@ -118,24 +128,30 @@ function BatchList() {
       )}
       <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
         <FormField label="Sản phẩm">
-          <Select
-            value={productId ?? ''}
-            onChange={(event) => filter('productId', event.target.value)}
-            disabled={options.resource.status === 'loading'}
-          >
-            <option value="">Tất cả sản phẩm</option>
-            {productId &&
-              (options.resource.status !== 'ready' ||
-                !options.resource.data.some(({ id }) => id === productId)) && (
-                <option value={productId}>Sản phẩm đang lọc</option>
+          {options.resource.status === 'loading' ? (
+            <Skeleton className="min-h-touch" />
+          ) : (
+            <Select
+              value={productId ?? ''}
+              onChange={(event) => filter('productId', event.target.value)}
+            >
+              <option value="">Tất cả sản phẩm</option>
+              {options.resource.status === 'ready' && options.resource.data.length === 0 && (
+                <option disabled>Chưa có sản phẩm để lọc</option>
               )}
-            {options.resource.status === 'ready' &&
-              options.resource.data.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-          </Select>
+              {productId &&
+                (options.resource.status !== 'ready' ||
+                  !options.resource.data.some(({ id }) => id === productId)) && (
+                  <option value={productId}>Sản phẩm đang lọc</option>
+                )}
+              {options.resource.status === 'ready' &&
+                options.resource.data.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+            </Select>
+          )}
         </FormField>
         <FormField label="Trạng thái">
           <Select value={status ?? ''} onChange={(event) => filter('status', event.target.value)}>

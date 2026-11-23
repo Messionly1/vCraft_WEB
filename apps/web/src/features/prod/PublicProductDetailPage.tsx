@@ -26,7 +26,7 @@ function ProductGallery({ images, name }: Pick<Schemas['ProductPublic'], 'images
     <div className="grid min-w-0 content-start gap-3">
       <ImageFrame
         image={images[activeIndex]}
-        variant="large"
+        variant="medium"
         alt={name}
         ratio="4/3"
         priority={activeIndex === 0}
@@ -177,7 +177,14 @@ export default function PublicProductDetailPage() {
           <h1 className="sr-only">Chi tiết sản phẩm</h1>
           <Skeleton className="h-8 w-2/3" />
           <div className={detailColumns}>
-            <Skeleton className="aspect-[4/3] w-full rounded-card" />
+            <div className="grid content-start gap-3">
+              <Skeleton className="aspect-[4/3] w-full rounded-card" />
+              <div className="flex flex-wrap gap-2">
+                {[0, 1, 2].map((item) => (
+                  <Skeleton key={item} className="aspect-[4/3] w-16" />
+                ))}
+              </div>
+            </div>
             <Card padded>
               <SkeletonText lines={6} />
             </Card>

@@ -17,6 +17,7 @@ import {
   PageHeader,
   Pagination,
   Select,
+  Skeleton,
   SkeletonGrid,
   SkeletonText,
 } from '../../shared/ui';
@@ -30,7 +31,8 @@ import {
 } from './publicProductFilters';
 
 const path = '/san-pham';
-const grid = 'grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+const grid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4';
+const metadata = 'line-clamp-2 text-sm leading-5 text-ink-muted';
 
 function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
   return (
@@ -40,13 +42,21 @@ function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
         className="block h-full min-h-touch overflow-hidden rounded-card"
       >
         <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
-        <CardBody className="break-words">
-          <h2 className="text-base font-semibold">{product.name}</h2>
-          <p className="text-sm text-ink-muted">
+        <CardBody className="break-words sm:!p-3">
+          <h2 className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
+            {product.name}
+          </h2>
+          <p className="text-sm leading-5 text-ink-muted">
             Giá tham khảo <strong className="text-ink">{formatVnd(product.referencePrice)}</strong>
           </p>
-          {product.category && <p className="text-sm text-ink-muted">{product.category.name}</p>}
-          <p className="text-sm text-ink-muted">{product.showroom.name}</p>
+          {product.category && (
+            <p className={metadata} title={product.category.name}>
+              {product.category.name}
+            </p>
+          )}
+          <p className={metadata} title={product.showroom.name}>
+            {product.showroom.name}
+          </p>
         </CardBody>
       </Link>
     </Card>
@@ -115,21 +125,28 @@ export default function PublicProductListPage() {
             </FormField>
           </form>
           <FormField label="Phân loại" className="min-w-0">
-            <Select
-              value={categoryId}
-              disabled={categories.status !== 'ready'}
-              onChange={(event) => updateFilters({ categoryId: event.target.value })}
-            >
-              <option value="">Tất cả phân loại</option>
-              {categoryId && !categoryItems.some((item) => item.id === categoryId) && (
-                <option value={categoryId}>Phân loại đã chọn</option>
-              )}
-              {categoryItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
+            {categories.status === 'loading' ? (
+              <Skeleton className="min-h-touch" />
+            ) : (
+              <Select
+                value={categoryId}
+                disabled={categories.status !== 'ready'}
+                onChange={(event) => updateFilters({ categoryId: event.target.value })}
+              >
+                <option value="">Tất cả phân loại</option>
+                {categories.status === 'ready' && categoryItems.length === 0 && (
+                  <option disabled>Chưa có phân loại</option>
+                )}
+                {categoryId && !categoryItems.some((item) => item.id === categoryId) && (
+                  <option value={categoryId}>Phân loại đã chọn</option>
+                )}
+                {categoryItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </FormField>
           <FormField label="Sắp xếp" className="min-w-0">
             <Select
