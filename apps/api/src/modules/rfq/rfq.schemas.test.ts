@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createQuoteRequestBody, updateQuoteRequestBody } from './rfq.schemas';
+import {
+  createQuoteRequestBody,
+  listQuoteRequestsQuery,
+  updateQuoteRequestBody,
+} from './rfq.schemas';
 
 describe('RFQ-03 request schemas', () => {
   it('accepts a title-only draft and preserves explicit nulls', () => {
@@ -34,4 +38,19 @@ describe('RFQ-03 request schemas', () => {
     expect(updateQuoteRequestBody.safeParse({ title: 'Mới' }).success).toBe(false);
     expect(updateQuoteRequestBody.safeParse({ version: 1, unknown: true }).success).toBe(false);
   });
+});
+
+describe('RFQ-04 list query schema', () => {
+  it('defaults to OPEN page 1 and coerces an explicit page', () => {
+    expect(listQuoteRequestsQuery.parse({})).toEqual({ state: 'OPEN', page: 1 });
+    expect(listQuoteRequestsQuery.parse({ state: 'ALL', page: '2' })).toEqual({
+      state: 'ALL',
+      page: 2,
+    });
+  });
+
+  it.each([{ state: 'DRAFT' }, { page: 0 }, { categoryId: 'not-a-uuid' }, { extra: true }])(
+    'rejects invalid query %#',
+    (query) => expect(listQuoteRequestsQuery.safeParse(query).success).toBe(false),
+  );
 });

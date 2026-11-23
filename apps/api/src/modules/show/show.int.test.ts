@@ -10,7 +10,13 @@ import { prisma } from '../../shared/db/prisma';
 import { withTx } from '../../shared/db/tx';
 import { redis } from '../../shared/redis/client';
 import { vnDate } from '../../shared/time/vn';
-import { createDraftShowroom, findMatchingArtisanIds, getShowroomRefs, isMatch } from './index';
+import {
+  createDraftShowroom,
+  findMatchingArtisanIds,
+  findMatchingRequestIds,
+  getShowroomRefs,
+  isMatch,
+} from './index';
 import { isInsideVillage } from './show.geo';
 import { slugify } from './show.slug';
 
@@ -495,7 +501,10 @@ describe('owner showroom API', () => {
     const categoryMatch = { categoryId: category.id, stageIds: [] };
     await prisma.user.update({ where: { id: artisan.id }, data: { status: 'LOCKED' } });
     await expect(withTx((tx) => findMatchingArtisanIds(tx, categoryMatch))).resolves.toEqual([]);
-    await expect(isMatch(artisan.id, categoryMatch)).resolves.toBe(true);
+    await expect(isMatch(artisan.id, categoryMatch)).resolves.toBe(false);
+    await expect(
+      findMatchingRequestIds(artisan.id, [{ id: absent, ...categoryMatch }]),
+    ).resolves.toEqual(new Set());
     await expect(isMatch(absent, categoryMatch)).resolves.toBe(false);
   });
 
