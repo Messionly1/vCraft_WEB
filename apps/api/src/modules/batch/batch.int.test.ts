@@ -11,7 +11,7 @@ import { withTx } from '../../shared/db/tx';
 import { redis } from '../../shared/redis/client';
 import { addDays, vnDate } from '../../shared/time/vn';
 import * as codes from './batch.code';
-import { getBatchRefs, lockOwnedBatch } from './index';
+import { batchNotFoundError, getBatchRefs, lockBatchForShowroom, lockOwnedBatch } from './index';
 
 const app = createApp();
 const path = '/api/v1/me/batches';
@@ -319,6 +319,12 @@ describe('artisan batches', () => {
       (await patch(id, { version: version + 1, startDate: addDays(vnDate(), 1) }).expect(400)).body
         .code,
     ).toBe('ERR-BATCH-02');
+    // note / version không có mã riêng: giữ ERR-BATCH-01 nhưng không báo sai về số lượng
+    for (const body of [{ version: version + 1, note: 'x'.repeat(501) }, { version: 'v' }]) {
+      const rejected = (await patch(id, body).expect(400)).body;
+      expect(rejected.code).toBe('ERR-BATCH-01');
+      expect(rejected.message).not.toMatch(/Số lượng/);
+    }
   });
 
   it('adds, orders, edits and removes milestones and their photo attachments (L2)', async () => {
@@ -401,7 +407,11 @@ describe('artisan batches', () => {
       { images: [], code: 'ERR-BATCH-03', field: 'images' },
       { images: {}, code: 'ERR-MEDIA-10', field: 'images' },
       { images: [{ mediaId: 'invalid' }], code: 'ERR-MEDIA-10', field: 'images[0].mediaId' },
-      { images: [{ ...image, alt: 'a'.repeat(151) }], code: 'ERR-MEDIA-10', field: 'images[0].alt' },
+      {
+        images: [{ ...image, alt: 'a'.repeat(151) }],
+        code: 'ERR-MEDIA-10',
+        field: 'images[0].alt',
+      },
     ];
     for (const { images, code, field } of invalidImages) {
       const body = { ...original, images };
@@ -564,6 +574,15 @@ describe('artisan batches', () => {
     await expect(load(first.id, artisan.showroomId)).resolves.toEqual(expected);
     await expect(load(first.id, other.showroomId)).resolves.toBeNull();
     await expect(load('malformed', artisan.showroomId)).resolves.toBeNull();
+
+    const lock = (id: string, showroomId: string) =>
+      withTx((tx) => lockBatchForShowroom(tx, id, showroomId));
+    await expect(lock(first.id, artisan.showroomId)).resolves.toEqual({ kind: 'owned', batch: expected });
+    await expect(lock(first.id, other.showroomId)).resolves.toEqual({ kind: 'notOwned' });
+    await expect(lock(first.id, '')).resolves.toEqual({ kind: 'notOwned' });
+    await expect(lock(randomUUID(), artisan.showroomId)).resolves.toEqual({ kind: 'notFound' });
+    await expect(lock('malformed', artisan.showroomId)).resolves.toEqual({ kind: 'notFound' });
+    expect(batchNotFoundError()).toMatchObject({ code: 'ERR-BATCH-09', status: 404, message: 'Không tìm thấy lô.' });
   });
 
   it('serializes completion and milestone creation', async () => {

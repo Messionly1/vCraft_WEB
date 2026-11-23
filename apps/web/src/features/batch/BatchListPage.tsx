@@ -13,6 +13,8 @@ import {
   PageHeader,
   Pagination,
   Select,
+  Skeleton,
+  SkeletonGrid,
   SkeletonText,
   STATUS,
   StatusBadge,
@@ -24,6 +26,7 @@ import { createBatch, listMyBatches } from './api';
 import { BatchForm } from './BatchForm';
 
 const path = '/xuong/lo';
+const batchGrid = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
 
 async function loadProducts(signal: AbortSignal) {
   const first = await listMyProducts({ page: 1 }, signal);
@@ -71,7 +74,7 @@ function BatchList() {
         actions={!creating && <ButtonLink to={`?${createParams}`}>Tạo lô</ButtonLink>}
       />
       {creating && (
-        <Card>
+        <Card className="w-full max-w-3xl">
           <CardBody className="grid gap-4">
             <h2 className="font-display text-xl font-semibold">Tạo lô sản xuất</h2>
             {options.resource.status === 'loading' && <SkeletonText lines={3} />}
@@ -152,13 +155,23 @@ function BatchList() {
           onRetry={options.reload}
         />
       )}
-      {resource.status === 'loading' && <SkeletonText lines={5} />}
+      {resource.status === 'loading' && (
+        <SkeletonGrid count={3} className={batchGrid} mediaClassName={null}>
+          <SkeletonText lines={4} />
+          <Skeleton className="min-h-touch w-28" />
+        </SkeletonGrid>
+      )}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && (
         <>
           {resource.data.items.length === 0 ? (
             <EmptyState
               title={status || productId ? 'Không có lô phù hợp' : 'Chưa có lô sản xuất'}
+              description={
+                page > 1 || status || productId
+                  ? 'Thử điều chỉnh bộ lọc hoặc xem tất cả lô.'
+                  : 'Tạo lô để ghi nhật ký sản xuất cho sản phẩm.'
+              }
               action={
                 page > 1 || status || productId ? (
                   <ButtonLink to={path}>Xem tất cả</ButtonLink>
@@ -168,13 +181,15 @@ function BatchList() {
               }
             />
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className={batchGrid}>
               {resource.data.items.map((batch) => (
                 <li key={batch.id} className="min-w-0">
                   <Card className="h-full">
                     <CardBody className="grid gap-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="break-words font-mono font-semibold">{batch.code}</h2>
+                        <h2 className="min-w-0 break-words font-mono font-semibold">
+                          {batch.code}
+                        </h2>
                         <StatusBadge kind="batch" status={batch.status} />
                       </div>
                       <p className="break-words font-medium">{batch.product.name}</p>
@@ -188,9 +203,12 @@ function BatchList() {
                             {formatCalendarDate(batch.startDate)}
                           </time>
                         </p>
-                        <p>
-                          {batch.isLinkedToAllotment ? 'Đã gắn phần việc' : 'Chưa gắn phần việc'}
-                        </p>
+                        <StatusBadge
+                          label={
+                            batch.isLinkedToAllotment ? 'Đã gắn phần việc' : 'Chưa gắn phần việc'
+                          }
+                          tone={batch.isLinkedToAllotment ? 'info' : 'neutral'}
+                        />
                       </div>
                       <div>
                         <ButtonLink to={`${path}/${batch.id}`} variant="secondary">

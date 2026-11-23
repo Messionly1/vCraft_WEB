@@ -74,18 +74,34 @@ async function milestoneData(tx: Tx, input: MilestoneInput) {
   };
 }
 
+function recentBatchCacheKeys(productId: string, showroomSlug: string | null): string[] {
+  return [
+    `cache:product:${productId}`,
+    ...(showroomSlug ? [`cache:showroom:${showroomSlug}`] : []),
+  ];
+}
+
 async function withLockedBatch<T>(
   showroomId: string,
   id: string,
   write: (tx: Tx, batch: LockedBatch) => Promise<T>,
+  { changesRecentBatches = false } = {},
 ): Promise<T> {
-  const { code, result } = await withTx(async (tx) => {
+  const { keys, result } = await withTx(async (tx) => {
     if (!(await lockRow(tx, 'Batch', id))) throw notFound();
     const batch = await repository.findBatchForWrite(tx, id, showroomId);
     if (!batch) throw notFound();
-    return { code: batch.code, result: await write(tx, batch) };
+    const keys = [`cache:trace:${batch.code}`];
+    if (changesRecentBatches) {
+      const { productId, showroom } = await tx.batch.findUniqueOrThrow({
+        where: { id: batch.id },
+        select: { productId: true, showroom: { select: { slug: true } } },
+      });
+      keys.push(...recentBatchCacheKeys(productId, showroom.slug));
+    }
+    return { keys, result: await write(tx, batch) };
   });
-  await invalidate(`cache:trace:${code}`);
+  await invalidate(...keys);
   return result;
 }
 
@@ -120,7 +136,7 @@ export async function createBatch(artisan: ArtisanShowroom, input: BatchInput) {
   const { productId, startDate, ...data } = input;
   for (let retries = 0; ; retries++) {
     try {
-      const result = await withTx(async (tx) => {
+      const { result, keys } = await withTx(async (tx) => {
         const product = await repository.findEligibleProduct(tx, productId, artisan.showroomId);
         if (!product) throw batchErrors.create('ERR-BATCH-11');
         checkNotFuture(startDate, 'ERR-BATCH-02');
@@ -132,9 +148,16 @@ export async function createBatch(artisan: ArtisanShowroom, input: BatchInput) {
           startDate: calendarDate(startDate),
           status: 'IN_PRODUCTION',
         });
-        return readDetail(artisan, batch.id, tx);
+        const { slug } = await tx.showroom.findUniqueOrThrow({
+          where: { id: product.showroomId },
+          select: { slug: true },
+        });
+        return {
+          result: await readDetail(artisan, batch.id, tx),
+          keys: recentBatchCacheKeys(product.id, slug),
+        };
       });
-      await invalidate(`cache:trace:${result.code}`);
+      await invalidate(`cache:trace:${result.code}`, ...keys);
       return result;
     } catch (error) {
       // PostgreSQL hủy transaction khi mã bị trùng; lần thử sau dùng transaction mới.
@@ -174,12 +197,17 @@ export function updateBatch(
 }
 
 export function deleteBatch(showroomId: string, id: string) {
-  return withLockedBatch(showroomId, id, async (tx, batch) => {
-    if (batch.status !== 'IN_PRODUCTION' || batch._count.milestones || batch._count.allotments) {
-      throw batchErrors.create('ERR-BATCH-08');
-    }
-    await repository.deleteBatch(tx, batch.id);
-  });
+  return withLockedBatch(
+    showroomId,
+    id,
+    async (tx, batch) => {
+      if (batch.status !== 'IN_PRODUCTION' || batch._count.milestones || batch._count.allotments) {
+        throw batchErrors.create('ERR-BATCH-08');
+      }
+      await repository.deleteBatch(tx, batch.id);
+    },
+    { changesRecentBatches: true },
+  );
 }
 
 async function saveMilestone(
@@ -233,14 +261,19 @@ export function deleteBatchMilestone(showroomId: string, id: string, milestoneId
 }
 
 export function completeBatch(artisan: ArtisanShowroom, id: string) {
-  return withLockedBatch(artisan.showroomId, id, async (tx, batch) => {
-    requireInProduction(batch);
-    if (batch._count.milestones === 0) throw batchErrors.create('ERR-BATCH-07');
-    await repository.updateBatch(tx, batch.id, {
-      status: 'COMPLETED',
-      completedDate: calendarDate(vnDate()),
-      version: { increment: 1 },
-    });
-    return readDetail(artisan, batch.id, tx);
-  });
+  return withLockedBatch(
+    artisan.showroomId,
+    id,
+    async (tx, batch) => {
+      requireInProduction(batch);
+      if (batch._count.milestones === 0) throw batchErrors.create('ERR-BATCH-07');
+      await repository.updateBatch(tx, batch.id, {
+        status: 'COMPLETED',
+        completedDate: calendarDate(vnDate()),
+        version: { increment: 1 },
+      });
+      return readDetail(artisan, batch.id, tx);
+    },
+    { changesRecentBatches: true },
+  );
 }

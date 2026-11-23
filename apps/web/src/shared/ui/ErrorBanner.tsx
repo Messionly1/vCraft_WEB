@@ -40,9 +40,10 @@ export interface ErrorBannerProps {
   /** Có thì hiện nút "Thử lại" */
   onRetry?: () => void;
   className?: string;
+  action?: ReactNode;
 }
 
-export function ErrorBanner({ error, title, onRetry, className }: ErrorBannerProps) {
+export function ErrorBanner({ error, title, onRetry, className, action }: ErrorBannerProps) {
   const code = error instanceof ApiError ? error.code : undefined;
   // Ghi console một lần mỗi khi lỗi đổi, không ghi trong lúc render (StrictMode render 2 lần)
   useEffect(() => {
@@ -53,20 +54,21 @@ export function ErrorBanner({ error, title, onRetry, className }: ErrorBannerPro
       role="alert"
       className={cn(
         'flex flex-col gap-3 rounded-card border border-danger/30 bg-danger-soft p-4 text-sm',
-        'animate-fade-in sm:flex-row sm:items-center',
+        'motion-safe:animate-fade-in sm:flex-row sm:flex-wrap sm:items-center',
         className,
       )}
     >
-      <div className="flex-1">
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {title && <p className="font-semibold text-danger">{title}</p>}
         <p className="text-ink">{errorMessage(error)}</p>
-        {code && <p className="mt-1 text-xs text-ink-muted">Mã lỗi: {code}</p>}
+        {code && <p className="mt-1 text-xs text-danger">Mã lỗi: {code}</p>}
       </div>
       {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry} className="self-start sm:self-auto">
+        <Button variant="secondary" onClick={onRetry} className="self-start sm:self-auto">
           Thử lại
         </Button>
       )}
+      {action}
     </div>
   );
 }

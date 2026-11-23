@@ -23,6 +23,8 @@ const schema = z.object({
   EMAIL_ENABLED: bool,
   /** Số proxy tin cậy trước api; 0 = không tin X-Forwarded-For */
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  /** Số request / phút / IP cho toàn bộ /api/v1 (design §9.3); test nâng lên để chạy song song */
+  API_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(600),
 });
 
 export type Env = z.infer<typeof schema>;

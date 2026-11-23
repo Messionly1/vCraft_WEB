@@ -11,10 +11,12 @@ import {
   CardMedia,
   EmptyState,
   ErrorBanner,
+  FanPattern,
   FormField,
   ImageFrame,
   ImageUploader,
   Input,
+  Logo,
   PageHeader,
   Pagination,
   Select,
@@ -223,6 +225,24 @@ export default function UiShowcasePage() {
           </>
         }
       />
+
+      <Section title="Logo và họa tiết nan quạt">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="relative isolate flex flex-wrap items-center gap-4 overflow-hidden rounded-card bg-paper-light p-4 text-brand-dark">
+            <FanPattern density="sparse" className="-z-10" />
+            <Logo variant="full" size={160} />
+            <Logo variant="mark" size={24} />
+          </div>
+          <div className="relative isolate flex items-center overflow-hidden rounded-card bg-brand-900 p-4 text-paper-light">
+            <FanPattern density="regular" className="-z-10" />
+            <Logo variant="full" size={160} />
+          </div>
+          <div className="relative isolate flex items-center overflow-hidden rounded-card bg-accent-50 p-4 text-accent">
+            <FanPattern density="dense" opacity={0.15} className="-z-10" />
+            <Logo variant="mark" size={48} />
+          </div>
+        </div>
+      </Section>
 
       <Section title="Màu">
         {SWATCHES.map((g) => (
