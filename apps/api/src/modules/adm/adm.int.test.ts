@@ -8,6 +8,8 @@ import type { Schema } from '../../contract';
 import { prisma } from '../../shared/db/prisma';
 import { errorHandler } from '../../shared/http/errorHandler';
 import { connectRedis, redis } from '../../shared/redis/client';
+import { addDays, vnDate, vnStartOfDay } from '../../shared/time/vn';
+import { passwordPolicy } from '../auth';
 import { authRouter } from '../auth/auth.routes';
 import { admRouter } from './adm.routes';
 
@@ -99,6 +101,269 @@ describeDb('ADM profile moderation', () => {
   });
   afterAll(async () => {
     await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
+  });
+
+  const createPath = '/api/v1/admin/artisans';
+  const resubmitPath = '/api/v1/me/artisan-profile/resubmit';
+  const auditPath = '/api/v1/admin/audit-logs';
+  const form = (mediaId: string = randomUUID()) => ({
+    ownerName: '  Workshop Owner  ',
+    nationalId: String(idPrefix++) + '1234',
+    phone: '0912345678',
+    workshopAddress: 'New workshop address',
+    workshopImages: [{ mediaId }],
+  });
+  async function profileImage(uploaderId: string) {
+    return prisma.mediaAsset.create({
+      data: {
+        uploaderId,
+        context: 'PROFILE',
+        visibility: 'PRIVATE',
+        sizeBytes: 100,
+        originalName: 'test.webp',
+        mimeType: 'image/webp',
+        storageKey: randomUUID(),
+      },
+    });
+  }
+  const auditList = (query: Record<string, string | number | undefined> = {}) =>
+    admin.auth(request(app).get(auditPath)).query(query);
+
+  it('resubmits only the signed-in owner, preserving the reviewed submission and its media', async () => {
+    const owner = await loginAs('ARTISAN_UNAPPROVED');
+    const stranger = await loginAs('ARTISAN_UNAPPROVED');
+    const profile = await seedProfile({}, owner.user.id);
+    await reject(profile.id).expect(200);
+    const before = (await detail(profile.id).expect(200)).body.submissions[0];
+    const image = await profileImage(owner.user.id);
+    await prisma.mediaAttachment.create({
+      data: {
+        ownerType: 'PROFILE_WORKSHOP',
+        ownerId: profile.submissions[0]!.id,
+        mediaId: image.id,
+      },
+    });
+    const input = { ...form(image.id), userId: owner.user.id, profileId: profile.id };
+    const denied = await stranger.auth(request(app).post(resubmitPath)).send(input).expect(409);
+    expect(denied.body.code).toBe('ERR-ADM-08');
+    const responses = await Promise.all(
+      [1, 2].map(() => owner.auth(request(app).post(resubmitPath)).send(input)),
+    );
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(responses.find(({ status }) => status === 409)?.body.code).toBe('ERR-ADM-08');
+    expect(responses.find(({ status }) => status === 200)?.body).toMatchObject({
+      id: profile.id,
+      status: 'PENDING',
+      submissionCount: 2,
+      ownerName: input.ownerName.trim(),
+      workshopImages: [{ id: image.id }],
+    });
+    expect((await detail(profile.id).expect(200)).body.submissions).toEqual([
+      { submissionNo: 2, decision: 'PENDING', submittedAt: expect.any(String) },
+      before,
+    ]);
+    expect((await list().expect(200)).body.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: profile.id, submissionCount: 2 })]),
+    );
+    expect(await prisma.mediaAttachment.count({ where: { mediaId: image.id } })).toBe(2);
+    const notices = await prisma.notification.findMany({
+      where: { type: 'NTF_18', targetId: profile.id },
+    });
+    expect(notices.map((n) => n.recipientId).sort()).toEqual(
+      [admin.user.id, otherAdmin.user.id].sort(),
+    );
+  });
+
+  it('rechecks national IDs and image ownership, rolling back a failed resubmission', async () => {
+    const owner = await loginAs('ARTISAN_UNAPPROVED');
+    const profile = await seedProfile({}, owner.user.id);
+    await reject(profile.id).expect(200);
+    const holder = await createArtisan();
+    const adminId = '555555555555';
+    await prisma.user.update({ where: { id: admin.user.id }, data: { adminNationalId: adminId } });
+    const image = await profileImage(admin.user.id);
+    const input = form(image.id);
+    const send = (patch: object) =>
+      owner.auth(request(app).post(resubmitPath)).send({ ...input, ...patch });
+    expect(
+      (await send({ nationalId: holder.artisanProfile!.nationalId }).expect(409)).body.code,
+    ).toBe('ERR-ADM-03');
+    expect((await send({ nationalId: adminId }).expect(409)).body.code).toBe('ERR-ADM-04');
+    expect((await send({ nationalId: '1234' }).expect(400)).body.code).toBe('ERR-ADM-02');
+    expect((await send({ ownerName: '  ' }).expect(400)).body.code).toBe('ERR-ADM-01');
+    expect((await send({ workshopImages: [] }).expect(400)).body.code).toBe('ERR-ADM-05');
+    expect((await send({}).expect(400)).body.code).toBe('ERR-MEDIA-10');
+    expect(await effects(profile)).toMatchObject({
+      row: { status: 'REJECTED', submissionCount: 1 },
+      submissions: [{ decision: 'REJECTED' }],
+    });
+    expect(await prisma.notification.count({ where: { type: 'NTF_18' } })).toBe(0);
+  });
+
+  it('creates an approved artisan with a draft showroom and a usable one-time initial password', async () => {
+    const image = await profileImage(admin.user.id);
+    const input = { ...form(image.id), email: 'new-owner@example.test' };
+    const send = (body: object) => admin.auth(request(app).post(createPath)).send(body);
+    const response = await send(input).expect(201);
+    const { user, initialPassword } = response.body as Schema<'AdminCreateArtisanResult'>;
+    expect(passwordPolicy.safeParse(initialPassword).success).toBe(true);
+    expect(initialPassword).toHaveLength(12);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(user).toMatchObject({
+      role: 'ARTISAN',
+      artisanProfileStatus: 'APPROVED',
+      email: input.email,
+    });
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      include: { artisanProfile: { include: { submissions: true } }, showroom: true },
+    });
+    expect(stored).toMatchObject({
+      mustChangePassword: true,
+      showroom: { status: 'DRAFT' },
+      artisanProfile: {
+        status: 'APPROVED',
+        reviewedById: admin.user.id,
+        submissions: [{ submissionNo: 1, decision: 'APPROVED', decidedById: admin.user.id }],
+      },
+    });
+    expect((await detail(stored.artisanProfile!.id).expect(200)).body.workshopImages).toMatchObject(
+      [{ id: image.id }],
+    );
+    const logs = await prisma.auditLog.findMany();
+    expect(logs).toMatchObject([
+      {
+        action: 'ARTISAN_CREATE',
+        targetType: 'USER',
+        actorId: admin.user.id,
+        targetId: user.id,
+        targetLabel: input.email,
+      },
+    ]);
+    expect(JSON.stringify(logs)).not.toContain(initialPassword);
+    expect(JSON.stringify(logs)).not.toContain(input.nationalId);
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: input.email, password: initialPassword })
+      .expect(200);
+    expect(login.body.user).toMatchObject({ id: user.id, mustChangePassword: true });
+    expect(
+      (await send({ ...form(image.id), email: input.email.toUpperCase() }).expect(409)).body.code,
+    ).toBe('ERR-AUTH-04');
+  });
+
+  it('applies registration validation and national-ID uniqueness before creating an account', async () => {
+    const holder = await createArtisan();
+    const adminNationalId = '555555555555';
+    await prisma.user.update({ where: { id: admin.user.id }, data: { adminNationalId } });
+    const image = await profileImage(admin.user.id);
+    const input = { ...form(image.id), email: 'validation@example.test' };
+    const cases: [object, number, string][] = [
+      [{ email: 'invalid' }, 400, 'ERR-ADM-01'],
+      [{ workshopAddress: '   short   ' }, 400, 'ERR-ADM-01'],
+      [{ nationalId: '1234' }, 400, 'ERR-ADM-02'],
+      [{ nationalId: holder.artisanProfile!.nationalId }, 409, 'ERR-ADM-03'],
+      [{ nationalId: adminNationalId }, 409, 'ERR-ADM-04'],
+      [{ workshopImages: [] }, 400, 'ERR-ADM-05'],
+      [{ workshopImages: [{ mediaId: 'invalid' }] }, 400, 'ERR-MEDIA-10'],
+    ];
+    for (const [patch, status, code] of cases) {
+      const response = await admin
+        .auth(request(app).post(createPath))
+        .send({ ...input, ...patch })
+        .expect(status);
+      expect(response.body.code).toBe(code);
+    }
+    expect(await prisma.user.findUnique({ where: { email: input.email } })).toBeNull();
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
+
+  it('rolls back admin creation when a foreign image cannot be attached', async () => {
+    const image = await profileImage(otherAdmin.user.id);
+    const email = 'rollback@example.test';
+    const response = await admin
+      .auth(request(app).post(createPath))
+      .send({ ...form(image.id), email })
+      .expect(400);
+    expect(response.body.code).toBe('ERR-MEDIA-10');
+    expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
+    expect(await prisma.showroom.count()).toBe(0);
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
+
+  it.each(['BUYER', 'ARTISAN', 'ARTISAN_UNAPPROVED'] as const)(
+    'denies admin operations to %s',
+    async (role) => {
+      const { auth } = await loginAs(role);
+      for (const response of [
+        await auth(request(app).post(createPath)).send({}),
+        await auth(request(app).get(auditPath)),
+      ]) {
+        expect(response.status).toBe(403);
+        expect(response.body.code).toBe('ERR-AUTH-03');
+      }
+    },
+  );
+
+  it('exposes audit logs only for reads', async () => {
+    const id = randomUUID();
+    await admin.auth(request(app).post(auditPath)).expect(404);
+    await admin.auth(request(app).patch(auditPath + '/' + id)).expect(404);
+    await admin.auth(request(app).delete(auditPath + '/' + id)).expect(404);
+  });
+
+  it('filters inclusive Vietnam calendar dates and pages audit entries newest first', async () => {
+    const today = vnDate();
+    const first = addDays(today, -6);
+    const startMs = vnStartOfDay(first).getTime();
+    const endMs = vnStartOfDay(addDays(today, 1)).getTime();
+    const row = (ms: number, offset: number) => ({
+      id: randomUUID(),
+      actorId: offset === 1 ? otherAdmin.user.id : admin.user.id,
+      action: offset === 1 ? ('PROFILE_REJECT' as const) : ('PROFILE_APPROVE' as const),
+      targetId: randomUUID(),
+      targetType: 'ARTISAN_PROFILE' as const,
+      targetLabel: 'Test workshop',
+      createdAt: new Date(ms),
+    });
+    const rows = Array.from({ length: 50 }, (_, i) => row(startMs + i, i));
+    const last = row(endMs - 1, 50);
+    await prisma.auditLog.createMany({
+      data: [row(startMs - 1, -1), ...rows, last, row(endMs, 51)],
+    });
+    const firstPage = await auditList().expect(200);
+    expect(firstPage.body.meta).toEqual({ page: 1, pageSize: 50, total: 51 });
+    const logIds = (res: request.Response) =>
+      (res.body.items as Schema<'AuditLogItem'>[]).map((item) => item.id);
+    expect(logIds(firstPage)).toEqual([
+      last.id,
+      ...rows
+        .slice(1)
+        .reverse()
+        .map((item) => item.id),
+    ]);
+    expect(logIds(await auditList({ page: 2 }).expect(200))).toEqual([rows[0]!.id]);
+    expect(logIds(await auditList({ from: today }).expect(200))).toEqual([last.id]);
+    // Only `to` given: the window is the 7 days ending at `to`, so the row of the day before counts.
+    expect((await auditList({ to: first }).expect(200)).body.meta.total).toBe(51);
+    for (const filter of [{ actorId: otherAdmin.user.id }, { action: 'PROFILE_REJECT' }]) {
+      const response = await auditList(filter).expect(200);
+      expect(logIds(response)).toEqual([rows[1]!.id]);
+      expect(response.body.items[0].actor).toEqual({
+        id: otherAdmin.user.id,
+        displayName: otherAdmin.user.displayName,
+      });
+    }
+  });
+
+  it.each([
+    { from: '2026-03-01', to: '2026-02-28' },
+    { from: '2026-02-30' },
+    { to: 'yesterday' },
+    { action: 'unknown' },
+    { actorId: '123' },
+  ])('rejects invalid audit filters %o', async (query) => {
+    expect((await auditList(query).expect(400)).body.code).toBe('ERR-ADM-11');
   });
 
   describe('listArtisanProfiles', () => {

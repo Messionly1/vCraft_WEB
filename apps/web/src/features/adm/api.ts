@@ -42,3 +42,24 @@ export function rejectArtisanProfile(id: string, body: Schemas['ReasonInput']) {
     body,
   });
 }
+
+export function resubmitArtisanProfile(body: Schemas['ArtisanProfileInput']) {
+  return apiFetch<Schemas['ArtisanProfileSelf']>('/me/artisan-profile/resubmit', {
+    method: 'POST',
+    body,
+  });
+}
+
+export function createArtisanByAdmin(body: Schemas['AdminCreateArtisanInput']) {
+  return apiFetch<Schemas['AdminCreateArtisanResult']>('/admin/artisans', { method: 'POST', body });
+}
+
+export function listAuditLogs(
+  query: { page: number; from?: string; to?: string; actorId?: string; action?: string },
+  signal: AbortSignal,
+) {
+  return apiFetch<{ items: Schemas['AuditLogItem'][]; meta: Schemas['PageMeta'] }>(
+    '/admin/audit-logs',
+    { query, signal },
+  );
+}

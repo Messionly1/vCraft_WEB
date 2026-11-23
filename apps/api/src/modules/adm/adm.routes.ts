@@ -12,7 +12,7 @@ import { rateLimit } from '../../shared/redis/rateLimit';
 import './adm.access';
 import * as controller from './adm.controller';
 import { admErrors } from './adm.errors';
-import { profileParams, reasonInput } from './adm.schemas';
+import { auditQuery, profileParams, reasonInput } from './adm.schemas';
 
 export const admRouter = Router();
 
@@ -104,4 +104,24 @@ admRouter.get(
   authenticate('getMyArtisanProfile'),
   requireRole('ARTISAN'),
   controller.getMyArtisanProfile,
+);
+
+admRouter.post(
+  '/me/artisan-profile/resubmit',
+  authenticate('resubmitArtisanProfile'),
+  requireRole('ARTISAN'),
+  controller.resubmitArtisanProfile,
+);
+admRouter.post(
+  '/admin/artisans',
+  authenticate('createArtisanByAdmin'),
+  admin,
+  controller.createArtisanByAdmin,
+);
+admRouter.get(
+  '/admin/audit-logs',
+  authenticate('listAuditLogs'),
+  admin,
+  validate({ query: auditQuery }, 'ERR-ADM-11', admErrors.messages['ERR-ADM-11']),
+  controller.listAuditLogs,
 );

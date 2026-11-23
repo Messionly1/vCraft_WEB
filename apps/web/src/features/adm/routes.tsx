@@ -1,5 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
+import AuditPage from './AuditPage';
+import CreateArtisanPage from './CreateArtisanPage';
 import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const admRoutes: RouteObject[] = [
@@ -71,12 +73,7 @@ export const admRoutes: RouteObject[] = [
     path: '/quan-tri/tai-khoan/tao-nghe-nhan',
     element: (
       <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage
-          scr="SCR-40"
-          title="Tạo tài khoản Artisan"
-          owner="Thắng"
-          task="TASK-ADM-06"
-        />
+        <CreateArtisanPage />
       </RequireRole>
     ),
   },
@@ -84,7 +81,7 @@ export const admRoutes: RouteObject[] = [
     path: '/quan-tri/nhat-ky',
     element: (
       <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage scr="SCR-45" title="Audit log" owner="Thắng" task="TASK-ADM-07" />
+        <AuditPage />
       </RequireRole>
     ),
   },

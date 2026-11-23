@@ -1,7 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
 import { PAGE_SIZE, skipTake } from '../../shared/http/pagination';
-import type { ListQuery } from './adm.schemas';
+import { vnStartOfDay } from '../../shared/time/vn';
+import type { AuditQuery, ListQuery, ProfileInput } from './adm.schemas';
 
 const withOwner = { user: { select: { email: true, status: true } } } as const;
 
@@ -82,8 +83,8 @@ export async function recordReview(tx: Tx, id: string, actorId: string, review: 
   });
 }
 
-export function findOwnProfile(userId: string) {
-  return prisma.artisanProfile.findUnique({
+export function findOwnProfile(userId: string, db: Tx | typeof prisma = prisma) {
+  return db.artisanProfile.findUnique({
     where: { userId },
     select: {
       id: true,
@@ -104,11 +105,16 @@ export function findOwnProfile(userId: string) {
 /** Which uniqueness rule an artisan registration would break, checked before the slow image work. */
 export async function findRegistrationConflict(
   db: Tx | typeof prisma,
-  email: string,
+  email: string | undefined,
   nationalId: string,
 ): Promise<'EMAIL' | 'ADMIN_NATIONAL_ID' | 'ACTIVE_NATIONAL_ID' | null> {
   const [user, admin, profile] = await Promise.all([
-    db.user.findUnique({ where: { email }, select: { id: true } }),
+    email
+      ? db.user.findFirst({
+          where: { email: { equals: email, mode: 'insensitive' } },
+          select: { id: true },
+        })
+      : null,
     db.user.findUnique({ where: { adminNationalId: nationalId }, select: { id: true } }),
     db.artisanProfile.findUnique({ where: { activeNationalId: nationalId }, select: { id: true } }),
   ]);
@@ -128,17 +134,19 @@ export interface NewArtisan {
 }
 
 /**
- * User (ARTISAN, ACTIVE) + ArtisanProfile (PENDING, submission 1) + its first submission, in `tx` (A1).
+ * Create an active artisan and the initial submission. Admin-created profiles start approved.
  * Email and activeNationalId are unique: a concurrent duplicate fails here with P2002.
  */
-export async function createArtisanAccount(tx: Tx, input: NewArtisan) {
+export async function createArtisanAccount(tx: Tx, input: NewArtisan, reviewerId?: string) {
   const { email, passwordHash, ownerName, nationalId, phone, workshopAddress } = input;
   const fields = { ownerName, nationalId, phone, workshopAddress };
+  const reviewedAt = new Date();
   const user = await tx.user.create({
     data: {
       email,
       passwordHash,
       role: 'ARTISAN',
+      mustChangePassword: !!reviewerId,
       status: 'ACTIVE',
       displayName: ownerName,
       phone,
@@ -146,17 +154,37 @@ export async function createArtisanAccount(tx: Tx, input: NewArtisan) {
         create: {
           ...fields,
           activeNationalId: nationalId,
-          submissions: { create: { ...fields, submissionNo: 1 } },
+          ...(reviewerId && {
+            status: 'APPROVED',
+            reviewedBy: { connect: { id: reviewerId } },
+            reviewedAt,
+          }),
+          submissions: {
+            create: {
+              ...fields,
+              submissionNo: 1,
+              ...(reviewerId && {
+                decision: 'APPROVED',
+                decidedBy: { connect: { id: reviewerId } },
+                decidedAt: reviewedAt,
+              }),
+            },
+          },
         },
       },
     },
     select: {
       id: true,
+      email: true,
+      displayName: true,
+      role: true,
+      status: true,
+      createdAt: true,
       artisanProfile: { select: { id: true, submissions: { select: { id: true } } } },
     },
   });
   const profile = user.artisanProfile!;
-  return { userId: user.id, profileId: profile.id, submissionId: profile.submissions[0]!.id };
+  return { user, userId: user.id, profileId: profile.id, submissionId: profile.submissions[0]!.id };
 }
 
 export async function listAdminIds(tx: Tx): Promise<string[]> {
@@ -179,4 +207,51 @@ export async function findSubmissionOwnerId(submissionId: string): Promise<strin
     select: { profile: { select: { userId: true } } },
   });
   return row?.profile.userId;
+}
+
+export async function recordResubmission(
+  tx: Tx,
+  id: string,
+  submissionNo: number,
+  input: ProfileInput,
+) {
+  const { ownerName, nationalId, phone, workshopAddress } = input;
+  const fields = { ownerName, nationalId, phone, workshopAddress, submittedAt: new Date() };
+  await tx.artisanProfile.update({
+    where: { id },
+    data: {
+      ...fields,
+      activeNationalId: nationalId,
+      status: 'PENDING',
+      version: { increment: 1 },
+      submissionCount: submissionNo,
+      reviewedById: null,
+      reviewedAt: null,
+      rejectReason: null,
+    },
+  });
+  return tx.artisanProfileSubmission.create({ data: { ...fields, submissionNo, profileId: id } });
+}
+
+export async function listAuditRows({ from, to, action, actorId, page }: AuditQuery) {
+  const end = vnStartOfDay(to);
+  end.setUTCDate(end.getUTCDate() + 1);
+  const where = { action, actorId, createdAt: { gte: vnStartOfDay(from), lt: end } };
+  const paging = skipTake(page, PAGE_SIZE.auditLogs);
+  const total = await prisma.auditLog.count({ where });
+  const rows =
+    paging.skip >= total
+      ? []
+      : await prisma.auditLog.findMany({
+          where,
+          include: { actor: { select: { id: true, displayName: true } } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          ...paging,
+        });
+  return { rows, total };
+}
+
+export async function findProfileId(tx: Tx, userId: string) {
+  const profile = await tx.artisanProfile.findUnique({ where: { userId }, select: { id: true } });
+  return profile?.id;
 }
