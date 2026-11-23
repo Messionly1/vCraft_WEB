@@ -388,6 +388,61 @@ describe('TASK-BID-01 write operations', () => {
     });
   });
 
+  it.each(['revision', 'withdrawal'] as const)(
+    'rejects a %s when the artisan is locked after authentication but before the write transaction',
+    async (operation) => {
+      const quote = await createQuoteRequest();
+      const created = await submit(quote.id);
+      let releaseUserLock!: () => void;
+      let signalUserLockAcquired!: () => void;
+      const userLockAcquired = new Promise<void>((resolve) => {
+        signalUserLockAcquired = resolve;
+      });
+      const holdUserLock = new Promise<void>((resolve) => {
+        releaseUserLock = resolve;
+      });
+      const lockAndDisableUser = prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${artisanAId}::uuid FOR UPDATE`;
+        signalUserLockAcquired();
+        await holdUserLock;
+        await tx.user.update({
+          where: { id: artisanAId },
+          data: { status: 'LOCKED', lockReason: 'Locked during bid operation test' },
+        });
+      });
+      await userLockAcquired;
+
+      const responsePromise =
+        operation === 'revision'
+          ? request(app)
+              .post(`/api/v1/bids/${created.body.id}/versions`)
+              .set('Authorization', `Bearer ${artisanAToken}`)
+              .send({ ...validBid({ unitPrice: 13_000 }), baseVersion: 1 })
+          : request(app)
+              .post(`/api/v1/bids/${created.body.id}/withdraw`)
+              .set('Authorization', `Bearer ${artisanAToken}`);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        releaseUserLock();
+        await lockAndDisableUser;
+        const response = await responsePromise;
+        expect(response.status).toBe(403);
+        expect(response.body.code).toBe('ERR-AUTH-08');
+        expect(await prisma.bidVersion.count({ where: { bidId: created.body.id } })).toBe(1);
+        expect(await prisma.bid.findUniqueOrThrow({ where: { id: created.body.id } })).toMatchObject({
+          status: 'SUBMITTED',
+        });
+      } finally {
+        releaseUserLock();
+        await lockAndDisableUser.catch(() => undefined);
+        await prisma.user.update({
+          where: { id: artisanAId },
+          data: { status: 'ACTIVE', lockReason: null },
+        });
+      }
+    },
+  );
+
   it('allows revision and withdrawal after the bid deadline until the seven-day expiry', async () => {
     const quote = await createQuoteRequest();
     const created = await submit(quote.id);

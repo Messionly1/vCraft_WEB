@@ -59,7 +59,14 @@ export function findUserState(tx: Tx, userId: string) {
 export function findVersionAccess(versionId: string) {
   return prisma.bidVersion.findUnique({
     where: { id: versionId },
-    select: { bid: { select: { artisanId: true, quoteRequest: { select: { buyerId: true } } } } },
+    select: {
+      bid: {
+        select: {
+          artisanId: true,
+          quoteRequest: { select: { buyerId: true, status: true } },
+        },
+      },
+    },
   });
 }
 

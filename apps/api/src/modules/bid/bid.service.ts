@@ -216,6 +216,7 @@ export async function reviseBid(
       }
       const bid = await repo.findBidForWrite(tx, bidId);
       if (!bid || bid.artisanId !== artisanId) throw bidErrors.create('ERR-BID-10');
+      assertActiveApprovedArtisan(await repo.findUserState(tx, artisanId));
       assertRequestAllowsExistingBid(bid.quoteRequest.status);
       if (bid.status !== 'SUBMITTED') {
         throw bidErrors.create('ERR-BID-09', {
@@ -301,6 +302,7 @@ export async function withdrawBid(artisanId: string, bidId: string): Promise<Sch
       }
       const bid = await repo.findBidForWrite(tx, bidId);
       if (!bid || bid.artisanId !== artisanId) throw bidErrors.create('ERR-BID-10');
+      assertActiveApprovedArtisan(await repo.findUserState(tx, artisanId));
       assertRequestAllowsExistingBid(bid.quoteRequest.status);
       if (bid.status !== 'SUBMITTED') {
         throw bidErrors.create('ERR-BID-09', {
@@ -390,11 +392,16 @@ export async function canAccessAttachments(
   viewer: { id: string; role: string } | undefined,
   versionId: string,
 ): Promise<boolean> {
-  if (!viewer || !['BUYER', 'ARTISAN'].includes(viewer.role)) return false;
+  if (!viewer || !['BUYER', 'ARTISAN', 'ADMIN'].includes(viewer.role)) return false;
   const row = await repo.findVersionAccess(versionId);
+  if (!row) return false;
+  if (viewer.role === 'ADMIN') {
+    return ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED'].includes(
+      row.bid.quoteRequest.status,
+    );
+  }
   return Boolean(
-    row &&
-    ((viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
-      (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id)),
+    (viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
+      (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id),
   );
 }
