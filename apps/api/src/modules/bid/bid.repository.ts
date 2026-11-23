@@ -145,7 +145,14 @@ export const compareSelect = {
 export type CompareRow = Prisma.BidGetPayload<{ select: typeof compareSelect }>;
 
 export function findRequestBids(requestId: string) {
-  return prisma.bid.findMany({ where: { quoteRequestId: requestId }, select: compareSelect });
+  return prisma.bid.findMany({
+    where: {
+      quoteRequestId: requestId,
+      artisan: { showroom: { isNot: null } },
+      versions: { some: {} },
+    },
+    select: compareSelect,
+  });
 }
 
 export function findRequestComparison(requestId: string) {
@@ -185,7 +192,7 @@ export function findMyBids(
   paging: { skip: number; take: number },
 ) {
   return prisma.bid.findMany({
-    where: { artisanId, ...(status ? { status } : {}) },
+    where: { artisanId, versions: { some: {} }, ...(status ? { status } : {}) },
     select: myBidSelect,
     orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     ...paging,
@@ -193,5 +200,7 @@ export function findMyBids(
 }
 
 export function countMyBids(artisanId: string, status: BidStatus | undefined) {
-  return prisma.bid.count({ where: { artisanId, ...(status ? { status } : {}) } });
+  return prisma.bid.count({
+    where: { artisanId, versions: { some: {} }, ...(status ? { status } : {}) },
+  });
 }

@@ -1,17 +1,18 @@
 import { Prisma } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { AuthUser } from '../../shared/auth/types';
-import { lockRow, withRequestAndUserLock } from '../../shared/db/tx';
-import { AppError } from '../../shared/http/errors';
+import { BID_STATUS_LABELS, lockRow, withRequestAndUserLock } from '../../shared/db/tx';
 import { skipTake, toPage, type Page } from '../../shared/http/pagination';
 import { invalidate, invalidatePrefix } from '../../shared/redis/cache';
 import { vnDate } from '../../shared/time/vn';
+import { authErrors } from '../auth';
 import * as media from '../media';
 import * as ntf from '../ntf';
 import { rfqErrors } from '../rfq/rfq.errors';
 import { transition } from '../rfq/rfq.state';
 import { bidErrors } from './bid.errors';
 import { toBidDetail, toCompareRow, toMyBidItem } from './bid.mapper';
+import { bidNotificationSummaries } from './bid.notifications';
 import * as repo from './bid.repository';
 import type {
   BidInput,
@@ -60,13 +61,11 @@ function assertRequestAllowsExistingBid(requestStatus: string): void {
 
 function assertActiveApprovedArtisan(user: Awaited<ReturnType<typeof repo.findUserState>>): void {
   if (!user || user.status === 'LOCKED') {
-    throw new AppError(
-      'ERR-AUTH-08',
-      `Tài khoản đã bị khóa. Lý do: ${user?.lockReason ?? ''}. Vui lòng liên hệ Ban quản lý làng nghề.`,
-    );
+    const reason = user?.lockReason ?? '';
+    throw authErrors.create('ERR-AUTH-08', { params: { reason } });
   }
   if (user.role !== 'ARTISAN' || user.artisanProfile?.status !== 'APPROVED') {
-    throw new AppError('ERR-AUTH-03', 'Bạn không có quyền thực hiện thao tác này.');
+    throw authErrors.create('ERR-AUTH-03');
   }
 }
 
@@ -151,7 +150,10 @@ export async function submitBid(
           {
             recipientId: request.buyerId,
             type: 'NTF_02',
-            summary: `${user!.showroom?.name ?? 'Một hộ'} vừa gửi báo giá cho yêu cầu ${request.title}`,
+            summary: bidNotificationSummaries.submitted(
+              user!.showroom?.name ?? 'Một hộ',
+              request.title,
+            ),
             targetType: 'BID',
             targetId: bid.id,
             quoteRequestId: requestId,
@@ -217,7 +219,7 @@ export async function reviseBid(
       assertRequestAllowsExistingBid(bid.quoteRequest.status);
       if (bid.status !== 'SUBMITTED') {
         throw bidErrors.create('ERR-BID-09', {
-          params: { status: bid.status },
+          params: { status: BID_STATUS_LABELS[bid.status] },
           details: { status: bid.status },
         });
       }
@@ -263,7 +265,11 @@ export async function reviseBid(
         {
           recipientId: bid.quoteRequest.buyerId,
           type: 'NTF_03',
-          summary: `${bid.artisan.showroom?.name ?? 'Một hộ'} đã cập nhật báo giá (phiên bản ${versionNo}) cho ${bid.quoteRequest.title}`,
+          summary: bidNotificationSummaries.revised(
+            bid.artisan.showroom?.name ?? 'Một hộ',
+            versionNo,
+            bid.quoteRequest.title,
+          ),
           targetType: 'BID',
           targetId: bidId,
           quoteRequestId: identity.quoteRequestId,
@@ -298,7 +304,7 @@ export async function withdrawBid(artisanId: string, bidId: string): Promise<Sch
       assertRequestAllowsExistingBid(bid.quoteRequest.status);
       if (bid.status !== 'SUBMITTED') {
         throw bidErrors.create('ERR-BID-09', {
-          params: { status: bid.status },
+          params: { status: BID_STATUS_LABELS[bid.status] },
           details: { status: bid.status },
         });
       }
@@ -315,7 +321,10 @@ export async function withdrawBid(artisanId: string, bidId: string): Promise<Sch
         {
           recipientId: bid.quoteRequest.buyerId,
           type: 'NTF_04',
-          summary: `${bid.artisan.showroom?.name ?? 'Một hộ'} đã rút báo giá cho ${bid.quoteRequest.title}`,
+          summary: bidNotificationSummaries.withdrawn(
+            bid.artisan.showroom?.name ?? 'Một hộ',
+            bid.quoteRequest.title,
+          ),
           targetType: 'BID',
           targetId: bidId,
           quoteRequestId: identity.quoteRequestId,
@@ -340,7 +349,7 @@ export async function listRequestBids(
 ): Promise<{ items: Schema<'BidCompareRow'>[] }> {
   const request = await repo.findRequestComparison(requestId);
   if (!request || request.buyerId !== buyerId) {
-    throw new AppError('ERR-RFQ-15', 'Không tìm thấy yêu cầu báo giá.');
+    throw rfqErrors.create('ERR-RFQ-15');
   }
   const items = (await repo.findRequestBids(requestId)).map((row) =>
     toCompareRow(row, request.deliveryDeadline),

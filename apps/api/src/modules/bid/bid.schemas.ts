@@ -13,7 +13,12 @@ const bidFields = {
   unitPrice: z.number().int(),
   quantity: z.number().int(),
   completionDate: z.iso.date(),
-  note: z.string().max(1_000).optional(),
+  note: z
+    .string()
+    .trim()
+    .max(1_000)
+    .transform((value) => value || undefined)
+    .optional(),
   sampleImages: z.array(mediaInput).optional(),
 } as const;
 
