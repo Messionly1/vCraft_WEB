@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Schemas } from '../../shared/api/client';
 import {
   boardState,
+  includeSelected,
+  previousPageAfterRemoval,
+  saveQuoteRequest,
   toCreateInput,
   toUpdateInput,
   validateRequestForm,
@@ -95,5 +99,49 @@ describe('RFQ request form helpers', () => {
     });
     expect(boardState('CLOSED')).toBe('CLOSED');
     expect(boardState('bad')).toBe('OPEN');
+  });
+
+  it('keeps the created draft for a retry when publishing fails', async () => {
+    const draft: Schemas['QuoteRequestDetail'] = {
+      id: 'request-id',
+      title: form().title,
+      status: 'DRAFT',
+      viewerClass: 'V1',
+      bidCount: 0,
+      isAcceptingBids: false,
+      version: 1,
+      allowedActions: ['EDIT', 'PUBLISH'],
+    };
+    const create = vi.fn().mockResolvedValue(draft);
+    const update = vi.fn().mockResolvedValue({ ...draft, version: 2 });
+    const publish = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('publish failed'))
+      .mockResolvedValueOnce({ ...draft, status: 'SENT' });
+    let current: Schemas['QuoteRequestDetail'] | null = null;
+    const remember = (saved: Schemas['QuoteRequestDetail']) => {
+      current = saved;
+    };
+
+    await expect(
+      saveQuoteRequest(current, form(), [], 'publish', { create, update, publish }, remember),
+    ).rejects.toThrow('publish failed');
+    await saveQuoteRequest(current, form(), [], 'publish', { create, update, publish }, remember);
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith('request-id', expect.objectContaining({ version: 1 }));
+    expect(publish).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the selected reference product and backs up from an emptied page', () => {
+    const selected = { id: 'selected', name: 'Sản phẩm đã chọn' };
+    expect(includeSelected([{ id: 'other', name: 'Khác' }], selected)).toEqual([
+      selected,
+      { id: 'other', name: 'Khác' },
+    ]);
+    expect(previousPageAfterRemoval(3, 0)).toBe(2);
+    expect(previousPageAfterRemoval(1, 0)).toBeUndefined();
+    expect(previousPageAfterRemoval(3, 1)).toBeUndefined();
   });
 });

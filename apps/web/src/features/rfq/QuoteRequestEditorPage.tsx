@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import type { Schemas } from '../../shared/api/client';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatThousands } from '../../shared/lib/format';
@@ -20,6 +20,7 @@ import {
 } from '../../shared/ui';
 import {
   createQuoteRequest,
+  getProduct,
   getQuoteRequest,
   listCategories,
   listProcessStages,
@@ -28,21 +29,25 @@ import {
   updateQuoteRequest,
 } from './api';
 import {
-  toCreateInput,
-  toUpdateInput,
+  includeSelected,
+  saveQuoteRequest,
   validateRequestForm,
   type RequestFormState,
   type RequestIntent,
 } from './requestForm';
 
 type MediaInput = Schemas['MediaInput'];
+type ProductOption = { id: string; name: string; showroomName?: string };
 const path = '/mua-si/yeu-cau';
 
-function initialState(request: Schemas['QuoteRequestDetail'] | null): RequestFormState {
+function initialState(
+  request: Schemas['QuoteRequestDetail'] | null,
+  initialProduct?: Schemas['ProductPublic'],
+): RequestFormState {
   return {
     title: request?.title ?? '',
-    categoryId: request?.category?.id ?? '',
-    referenceProductId: request?.referenceProduct?.id ?? '',
+    categoryId: request?.category?.id ?? initialProduct?.category.id ?? '',
+    referenceProductId: request?.referenceProduct?.id ?? initialProduct?.id ?? '',
     stageIds: request?.stages?.map(({ id }) => id) ?? [],
     quantity: request?.quantity === undefined ? '' : String(request.quantity),
     description: request?.description ?? '',
@@ -52,19 +57,88 @@ function initialState(request: Schemas['QuoteRequestDetail'] | null): RequestFor
   };
 }
 
+function productOption(product: Schemas['ProductCard'] | Schemas['ProductPublic']): ProductOption {
+  return { id: product.id, name: product.name, showroomName: product.showroom.name };
+}
+
+function ReferenceProductPicker({
+  initialProducts,
+  initialSelected,
+  value,
+  onChange,
+}: {
+  initialProducts: Schemas['ProductCard'][];
+  initialSelected?: ProductOption;
+  value: string;
+  onChange(value: string): void;
+}) {
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(initialSelected);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const normalized = query.trim();
+      return normalized.length >= 2
+        ? listReferenceProducts(normalized, signal)
+        : { items: initialProducts };
+    },
+    [initialProducts, query],
+  );
+  const { resource, reload } = useLoad(load);
+  const options = includeSelected(
+    resource.status === 'ready' ? resource.data.items.map(productOption) : [],
+    selected,
+  );
+
+  return (
+    <FormField label="Sản phẩm mẫu" hint="Không bắt buộc; nhập ít nhất 2 ký tự để tìm">
+      <div className="grid gap-2">
+        <Input
+          aria-label="Tìm sản phẩm mẫu"
+          placeholder="Tìm theo tên sản phẩm"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+        <Select
+          value={value}
+          disabled={resource.status === 'loading'}
+          onChange={(event) => {
+            const next = event.target.value;
+            setSelected(options.find(({ id }) => id === next));
+            onChange(next);
+          }}
+        >
+          <option value="">
+            {resource.status === 'loading' ? 'Đang tìm sản phẩm…' : 'Không chọn sản phẩm mẫu'}
+          </option>
+          {options.map(({ id, name, showroomName }) => (
+            <option key={id} value={id}>
+              {name}
+              {showroomName ? ` · ${showroomName}` : ''}
+            </option>
+          ))}
+        </Select>
+      </div>
+    </FormField>
+  );
+}
+
 function RequestForm({
   request,
   categories,
   stages,
   products,
+  initialProduct,
 }: {
   request: Schemas['QuoteRequestDetail'] | null;
   categories: Schemas['Category'][];
   stages: Schemas['ProcessStage'][];
   products: Schemas['ProductCard'][];
+  initialProduct?: Schemas['ProductPublic'];
 }) {
   const navigate = useNavigate();
-  const [form, setForm] = useState(() => initialState(request));
+  const [current, setCurrent] = useState(request);
+  const [form, setForm] = useState(() => initialState(request, initialProduct));
   const existingFiles = request?.attachments ?? [];
   const fixedAttachmentIds = existingFiles.filter(({ image }) => !image).map(({ id }) => id);
   const initialImages = existingFiles.flatMap(({ image }) => (image ? [image] : []));
@@ -83,25 +157,21 @@ function RequestForm({
 
   async function save(intent: RequestIntent) {
     if (saving || uploading) return;
-    const validation = validateRequestForm(form, intent);
+    const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent);
     setFields(validation);
     if (Object.keys(validation).length) return;
     setSaving(intent);
     setError(undefined);
     try {
       const attachmentIds = [...fixedAttachmentIds, ...images.map(({ mediaId }) => mediaId)];
-      let saved: Schemas['QuoteRequestDetail'];
-      if (request) {
-        saved = await updateQuoteRequest(
-          request.id,
-          toUpdateInput(form, attachmentIds, request.version!),
-        );
-      } else {
-        saved = await createQuoteRequest(toCreateInput(form, attachmentIds));
-      }
-      if (intent === 'publish' && saved.status === 'DRAFT') {
-        saved = await publishQuoteRequest(saved.id);
-      }
+      const saved = await saveQuoteRequest(
+        current,
+        form,
+        attachmentIds,
+        intent,
+        { create: createQuoteRequest, update: updateQuoteRequest, publish: publishQuoteRequest },
+        setCurrent,
+      );
       navigate(intent === 'publish' ? `/san-yeu-cau/${saved.id}` : path, {
         state: { request: saved },
       });
@@ -113,7 +183,13 @@ function RequestForm({
     }
   }
 
-  const canPublish = !request || request.status === 'DRAFT';
+  const canPublish = !current || current.status === 'DRAFT';
+  const requiresPublishedFields = canPublish || current?.status === 'SENT';
+  const selectedProduct = initialProduct
+    ? productOption(initialProduct)
+    : request?.referenceProduct?.id
+      ? { id: request.referenceProduct.id, name: request.referenceProduct.name }
+      : undefined;
   return (
     <Card>
       <CardBody>
@@ -128,7 +204,11 @@ function RequestForm({
               />
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Danh mục" required={canPublish} error={fields.categoryId}>
+              <FormField
+                label="Danh mục"
+                required={requiresPublishedFields}
+                error={fields.categoryId}
+              >
                 <Select
                   value={form.categoryId}
                   onChange={(event) => update('categoryId', event.target.value)}
@@ -141,21 +221,18 @@ function RequestForm({
                   ))}
                 </Select>
               </FormField>
-              <FormField label="Sản phẩm mẫu" hint="Không bắt buộc">
-                <Select
-                  value={form.referenceProductId}
-                  onChange={(event) => update('referenceProductId', event.target.value)}
-                >
-                  <option value="">Không chọn sản phẩm mẫu</option>
-                  {products.map(({ id, name, showroom }) => (
-                    <option key={id} value={id}>
-                      {name} · {showroom.name}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
+              <ReferenceProductPicker
+                initialProducts={products}
+                initialSelected={selectedProduct}
+                value={form.referenceProductId}
+                onChange={(value) => update('referenceProductId', value)}
+              />
             </div>
-            <FormField label="Số lượng (chiếc)" required={canPublish} error={fields.quantity}>
+            <FormField
+              label="Số lượng (chiếc)"
+              required={requiresPublishedFields}
+              error={fields.quantity}
+            >
               <Input
                 inputMode="numeric"
                 value={form.quantity ? formatThousands(Number(form.quantity)) : ''}
@@ -167,7 +244,7 @@ function RequestForm({
             </FormField>
             <FormField
               label="Mô tả yêu cầu"
-              required={canPublish}
+              required={requiresPublishedFields}
               error={fields.description}
               hint="Khi đăng: 30–5.000 ký tự"
             >
@@ -204,7 +281,11 @@ function RequestForm({
               </div>
             </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Hạn nhận báo giá" required={canPublish} error={fields.bidDeadline}>
+              <FormField
+                label="Hạn nhận báo giá"
+                required={requiresPublishedFields}
+                error={fields.bidDeadline}
+              >
                 <Input
                   type="date"
                   value={form.bidDeadline}
@@ -213,7 +294,7 @@ function RequestForm({
               </FormField>
               <FormField
                 label="Hạn giao hàng"
-                required={canPublish}
+                required={requiresPublishedFields}
                 error={fields.deliveryDeadline}
               >
                 <Input
@@ -239,9 +320,10 @@ function RequestForm({
               initialImages={initialImages}
               onUploadingChange={setUploading}
               onChange={setImages}
-              max={5}
-              label="Ảnh đính kèm"
-              hint="Tối đa 5 ảnh, mỗi ảnh có thể thêm mô tả thay thế."
+              max={Math.max(0, 5 - fixedAttachmentIds.length)}
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              label="Tệp đính kèm"
+              hint="Tối đa 5 tệp ảnh hoặc PDF, mỗi tệp tối đa 10 MB."
             />
             <div className="flex flex-wrap gap-2">
               <Button
@@ -251,7 +333,7 @@ function RequestForm({
                 disabled={uploading}
                 onClick={() => void save('draft')}
               >
-                Lưu nháp
+                {current?.status === 'SENT' ? 'Lưu thay đổi' : 'Lưu nháp'}
               </Button>
               {canPublish && (
                 <Button
@@ -276,22 +358,32 @@ function RequestForm({
 
 export default function QuoteRequestEditorPage() {
   const { requestId } = useParams();
+  const [searchParams] = useSearchParams();
+  const referenceProductId = requestId ? null : searchParams.get('referenceProductId');
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const [categories, stages, products, request] = await Promise.all([
+      const productRequest = referenceProductId
+        ? getProduct(referenceProductId, signal).catch((error: unknown) => {
+            if (error instanceof ApiError && error.status === 404) return undefined;
+            throw error;
+          })
+        : undefined;
+      const [categories, stages, products, request, initialProduct] = await Promise.all([
         listCategories(signal),
         listProcessStages(signal),
-        listReferenceProducts(signal),
+        listReferenceProducts(undefined, signal),
         requestId ? getQuoteRequest(requestId, signal) : null,
+        productRequest,
       ]);
       return {
         categories: categories.items,
         stages: stages.items,
         products: products.items,
         request,
+        initialProduct,
       };
     },
-    [requestId],
+    [referenceProductId, requestId],
   );
   const { resource, reload } = useLoad(load);
   return (
