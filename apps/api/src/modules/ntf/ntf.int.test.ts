@@ -1,70 +1,32 @@
-import { randomBytes, randomUUID } from 'node:crypto';
-import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { describeDb, loginAs } from '../../../test';
 import { createApp } from '../../app';
-import { env } from '../../config/env';
 import { prisma } from '../../shared/db/prisma';
-import { redis } from '../../shared/redis/client';
+import { connectRedis, redis } from '../../shared/redis/client';
 
 const app = createApp();
 const path = '/api/v1/me/notifications';
-const buyerId = randomUUID();
-const artisanId = randomUUID();
 const buyerIds = Array.from({ length: 21 }, () => randomUUID()).sort();
-// The last two rows share a timestamp across the page boundary.
+// Hai thông báo cuối có cùng thời điểm tạo và nằm ở hai trang khác nhau.
 const orderedBuyerIds = [...buyerIds.slice(0, 19), buyerIds[20]!, buyerIds[19]!];
 const artisanNotificationId = randomUUID();
 let buyerToken: string;
 let artisanToken: string;
-let dbUp = false;
 
-async function createSession(id: string, role: 'BUYER' | 'ARTISAN') {
-  const sessionId = randomUUID();
-  await prisma.user.create({
-    data: {
-      id,
-      email: `ntf-${id}@example.test`,
-      displayName: role,
-      role,
-      passwordHash: 'unused',
-      sessions: {
-        create: {
-          id: sessionId,
-          tokenHash: randomBytes(32).toString('hex'),
-          expiresAt: new Date(Date.now() + 3_600_000),
-        },
-      },
-      ...(role === 'ARTISAN' && {
-        artisanProfile: {
-          create: {
-            status: 'PENDING',
-            ownerName: 'Test artisan',
-            nationalId: '123456789012',
-            phone: '0123456789',
-            workshopAddress: 'Test workshop',
-          },
-        },
-      }),
-    },
-  });
-  return jwt.sign({ sub: id, sid: sessionId, role }, env.JWT_ACCESS_SECRET, { algorithm: 'HS256' });
-}
-
-describe('notification endpoints', () => {
+describeDb('notification endpoints', () => {
   beforeAll(async () => {
-    dbUp = await prisma.$queryRaw`SELECT 1`.then(
-      () => true,
-      () => false,
-    );
-    if (!dbUp) return;
-    buyerToken = await createSession(buyerId, 'BUYER');
-    artisanToken = await createSession(artisanId, 'ARTISAN');
+    await connectRedis();
+    const buyer = await loginAs('BUYER');
+    const artisan = await loginAs('ARTISAN_UNAPPROVED');
+    buyerToken = buyer.token;
+    artisanToken = artisan.token;
     const newest = Date.UTC(2026, 1, 3);
     await prisma.notification.createMany({
       data: buyerIds.map((id, index) => ({
         id,
-        recipientId: buyerId,
+        recipientId: buyer.user.id,
         type: 'NTF_01',
         summary: 'Buyer notification',
         createdAt: new Date(newest - Math.min(index, 19) * 1000),
@@ -74,23 +36,15 @@ describe('notification endpoints', () => {
     await prisma.notification.createMany({
       data: [artisanNotificationId, randomUUID(), randomUUID()].map((id) => ({
         id,
-        recipientId: artisanId,
+        recipientId: artisan.user.id,
         type: 'NTF_06',
         summary: 'Bid selected',
       })),
     });
   });
 
-  beforeEach(({ skip }) => {
-    if (!dbUp) skip('PostgreSQL is unavailable');
-  });
-
   afterAll(async () => {
-    try {
-      if (dbUp) await prisma.user.deleteMany({ where: { id: { in: [buyerId, artisanId] } } });
-    } finally {
-      await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
-    }
+    await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
   });
 
   it('requires authentication on all three routes', async () => {
