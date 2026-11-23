@@ -5,12 +5,13 @@ import type { MediaContext } from '@prisma/client';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { describeDb, loginAs } from '../../../test';
+import { denialFor, describeDb, sessionFor } from '../../../test';
 import { createApp } from '../../app';
 import { env } from '../../config/env';
 import type { Schema } from '../../contract';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
+
 
 const roles = [
   'GUEST',
@@ -42,27 +43,6 @@ const contexts = [
   'MESSAGE',
   'RFQ_ATTACHMENT',
 ] as const satisfies readonly MediaContext[];
-
-async function sessionFor(role: Role) {
-  if (role === 'GUEST') return undefined;
-  if (role === 'REJECTED') {
-    const session = await loginAs('ARTISAN_UNAPPROVED');
-    await prisma.artisanProfile.update({
-      where: { userId: session.user.id },
-      data: { status: 'REJECTED', activeNationalId: null },
-    });
-    return session;
-  }
-  if (role === 'LOCKED') {
-    const session = await loginAs('ARTISAN');
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { status: 'LOCKED', lockReason: 'Permission test' },
-    });
-    return session;
-  }
-  return loginAs(role);
-}
 
 describeDb('MEDIA permissions', () => {
   describe('P34 upload images by context', () => {
@@ -116,10 +96,8 @@ describeDb('MEDIA permissions', () => {
       }
 
       const before = await prisma.mediaAsset.findMany({ orderBy: { id: 'asc' } });
-      const res = await req.expect(role === 'GUEST' ? 401 : 403);
-      expect(res.body.code).toBe(
-        role === 'GUEST' ? 'ERR-AUTH-01' : role === 'LOCKED' ? 'ERR-AUTH-08' : 'ERR-AUTH-03',
-      );
+      const res = await req.expect(denialFor(role).status);
+      expect(res.body.code).toBe(denialFor(role).code);
       expect(await prisma.mediaAsset.findMany({ orderBy: { id: 'asc' } })).toEqual(before);
       expect(await uploadedFiles()).toEqual([]);
     }
