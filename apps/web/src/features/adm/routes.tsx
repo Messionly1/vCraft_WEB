@@ -63,11 +63,16 @@ export const admRoutes: RouteObject[] = [
   },
   {
     path: '/quan-tri/tai-khoan',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage scr="SCR-39" title="Quản lý tài khoản" owner="Thắng" task="TASK-ADM-05" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const { default: Page } = await import('./AccountsPage');
+      return {
+        element: (
+          <RequireRole roles={['ADMIN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
+    },
   },
   {
     path: '/quan-tri/tai-khoan/tao-nghe-nhan',

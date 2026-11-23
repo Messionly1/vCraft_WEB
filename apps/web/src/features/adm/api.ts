@@ -1,4 +1,26 @@
 import { apiFetch, type AuthSession, type Schemas } from '../../shared/api/client';
+import type { parseAccountsQuery } from './accounts';
+
+export function listUsers(query: ReturnType<typeof parseAccountsQuery>, signal: AbortSignal) {
+  return apiFetch<{ items: Schemas['UserAdminItem'][]; meta: Schemas['PageMeta'] }>(
+    '/admin/users',
+    { query, signal },
+  );
+}
+
+export function lockUser(userId: string, body: Schemas['ReasonInput']) {
+  return apiFetch<Schemas['UserAdminItem']>(`/admin/users/${encodeURIComponent(userId)}/lock`, {
+    method: 'POST',
+    body,
+  });
+}
+
+export function unlockUser(userId: string, body: Schemas['UnlockInput']) {
+  return apiFetch<Schemas['UserAdminItem']>(`/admin/users/${encodeURIComponent(userId)}/unlock`, {
+    method: 'POST',
+    body,
+  });
+}
 
 const profilesPath = '/admin/artisan-profiles';
 export type ProfileStatus = Schemas['ArtisanProfileStatus'];
