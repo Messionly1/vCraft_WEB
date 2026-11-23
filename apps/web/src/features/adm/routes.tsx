@@ -2,7 +2,6 @@ import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
 import AuditPage from './AuditPage';
 import CreateArtisanPage from './CreateArtisanPage';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const admRoutes: RouteObject[] = [
   {
