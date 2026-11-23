@@ -1,9 +1,10 @@
 // Cache nội dung công khai theo TTL (ADR-10, design §9.2).
-// Quy tắc: chỉ cache phản hồi GIỐNG NHAU cho mọi người xem; TTL tối đa 60 giây; xóa sau khi commit.
+// Quy tắc: chỉ cache phản hồi GIỐNG NHAU cho mọi người xem; TTL tối đa 30 giây; xóa sau khi commit.
+// Cộng `Cache-Control: public, max-age=30` ở trình duyệt → dữ liệu cũ tối đa 60 giây (NFR-01.4, R5).
 import { createHash } from 'node:crypto';
 import { redis } from './client';
 
-export const PUBLIC_TTL_SECONDS = 60;
+export const PUBLIC_TTL_SECONDS = 30;
 
 /** Băm query string thành phần key, vd. cache:products:{hash} */
 export function hashQuery(query: unknown): string {

@@ -10,8 +10,8 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.5 |
-| Ngày phát hành | 21/11/2026 |
+| Phiên bản | 1.6 |
+| Ngày phát hành | 22/11/2026 |
 | Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
@@ -35,6 +35,7 @@
 | 1.2 | 19/11/2026 | Nhóm 7 | Theo review PR #1 (Trí): thêm `media.claim` / `media.release` cho 3 cột ảnh gắn bằng khóa ngoại (`Showroom.coverImageId`, `ShowroomArtisan.portraitImageId`, `Certificate.imageId`) và cho `cleanupMedia` bỏ qua ảnh còn được 3 cột này tham chiếu (§3.3, §7.2); `BatchTrace.showroom` thêm `id`, `latitude`, `longitude` cho khối "Lối đi tiếp" của FR-QR-03 (§8, hợp đồng 1.2.0) |
 | 1.3 | 19/11/2026 | Nhóm 7 | Theo review PR #1 và PR #2 (Huy): (1) C8 (§4.3) ghi rõ ngoại lệ xóa nháp làm xóa dòng lịch sử ST-01 (khớp FR-RFQ-21, NFR-15.3 của SRS); (2) hợp đồng 1.3.0 tách `QuoteRequestInput` thành `QuoteRequestCreateInput` / `QuoteRequestUpdateInput`; (3) §5.1, §6: `withRequestLock` có tùy chọn `{ skipLocked: true }` cho job hết hạn; (4) đóng OI-DES-01, ADR-15 được nhóm xác nhận · **20/11/2026 (bổ sung giao diện module, không đổi `openapi.yaml` / schema):** §3.3 thêm `media.prepareProfileImages` theo đề nghị ở PR #13 (ADM đăng ký Artisan kèm ảnh khi chưa đăng nhập) |
 | 1.4 | 21/11/2026 | Trí | Hợp đồng 1.4.0 (cộng thêm, sau đóng băng, theo §13): thêm `MyShowroom.collectionProductIds` để màn hình Tùy biến (FR-SHOW-10) đọc được thứ tự bộ sưu tập đã lưu. Ghi ở §13.1 |
+| 1.6 | 22/11/2026 | Thắng | §9.1, §9.2, ADR-10: TTL Redis của cache công khai (`cache:*`) 60 → **30 giây**. Lý do: trình duyệt / proxy được giữ thêm `max-age=30` (§9.2 quy tắc 6), nên tổng độ trễ cũ là 90 giây, vượt NFR-01.4 và R5 (≤ 60 giây). `cache:categories`, `cache:stages` 300 → 30 giây cho khớp code. `auth:user:*` giữ 60 giây (không phải cache công khai). Không đổi hợp đồng |
 | 1.5 | 21/11/2026 | Trí | Theo review PR #18 (Thắng): §5.1 bổ sung `Showroom`, `Product`, `MediaAsset` vào thứ tự lấy khóa cố định, khớp với code đã có của SHOW, PROD, BATCH, MEDIA, ADM. Chỉ ghi lại cách đang làm, không đổi hợp đồng hay code |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
@@ -482,16 +483,16 @@ Redis giữ ba loại dữ liệu: phiên, bộ đệm (cache) của nội dung 
 |---|---|---|---|
 | `auth:session:{sid}` | `userId` | 7 ngày, đặt lại mỗi lần refresh | Đăng xuất; khóa tài khoản; đổi / đặt lại mật khẩu |
 | `auth:user:{userId}` | JSON ảnh chụp quyền (mục 4.1) | 60 giây | Khóa, mở khóa, duyệt, từ chối, nộp lại hồ sơ, đổi mật khẩu, công khai showroom |
-| `cache:categories`, `cache:stages` | Danh sách tham chiếu | 300 giây | – (chỉ nạp bằng seed) |
-| `cache:home:{public\|artisan}` | `HomeData` | 60 giây | – |
-| `cache:showrooms:{hash(query)}` | Một trang danh bạ hộ | 60 giây | – |
-| `cache:showroom:{slug}` | `ShowroomPublic` | 60 giây | Chủ hộ sửa showroom; khóa / mở khóa hộ |
-| `cache:products:{hash(query)}` | Một trang sản phẩm | 60 giây | – |
-| `cache:product:{id}` | `ProductPublic` | 60 giây | Chủ hộ sửa / ẩn / xóa sản phẩm |
-| `cache:map:pins` | Toàn bộ pin (bộ lọc áp trong bộ nhớ) | 60 giây | Khóa / mở khóa hộ; đổi vị trí |
-| `cache:news:{public\|artisan}:{hash(query)}` | Một trang tin | 60 giây | Admin tạo / sửa / xóa / ghim tin (xóa theo tiền tố) |
-| `cache:trace:{code}` | `BatchTrace` | 60 giây | Thêm / sửa mốc, hoàn thành, xóa lô |
-| `cache:rfq:guest:list:{hash(query)}`, `cache:rfq:guest:{id}` | Phản hồi lớp V8 (D1 + D3) | 60 giây | – |
+| `cache:categories`, `cache:stages` | Danh sách tham chiếu | 30 giây | – (chỉ nạp bằng seed) |
+| `cache:home:{public\|artisan}` | `HomeData` | 30 giây | – |
+| `cache:showrooms:{hash(query)}` | Một trang danh bạ hộ | 30 giây | – |
+| `cache:showroom:{slug}` | `ShowroomPublic` | 30 giây | Chủ hộ sửa showroom; khóa / mở khóa hộ |
+| `cache:products:{hash(query)}` | Một trang sản phẩm | 30 giây | – |
+| `cache:product:{id}` | `ProductPublic` | 30 giây | Chủ hộ sửa / ẩn / xóa sản phẩm |
+| `cache:map:pins` | Toàn bộ pin (bộ lọc áp trong bộ nhớ) | 30 giây | Khóa / mở khóa hộ; đổi vị trí |
+| `cache:news:{public\|artisan}:{hash(query)}` | Một trang tin | 30 giây | Admin tạo / sửa / xóa / ghim tin (xóa theo tiền tố) |
+| `cache:trace:{code}` | `BatchTrace` | 30 giây | Thêm / sửa mốc, hoàn thành, xóa lô |
+| `cache:rfq:guest:list:{hash(query)}`, `cache:rfq:guest:{id}` | Phản hồi lớp V8 (D1 + D3) | 30 giây | – |
 | `lock:job:{tên job}` | Khóa chạy đơn | Bằng 80% chu kỳ job | Job kết thúc |
 | `rl:*`, `lock:login:*` | Bộ đếm / cờ khóa tạm (mục 9.3) | Theo cửa sổ | Đăng nhập đúng xóa bộ đếm của email |
 
@@ -500,11 +501,11 @@ Redis giữ ba loại dữ liệu: phiên, bộ đệm (cache) của nội dung 
 | # | Quy tắc | Căn cứ |
 |---|---|---|
 | 1 | Chỉ cache phản hồi **giống nhau cho mọi người xem**. Phản hồi phụ thuộc người xem (lớp V1 … V7, mọi route `/me`, `/admin`, tệp kín) không bao giờ vào Redis và mang `Cache-Control: private, no-store` | NFR-08.2, R5 |
-| 2 | TTL tối đa **60 giây** là cơ chế chính bảo đảm "thay đổi hiện ra trong ≤ 1 phút" (NFR-01.4) và "hộ bị khóa biến mất trong ≤ 1 phút" (FR-ADM-09). Xóa chủ động chỉ để nhanh hơn, không phải để đúng | NFR-01.4 |
+| 2 | TTL Redis tối đa **30 giây** là cơ chế chính bảo đảm "thay đổi hiện ra trong ≤ 1 phút" (NFR-01.4) và "hộ bị khóa biến mất trong ≤ 1 phút" (FR-ADM-09): cộng `max-age=30` ở quy tắc 6, người xem thấy dữ liệu cũ tối đa 60 giây. Xóa chủ động chỉ để nhanh hơn, không phải để đúng | NFR-01.4, R5 |
 | 3 | *(Bỏ ở v1.1)* Mọi tin đã đăng đều công khai nên trang chủ và tin tức chỉ có một biến thể cache | SRS v1.2 |
 | 4 | Sàn yêu cầu chỉ cache cho Guest. Người đã đăng nhập luôn truy vấn DB (20 dòng mỗi trang, có index) | R5 |
 | 5 | Xóa cache thực hiện **sau khi transaction commit**; lỗi khi xóa chỉ ghi log vì TTL sẽ tự sửa | – |
-| 6 | Trình duyệt và proxy: API công khai trả `Cache-Control: public, max-age=30`; phần còn lại `no-store` | NFR-08.2 |
+| 6 | Trình duyệt và proxy: API công khai trả `Cache-Control: public, max-age=30`; phần còn lại `no-store`. Tổng `max-age` + TTL Redis không vượt 60 giây | NFR-08.2, NFR-01.4 |
 
 ### 9.3. Cấu hình rate-limit
 
@@ -756,12 +757,12 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | Phương án bị loại | WebSocket / SSE: thêm kết nối dài và xử lý xác thực riêng, lợi ích nhỏ so với ngưỡng 60 giây. Phát thông báo sau commit qua hàng đợi: có thể mất thông báo khi tiến trình dừng giữa chừng |
 | Hệ quả | Trễ tối đa khoảng 30 giây. Transaction nghiệp vụ dài thêm vài lệnh `INSERT` (NTF-01 tới tối đa 50 hộ: một lệnh `createMany`) |
 
-### ADR-10 · Cache theo TTL 60 giây, chỉ cho nội dung công khai
+### ADR-10 · Cache theo TTL 30 giây, chỉ cho nội dung công khai
 
 | | |
 |---|---|
 | Bối cảnh | NFR-01.1 (trang danh sách ≤ 3 giây), NFR-01.4 (trễ ≤ 60 giây), NFR-08.2 (không cache dùng chung phản hồi phụ thuộc người xem) |
-| Quyết định | Cache-aside trong Redis, TTL ≤ 60 giây, chỉ cho phản hồi giống nhau với mọi người xem; xóa chủ động là tối ưu thêm (mục 9.2) |
+| Quyết định | Cache-aside trong Redis, TTL ≤ 30 giây (cộng `max-age=30` ở trình duyệt thành ≤ 60 giây, v1.6), chỉ cho phản hồi giống nhau với mọi người xem; xóa chủ động là tối ưu thêm (mục 9.2) |
 | Phương án bị loại | Cache theo từng người dùng: nguy cơ lộ dữ liệu kín khi sai key. Vô hiệu hóa chính xác theo sự kiện không có TTL: nhiều điểm phải nhớ xóa, sai một chỗ là dữ liệu cũ mãi |
 | Hệ quả | Dữ liệu công khai có thể cũ tối đa 60 giây (đúng mức SRS cho phép). Mọi dữ liệu kín luôn đọc từ DB |
 

@@ -8,6 +8,8 @@ import { AppError } from '../../shared/http/errors';
 import { sysErrors } from '../../shared/http/sys.errors';
 import { validate } from '../../shared/http/validate';
 import { rateLimit } from '../../shared/redis/rateLimit';
+// Đăng ký resolver quyền xem ảnh hồ sơ khi nạp module (design §7.5)
+import './adm.access';
 import * as controller from './adm.controller';
 import { admErrors } from './adm.errors';
 import { profileParams, reasonInput } from './adm.schemas';
@@ -20,7 +22,12 @@ const MAX_PROFILE_IMAGES = 5;
 const profileUpload = multer({
   defParamCharset: 'utf8',
   storage: multer.diskStorage({}),
-  limits: { files: 2 * MAX_PROFILE_IMAGES, fileSize: 25 * 1024 * 1024, fields: 20, fieldSize: 4096 },
+  limits: {
+    files: 2 * MAX_PROFILE_IMAGES,
+    fileSize: 25 * 1024 * 1024,
+    fields: 20,
+    fieldSize: 4096,
+  },
 }).fields([
   { name: 'workshopImages', maxCount: MAX_PROFILE_IMAGES },
   { name: 'certificateImages', maxCount: MAX_PROFILE_IMAGES },
