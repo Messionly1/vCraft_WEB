@@ -3,12 +3,19 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { race } from '../../../test/race';
 import { prisma } from './prisma';
-import { lockRow, withRequestLock, withTx } from './tx';
+import {
+  lockRow,
+  withRequestAndUserLock,
+  withRequestLock,
+  withTx,
+} from './tx';
 
 let dbUp = false;
 let buyerId: string;
+let artisanId: string;
 let requestId: string;
 let otherRequestId: string;
+let bidId: string;
 
 async function createRequest(title: string) {
   return prisma.quoteRequest.create({ data: { buyerId, title } });
@@ -31,13 +38,35 @@ beforeAll(async () => {
   buyerId = buyer.id;
   requestId = (await createRequest('RFQ lock test A')).id;
   otherRequestId = (await createRequest('RFQ lock test B')).id;
+  artisanId = (
+    await prisma.user.create({
+      data: {
+        email: `${randomUUID()}@example.test`,
+        passwordHash: 'unused',
+        role: 'ARTISAN',
+        displayName: 'RFQ lock artisan',
+      },
+    })
+  ).id;
+  bidId = (
+    await prisma.bid.create({
+      data: {
+        quoteRequestId: requestId,
+        artisanId,
+        status: 'SUBMITTED',
+        currentVersion: 1,
+      },
+    })
+  ).id;
 });
 
 afterAll(async () => {
   try {
     if (dbUp && buyerId) {
+      await prisma.bid.deleteMany({ where: { id: bidId } });
       await prisma.quoteRequest.deleteMany({ where: { buyerId } });
       await prisma.user.delete({ where: { id: buyerId } });
+      if (artisanId) await prisma.user.delete({ where: { id: artisanId } });
     }
   } finally {
     await prisma.$disconnect();
@@ -49,6 +78,89 @@ beforeEach(({ skip }) => {
 });
 
 describe('transaction and request locks', () => {
+  it('serializes cancel with a lockUser-style User FOR UPDATE transaction', async () => {
+    await prisma.bid.update({
+      where: { id: bidId },
+      data: { status: 'SUBMITTED' },
+    });
+
+    const cancel = withRequestAndUserLock(
+      requestId,
+      async (tx) =>
+        [
+          buyerId,
+          ...(
+            await tx.bid.findMany({
+              where: {
+                quoteRequestId: requestId,
+                status: { in: ['SUBMITTED', 'WITHDRAWN'] },
+              },
+              select: { artisanId: true },
+            })
+          ).map((bid) => bid.artisanId),
+        ],
+      async (tx) => {
+        await tx.bid.update({
+          where: { id: bidId },
+          data: { status: 'VOID' },
+        });
+        return 'cancelled';
+      },
+      { conflictCode: 'ERR-RFQ-13' },
+    );
+
+    const lockUser = withTx(async (tx) => {
+      expect(await lockRow(tx, 'User', artisanId)).toBe(true);
+      await delay(20);
+      expect(await lockRow(tx, 'QuoteRequest', requestId)).toBe(true);
+      await tx.bid.update({
+        where: { id: bidId },
+        data: { status: 'WITHDRAWN' },
+      });
+      return 'locked';
+    });
+
+    await expect(Promise.all([cancel, lockUser])).resolves.toEqual([
+      expect.objectContaining({ found: true }),
+      'locked',
+    ]);
+  });
+
+  it('rolls back and rejects when recipient set keeps changing after the request lock', async () => {
+    let calls = 0;
+    let callbackCalls = 0;
+    await expect(
+      withRequestAndUserLock(
+        requestId,
+        async () => {
+          const recipientSets = [
+            [buyerId],
+            [buyerId, '00000000-0000-4000-8000-000000000001'],
+            [buyerId],
+            [buyerId, '00000000-0000-4000-8000-000000000002'],
+            [buyerId],
+            [buyerId, '00000000-0000-4000-8000-000000000003'],
+          ];
+          return recipientSets[calls++] ?? [];
+        },
+        async () => {
+          callbackCalls++;
+          return 'must not commit';
+        },
+        { conflictCode: 'ERR-RFQ-13' },
+      ),
+    ).rejects.toMatchObject({
+      code: 'ERR-RFQ-13',
+      message: expect.stringContaining('Nháp'),
+      details: { status: 'DRAFT' },
+    });
+    expect(calls).toBe(6);
+    expect(callbackCalls).toBe(0);
+
+    await expect(
+      prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestId } }),
+    ).resolves.toMatchObject({ status: 'DRAFT' });
+  });
   it('rolls back a failed transaction and releases its lock', async () => {
     const before = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: otherRequestId } });
     await expect(

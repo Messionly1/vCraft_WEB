@@ -1,7 +1,7 @@
 import type { MediaAsset } from '@prisma/client';
 import type { Schema } from '../../contract';
+import type { BoardRow, DetailRow, MyQuoteRequestRow, OwnerDetailRow } from './rfq.repository';
 import { toImageRef } from '../media';
-import type { BoardRow, DetailRow, OwnerDetailRow } from './rfq.repository';
 
 export type ViewerClass = Schema<'ViewerClass'>;
 
@@ -177,4 +177,19 @@ export function toOwnerDetail(
     },
     now,
   );
+}
+
+export function toMyQuoteRequestItem(row: MyQuoteRequestRow): Schema<'MyQuoteRequestItem'> {
+  return {
+    id: row.id,
+    title: row.title,
+    ...(row.category ? { category: row.category } : {}),
+    ...(row.quantity != null ? { quantity: row.quantity } : {}),
+    ...(row.bidDeadline ? { bidDeadline: dateOnly(row.bidDeadline) } : {}),
+    status: row.status,
+    bidCount: row.bidCount,
+    ...(row.cancelledBy ? { cancelledBy: row.cancelledBy } : {}),
+    ...(row.cancelReason ? { cancelReason: row.cancelReason } : {}),
+    updatedAt: row.updatedAt.toISOString(),
+  };
 }

@@ -6,7 +6,12 @@ import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
 import type { Tx } from '../../shared/db/prisma';
-import { REQUEST_STATUS_LABELS, withRequestLock, withTx } from '../../shared/db/tx';
+import {
+  REQUEST_STATUS_LABELS,
+  withRequestAndUserLock,
+  withRequestLock,
+  withTx,
+} from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
 import { PAGE_SIZE, skipTake, toPage, type Page } from '../../shared/http/pagination';
 import { cached, hashQuery, invalidate, invalidatePrefix } from '../../shared/redis/cache';
@@ -17,13 +22,16 @@ import {
   toFileRefs,
   toQuoteRequestDetail,
   toQuoteRequestSummary,
+  toMyQuoteRequestItem,
   type ViewerClass,
 } from './rfq.mapper';
 import * as repo from './rfq.repository';
 import type {
   CreateQuoteRequestBody,
   ListQuoteRequestsQuery,
+  ListMyQuoteRequestsQuery,
   UpdateQuoteRequestBody,
+  CancelQuoteRequestBody,
 } from './rfq.schemas';
 import { transition } from './rfq.state';
 import { rfqNotificationSummaries } from './rfq.notifications';
@@ -320,6 +328,100 @@ export async function publishQuoteRequest(
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   await invalidateGuestReads(requestId);
   return result.value;
+}
+
+export async function cancelQuoteRequest(
+  buyerId: string,
+  requestId: string,
+  input: CancelQuoteRequestBody = {},
+  now: Date = new Date(),
+): Promise<Schema<'QuoteRequestDetail'>> {
+  const getCancellationUserIds = async (tx: Tx): Promise<string[]> => {
+    const request = await repo.findForWrite(tx, requestId);
+    if (!request) return [buyerId];
+    const bids = await repo.findCancellationBids(tx, requestId);
+    return [...new Set([request.buyerId, ...bids.map((bid) => bid.artisanId)])];
+  };
+
+  const result = await withRequestAndUserLock(
+    requestId,
+    getCancellationUserIds,
+    async (tx) => {
+      const current = await repo.findForWrite(tx, requestId);
+      if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
+      if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+      if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+      if (
+        current.status === 'ACCEPTED' ||
+        current.status === 'IN_PRODUCTION' ||
+        current.status === 'DELIVERED'
+      ) {
+        throw rfqErrors.create('ERR-RFQ-07');
+      }
+      if (current.status !== 'SENT' && current.status !== 'BIDDING') {
+        throw rfqErrors.create('ERR-RFQ-15');
+      }
+
+      await transition(tx, {
+        code: current.status === 'SENT' ? 'ST-04' : 'ST-05',
+        entityType: 'QUOTE_REQUEST',
+        entityId: requestId,
+        quoteRequestId: requestId,
+        actorId: buyerId,
+        reason: input.reason,
+      });
+      await repo.cancelRequest(tx, requestId, input.reason, now);
+
+      const bids = await repo.findCancellationBids(tx, requestId);
+      for (const bid of bids) {
+        if (bid.status === 'SUBMITTED') {
+          await transition(tx, {
+            code: 'ST-18',
+            entityType: 'BID',
+            entityId: bid.id,
+            quoteRequestId: requestId,
+            reason: input.reason,
+          });
+        }
+      }
+
+      await ntf.notifyMany(
+        tx,
+        [...new Set(bids.map((bid) => bid.artisanId))].map((artisanId) => ({
+          recipientId: artisanId,
+          type: 'NTF_08' as const,
+          summary: `Yêu cầu ${current.title} đã bị người mua hủy`,
+          targetType: 'QUOTE_REQUEST' as const,
+          targetId: requestId,
+          quoteRequestId: requestId,
+        })),
+        { actorId: buyerId },
+      );
+
+      return ownerDetail(tx, requestId, now);
+    },
+    { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' },
+  );
+  if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
+  await invalidateGuestReads(requestId);
+  return result.value;
+}
+
+export async function listMyQuoteRequests(
+  buyerId: string,
+  query: ListMyQuoteRequestsQuery,
+): Promise<Page<Schema<'MyQuoteRequestItem'>>> {
+  const size = PAGE_SIZE.quoteRequests;
+  const [rows, total] = await Promise.all([
+    repo.findMyQuoteRequests(buyerId, query.status, skipTake(query.page, size)),
+    repo.countMyQuoteRequests(buyerId, query.status),
+  ]);
+  return toPage(
+    rows.map((row) => toMyQuoteRequestItem(row)),
+    total,
+    query.page,
+    size,
+  );
 }
 
 const guestDetailKey = (requestId: string) => `cache:rfq:guest:${requestId}`;

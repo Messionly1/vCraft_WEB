@@ -143,6 +143,81 @@ export async function lockRow(
   return rows.length > 0;
 }
 
+/** Lock existing User rows in ascending UUID order so bid/cancel flows share one global order. */
+export async function lockUserRowsShare(tx: Tx, userIds: readonly string[]): Promise<void> {
+  const uniqueIds = [...new Set(userIds)].filter((id) => UUID_RE.test(id)).sort();
+  for (const id of uniqueIds) {
+    await tx.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM "User" WHERE id = $1::uuid FOR SHARE`,
+      id,
+    );
+  }
+}
+
+class RecipientSetChangedError extends Error {}
+
+const MAX_RECIPIENT_SET_RETRIES = 2;
+
+export async function withRequestAndUserLock<T>(
+  requestId: string,
+  getUserIds: (tx: Tx) => Promise<readonly string[]>,
+  fn: (tx: Tx) => Promise<T>,
+  opts: LockOptions = {},
+): Promise<{ found: false } | { found: true; value: T }> {
+  for (let recipientRetry = 0; ; recipientRetry++) {
+    try {
+      const result = await withTx(
+        async (tx) => {
+          const initialUserIds = await getUserIds(tx);
+          await lockUserRowsShare(tx, initialUserIds);
+
+          const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
+          if (!found) return { found: false } as const;
+
+          const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
+          const revalidatedUserIds = await getUserIds(tx);
+          const initialSet = [...new Set(initialUserIds)].sort();
+          const revalidatedSet = [...new Set(revalidatedUserIds)].sort();
+          if (
+            initialSet.length !== revalidatedSet.length ||
+            initialSet.some((id, index) => id !== revalidatedSet[index])
+          ) {
+            throw new RecipientSetChangedError();
+          }
+
+          const expiredNow = await applyExpiryIfDue(tx, request);
+          if (expiredNow && !opts.continueAfterExpiry) {
+            return { found: true, expired: true } as const;
+          }
+          return { found: true, value: await fn(tx) } as const;
+        },
+        { conflictCode: null },
+      );
+
+      if (result.found && 'expired' in result) {
+        const expiryCode =
+          opts.expiryErrorCode ??
+          (opts.conflictCode === 'ERR-BID-15' ? 'ERR-BID-08' : 'ERR-RFQ-08');
+        if (expiryCode === 'ERR-BID-08') throw bidErrors.create(expiryCode);
+        throw rfqErrors.create(expiryCode);
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof RecipientSetChangedError) {
+        if (recipientRetry < MAX_RECIPIENT_SET_RETRIES) continue;
+        throw await lockConflictError(requestId, 'ERR-RFQ-13');
+      }
+      if (hasDatabaseCode(error, POSTGRES_LOCK_TIMEOUT)) {
+        if (opts.conflictCode === 'ERR-BID-15') {
+          throw await lockConflictError(requestId, opts.conflictCode);
+        }
+        throw await lockConflictError(requestId, opts.conflictCode ?? 'ERR-RFQ-13');
+      }
+      throw error;
+    }
+  }
+}
+
 /**
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
  * `{ skipLocked: true }` lets expiry jobs defer a locked row and lets read-side expiry checks continue

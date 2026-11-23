@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   createQuoteRequestBody,
+  cancelQuoteRequestBody,
   listQuoteRequestsQuery,
+  listMyQuoteRequestsQuery,
   updateQuoteRequestBody,
 } from './rfq.schemas';
 
@@ -53,4 +55,30 @@ describe('RFQ-04 list query schema', () => {
     'rejects invalid query %#',
     (query) => expect(listQuoteRequestsQuery.safeParse(query).success).toBe(false),
   );
+});
+
+describe('RFQ-05 cancellation and owner list schemas', () => {
+  it('accepts no reason and trims a valid reason', () => {
+    expect(cancelQuoteRequestBody.parse({})).toEqual({});
+    expect(cancelQuoteRequestBody.parse({ reason: '   ' })).toEqual({ reason: undefined });
+    expect(cancelQuoteRequestBody.parse({ reason: '  Không còn nhu cầu  ' })).toEqual({
+      reason: 'Không còn nhu cầu',
+    });
+  });
+
+  it('rejects reasons over 500 characters and unknown fields', () => {
+    expect(cancelQuoteRequestBody.safeParse({ reason: 'x'.repeat(501) }).success).toBe(false);
+    expect(cancelQuoteRequestBody.safeParse({ unknown: true }).success).toBe(false);
+  });
+
+  it('supports owner status filtering and pagination', () => {
+    expect(listMyQuoteRequestsQuery.parse({})).toEqual({ page: 1 });
+    expect(listMyQuoteRequestsQuery.parse({ status: 'CANCELLED', page: '2' })).toEqual({
+      status: 'CANCELLED',
+      page: 2,
+    });
+    expect(listMyQuoteRequestsQuery.parse({ status: 'INVALID', page: '0', ignored: 'value' })).toEqual({
+      page: 1,
+    });
+  });
 });
