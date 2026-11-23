@@ -14,9 +14,30 @@ export interface UploaderItem {
   fileName: string;
   progress: number;
   previewUrl?: string;
+  /** Non-image file (PDF): shown as a file tile, no preview or alt text. */
+  document?: boolean;
   media?: Schemas['FileRef'];
   alt: string;
   error?: string;
+}
+
+/** Whether the browser can preview the file as an image (MIME first, then extension). */
+export function isImageFile({ name, type }: Pick<File, 'name' | 'type'>): boolean {
+  if (type) return type.toLowerCase().startsWith('image/');
+  return /\.(jpe?g|png|webp|gif|avif|svg)$/iu.test(name);
+}
+
+export function isDocumentItem(item: Pick<UploaderItem, 'document' | 'media'>): boolean {
+  return Boolean(item.document) || item.media?.kind === 'PDF';
+}
+
+/** "tệp" when the uploader accepts non-image files, otherwise "ảnh". */
+export function itemNoun(accept: string): 'tệp' | 'ảnh' {
+  return accept
+    .split(',')
+    .some((entry) => entry.trim() !== '' && !entry.trim().toLowerCase().startsWith('image/'))
+    ? 'tệp'
+    : 'ảnh';
 }
 
 export function splitProgress(sizes: number[], loaded: number): number[] {
