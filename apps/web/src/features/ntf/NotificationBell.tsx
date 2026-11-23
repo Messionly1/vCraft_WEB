@@ -83,7 +83,7 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-controls={open ? 'notification-dropdown' : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-brand-dark hover:bg-paper-dark"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full text-brand-dark hover:bg-paper-dark"
       >
         <svg
           aria-hidden="true"
