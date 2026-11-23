@@ -10,6 +10,7 @@ import { validate } from '../../shared/http/validate';
 import { rateLimit } from '../../shared/redis/rateLimit';
 // Đăng ký resolver quyền xem ảnh hồ sơ khi nạp module (design §7.5)
 import './adm.access';
+import { accountsRouter } from './adm.accounts.routes';
 import * as controller from './adm.controller';
 import { admErrors } from './adm.errors';
 import { auditQuery, profileParams, reasonInput } from './adm.schemas';
@@ -125,3 +126,6 @@ admRouter.get(
   validate({ query: auditQuery }, 'ERR-ADM-11', admErrors.messages['ERR-ADM-11']),
   controller.listAuditLogs,
 );
+
+// TASK-ADM-05: listUsers, lockUser, unlockUser
+admRouter.use(accountsRouter);
