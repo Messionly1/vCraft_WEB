@@ -3,6 +3,7 @@ import type { BatchStatus } from '@prisma/client';
 import { z } from 'zod';
 import type { Tx } from '../../shared/db/prisma';
 import { lockRow } from '../../shared/db/tx';
+import { batchErrors } from './batch.errors';
 import { toBatchRef } from './batch.mapper';
 import { findBatchRefs } from './batch.repository';
 
@@ -16,19 +17,40 @@ export interface BatchRef {
 
 const idSchema = z.guid();
 
+export type BatchLockResult =
+  | { kind: 'owned'; batch: BatchRef }
+  | { kind: 'notFound' }
+  | { kind: 'notOwned' };
+
 /**
- * Khóa dòng Batch và kiểm tra lô thuộc showroom của hộ (FR-RFQ-17, BRULE-29).
- * Trả null nếu không có hoặc không thuộc hộ ⇒ rfq trả ERR-RFQ-19.
+ * Khóa dòng Batch (FOR UPDATE, design §5.1: sau Allotment) rồi kiểm tra lô thuộc showroom của hộ
+ * (FR-RFQ-17, BRULE-29). Phân biệt 2 trường hợp từ chối để rfq trả đúng mã (design §5, bảng phần việc):
+ * `notFound` → ERR-BATCH-09 (dùng `batchNotFoundError()`), `notOwned` → ERR-RFQ-19.
  */
+export async function lockBatchForShowroom(
+  tx: Tx,
+  batchId: string,
+  showroomId: string,
+): Promise<BatchLockResult> {
+  if (!(await lockRow(tx, 'Batch', batchId))) return { kind: 'notFound' };
+  if (!idSchema.safeParse(showroomId).success) return { kind: 'notOwned' };
+  const [batch] = await findBatchRefs([batchId], tx, showroomId);
+  return batch ? { kind: 'owned', batch: toBatchRef(batch) } : { kind: 'notOwned' };
+}
+
+/** Như `lockBatchForShowroom` nhưng gộp 2 trường hợp từ chối thành null. */
 export async function lockOwnedBatch(
   tx: Tx,
   batchId: string,
   showroomId: string,
 ): Promise<BatchRef | null> {
-  if (!(await lockRow(tx, 'Batch', batchId))) return null;
-  if (!idSchema.safeParse(showroomId).success) return null;
-  const [batch] = await findBatchRefs([batchId], tx, showroomId);
-  return batch ? toBatchRef(batch) : null;
+  const result = await lockBatchForShowroom(tx, batchId, showroomId);
+  return result.kind === 'owned' ? result.batch : null;
+}
+
+/** ERR-BATCH-09 "Không tìm thấy lô." cho module khác (thông điệp sinh từ SRS §10). */
+export function batchNotFoundError() {
+  return batchErrors.create('ERR-BATCH-09');
 }
 
 export async function getBatchRefs(batchIds: string[]): Promise<Map<string, BatchRef>> {
