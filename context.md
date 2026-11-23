@@ -11,7 +11,7 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 22/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 23/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -20,7 +20,8 @@
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (22/11, chiều) | **Đã merge:** #1 … #22, #25 … #47, #49. **Chờ duyệt:** #48 TTL cache 30 giây (Thắng; mời Trí, Huy), #50 ảnh bìa `srcset` + bỏ nạp sẵn (commit của Trí kẹt trên nhánh #47 sau khi merge, chờ Trí xác nhận). **Huy, chờ sửa (request changes, chưa có commit mới):** #23 RFQ-03, #24 RFQ-04 (còn GET 409 khi chờ khóa, `skipLocked`), #43 RFQ-05; thứ tự merge #23 → #24 → #43 |
+| PR (23/11, sáng) | **Đã merge:** #1 … #22, #25 … #42, #45 … #50 (#44 đóng). **Chờ Thắng duyệt (15 PR, chưa PR nào được review):** Trí #51 (test phân quyền), #52 (`fill()`), #53 (nav 44 px), #54 (resolver ảnh hồ sơ, FR-MEDIA-08), #55 (ADM-03 `ProtectedImage`), #56 (SYS-04 helper test), #62 (BATCH-02 ERR-BATCH-09); Huy #23 RFQ-03, #24 RFQ-04, #43 RFQ-05 (đã push bản sửa chiều 22/11, chờ review lại; merge #23 → #24 → #43), #57 BID-01, #58 RFQ-06, #59 RFQ-07, #60 RFQ-08, #61 RFQ-09 (Trí đã comment #59, #60) |
+| Tiến độ task (23/11) | 36/68 task đã merge (~53%), 12 task đang ở PR mở. Chưa bắt đầu: Trí SHOW-05; Huy BID-02 … 06, RFQ-10 … 14; Thắng ADM-04 … 08, AUTH-04, MAP-01, NEWS-01, NTF-03, SYS-05, 06, 08, 09. **Rủi ro M1 (28/11):** review dồn ở Thắng; ưu tiên #23 → #24 → #43, rồi #57, #59 |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | **Sprint 0 (20–21/11)** → Sprint 1 bắt đầu CN 22/11 |
 
@@ -94,6 +95,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 23/11 | Trí | Rà tiến độ: 15 PR mở đều chờ Thắng review (Thắng chưa hoạt động trên repo từ 13:06 ngày 22/11). Mở #62 (ERR-BATCH-09), comment #59, #60 của Huy |
 | 22/11 | Thắng | Review và merge #37 (đo hiệu năng, mức 4G chuẩn), #39 (thẻ Tùy biến), #49 (test phân quyền của Trí, 253 ca). Mở #50 cho 2 commit của Trí bị đẩy lên nhánh #47 sau khi đã merge |
 | 22/11 | Thắng | Chốt TTL Redis của cache công khai 60 → 30 giây (tổng với `max-age=30` ≤ 60 giây, NFR-01.4 / R5); design v1.6, PR #48 |
 | 22/11 | Thắng | Review và merge #34, #30, #32, #35, #46, #47, #38 (đổi base các PR xếp chồng sang `main`; gỡ conflict import `BatchQr.tsx` ở #38). Gỡ tệp ảnh test `apps/api/uploads-test/` bị commit ở #30, #46 và thêm vào `.gitignore` |
