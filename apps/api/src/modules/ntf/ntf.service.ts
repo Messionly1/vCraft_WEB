@@ -20,6 +20,14 @@ export async function getUnreadNotificationCount(
   return { count: await repository.countUnread(recipientId) };
 }
 
+export async function markAllNotificationsRead(
+  recipientId: string,
+): Promise<Schema<'UnreadCount'>> {
+  await repository.markAllRead(recipientId);
+  // Notifications created after the update stay unread (FR-NTF-04).
+  return { count: await repository.countUnread(recipientId) };
+}
+
 export async function markNotificationRead(recipientId: string, id: string) {
   const row = await repository.markRead(recipientId, id);
   if (!row) throw ntfErrors.create('ERR-NTF-01');
