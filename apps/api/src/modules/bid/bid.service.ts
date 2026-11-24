@@ -66,19 +66,23 @@ export async function withdrawAllForLockedArtisan(tx: Tx, artisanId: string): Pr
     for (let i = 0; i < count; i += 1) await repo.incrementBidCount(tx, requestId, -1);
   }
 
-  const byBuyer = new Map<string, (typeof submitted)[number]>();
-  for (const bid of submitted) if (!byBuyer.has(bid.quoteRequest.buyerId)) byBuyer.set(bid.quoteRequest.buyerId, bid);
-  await ntf.notifyMany(tx, [...byBuyer].map(([recipientId, bid]) => ({
-    recipientId,
-    type: 'NTF_04' as const,
-    summary: bidNotificationSummaries.withdrawn(
-      bid.artisan.showroom?.name ?? 'Một hộ',
-      bid.quoteRequest.title,
-    ),
-    targetType: 'BID' as const,
-    targetId: bid.id,
-    quoteRequestId: bid.quoteRequestId,
-  })));
+  const notifiedBuyers = new Set<string>();
+  for (const bid of submitted) {
+    const recipientId = bid.quoteRequest.buyerId;
+    if (notifiedBuyers.has(recipientId)) continue;
+    notifiedBuyers.add(recipientId);
+    await ntf.notify(tx, {
+      recipientId,
+      type: 'NTF_04',
+      summary: bidNotificationSummaries.withdrawn(
+        bid.artisan.showroom?.name ?? 'Một hộ',
+        bid.quoteRequest.title,
+      ),
+      targetType: 'BID',
+      targetId: bid.id,
+      quoteRequestId: bid.quoteRequestId,
+    });
+  }
   return submitted.length;
 }
 
