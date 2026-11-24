@@ -193,7 +193,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ~~Dấu DANTRI, H1~~ đã cắt bỏ.
 - ~~K2 lặp ảnh~~ lô K2 có 18 ảnh khác nhau, mô tả từng công đoạn cụ thể (có test).
 - Bà Phí Thị Mùi mới có 2 ảnh (cần ≥ 3 để dựng showroom). Làng còn khoảng 200 hộ: một buổi về làng chụp ảnh sẽ tăng danh bạ nhiều hơn mọi nguồn trên mạng.
-- Lưu bằng chứng xin phép của 4 xưởng: bảng theo dõi và mẫu tin nhắn ở `apps/api/prisma/seed/assets/XIN-PHEP.md` (Đoàn, bà Thuận chưa liên hệ).
+- ~~Lưu bằng chứng xin phép~~ cả 4 xưởng đã đồng ý; nhóm quyết định không lưu ảnh chụp tin nhắn (`XIN-PHEP.md`).
 
 **Cách làm**
 - Seed / UI làm "đúng số lượng spec" nhưng chưa **nhìn bằng mắt**: ảnh SVG giống AI, tên sản phẩm không khớp ảnh, 50 hộ trùng ảnh đều do người dùng phát hiện. Sau mỗi thay đổi seed / giao diện: chạy seed, mở danh bạ, trang sản phẩm, trang QR, chụp màn hình rồi mới mở PR.
