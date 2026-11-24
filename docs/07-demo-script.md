@@ -1,0 +1,160 @@
+# 07 – Kịch bản demo K1 … K8
+
+| Mục | Giá trị |
+|---|---|
+| Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
+| Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
+| Phiên bản | 0.1 Draft, 25/11/2026 |
+| Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/12 |
+
+## 1. Chuẩn bị chung
+
+### 1.1. Máy và vai
+
+| Máy | Vai | Đăng nhập | Ai cầm |
+|---|---|---|---|
+| Laptop 1 | Buyer | `buyer1@demo.vcraft.vn` | Huy |
+| Laptop 2 | Artisan (hộ A, B, C đổi bằng cửa sổ ẩn danh) | xem §1.2 | Trí |
+| Laptop 3 | Admin, chiếu màn hình chính | `admin1@vcraft.local` | Thắng |
+| 2 điện thoại (Android + iPhone) | Guest quét QR | – | bất kỳ |
+
+Mỗi vai một trình duyệt hoặc cửa sổ ẩn danh riêng, vì cookie phiên `vc_rt` dùng chung theo tên miền.
+
+### 1.2. Tài khoản demo
+
+Mật khẩu Artisan, Buyer: `ChangSonDemo3306!`. Mật khẩu Admin: `admin2026`, hoặc giá trị `SEED_ADMIN_PASSWORD` đã đặt trên VPS. Danh sách đầy đủ ở `README.md` mục "Tài khoản demo sau khi seed".
+
+| Vai trong kịch bản | Email | Trạng thái sau seed |
+|---|---|---|
+| Hộ A | `quat-chang-son@demo.vcraft.vn` | Đã duyệt, showroom công khai, có lô K2 |
+| Hộ B | `quat-tu-tam@demo.vcraft.vn` | Đã duyệt, showroom công khai |
+| Hộ C | `quat-nghe-thuat-duong-van-doan@demo.vcraft.vn` | Đã duyệt, showroom công khai |
+| Hộ bị khóa ở K7 | `quat-ba-thuan@demo.vcraft.vn` | Đã duyệt, showroom công khai (khóa trực tiếp khi demo) |
+| Hộ mới ở K1 | `artisan-cho1@demo.vcraft.vn` | Hồ sơ Chờ duyệt, nộp hôm nay |
+| Buyer chính | `buyer1@demo.vcraft.vn` | Hoạt động |
+| Buyer khác ở K5 | `buyer2@demo.vcraft.vn` | Hoạt động |
+
+Phần dữ liệu RFQ (yêu cầu 5.000 chiếc, các báo giá, yêu cầu quá hạn) do seed của TASK-RFQ-12 (Huy) tạo. Cột "Dữ liệu" ở §2 ghi rõ bước nào đang chờ seed này. Khi chưa có, làm tay theo cột "Nếu chưa có seed".
+
+### 1.3. Trước mỗi lần chạy
+
+1. Đưa dữ liệu về trạng thái ban đầu: `bash deploy/demo-restore.sh` trên VPS, hoặc `.\deploy\demo-restore.ps1` trên laptop. Mất khoảng 20 giây (NFR-11).
+2. `curl -fsS https://<tên miền>/api/v1/health` trả `{"status":"ok","db":true,"redis":true}`.
+3. Đăng nhập sẵn 3 vai. Mở sẵn DevTools, thẻ Network trên laptop 3 (dùng cho K5).
+4. Tắt thông báo hệ điều hành, đặt độ phóng to trình duyệt 100 %.
+
+**Không** chạy `npm run seed` trên một DB mới tinh sau khi đã in QR: mã lô được sinh ngẫu nhiên ở lần seed đầu, nên DB mới sẽ có mã khác và QR đã in thành vô hiệu. Seed lại trên DB cũ thì vẫn giữ mã. Bản lưu `initial` cũng giữ mã.
+
+### 1.4. Chạy qua LAN (khi chưa có VPS)
+
+Một laptop chạy `docker compose -f docker-compose.prod.yml up -d` với `NGINX_MODE=http`, `COOKIE_SECURE=false`, `PUBLIC_BASE_URL=http://<IP LAN>`. Các máy còn lại mở `http://<IP LAN>`. Không in QR từ cấu hình này, vì URL trong QR sẽ là IP LAN.
+
+## 2. Kịch bản
+
+Thứ tự trình bày đề xuất: K2 → K1 → K3 → K5 → K4 → K6 → K7 → K8 (khoảng 15 phút). K2 mở màn vì là điểm khác biệt của sản phẩm. K7 làm gần cuối vì thay đổi dữ liệu nhiều nhất.
+
+### K1 · Hộ mới lên sàn (BO-01, A1 → A3)
+
+| Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|---|
+| 1 | Admin | `/quan-tri/ho-so` (SCR-37) | Mở hồ sơ `artisan-cho1` | Hàng chờ có 4 hồ sơ, gồm 1 hồ sơ nộp lần 3 |
+| 2 | Admin | `/quan-tri/ho-so/:profileId` (SCR-38) | Xem CCCD đầy đủ, ảnh xưởng, bấm **Duyệt** | Hồ sơ chuyển Đã duyệt. Audit log có dòng `PROFILE_APPROVE` |
+| 3 | Hộ mới | `/thong-bao` (SCR-17) | Đăng nhập `artisan-cho1` | Có thông báo NTF-16 "Hồ sơ của bạn đã được duyệt" |
+| 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Điền giới thiệu, chọn vị trí trên bản đồ, giờ mở cửa, 3 ảnh, bấm **Công khai** | Thiếu mục thì hiện danh sách mục còn thiếu; đủ thì nhận slug |
+| 5 | Guest | `/showroom`, `/ban-do` | Tải lại danh bạ, bản đồ | Hộ mới có trong danh bạ và có pin (sau tối đa 60 giây cache) |
+
+Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `/dang-ky/nghe-nhan` (SCR-14) với CCCD giả `000000999999` và 1 ảnh xưởng.
+
+### K2 · Truy xuất nguồn gốc (BO-02, NFR-01.2)
+
+| Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|---|
+| 1 | Hộ A | `/xuong/lo/:batchId` (SCR-25) | Mở lô 9 mốc, bấm tải PNG mã QR | Ảnh QR tải về, in được cỡ 2 × 2 cm |
+| 2 | Guest | Điện thoại | Quét QR đã in sẵn | Mở `/lo/:code` (SCR-06) trong ≤ 3 giây trên 4G |
+| 3 | Guest | `/lo/:code` | Cuộn qua 9 mốc, mỗi mốc 2 ảnh | Có tên hộ, sản phẩm, link về showroom |
+
+Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL:` khi seed. **In QR trên VPS thật trước 10/12 (M4)** và quét bằng cả 2 điện thoại. Ghi kết quả vào §3.
+
+### K3 · Chia đơn cho nhiều hộ (BO-03, FR-RFQ-13 … 20)
+
+| Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|---|
+| 1 | Buyer | `/mua-si/yeu-cau/:requestId` (SCR-34) | Mở yêu cầu 5.000 chiếc đang Bidding | Bảng so sánh: A 3.000, B 2.000, C 1.000 |
+| 2 | Buyer | SCR-34 | Chỉ chọn A, bấm Chốt | Bị từ chối ERR-RFQ-10 (tổng 3.000 < 5.000), không có gì thay đổi |
+| 3 | Buyer | SCR-34 | Chọn A + B, xác nhận | Yêu cầu Accepted, C Rejected, sinh 2 phần việc |
+| 4 | Hộ A, B | `/xuong/phan-viec/:allotmentId` (SCR-31) | Bắt đầu sản xuất, cập nhật tiến độ, gắn lô, báo bàn giao | Yêu cầu chuyển In Production đúng 1 lần |
+| 5 | Buyer | SCR-34 | Xác nhận đã nhận hàng cho cả 2 phần việc | Yêu cầu Delivered; lịch sử trạng thái đủ các bước |
+
+Dữ liệu: **chờ TASK-RFQ-12**. Nếu chưa có seed: `buyer1` tạo yêu cầu 5.000 chiếc ở `/mua-si/yeu-cau/moi`, rồi hộ A, B, C mỗi hộ gửi 1 báo giá ở `/san-yeu-cau/:requestId/bao-gia`. Mất khoảng 4 phút, nên làm trước buổi demo rồi chụp một bản lưu riêng (`demo-snapshot.sh k3`).
+
+### K4 · Đồng thời (BO-03 (b), design §5.6)
+
+| Bước | Ai | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|
+| 1 | Thắng | Chạy script K4 của TASK-RFQ-14: bắn đồng thời "Chốt" của Buyer và "Sửa giá" của hộ A trên cùng yêu cầu | Đúng một bên thành công. Bên kia nhận ERR-RFQ-11 (phiên bản đã thấy bị lệch) hoặc lỗi khóa |
+| 2 | Thắng | Mở lịch sử trạng thái, bảng phần việc | Không có phần việc trùng, số phần việc = số báo giá Accepted |
+
+Dữ liệu: **chờ TASK-RFQ-14** (script) và RFQ-12. Phương án B khi chưa có script: chiếu kết quả test đồng thời `cặp 1 × 20 lần` trong CI.
+
+### K5 · Báo giá kín (NFR-08.1, SRS §6.2)
+
+| Bước | Ai | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|
+| 1 | Hộ C | Mở yêu cầu K3 trên sàn | Chỉ thấy báo giá của mình, không thấy giá hay tên hộ A, B |
+| 2 | `buyer2` | Mở cùng yêu cầu | Không thấy báo giá nào, không thấy tên `buyer1` |
+| 3 | Guest | Mở `/san-yeu-cau` | Chỉ thấy danh sách rút gọn, không có mô tả và hạn giao |
+| 4 | Thắng | DevTools → Network → phản hồi JSON của bước 1 | Trường ngoài quyền **không có trong JSON**, chứ không chỉ bị ẩn trên giao diện |
+
+Dữ liệu: dùng yêu cầu của K3, nên làm K5 trước bước 3 của K3 (khi yêu cầu còn Bidding), hoặc dùng một yêu cầu Bidding khác trong seed RFQ-12.
+
+### K6 · Công bằng của Admin (BRULE-51, design §4.3)
+
+| Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|---|
+| 1 | Admin | `/quan-tri/dieu-phoi` (SCR-43) | Xem yêu cầu đang Bidding | Chỉ có **số** báo giá, không có giá, không có nút chọn hộ |
+| 2 | Admin | `/quan-tri/dieu-phoi/:requestId` (SCR-44) | Mở yêu cầu đã chốt, xác nhận xem chi tiết | Chi tiết mở được sau khi xác nhận |
+| 3 | Admin | `/quan-tri/nhat-ky` (SCR-45) | Lọc hành động | Có dòng `RFQ_VIEW_CLOSED_BIDS` ghi trước khi đọc |
+| 4 | Admin | SCR-44 | Hủy một yêu cầu vi phạm (nhập lý do) | Yêu cầu biến khỏi sàn; audit `RFQ_CANCEL_VIOLATION` |
+
+Dữ liệu: **chờ TASK-RFQ-12** (yêu cầu đã chốt, yêu cầu vi phạm). Nếu chưa có seed: dùng yêu cầu vừa chốt ở K3, và cho `buyer2` tạo một yêu cầu có tiêu đề vi phạm.
+
+### K7 · Khóa hộ (FR-ADM-09, ST-14 biến thể)
+
+| Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|---|
+| 1 | Admin | `/quan-tri/tai-khoan` (SCR-39) | Khóa `quat-ba-thuan`, nhập lý do | Tài khoản LOCKED |
+| 2 | Hộ đó | bất kỳ trang nào | Thao tác tiếp trên phiên cũ | Bị đăng xuất; đăng nhập lại báo tài khoản bị khóa kèm lý do |
+| 3 | Guest | `/showroom`, `/ban-do` | Tải lại | Showroom và pin biến mất |
+| 4 | Buyer | SCR-34 của yêu cầu hộ này đã báo giá | Xem bảng so sánh | Báo giá của hộ tự chuyển Withdrawn |
+| 5 | Guest | `/lo/:code` của một lô của hộ | Mở trang QR | Trang vẫn mở, có nhãn hộ đã ngừng hoạt động |
+| 6 | Admin | SCR-39 | Mở khóa | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
+
+Dữ liệu: cần 2 báo giá Submitted và 1 phần việc của hộ này (**chờ TASK-RFQ-12**). Không có thì vẫn làm được bước 1–3, 5. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
+
+### K8 · Hết hạn (ADR-04, FR-RFQ-11)
+
+| Bước | Ai | Thao tác | Kết quả cần chỉ ra |
+|---|---|---|---|
+| 1 | Hộ B | Mở yêu cầu Sent có hạn nhận báo giá là hôm qua, bấm Gửi báo giá | Bị từ chối ngay với thông báo hết hạn (kiểm tra khi có thao tác) |
+| 2 | – | Đợi job 5 phút (hoặc trình bày lúc đầu buổi rồi quay lại) | Yêu cầu chuyển Expired |
+| 3 | Buyer | `/thong-bao` | Có NTF-10 báo yêu cầu đã hết hạn |
+
+Dữ liệu: **chờ TASK-RFQ-12** (yêu cầu Sent quá hạn). Bước 2 phụ thuộc thời điểm job chạy, nên mở bước 1 ở đầu buổi để đến cuối buổi chắc chắn đã Expired.
+
+## 3. Nhật ký chạy thử
+
+| Ngày | Môi trường | Kịch bản | Kết quả | Lỗi / chỗ trống (ghi kèm ID, chép sang `context.md` §8) |
+|---|---|---|---|---|
+| 29–30/11 | LAN | K1 … K8 | | |
+| trước 10/12 | VPS | K2: quét QR in 2 cm bằng Android | | |
+| trước 10/12 | VPS | K2: quét QR in 2 cm bằng iPhone | | |
+| 12/12 | VPS | Diễn tập toàn bộ, bấm giờ | | |
+
+## 4. Phương án dự phòng
+
+| Sự cố | Cách xử lý |
+|---|---|
+| VPS hoặc mạng hội trường lỗi | Bật Cloudflare Tunnel từ laptop (README, mục "Dự phòng: Cloudflare Tunnel từ laptop"). Tên miền giữ nguyên nên QR đã in vẫn dùng được |
+| Dữ liệu bị thao tác hỏng giữa buổi | `demo-restore` (khoảng 20 giây) |
+| Điện thoại không quét được QR | Mở URL lô trên điện thoại bằng tay; mang theo bản in QR cỡ lớn 5 × 5 cm |
+| Job hết hạn chưa chạy kịp ở K8 | Chỉ trình bày bước 1, giải thích ADR-04, mở test của TASK-RFQ-09 |
