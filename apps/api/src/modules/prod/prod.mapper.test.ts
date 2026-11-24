@@ -110,7 +110,7 @@ describe('PROD management mappers', () => {
     expect(toProductCard(row)).toStrictEqual(card);
     expect(toProductCard(row, image)).toStrictEqual({ ...card, thumbnail: image });
     const secondImage = { ...image, id: 'second-image' };
-    expect(toProductPublic({ ...row, material: 'Lụa' }, [secondImage, image])).toStrictEqual({
+    expect(toProductPublic({ ...row, material: 'Lụa' }, [secondImage, image], [])).toStrictEqual({
       ...card,
       material: 'Lụa',
       images: [secondImage, image],

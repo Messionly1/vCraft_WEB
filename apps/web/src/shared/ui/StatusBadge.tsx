@@ -8,22 +8,21 @@ export interface StatusBadgeProps<K extends StatusKind> {
   className?: string;
 }
 
-export function StatusBadge<K extends StatusKind>({
-  kind,
-  status,
-  className,
-}: StatusBadgeProps<K>) {
-  const { label, tone } = statusInfo(kind, status);
+export function StatusBadge<K extends StatusKind>(
+  props:
+    StatusBadgeProps<K> | { label: string; tone: keyof typeof TONE_CLASSES; className?: string },
+) {
+  const { label, tone } = 'label' in props ? props : statusInfo(props.kind, props.status);
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-semibold',
+        'inline-flex max-w-full items-center gap-1.5 break-words rounded-pill px-2.5 py-0.5 text-xs font-semibold',
         TONE_CLASSES[tone],
-        className,
+        props.className,
       )}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
-      {label}
+      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-pill bg-current" />
+      <span className="min-w-0">{label}</span>
     </span>
   );
 }

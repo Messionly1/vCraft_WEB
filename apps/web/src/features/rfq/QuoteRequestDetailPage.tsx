@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Schemas } from '../../shared/api/client';
+import { fetchProtectedBlob, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
@@ -15,6 +15,44 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, getQuoteRequest } from './api';
+import { CancelRequestDialog } from './CancelRequestDialog';
+
+function ProtectedPdf({ file }: { file: Schemas['FileRef'] }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<unknown>();
+
+  async function download() {
+    if (!file.url || loading) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError(undefined);
+    try {
+      const blob = await fetchProtectedBlob(file.url, controller.signal);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.originalName;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-2 p-4 text-sm">
+      <span className="break-all font-medium">{file.originalName}</span>
+      {file.url && (
+        <Button variant="secondary" loading={loading} onClick={() => void download()}>
+          Tải PDF
+        </Button>
+      )}
+      {error != null && <ErrorBanner error={error} />}
+    </div>
+  );
+}
 
 function RequestDetail({
   request,
@@ -26,22 +64,8 @@ function RequestDetail({
   const { user } = useAuth();
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
+  const [showCancel, setShowCancel] = useState(false);
   const [error, setError] = useState<unknown>();
-
-  async function cancel() {
-    const reason = window.prompt('Lý do hủy (không bắt buộc):');
-    if (reason === null || pending) return;
-    setPending(true);
-    setError(undefined);
-    try {
-      await cancelQuoteRequest(request.id, reason.trim() || undefined);
-      reload();
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setPending(false);
-    }
-  }
 
   async function remove() {
     if (pending || !window.confirm(`Xóa bản nháp “${request.title}”?`)) return;
@@ -66,7 +90,6 @@ function RequestDetail({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm text-ink-muted">{request.category?.name ?? 'Chưa phân loại'}</p>
-            <h1 className="font-display text-2xl font-bold text-ink">{request.title}</h1>
           </div>
           <StatusBadge kind="quoteRequest" status={request.status} />
         </div>
@@ -150,7 +173,7 @@ function RequestDetail({
                   {file.image ? (
                     <ImageFrame image={file.image} alt={file.originalName} ratio="4/3" />
                   ) : (
-                    <div className="p-4 text-sm">{file.originalName}</div>
+                    <ProtectedPdf file={file} />
                   )}
                 </li>
               ))}
@@ -170,7 +193,7 @@ function RequestDetail({
             </ButtonLink>
           )}
           {can('CANCEL') && (
-            <Button variant="danger" disabled={pending} onClick={() => void cancel()}>
+            <Button variant="danger" disabled={pending} onClick={() => setShowCancel(true)}>
               Hủy yêu cầu
             </Button>
           )}
@@ -186,6 +209,16 @@ function RequestDetail({
           )}
         </div>
       </Card>
+      {showCancel && (
+        <CancelRequestDialog
+          title={request.title}
+          onClose={() => setShowCancel(false)}
+          onConfirm={async (reason) => {
+            await cancelQuoteRequest(request.id, reason);
+            reload();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -201,7 +234,7 @@ export default function QuoteRequestDetailPage() {
     <section className="mx-auto grid w-full max-w-5xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
         breadcrumbs={[{ label: 'Sàn yêu cầu', to: '/san-yeu-cau' }]}
-        title="Chi tiết yêu cầu"
+        title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'}
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}

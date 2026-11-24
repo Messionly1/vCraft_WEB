@@ -1,7 +1,7 @@
 // Transaction và khóa bản ghi (ADR-03, design §5.1).
 // Người phụ trách: Huy (TASK-RFQ-01): hoàn thiện retry deadlock, đổi mã lỗi khi hết thời gian chờ khóa,
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
-import { Prisma, type QuoteRequestStatus } from '@prisma/client';
+import { Prisma, type BidStatus, type QuoteRequestStatus } from '@prisma/client';
 import { bidErrors } from '../../modules/bid';
 // Import RFQ internals directly to avoid the public barrel cycling through rfq.service back to this file.
 import { rfqErrors } from '../../modules/rfq/rfq.errors';
@@ -105,6 +105,14 @@ export const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
   DELIVERED: 'Đã giao',
   CANCELLED: 'Đã hủy',
   EXPIRED: 'Đã hết hạn',
+};
+
+export const BID_STATUS_LABELS: Record<BidStatus, string> = {
+  SUBMITTED: 'Đang hiệu lực',
+  WITHDRAWN: 'Đã rút',
+  ACCEPTED: 'Được chọn',
+  REJECTED: 'Không được chọn',
+  VOID: 'Vô hiệu',
 };
 
 async function lockConflictError(

@@ -7,6 +7,10 @@ export { FormField, Input, Select, Textarea, controlClasses } from './FormField'
 export { ErrorBanner, errorMessage } from './ErrorBanner';
 export { Skeleton, SkeletonCard, SkeletonGrid, SkeletonText } from './Skeleton';
 export { EmptyState } from './EmptyState';
+export { Logo } from './Logo';
+export type { LogoProps } from './Logo';
+export { FanPattern } from './FanPattern';
+export type { FanPatternProps } from './FanPattern';
 export { StatusBadge } from './StatusBadge';
 export { STATUS, statusInfo } from './status';
 export type { StatusKind, StatusTone } from './status';
