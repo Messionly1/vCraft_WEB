@@ -20,9 +20,9 @@
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35; bản xưởng thật ở PR #81); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (24/11) | **Đã merge:** #1 … #42, #45 … #56, #62, #63, #65 (#44 đóng). **Trí:** #66 (TASK-MEDIA-05) đã sửa hai lưới sản phẩm (5af552d, ảnh ≥ 60% thẻ ở 1024 px), chờ Thắng duyệt lại. **Huy:** #61 được Thắng duyệt, chờ merge. #57 (TASK-BID-01) đã sửa góp ý cũ, Trí review và [yêu cầu sửa hai điểm](https://github.com/Messionly1/vCraft_WEB/pull/57#pullrequestreview-6026010655). #58 still needs changes; #59/#60 approved, awaiting merge; PR #81 merged. Huy Sprint 2 PRs #78/#80/#82/#83/#84/#85 are open; #85 approved and targets main. |
+| PR (24/11) | **Đã merge:** #1 … #42, #45 … #56, #62, #63, #65 (#44 đóng). **Trí:** #66 (TASK-MEDIA-05) đã sửa hai lưới sản phẩm (5af552d, ảnh ≥ 60% thẻ ở 1024 px), chờ Thắng duyệt lại. **Huy:** #61 được Thắng duyệt, chờ merge. #57 (TASK-BID-01) đã sửa góp ý cũ, Trí review và [yêu cầu sửa hai điểm](https://github.com/Messionly1/vCraft_WEB/pull/57#pullrequestreview-6026010655). #58 còn yêu cầu thay đổi; #59/#60 đã được approve, chờ merge; PR #81 đã merge. Huy đã mở sáu PR Sprint 2 (#78, #80, #82, #83, #84, #85); #85 được approve và đổi base sang main. |
 | Seed demo (#81) | `npm run seed` = **4 xưởng thật** (Quạt Chàng Sơn – Cô Tuấn, Xưởng Quạt Từ Tâm – NN Nguyễn Quang Hồng, Quạt nghệ thuật Dương Văn Đoàn, Cơ sở bà Nguyễn Thị Thuận), 46 sản phẩm tên khớp ảnh, lô K2 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. `npm run seed -- --perf` = 50 hộ / 500 sản phẩm sinh tự động để đo NFR-01.1. **Tin tức chưa có seed** (NEWS, Thắng; design §12.1 cần 12 tin) |
-| Tiến độ task (24/11) | Huy đã triển khai BID-02, BID-06, BID-03, RFQ-10, RFQ-11, BID-04 trên #78, #80, #82 xep sau #78; #83 van phu thuoc RFQ-07 #59; #85 da doi base sang main theo review cua Thang. **Rủi ro M1 (28/11):** các PR RFQ/BID vẫn cần merge/review theo dependency; cookie đăng nhập `secure: true` cứng (`auth.controller.ts:10`) làm mất phiên khi demo HTTP qua LAN, đã báo Thắng |
+| Tiến độ task (24/11) | Huy đã triển khai BID-02, BID-06, BID-03, RFQ-10, RFQ-11, BID-04 trên #78, #80, #82 xếp sau #78; #83 vẫn phụ thuộc RFQ-07 #59; #85 đã đổi base sang main theo review của Thắng. **Rủi ro M1 (28/11):** các PR RFQ/BID vẫn cần merge/review theo dependency; cookie đăng nhập `secure: true` cứng (`auth.controller.ts:10`) làm mất phiên khi demo HTTP qua LAN, đã báo Thắng |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | Sprint 1 (22–28/11) |
 
@@ -96,9 +96,9 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
-| 24/11 | Tri | PR #81 da cap nhat theo review cua Thang va merge; thong nhat tach xu ly phien sang #89, de nghi squash do lich su nhanh. |
-| 24/11 | Huy | Mo cac PR Sprint 2 #78, #80, #82, #83, #84, #85; #85 doi base sang main theo feedback cua Thang. |
-| 24/11 | Huy | Dong bo PR #88 voi main, giu noi dung PR #81 va tien do Sprint 2; ?8 ghi moc PR va review. |
+| 24/11 | Trí | PR #81 đã cập nhật theo review của Thắng và merge; thống nhất tách xử lý phiên sang #89, đề nghị squash do lịch sử nhánh. |
+| 24/11 | Huy | Mở các PR Sprint 2 #78, #80, #82, #83, #84, #85; #85 đổi base sang main theo feedback của Thắng. |
+| 24/11 | Huy | Đồng bộ PR #88 với main, giữ nội dung PR #81 và tiến độ Sprint 2; §8 ghi mốc PR/review và quyết định quan trọng. |
 | 24/11 | Phạm Vinh Trí | Chốt nghiệm thu QR in 2 cm của TASK-BATCH-02. Sửa FR-MEDIA-09 trên #66 (ảnh chiếm ít nhất 62,9% và 73,7% thẻ ở 1024 px) và gửi review yêu cầu sửa hai điểm phân quyền trên #57. |
 | 23/11 | Thắng | Review 16 PR. Approve #51 … #56, #62, #63 (Trí), #23, #24, #43, #61 (Huy). Request changes #57, #58, #59, #60. CI đỏ ở #52, #56, #62, #63 là do hook P17 quá thời gian chờ (#49 kéo seed demo vào test), #51 sửa |
 | 23/11 | Trí | Rà tiến độ: 15 PR mở đều chờ Thắng review (Thắng chưa hoạt động trên repo từ 13:06 ngày 22/11). Mở #62 (ERR-BATCH-09), comment #59, #60 của Huy |
