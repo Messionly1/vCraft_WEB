@@ -19,6 +19,24 @@ export function getQuoteRequest(id: string, signal?: AbortSignal) {
   return apiFetch<Schemas['QuoteRequestDetail']>(requestUrl(id), { signal });
 }
 
+export function listRequestBids(
+  id: string,
+  signal?: AbortSignal,
+  sort: 'first_submitted' | 'unit_price' | 'completion_date' | 'total_amount' = 'first_submitted',
+) {
+  return apiFetch<{ items: Schemas['BidCompareRow'][] }>(
+    `/quote-requests/${encodeURIComponent(id)}/bids`,
+    { query: { sort }, signal },
+  );
+}
+
+export function acceptBids(id: string, body: Schemas['AcceptBidsInput']) {
+  return apiFetch<Schemas['AcceptBidsResult']>(`${requestUrl(id)}/accept`, {
+    method: 'POST',
+    body,
+  });
+}
+
 export function listMyQuoteRequests(
   query: { status?: RequestStatus; page: number },
   signal?: AbortSignal,
