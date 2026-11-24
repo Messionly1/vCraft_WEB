@@ -104,6 +104,7 @@ async function scenario(bidSpecs: Array<{ status?: 'SUBMITTED' | 'WITHDRAWN'; qu
               unitPrice: 10_000 + index * 1_000,
               quantity: spec.quantity,
               completionDate: new Date(`${addDays(deadline, 4)}T00:00:00.000Z`),
+              note: 'Woven paper fan specification',
             },
           },
         },
@@ -175,14 +176,36 @@ describe('TASK-RFQ-07 accept bids', () => {
     expect(result.body.request).toMatchObject({ status: 'ACCEPTED', acceptedAt: expect.any(String), bidCount: 3, allotmentCount: 2 });
     expect(result.body.allotments).toHaveLength(2);
     expect(result.body.allotments.map((item: { quantity: number }) => item.quantity).sort()).toEqual([200, 300]);
+    expect(result.body.allotments.every((item: { artisan?: { slug?: string } }) => item.artisan?.slug)).toBe(true);
     expect(bidIds.map((id) => bidById.get(id)?.id)).toHaveLength(4);
     expect(await prisma.bid.findUniqueOrThrow({ where: { id: bidIds[0] } })).toMatchObject({ status: 'ACCEPTED', acceptedVersion: 1 });
     expect(await prisma.bid.findUniqueOrThrow({ where: { id: bidIds[1] } })).toMatchObject({ status: 'ACCEPTED', acceptedVersion: 1 });
     expect(await prisma.bid.findUniqueOrThrow({ where: { id: bidIds[2] } })).toMatchObject({ status: 'REJECTED' });
     expect(await prisma.bid.findUniqueOrThrow({ where: { id: bidIds[3] } })).toMatchObject({ status: 'WITHDRAWN' });
+    const allotments = await prisma.allotment.findMany({ where: { quoteRequestId: requestRow.id } });
+    const allotmentsByBid = new Map(allotments.map((item) => [item.bidId, item]));
+    for (const [index, bidId] of bidIds.slice(0, 2).entries()) {
+      expect(allotmentsByBid.get(bidId)).toMatchObject({
+        bidVersionNo: 1,
+        quantity: [300, 200][index],
+        unitPrice: 10_000 + index * 1_000,
+        committedDate: new Date(`${addDays(vnDate(), 9)}T00:00:00.000Z`),
+      });
+    }
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: requestRow.id, transitionCode: { in: ['ST-09', 'ST-16', 'ST-17', 'ST-19'] } } })).toBe(6);
     expect(await prisma.statusHistory.findMany({ where: { quoteRequestId: requestRow.id, transitionCode: { in: ['ST-16', 'ST-17', 'ST-19'] } } })).toSatisfy((rows: Array<{ actorId: string | null }>) => rows.every((row) => row.actorId === null));
-    expect(await prisma.notification.count({ where: { quoteRequestId: requestRow.id, type: { in: ['NTF_06', 'NTF_07'] } } })).toBe(3);
+    const notifications = await prisma.notification.findMany({
+      where: { quoteRequestId: requestRow.id, type: { in: ['NTF_06', 'NTF_07'] } },
+      select: { recipientId: true, type: true },
+    });
+    expect(notifications).toHaveLength(3);
+    expect(notifications.map(({ recipientId, type }) => ({ recipientId, type })).sort((a, b) => a.recipientId.localeCompare(b.recipientId))).toEqual(
+      [
+        { recipientId: bidById.get(bidIds[0]!)!.artisanId, type: 'NTF_06' },
+        { recipientId: bidById.get(bidIds[1]!)!.artisanId, type: 'NTF_06' },
+        { recipientId: bidById.get(bidIds[2]!)!.artisanId, type: 'NTF_07' },
+      ].sort((a, b) => a.recipientId.localeCompare(b.recipientId)),
+    );
     const winnerDetails = await Promise.all(bidIds.slice(0, 2).map((bidId) => {
       const artisanId = bidById.get(bidId)!.artisanId;
       return request(app).get(`/api/v1/bids/${bidId}`).set('Authorization', `Bearer ${artisans.find((artisan) => artisan.id === artisanId)!.token}`);
@@ -200,6 +223,14 @@ describe('TASK-RFQ-07 accept bids', () => {
     expect(tooLittle.status).toBe(409);
     expect(tooLittle.body.code).toBe('ERR-RFQ-10');
     expect(tooLittle.body.details.bids).toHaveLength(2);
+    expect(tooLittle.body.details.bids[0]).toMatchObject({
+      artisan: { id: expect.any(String), name: expect.any(String), slug: expect.any(String) },
+      currentVersion: 1,
+      unitPrice: 10_000,
+      quantity: 300,
+      totalAmount: 3_000_000,
+      note: 'Woven paper fan specification',
+    });
     expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: insufficient.requestRow.id } })).toMatchObject({ status: 'BIDDING', allotmentCount: 0 });
     expect(await prisma.bid.count({ where: { quoteRequestId: insufficient.requestRow.id, status: 'SUBMITTED' } })).toBe(2);
 
@@ -221,6 +252,18 @@ describe('TASK-RFQ-07 accept bids', () => {
     expect(withdrawnResult.status).toBe(409);
     expect(withdrawnResult.body.code).toBe('ERR-RFQ-12');
     expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: withdrawn.requestRow.id } })).toMatchObject({ status: 'BIDDING', allotmentCount: 0 });
+
+    const invalidPriority = await scenario([{ quantity: 300 }, { status: 'WITHDRAWN', quantity: 200 }]);
+    const staleBid = await prisma.bid.findUniqueOrThrow({ where: { id: invalidPriority.bidIds[0]! } });
+    await prisma.bidVersion.create({ data: { bidId: staleBid.id, versionNo: 2, unitPrice: 12_000, quantity: 300, completionDate: new Date(`${addDays(vnDate(), 10)}T00:00:00.000Z`) } });
+    await prisma.bid.update({ where: { id: staleBid.id }, data: { currentVersion: 2 } });
+    const invalidPriorityResult = await accept(invalidPriority.requestRow.id, buyerToken, [
+      { bidId: staleBid.id, seenVersion: 1 },
+      { bidId: invalidPriority.bidIds[1]!, seenVersion: 1 },
+    ]);
+    expect(invalidPriorityResult.status).toBe(409);
+    expect(invalidPriorityResult.body.code).toBe('ERR-RFQ-12');
+    expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: invalidPriority.requestRow.id } })).toMatchObject({ status: 'BIDDING', allotmentCount: 0 });
 
     const race = await scenario([{ quantity: 500 }]);
     const bidId = race.bidIds[0]!;

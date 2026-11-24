@@ -3,6 +3,7 @@
 import type { Tx } from '../../shared/db/prisma';
 
 export { bidErrors } from './bid.errors';
+export { toCompareRow } from './bid.mapper';
 
 /**
  * FR-BID-12: rút mọi báo giá Submitted của hộ vừa bị khóa (biến thể ST-14), chạy TRONG transaction của lockUser.
