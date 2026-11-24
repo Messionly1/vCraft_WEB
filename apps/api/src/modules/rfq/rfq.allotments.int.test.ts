@@ -124,6 +124,7 @@ const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 beforeAll(async () => {
   dbUp = await prisma.$queryRaw`SELECT 1`.then(() => true, () => false);
   if (!dbUp) return;
+  if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
   const buyerIdentity = await identity('BUYER', 'RFQ-08 buyer');
   buyer = { id: buyerIdentity.id, token: buyerIdentity.token };
   const other = await identity('BUYER', 'RFQ-08 other buyer');
