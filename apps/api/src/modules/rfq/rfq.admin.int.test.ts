@@ -56,10 +56,8 @@ afterAll(async () => {
   try {
     if (dbUp) {
       await prisma.notification.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
-      await prisma.auditLog.deleteMany({ where: { targetId: { in: requestIds } } });
       await prisma.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
       if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
   } finally { await Promise.allSettled([prisma.$disconnect(), redis.quit()]); }
 });
@@ -90,7 +88,7 @@ describe('TASK-RFQ-10 admin RFQ operations', () => {
   it('rejects a short reason and does not audit or reveal an open request', async () => {
     const id = await createPublished();
     await request(app).post(`/api/v1/admin/quote-requests/${id}/cancel`).auth(adminToken, { type: 'bearer' }).send({ reason: 'bad' }).expect(400).expect(({ body }) => expect(body.code).toBe('ERR-RFQ-14'));
-    await request(app).get(`/api/v1/admin/quote-requests/${id}/bids`).auth(adminToken, { type: 'bearer' }).expect(409).expect(({ body }) => expect(body.code).toBe('ERR-RFQ-24'));
+    await request(app).get(`/api/v1/admin/quote-requests/${id}/bids`).auth(adminToken, { type: 'bearer' }).expect(403).expect(({ body }) => expect(body.code).toBe('ERR-RFQ-24'));
     expect(await prisma.auditLog.count({ where: { targetId: id } })).toBe(0);
   });
 
