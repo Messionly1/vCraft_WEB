@@ -2,10 +2,16 @@ import type { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { env } from '../../src/config/env';
 import { withSuffix } from '../../src/modules/show/show.slug';
-import { buildShowrooms, DEMO_OWNER_ID, DEMO_SEED, demoReferenceDate } from './seed.data';
+import {
+  buildFixtures,
+  DEMO_OWNER_ID,
+  DEMO_SEED,
+  demoReferenceDate,
+  seedProfile,
+} from './seed.data';
 import { attachments, prepareDemoImages } from './seed.images';
 
-// Mật khẩu demo của artisan01@demo.vcraft.vn đến artisan52@demo.vcraft.vn: ChangSonDemo3306!
+// Mật khẩu demo của các tài khoản artisanNN@demo.vcraft.vn: ChangSonDemo3306!
 export const DEMO_PASSWORD = 'ChangSonDemo3306!';
 const BCRYPT_COST = 10;
 export const village = {
@@ -20,9 +26,15 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     select: { createdAt: true },
   });
   const asOf = existingOwner ? demoReferenceDate(existingOwner.createdAt) : new Date();
-  const fixtures = buildShowrooms(DEMO_SEED, asOf, village);
+  const profile = seedProfile();
+  const { showrooms: fixtures, hiddenShowroomIds } = buildFixtures(
+    DEMO_SEED,
+    asOf,
+    village,
+    profile,
+  );
   const [media, passwords] = await Promise.all([
-    prepareDemoImages(),
+    prepareDemoImages(profile === 'demo'),
     Promise.all(fixtures.map(() => bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST))),
   ]);
 
@@ -102,6 +114,12 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           },
         });
       }
+
+      // Bộ demo: hộ chỉ có ở bộ perf (từ lần seed trước) về Nháp để rời danh bạ, bản đồ, sản phẩm.
+      await tx.showroom.updateMany({
+        where: { id: { in: hiddenShowroomIds }, status: 'PUBLISHED' },
+        data: { status: 'DRAFT', slug: null, publishedAt: null },
+      });
 
       await tx.mediaAttachment.deleteMany({
         where: { ownerType: 'SHOWROOM_GALLERY', ownerId: { in: showroomIds } },

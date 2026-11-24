@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
+import AuditPage from './AuditPage';
+import CreateArtisanPage from './CreateArtisanPage';
 
 export const admRoutes: RouteObject[] = [
   {
@@ -61,22 +62,22 @@ export const admRoutes: RouteObject[] = [
   },
   {
     path: '/quan-tri/tai-khoan',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage scr="SCR-39" title="Quản lý tài khoản" owner="Thắng" task="TASK-ADM-05" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const { default: Page } = await import('./AccountsPage');
+      return {
+        element: (
+          <RequireRole roles={['ADMIN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
+    },
   },
   {
     path: '/quan-tri/tai-khoan/tao-nghe-nhan',
     element: (
       <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage
-          scr="SCR-40"
-          title="Tạo tài khoản Artisan"
-          owner="Thắng"
-          task="TASK-ADM-06"
-        />
+        <CreateArtisanPage />
       </RequireRole>
     ),
   },
@@ -84,7 +85,7 @@ export const admRoutes: RouteObject[] = [
     path: '/quan-tri/nhat-ky',
     element: (
       <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage scr="SCR-45" title="Audit log" owner="Thắng" task="TASK-ADM-07" />
+        <AuditPage />
       </RequireRole>
     ),
   },

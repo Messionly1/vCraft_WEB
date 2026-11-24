@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { registerArtisan } from './api';
+import { ProfileTextInput } from './ProfileTextInput';
 import { ImagePicker } from './ImagePicker';
-import { errorMessage, heading, input, Page, panel, primary, secondary } from './ui';
+import { errorMessage, heading, Page, panel, primary, secondary } from './ui';
 import {
   firstErrorStep,
-  labels,
   mapServerFields,
   matchesImageHeader,
   stepFields,
@@ -19,14 +19,6 @@ import {
 } from './validation';
 
 const titles = ['Tài khoản', 'Hồ sơ', 'Ảnh'];
-const inputs = {
-  email: { type: 'email', autoComplete: 'email' },
-  password: { type: 'password', autoComplete: 'new-password' },
-  ownerName: { type: 'text', autoComplete: 'name' },
-  nationalId: { type: 'text', inputMode: 'numeric', autoComplete: 'off' },
-  phone: { type: 'tel', autoComplete: 'tel' },
-  workshopAddress: { type: 'text', autoComplete: 'street-address' },
-} as const;
 
 export default function RegisterPage() {
   const { setSession } = useAuth();
@@ -147,33 +139,16 @@ export default function RegisterPage() {
                   />
                 ))
               : stepFields[step === 0 ? 0 : 1].map((field) => (
-                  <div key={field}>
-                    <label htmlFor={field} className="mb-1 block font-medium">
-                      {labels[field]}
-                    </label>
-                    <input
-                      id={field}
-                      name={field}
-                      {...inputs[field]}
-                      className={input}
-                      required
-                      value={values[field]}
-                      aria-invalid={!!errors[field]}
-                      aria-describedby={errors[field] ? field + '-error' : undefined}
-                      onChange={(e) => {
-                        setValues({ ...values, [field]: e.target.value });
-                        setErrors({ ...errors, [field]: undefined });
-                      }}
-                    />
-                    {field === 'password' && (
-                      <p className="text-sm text-ink-muted">8–72 ký tự, gồm cả chữ và số.</p>
-                    )}
-                    {errors[field] && (
-                      <p role="alert" id={field + '-error'} className="text-sm text-accent">
-                        {errors[field]}
-                      </p>
-                    )}
-                  </div>
+                  <ProfileTextInput
+                    key={field}
+                    field={field}
+                    value={values[field]}
+                    error={errors[field]}
+                    onChange={(value) => {
+                      setValues({ ...values, [field]: value });
+                      setErrors({ ...errors, [field]: undefined });
+                    }}
+                  />
                 ))}
             <div className="flex justify-end gap-3 border-t border-paper-dark pt-4">
               {step > 0 && (

@@ -10,9 +10,10 @@ import { validate } from '../../shared/http/validate';
 import { rateLimit } from '../../shared/redis/rateLimit';
 // Đăng ký resolver quyền xem ảnh hồ sơ khi nạp module (design §7.5)
 import './adm.access';
+import { accountsRouter } from './adm.accounts.routes';
 import * as controller from './adm.controller';
 import { admErrors } from './adm.errors';
-import { profileParams, reasonInput } from './adm.schemas';
+import { auditQuery, profileParams, reasonInput } from './adm.schemas';
 
 export const admRouter = Router();
 
@@ -105,3 +106,26 @@ admRouter.get(
   requireRole('ARTISAN'),
   controller.getMyArtisanProfile,
 );
+
+admRouter.post(
+  '/me/artisan-profile/resubmit',
+  authenticate('resubmitArtisanProfile'),
+  requireRole('ARTISAN'),
+  controller.resubmitArtisanProfile,
+);
+admRouter.post(
+  '/admin/artisans',
+  authenticate('createArtisanByAdmin'),
+  admin,
+  controller.createArtisanByAdmin,
+);
+admRouter.get(
+  '/admin/audit-logs',
+  authenticate('listAuditLogs'),
+  admin,
+  validate({ query: auditQuery }, 'ERR-ADM-11', admErrors.messages['ERR-ADM-11']),
+  controller.listAuditLogs,
+);
+
+// TASK-ADM-05: listUsers, lockUser, unlockUser
+admRouter.use(accountsRouter);

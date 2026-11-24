@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../shared/auth/AuthProvider';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
@@ -15,6 +16,7 @@ import {
   cn,
 } from '../../shared/ui';
 import { getProduct } from './api';
+import { canRequestQuoteFromProduct } from './productQuoteAction';
 
 const catalogPath = '/san-pham';
 const detailColumns = 'grid min-w-0 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]';
@@ -65,6 +67,7 @@ function ProductGallery({ images, name }: Pick<Schemas['ProductPublic'], 'images
 }
 
 function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
+  const { status: authStatus, user } = useAuth();
   const { name, category, description, material, dimensions, showroom, recentBatches } = product;
 
   return (
@@ -111,12 +114,14 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
             )}
           </div>
           {/* Truyền sản phẩm mẫu sang form tạo yêu cầu (trường referenceProductId của API RFQ). */}
-          <ButtonLink
-            to={`/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`}
-            className="justify-self-start text-center"
-          >
-            Yêu cầu báo giá theo mẫu này
-          </ButtonLink>
+          {canRequestQuoteFromProduct(authStatus, user?.role ?? null) && (
+            <ButtonLink
+              to={`/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`}
+              className="justify-self-start text-center"
+            >
+              Yêu cầu báo giá theo mẫu này
+            </ButtonLink>
+          )}
         </Card>
       </div>
       {recentBatches.length > 0 && (

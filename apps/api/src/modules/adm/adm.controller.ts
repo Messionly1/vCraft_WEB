@@ -1,12 +1,19 @@
 import { rm } from 'node:fs/promises';
 import type { Request, Response } from 'express';
+import type { z } from 'zod';
 import type { Schema } from '../../contract';
 import { AppError } from '../../shared/http/errors';
-import type { FieldError } from '../../shared/http/validate';
+import { toFieldErrors, type FieldError } from '../../shared/http/validate';
 import { authErrors, clientInfo, sendSession } from '../auth';
-import type { ProfileImageFiles } from '../media';
+import { invalidImageError, type ProfileImageFiles } from '../media';
 import { admErrors } from './adm.errors';
-import { listQuery, registerArtisanInput, type RegisterArtisanInput } from './adm.schemas';
+import {
+  adminArtisanInput,
+  listQuery,
+  profileInput,
+  registerArtisanInput,
+  type AuditQuery,
+} from './adm.schemas';
 import * as service from './adm.service';
 
 export async function listArtisanProfiles(req: Request, res: Response) {
@@ -43,24 +50,48 @@ const fieldErrors: Record<string, { code: string; message: string }> = {
 };
 
 function uploadedFiles(req: Request): ProfileImageFiles {
-  const files = (req.files ?? {}) as Partial<Record<keyof ProfileImageFiles, Express.Multer.File[]>>;
-  return { workshopImages: files.workshopImages ?? [], certificateImages: files.certificateImages ?? [] };
+  const files = (req.files ?? {}) as Partial<
+    Record<keyof ProfileImageFiles, Express.Multer.File[]>
+  >;
+  return {
+    workshopImages: files.workshopImages ?? [],
+    certificateImages: files.certificateImages ?? [],
+  };
 }
 
 /**
  * All invalid fields in one response (design §10.1). The top-level code is the field's own code when only
  * one rule failed (ERR-AUTH-05, ERR-ADM-02, ERR-ADM-05), otherwise ERR-ADM-01.
  */
-function validateRegistration(body: unknown, files: ProfileImageFiles): RegisterArtisanInput {
-  const parsed = registerArtisanInput.safeParse(body);
+function validatedProfile<T>(parsed: z.ZodSafeParseResult<T>, missingWorkshop: boolean): T {
   const fields: FieldError[] = [];
   if (!parsed.success) {
     const names = new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '')));
     for (const field of Object.keys(fieldErrors)) {
       if (names.has(field)) fields.push({ field, ...fieldErrors[field]! });
     }
+    const invalidMedia = parsed.error.issues.some(
+      (issue) =>
+        issue.path.length > 1 &&
+        (issue.path[0] === 'workshopImages' || issue.path[0] === 'certificateImages'),
+    );
+    if (invalidMedia) {
+      const mediaError = invalidImageError();
+      for (const { field } of toFieldErrors(parsed.error)) {
+        if (field.startsWith('workshopImages[') || field.startsWith('certificateImages[')) {
+          fields.push({ field, code: mediaError.code, message: mediaError.message });
+        }
+      }
+      throw invalidImageError({ fields });
+    }
+    for (const issue of parsed.error.issues) {
+      const [field] = issue.path;
+      if (field !== 'certificateImages' && field !== 'workshopImages') continue;
+      if (field === 'workshopImages' && missingWorkshop) continue;
+      fields.push({ field, code: 'ERR-ADM-01', message: admErrors.messages['ERR-ADM-01'] });
+    }
   }
-  if (files.workshopImages.length === 0) {
+  if (missingWorkshop) {
     fields.push({
       field: 'workshopImages',
       code: 'ERR-ADM-05',
@@ -77,7 +108,10 @@ function validateRegistration(body: unknown, files: ProfileImageFiles): Register
 export async function registerArtisan(req: Request, res: Response) {
   const files = uploadedFiles(req);
   try {
-    const input = validateRegistration(req.body, files);
+    const input = validatedProfile(
+      registerArtisanInput.safeParse(req.body),
+      files.workshopImages.length === 0,
+    );
     sendSession(res, 201, await service.registerArtisan(input, files, clientInfo(req)));
   } finally {
     // MEDIA copies what it keeps; Multer's temp files are always ours to remove.
@@ -87,4 +121,26 @@ export async function registerArtisan(req: Request, res: Response) {
 
 async function removeTempFiles(files: Express.Multer.File[]) {
   await Promise.allSettled(files.map((file) => file.path && rm(file.path, { force: true })));
+}
+
+function missingWorkshop(body: Partial<Schema<'ArtisanProfileInput'>> | null | undefined) {
+  return (
+    body?.workshopImages === undefined ||
+    (Array.isArray(body.workshopImages) && body.workshopImages.length === 0)
+  );
+}
+
+export async function resubmitArtisanProfile(req: Request, res: Response) {
+  const input = validatedProfile(profileInput.safeParse(req.body), missingWorkshop(req.body));
+  res.json(await service.resubmitArtisanProfile(req.user!.id, input));
+}
+
+export async function createArtisanByAdmin(req: Request, res: Response) {
+  const input = validatedProfile(adminArtisanInput.safeParse(req.body), missingWorkshop(req.body));
+  const result = await service.createArtisanByAdmin(req.user!.id, input);
+  res.set('Cache-Control', 'no-store').status(201).json(result);
+}
+
+export async function listAuditLogs(_req: Request, res: Response) {
+  res.json(await service.listAuditLogs(res.locals.input.query as AuditQuery));
 }

@@ -25,10 +25,34 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let onSessionChange: ((s: AuthSession | null) => void) | null = null;
 
+// Gợi ý phiên trong localStorage để Guest mở trang không gọi /auth/refresh (401 vô ích trong console).
+// '1' = vừa có phiên, '0' = server đã trả lời là không có phiên, không có khóa = chưa biết (thử refresh 1 lần).
+// Nhờ "chưa biết" vẫn refresh, người đang đăng nhập từ trước khi có cờ không bị thành Guest.
+const SESSION_HINT = 'vc_has_session';
+
+/** false chỉ khi chắc chắn không có phiên; storage bị chặn thì coi như có thể có phiên. */
+export function mayHaveSession(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function writeSessionHint(hasSession: boolean) {
+  try {
+    localStorage.setItem(SESSION_HINT, hasSession ? '1' : '0');
+  } catch {
+    // Storage bị chặn: bỏ qua, mayHaveSession() trả true nên vẫn refresh như cũ.
+  }
+}
+
 export const tokenStore = {
   get: () => accessToken,
-  set: (session: AuthSession | null) => {
+  /** rememberHint = false khi lỗi mạng: chưa biết phiên còn hay không, giữ nguyên cờ. */
+  set: (session: AuthSession | null, rememberHint = true) => {
     accessToken = session?.accessToken ?? null;
+    if (rememberHint) writeSessionHint(session !== null);
     onSessionChange?.(session);
   },
   /** AuthProvider đăng ký để biết khi phiên đổi (refresh thất bại → về Guest) */
@@ -80,10 +104,11 @@ export function refreshSession(): Promise<AuthSession | null> {
         credentials: 'same-origin',
       });
       const session = res.ok ? ((await res.json()) as AuthSession) : null;
-      tokenStore.set(session);
+      // 5xx: server lỗi chứ không phải hết phiên, đừng ghi cờ '0'.
+      tokenStore.set(session, res.status < 500);
       return session;
     } catch {
-      tokenStore.set(null);
+      tokenStore.set(null, false);
       return null;
     } finally {
       refreshing = null;

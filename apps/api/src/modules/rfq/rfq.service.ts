@@ -1,15 +1,18 @@
 import type { QuoteRequest, QuoteRequestStatus } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { AuthUser } from '../../shared/auth/types';
+import * as batch from '../batch';
 import * as media from '../media';
 import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
+import * as bidModule from '../bid';
 import type { Tx } from '../../shared/db/prisma';
 import {
   REQUEST_STATUS_LABELS,
   withRequestAndUserLock,
   withRequestLock,
+  lockRow,
   withTx,
 } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
@@ -32,9 +35,13 @@ import type {
   ListMyQuoteRequestsQuery,
   UpdateQuoteRequestBody,
   CancelQuoteRequestBody,
+  HandOverInput,
+  ListMyAllotmentsQuery,
+  ProgressInput,
 } from './rfq.schemas';
 import { transition } from './rfq.state';
 import { rfqNotificationSummaries } from './rfq.notifications';
+import { toAllotment, toAllotmentListItem } from './rfq.allotment.mapper';
 
 type Publishable = Pick<
   QuoteRequest,
@@ -46,6 +53,19 @@ type Publishable = Pick<
   | 'deliveryDeadline'
   | 'postedAt'
 >;
+
+/** Expire an eligible request under its row lock and clear Guest read caches after commit. */
+export async function expireIfDue(requestId: string): Promise<void> {
+  const result = await withRequestLock(
+    requestId,
+    async (tx) => {
+      const request = await repo.findForWrite(tx, requestId);
+      return request?.status === 'EXPIRED';
+    },
+    { skipLocked: true, continueAfterExpiry: true },
+  );
+  if (result.found && result.value) await invalidateGuestReads(requestId);
+}
 
 const hasOwn = <K extends PropertyKey>(value: object, key: K): value is Record<K, unknown> =>
   Object.prototype.hasOwnProperty.call(value, key);
@@ -422,6 +442,497 @@ export async function listMyQuoteRequests(
     query.page,
     size,
   );
+}
+
+export async function acceptBids(
+  buyerId: string,
+  requestId: string,
+  input: import('./rfq.schemas').AcceptBidsBody,
+  now: Date = new Date(),
+): Promise<Schema<'AcceptBidsResult'>> {
+  const getAcceptanceUserIds = async (tx: Tx): Promise<string[]> => {
+    const request = await repo.findAcceptanceUserIds(tx, requestId);
+    return [...new Set([buyerId, ...(request?.bids.map(({ artisanId }) => artisanId) ?? [])])];
+  };
+
+  const result = await withRequestAndUserLock(requestId, getAcceptanceUserIds, async (tx) => {
+    const current = await repo.findForWrite(tx, requestId);
+    if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
+    if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-07');
+    }
+    if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+    if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+    if (current.status !== 'BIDDING') {
+      throw rfqErrors.create('ERR-RFQ-06', {
+        params: { status: REQUEST_STATUS_LABELS[current.status] },
+        details: { status: current.status },
+      });
+    }
+    if (input.selections.length === 0) throw rfqErrors.create('ERR-RFQ-16');
+
+    const selectionIds = input.selections.map(({ bidId }) => bidId);
+    if (new Set(selectionIds).size !== selectionIds.length) throw rfqErrors.create('ERR-RFQ-16');
+
+    const allIds = await tx.bid.findMany({
+      where: { quoteRequestId: requestId },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    for (const { id } of allIds) {
+      await tx.$queryRaw`SELECT id FROM "Bid" WHERE id = ${id}::uuid FOR UPDATE`;
+    }
+    const bids = await repo.findBidsForAcceptance(tx, requestId);
+    const byId = new Map(bids.map((bid) => [bid.id, bid]));
+    const latestBidRows = () => bids.map((item) => bidModule.toCompareRow(item, current.deliveryDeadline));
+    const selectedBids = input.selections.map((selection) => {
+      const bid = byId.get(selection.bidId);
+      if (!bid || bid.status !== 'SUBMITTED') {
+        throw rfqErrors.create('ERR-RFQ-12', {
+          params: { 'tên hộ': bid?.artisan.showroom?.name ?? 'hộ được chọn' },
+          details: { bids: latestBidRows() },
+        });
+      }
+      return { selection, bid };
+    });
+    const selected: Array<{
+      bid: (typeof bids)[number];
+      version: NonNullable<(typeof bids)[number]['versions'][number]>;
+    }> = [];
+    for (const { selection, bid } of selectedBids) {
+      if (bid.currentVersion !== selection.seenVersion) {
+        throw rfqErrors.create('ERR-RFQ-11', {
+          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
+          details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
+        });
+      }
+      const version = bid.versions[0];
+      if (!version || version.versionNo !== selection.seenVersion) {
+        throw rfqErrors.create('ERR-RFQ-11', {
+          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
+          details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
+        });
+      }
+      selected.push({ bid, version });
+    }
+    const requestedQuantity = current.quantity ?? 0;
+    const selectedQuantity = selected.reduce((sum, item) => sum + item.version.quantity, 0);
+    if (selectedQuantity < requestedQuantity) {
+      throw rfqErrors.create('ERR-RFQ-10', {
+        params: { n: String(requestedQuantity - selectedQuantity) },
+        details: { bids: latestBidRows() },
+      });
+    }
+
+    const selectedIds = new Set(selectionIds);
+    const submittedCount = bids.filter((bid) => bid.status === 'SUBMITTED').length;
+    await transition(tx, {
+      code: 'ST-09',
+      entityType: 'QUOTE_REQUEST',
+      entityId: requestId,
+      quoteRequestId: requestId,
+      actorId: buyerId,
+    });
+    await repo.markAccepted(tx, requestId, now, submittedCount);
+
+    const created: Array<{
+      id: string;
+      bidId: string;
+      bidVersionNo: number;
+      quantity: number;
+      unitPrice: number;
+      committedDate: Date;
+      artisanId: string;
+      showroom: { id: string; name: string; slug: string | null } | null;
+    }> = [];
+    for (const { bid, version } of selected) {
+      await transition(tx, {
+        code: 'ST-16',
+        entityType: 'BID',
+        entityId: bid.id,
+        quoteRequestId: requestId,
+      });
+      await tx.bid.update({ where: { id: bid.id }, data: { acceptedVersion: version.versionNo } });
+      const allotment = await tx.allotment.create({
+        data: {
+          quoteRequestId: requestId,
+          bidId: bid.id,
+          artisanId: bid.artisanId,
+          bidVersionNo: version.versionNo,
+          quantity: version.quantity,
+          unitPrice: version.unitPrice,
+          committedDate: version.completionDate,
+        },
+      });
+      await transition(tx, {
+        code: 'ST-19',
+        entityType: 'ALLOTMENT',
+        entityId: allotment.id,
+        quoteRequestId: requestId,
+      });
+      created.push({
+        id: allotment.id,
+        bidId: bid.id,
+        bidVersionNo: version.versionNo,
+        quantity: version.quantity,
+        unitPrice: version.unitPrice,
+        committedDate: version.completionDate,
+        artisanId: bid.artisanId,
+        showroom: bid.artisan.showroom,
+      });
+      await ntf.notify(tx, {
+        recipientId: bid.artisanId,
+        type: 'NTF_06',
+        summary: rfqNotificationSummaries.bidAccepted(current.title, version.quantity),
+        targetType: 'ALLOTMENT',
+        targetId: allotment.id,
+        quoteRequestId: requestId,
+      }, { actorId: buyerId });
+    }
+    for (const bid of bids) {
+      if (bid.status === 'SUBMITTED' && !selectedIds.has(bid.id)) {
+        await transition(tx, {
+          code: 'ST-17',
+          entityType: 'BID',
+          entityId: bid.id,
+          quoteRequestId: requestId,
+        });
+        await ntf.notify(tx, {
+          recipientId: bid.artisanId,
+          type: 'NTF_07',
+          summary: rfqNotificationSummaries.bidRejected(current.title),
+          targetType: 'BID',
+          targetId: bid.id,
+          quoteRequestId: requestId,
+        }, { actorId: buyerId });
+      }
+    }
+    await tx.quoteRequest.update({
+      where: { id: requestId },
+      data: { allotmentCount: created.length },
+    });
+    return {
+      request: await ownerDetail(tx, requestId, now),
+      allotments: created.map((allotment) => ({
+        id: allotment.id,
+        quoteRequest: { id: requestId, title: current.title, status: 'ACCEPTED' as const },
+        bidId: allotment.bidId,
+        bidVersionNo: allotment.bidVersionNo,
+        ...(allotment.showroom
+          ? {
+              artisan: {
+                id: allotment.showroom.id,
+                name: allotment.showroom.name,
+                ...(allotment.showroom.slug ? { slug: allotment.showroom.slug } : {}),
+              },
+            }
+          : {}),
+        quantity: allotment.quantity,
+        unitPrice: allotment.unitPrice,
+        totalAmount: allotment.quantity * allotment.unitPrice,
+        committedDate: dateOnly(allotment.committedDate),
+        status: 'AWARDED' as const,
+        progressPercent: 0,
+        isOverdue: dateOnly(now) > dateOnly(allotment.committedDate),
+        progressUpdates: [],
+        batches: [],
+      })),
+    };
+  }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
+  if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
+  await invalidateGuestReads(requestId);
+  return result.value;
+}
+
+const notFoundAllotment = () => rfqErrors.create('ERR-RFQ-15');
+
+function invalidAllotmentState(status: string) {
+  return rfqErrors.create('ERR-RFQ-17', { params: { status }, details: { status } });
+}
+
+function lockedAllotment<T>(allotmentId: string, operation: (tx: Tx, row: repo.AllotmentRow) => Promise<T>) {
+  return (async () => {
+    const identity = await repo.findAllotmentRequestId(allotmentId);
+    if (!identity) throw notFoundAllotment();
+    const getUserIds = async (tx: Tx): Promise<string[]> => {
+      const row = await repo.findAllotmentLockUserIds(tx, allotmentId);
+      return row ? [row.quoteRequest.buyerId, row.artisanId] : [];
+    };
+    const result = await withRequestAndUserLock(identity.quoteRequestId, getUserIds, async (tx) => {
+      if (!(await lockRow(tx, 'Allotment', allotmentId))) throw notFoundAllotment();
+      const row = await repo.findAllotmentForWrite(tx, allotmentId);
+      if (!row || row.quoteRequestId !== identity.quoteRequestId) throw notFoundAllotment();
+      return operation(tx, row);
+    }, { conflictCode: 'ERR-RFQ-13' });
+    if (!result.found) throw notFoundAllotment();
+    return result.value;
+  })();
+}
+
+async function allotmentResponse(
+  allotmentId: string,
+  viewer: { id: string; role: string },
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const row = await repo.findAllotment(allotmentId);
+  if (!row) throw notFoundAllotment();
+  const refs = await batch.getBatchRefs(row.batches.map(({ batchId }) => batchId));
+  return toAllotment(row, refs, viewer, now);
+}
+
+export async function listRequestAllotments(
+  buyerId: string,
+  requestId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>[]> {
+  const owner = await repo.findOwnerId(requestId);
+  if (!owner || owner.buyerId !== buyerId) throw notFoundAllotment();
+  const rows = await repo.findRequestAllotments(requestId);
+  const refs = await batch.getBatchRefs(rows.flatMap((row) => row.batches.map(({ batchId }) => batchId)));
+  return rows.map((row) => toAllotment(row, refs, { id: buyerId, role: 'BUYER' }, now));
+}
+
+export async function listMyAllotments(
+  artisanId: string,
+  query: ListMyAllotmentsQuery,
+  now: Date = new Date(),
+): Promise<Page<Schema<'AllotmentListItem'>>> {
+  const pageSize = PAGE_SIZE.quoteRequests;
+  const [rows, total] = await Promise.all([
+    repo.findMyAllotments(artisanId, query.status, query.page),
+    repo.countMyAllotments(artisanId, query.status),
+  ]);
+  return toPage(rows.map((row) => toAllotmentListItem(row, now)), total, query.page, pageSize);
+}
+
+export async function getAllotment(
+  viewer: AuthUser,
+  allotmentId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const row = await repo.findAllotment(allotmentId);
+  if (!row) throw notFoundAllotment();
+  if (viewer.role === 'BUYER' && row.quoteRequest.buyer.id !== viewer.id) throw notFoundAllotment();
+  if (viewer.role === 'ARTISAN' && row.artisanId !== viewer.id) throw notFoundAllotment();
+  return allotmentResponse(allotmentId, viewer, now);
+}
+
+export async function startAllotment(
+  artisanId: string,
+  allotmentId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const requestId = await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status !== 'AWARDED') throw invalidAllotmentState(row.status);
+    const firstStart = row.quoteRequest.status === 'ACCEPTED';
+    if (!firstStart && row.quoteRequest.status !== 'IN_PRODUCTION') {
+      throw invalidAllotmentState(row.quoteRequest.status);
+    }
+    await transition(tx, {
+      code: 'ST-20',
+      entityType: 'ALLOTMENT',
+      entityId: row.id,
+      quoteRequestId: row.quoteRequestId,
+      actorId: artisanId,
+    });
+    await repo.startAllotment(tx, row.id, now);
+    if (firstStart) {
+      await transition(tx, {
+        code: 'ST-10',
+        entityType: 'QUOTE_REQUEST',
+        entityId: row.quoteRequestId,
+        quoteRequestId: row.quoteRequestId,
+      });
+    }
+    await ntf.notify(tx, {
+      recipientId: row.quoteRequest.buyer.id,
+      type: 'NTF_11',
+      summary: rfqNotificationSummaries.allotmentStarted(
+        row.artisan.showroom?.name ?? '',
+        row.quoteRequest.title,
+        firstStart,
+      ),
+      targetType: 'ALLOTMENT',
+      targetId: row.id,
+      quoteRequestId: row.quoteRequestId,
+    }, { actorId: artisanId });
+    if (firstStart) {
+      const artisanIds = await repo.findAcceptedArtisanIds(tx, row.quoteRequestId);
+      await ntf.notifyMany(tx, [...new Set(artisanIds.map(({ artisanId: id }) => id))]
+        .filter((id) => id !== artisanId)
+        .map((recipientId) => ({
+          recipientId,
+          type: 'NTF_14' as const,
+          summary: rfqNotificationSummaries.requestInProduction(row.quoteRequest.title),
+          targetType: 'QUOTE_REQUEST' as const,
+          targetId: row.quoteRequestId,
+          quoteRequestId: row.quoteRequestId,
+        })), { actorId: artisanId });
+    }
+    return firstStart ? row.quoteRequestId : undefined;
+  });
+  if (requestId) await invalidateGuestReads(requestId);
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function addAllotmentProgress(
+  artisanId: string,
+  allotmentId: string,
+  input: ProgressInput,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status === 'HANDED_OVER' || row.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-21');
+    }
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    await repo.createProgress(tx, row.id, input.percent, input.note);
+    await repo.setProgress(tx, row.id, input.percent);
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+async function lockOwnedBatchForAllotment(
+  tx: Tx,
+  batchId: string,
+  showroomId: string | undefined,
+) {
+  if (!showroomId) throw rfqErrors.create('ERR-RFQ-19');
+  const result = await batch.lockBatchForShowroom(tx, batchId, showroomId);
+  if (result.kind === 'owned') return;
+  if (result.kind === 'notFound') throw batch.batchNotFoundError();
+  throw rfqErrors.create('ERR-RFQ-19');
+}
+
+export async function linkAllotmentBatch(
+  artisanId: string,
+  showroomId: string | undefined,
+  allotmentId: string,
+  batchId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status === 'HANDED_OVER' || row.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-21');
+    }
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    await lockOwnedBatchForAllotment(tx, batchId, showroomId);
+    if (!(await repo.findAllotmentBatch(tx, allotmentId, batchId))) {
+      await repo.linkBatch(tx, allotmentId, batchId);
+    }
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function unlinkAllotmentBatch(
+  artisanId: string,
+  allotmentId: string,
+  batchId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status === 'HANDED_OVER' || row.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-21');
+    }
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    await lockOwnedBatchForAllotment(tx, batchId, row.artisan.showroom?.id);
+    if (await repo.findAllotmentBatch(tx, allotmentId, batchId)) {
+      await repo.unlinkBatch(tx, allotmentId, batchId);
+    }
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function handOverAllotment(
+  artisanId: string,
+  allotmentId: string,
+  input: HandOverInput = {},
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    if ((await repo.countAllotmentBatches(tx, row.id)) < 1) throw rfqErrors.create('ERR-RFQ-18');
+    await transition(tx, {
+      code: 'ST-21',
+      entityType: 'ALLOTMENT',
+      entityId: row.id,
+      quoteRequestId: row.quoteRequestId,
+      actorId: artisanId,
+    });
+    await repo.handOverAllotment(tx, row.id, now, input.handoverNote);
+    await repo.createProgress(tx, row.id, 100, input.handoverNote);
+    await ntf.notify(tx, {
+      recipientId: row.quoteRequest.buyer.id,
+      type: 'NTF_12',
+      summary: rfqNotificationSummaries.allotmentHandedOver(
+        row.artisan.showroom?.name ?? '',
+        row.quantity,
+        row.quoteRequest.title,
+      ),
+      targetType: 'ALLOTMENT',
+      targetId: row.id,
+      quoteRequestId: row.quoteRequestId,
+    }, { actorId: artisanId });
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function confirmAllotmentDelivery(
+  buyerId: string,
+  allotmentId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const requestId = await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.quoteRequest.buyer.id !== buyerId) throw notFoundAllotment();
+    if (row.status === 'DELIVERED') throw invalidAllotmentState(row.status);
+    if (row.status !== 'HANDED_OVER') throw rfqErrors.create('ERR-RFQ-22');
+    await transition(tx, {
+      code: 'ST-22',
+      entityType: 'ALLOTMENT',
+      entityId: row.id,
+      quoteRequestId: row.quoteRequestId,
+      actorId: buyerId,
+    });
+    await repo.confirmAllotment(tx, row.id, now);
+    const lastRemaining = (await repo.countAllotmentsNotDelivered(tx, row.quoteRequestId, row.id)) === 0;
+    if (lastRemaining) {
+      await transition(tx, {
+        code: 'ST-11',
+        entityType: 'QUOTE_REQUEST',
+        entityId: row.quoteRequestId,
+        quoteRequestId: row.quoteRequestId,
+      });
+    }
+    await ntf.notify(tx, {
+      recipientId: row.artisanId,
+      type: 'NTF_13',
+      summary: rfqNotificationSummaries.deliveryConfirmed(row.quoteRequest.title, lastRemaining),
+      targetType: 'ALLOTMENT',
+      targetId: row.id,
+      quoteRequestId: row.quoteRequestId,
+    }, { actorId: buyerId });
+    if (lastRemaining) {
+      const artisanIds = await repo.findAcceptedArtisanIds(tx, row.quoteRequestId);
+      await ntf.notifyMany(tx, [...new Set(artisanIds.map(({ artisanId: id }) => id))]
+        .filter((id) => id !== row.artisanId)
+        .map((recipientId) => ({
+          recipientId,
+          type: 'NTF_15' as const,
+          summary: rfqNotificationSummaries.requestDelivered(row.quoteRequest.title),
+          targetType: 'QUOTE_REQUEST' as const,
+          targetId: row.quoteRequestId,
+          quoteRequestId: row.quoteRequestId,
+        })), { actorId: buyerId });
+    }
+    return lastRemaining ? row.quoteRequestId : undefined;
+  });
+  if (requestId) await invalidateGuestReads(requestId);
+  return allotmentResponse(allotmentId, { id: buyerId, role: 'BUYER' }, now);
 }
 
 const guestDetailKey = (requestId: string) => `cache:rfq:guest:${requestId}`;

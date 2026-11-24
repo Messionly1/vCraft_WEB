@@ -8,11 +8,17 @@ import {
   evictSessions,
 } from '../../shared/auth/session-cache';
 import { prisma } from '../../shared/db/prisma';
+import * as adm from '../adm';
 import { authErrors } from './auth.errors';
 import { checkLoginLock, clearEmailFailures, loginKeys, recordLoginFailure } from './auth.lockout';
 import { toCurrentUser, type UserForResponse } from './auth.mapper';
 import * as repo from './auth.repository';
-import type { LoginInput, RegisterBuyerInput } from './auth.schemas';
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterBuyerInput,
+  UpdateMeInput,
+} from './auth.schemas';
 import { accessToken, newRefreshToken, REFRESH_LIFETIME_MS, tokenHash } from './auth.tokens';
 
 const DUMMY_HASH = '$2b$10$b9NEZVH4ZhPcBMqC6el4gOXzp8Ctnec37OSCAJcZ9Z/BSpW9YADx2';
@@ -149,4 +155,55 @@ export async function getMe(id: string) {
   const user = await repo.findUser(id);
   if (!user) throw authErrors.create('ERR-AUTH-01');
   return toCurrentUser(user);
+}
+
+/** FR-AUTH-07. Phone omitted = unchanged; an Artisan must keep a phone number. */
+export async function updateMe(id: string, input: UpdateMeInput) {
+  const user = await prisma.$transaction(async (tx) => {
+    const current = await repo.lockUserForUpdate(tx, id);
+    if (!current) throw authErrors.create('ERR-AUTH-01');
+    if (current.role === 'ARTISAN' && !(input.phone ?? current.phone)) {
+      throw authErrors.create('ERR-AUTH-11', {
+        details: { fields: [{ field: 'phone', code: 'required', message: 'Required' }] },
+      });
+    }
+    return repo.updateProfile(tx, id, input);
+  });
+  return toCurrentUser(user);
+}
+
+/**
+ * FR-AUTH-08: check the current password, store the new one, clear mustChangePassword and revoke
+ * every other session (the caller's session stays). bcrypt runs outside the transaction.
+ */
+export async function changePassword(
+  caller: { id: string; sessionId: string },
+  input: ChangePasswordInput,
+): Promise<void> {
+  const stored = await repo.findPasswordHash(caller.id);
+  if (!stored) throw authErrors.create('ERR-AUTH-01');
+  if (!(await bcrypt.compare(input.currentPassword, stored.passwordHash))) {
+    throw authErrors.create('ERR-AUTH-09');
+  }
+  if (input.newPassword === input.currentPassword) throw authErrors.create('ERR-AUTH-13');
+  const hash = await hashPassword(input.newPassword);
+  const revoked = await prisma.$transaction(async (tx) => {
+    const user = await repo.lockUserForUpdate(tx, caller.id);
+    if (!user) throw authErrors.create('ERR-AUTH-01');
+    // Changed by a concurrent request since the bcrypt check: the given password is stale.
+    if (user.passwordHash !== stored.passwordHash) throw authErrors.create('ERR-AUTH-09');
+    await repo.setPassword(tx, user.id, hash);
+    if (user.mustChangePassword && user.role === 'ARTISAN') {
+      await adm.audit(tx, {
+        actorId: user.id,
+        action: 'ARTISAN_INITIAL_PASSWORD_CHANGE',
+        targetType: 'USER',
+        targetId: user.id,
+        targetLabel: user.email,
+      });
+    }
+    return repo.deleteSessionsInTx(tx, user.id, caller.sessionId);
+  });
+  // After commit; also drops the cached user snapshot so mustChangePassword is re-read.
+  await evictSessions(revoked, caller.id);
 }

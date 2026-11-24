@@ -290,8 +290,26 @@ describe('owner showroom API', () => {
   });
 
   it('rejects a location that rounds outside the village radius', async () => {
-    const latitude = 21.0648787;
-    const longitude = 105.588;
+    // Tìm một điểm nằm trong bán kính, nhưng làm tròn 6 chữ số thì ra ngoài (không phụ thuộc tâm làng).
+    let latitude = 0;
+    let longitude = env.VILLAGE_CENTER_LNG;
+    for (let step = 0; step < 1000 && !latitude; step++) {
+      longitude = env.VILLAGE_CENTER_LNG + step * 0.0000137;
+      let inside = env.VILLAGE_CENTER_LAT;
+      let outside = inside + 0.1;
+      for (let i = 0; i < 60; i++) {
+        const middle = (inside + outside) / 2;
+        if (isInsideVillage(middle, longitude)) inside = middle;
+        else outside = middle;
+      }
+      const candidate = Math.ceil(inside * 1e6) / 1e6 - 4e-7;
+      if (
+        isInsideVillage(candidate, longitude) &&
+        !isInsideVillage(Number(candidate.toFixed(6)), longitude)
+      ) {
+        latitude = candidate;
+      }
+    }
     expect(isInsideVillage(latitude, longitude)).toBe(true);
     expect(isInsideVillage(Number(latitude.toFixed(6)), longitude)).toBe(false);
     const rejected = await makeRequest('put', '/location')

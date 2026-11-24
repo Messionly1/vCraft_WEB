@@ -23,6 +23,15 @@ export function countUnread(recipientId: string) {
   return prisma.notification.count({ where: { recipientId, readAt: null } });
 }
 
+/** FR-NTF-04 "Tất cả": every notification still unread at the time of the call; returns the count. */
+export async function markAllRead(recipientId: string): Promise<number> {
+  const { count } = await prisma.notification.updateMany({
+    where: { recipientId, readAt: null },
+    data: { readAt: new Date() },
+  });
+  return count;
+}
+
 export async function markRead(recipientId: string, id: string) {
   const where = { id, recipientId };
   const [, row] = await prisma.$transaction([

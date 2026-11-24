@@ -3,6 +3,9 @@ import type { Schemas } from '../api/client';
 import {
   chunk,
   DEFAULT_ACCEPT,
+  isDocumentItem,
+  isImageFile,
+  itemNoun,
   move,
   splitProgress,
   toMediaInputs,
@@ -105,4 +108,28 @@ it('returns only completed items in order and omits blank alt values', () => {
     { ...item, status: 'done', media: media('first'), alt: '' },
   ];
   expect(toMediaInputs(files)).toEqual([{ mediaId: 'second', alt: 'Quạt' }, { mediaId: 'first' }]);
+});
+
+describe('document files', () => {
+  it('previews only image files', () => {
+    expect(isImageFile({ name: 'fan.jpg', type: 'image/jpeg' })).toBe(true);
+    expect(isImageFile({ name: 'fan.PNG', type: '' })).toBe(true);
+    expect(isImageFile({ name: 'logo.pdf', type: 'application/pdf' })).toBe(false);
+    expect(isImageFile({ name: 'logo.pdf', type: '' })).toBe(false);
+  });
+
+  it('treats local PDFs and saved PDF media as documents', () => {
+    expect(isDocumentItem({ document: true })).toBe(true);
+    expect(
+      isDocumentItem({ media: { id: 'm', kind: 'PDF', originalName: 'a.pdf', sizeBytes: 1 } }),
+    ).toBe(true);
+    expect(
+      isDocumentItem({ media: { id: 'm', kind: 'IMAGE', originalName: 'a.jpg', sizeBytes: 1 } }),
+    ).toBe(false);
+  });
+
+  it('names items "tệp" only when non-image types are accepted', () => {
+    expect(itemNoun(DEFAULT_ACCEPT)).toBe('ảnh');
+    expect(itemNoun(`${DEFAULT_ACCEPT},application/pdf`)).toBe('tệp');
+  });
 });

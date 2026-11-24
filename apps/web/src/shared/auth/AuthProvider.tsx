@@ -1,5 +1,6 @@
 // Trạng thái đăng nhập toàn app (design §3.2: AuthProvider + state cục bộ, không dùng thư viện state).
-// Khởi động: gọi refreshSession để lấy lại phiên từ cookie (F5 không mất phiên).
+// Khởi động: gọi refreshSession để lấy lại phiên từ cookie (F5 không mất phiên),
+// trừ khi cờ vc_has_session cho biết chắc không có phiên (Guest, không gọi API).
 import {
   createContext,
   useCallback,
@@ -10,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  mayHaveSession,
   refreshSession,
   tokenStore,
   type AuthSession,
@@ -25,6 +27,8 @@ interface AuthContextValue {
   user: CurrentUser | null;
   /** Gọi sau login / registerBuyer thành công */
   setSession: (session: AuthSession) => void;
+  /** Gọi sau updateMe / changePassword: cập nhật hồ sơ, giữ access token hiện tại */
+  updateUser: (user: CurrentUser) => void;
   login: (input: Schemas['LoginInput']) => Promise<void>;
   registerBuyer: (input: Schemas['RegisterBuyerInput']) => Promise<void>;
   logout: () => Promise<void>;
@@ -41,10 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(s?.user ?? null);
       setStatus(s ? 'authenticated' : 'guest');
     });
-    void refreshSession();
+    if (mayHaveSession()) void refreshSession();
+    else tokenStore.set(null);
   }, []);
 
   const setSession = useCallback((session: AuthSession) => tokenStore.set(session), []);
+
+  const updateUser = useCallback((next: CurrentUser) => setUser(next), []);
 
   const login = useCallback(async (input: Schemas['LoginInput']) => {
     setSession(await authApi.login(input));
@@ -66,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, setSession, login, registerBuyer, logout }),
-    [status, user, setSession, login, registerBuyer, logout],
+    () => ({ status, user, setSession, updateUser, login, registerBuyer, logout }),
+    [status, user, setSession, updateUser, login, registerBuyer, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -1,12 +1,23 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { buildCatalog, buildShowrooms, DEMO_SEED, demoReferenceDate } from './seed.data';
+import {
+  buildCatalog,
+  buildFixtures,
+  buildShowrooms,
+  DEMO_OWNER_ID,
+  DEMO_SEED,
+  demoReferenceDate,
+  seedProfile,
+} from './seed.data';
+import { ASSET_DIR, loadWorkshops, workshopImages } from './seed.workshops';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
-const village = { lat: 21.02, lng: 105.585, radiusKm: 5 };
+const village = { lat: 21.0346, lng: 105.6054, radiusKm: 5 };
 const showrooms = buildShowrooms(DEMO_SEED, asOf, village);
 const { products, batches } = buildCatalog(DEMO_SEED, asOf, showrooms);
 
@@ -174,11 +185,109 @@ describe('buildCatalog', () => {
     }
   });
 
+  it('keeps the full dataset in the perf profile', () => {
+    const perf = buildFixtures(DEMO_SEED, asOf, village, 'perf');
+    expect(perf.showrooms).toEqual(showrooms);
+    expect(perf.products).toEqual(products);
+    expect(perf.batches).toEqual(batches);
+    expect(perf.hiddenShowroomIds).toEqual([]);
+    expect(perf.hiddenProductIds).toEqual([]);
+  });
+
+  it('picks the profile from --perf or SEED_PROFILE, demo by default', () => {
+    expect(seedProfile([], undefined)).toBe('demo');
+    expect(seedProfile(['node', 'seed', '--perf'], undefined)).toBe('perf');
+    expect(seedProfile([], 'perf')).toBe('perf');
+  });
+
   it('repeats the same fixtures with the same seed and date', () => {
     const repeated = buildShowrooms(DEMO_SEED, asOf, village);
     expect(repeated).toEqual(showrooms);
     expect(buildCatalog(DEMO_SEED, asOf, repeated)).toEqual({ products, batches });
     expect(buildShowrooms(DEMO_SEED + 1, asOf, village)).not.toEqual(showrooms);
     expect(buildCatalog(DEMO_SEED + 1, asOf, repeated).products).not.toEqual(products);
+  });
+});
+
+describe('buildFixtures demo profile', () => {
+  const demo = buildFixtures(DEMO_SEED, asOf, village, 'demo');
+  const workshops = loadWorkshops();
+  const visible = demo.showrooms.filter(
+    ({ user, showroom }) => user.status === 'ACTIVE' && showroom.status === 'PUBLISHED',
+  );
+
+  it('shows only the real workshops and keeps the K7 households private', () => {
+    expect(visible.map(({ showroom }) => showroom.name)).toEqual(workshops.map(({ name }) => name));
+    expect(new Set(visible.map(({ showroom }) => showroom.coverImageId)).size).toBe(visible.length);
+    expect(demo.showrooms.filter(({ user }) => user.status === 'LOCKED')).toHaveLength(1);
+    expect(demo.showrooms.filter(({ showroom }) => showroom.status === 'DRAFT')).toHaveLength(1);
+    expect(demo.showrooms.some(({ user }) => user.id === DEMO_OWNER_ID)).toBe(true);
+    expect(demo.hiddenShowroomIds).toHaveLength(showrooms.length - 2);
+    for (const { showroom, gallery, categories, stages } of visible) {
+      expect(slugify(showroom.name)).toBe(showroom.slug);
+      expect(showroom.story.length).toBeGreaterThanOrEqual(50);
+      expect(gallery.length).toBeGreaterThanOrEqual(3);
+      expect(gallery.length).toBeLessThanOrEqual(12);
+      expect(new Set(gallery).size).toBe(gallery.length);
+      expect(categories.every((category) => CATEGORIES.includes(category))).toBe(true);
+      expect(stages).toEqual(STAGES);
+      expect(distanceKm(village, { lat: showroom.latitude, lng: showroom.longitude })).toBeLessThan(
+        5,
+      );
+    }
+  });
+
+  it('pairs every workshop product with its own photos and valid fields', () => {
+    const files = new Set(workshopImages().map(({ file }) => file));
+    for (const { products: list } of workshops) {
+      for (const product of list) {
+        expect(CATEGORIES).toContain(product.category);
+        expect(product.name.length).toBeLessThanOrEqual(120);
+        expect(product.dimensions.length).toBeLessThanOrEqual(100);
+        expect(product.images.length).toBeGreaterThanOrEqual(1);
+        expect(product.images.length).toBeLessThanOrEqual(5);
+        product.images.forEach((file) => expect(files).toContain(file));
+      }
+    }
+    for (const file of files) expect(existsSync(path.join(ASSET_DIR, file))).toBe(true);
+  });
+
+  it('keeps products and batches consistent, with a 9-milestone batch first', () => {
+    const kept = new Set(demo.showrooms.map(({ showroom }) => showroom.id));
+    const productIds = new Set(demo.products.map(({ id }) => id));
+    expect(demo.products.every(({ showroomId }) => kept.has(showroomId))).toBe(true);
+    expect(demo.batches.every(({ productId }) => productIds.has(productId))).toBe(true);
+    const [first] = demo.batches;
+    expect(first!.milestones).toHaveLength(9);
+    expect(first!.milestones.every(({ imageIds }) => imageIds.length === 2)).toBe(true);
+    // K2: mỗi công đoạn có ảnh riêng, không dùng lại ảnh trong cùng lô.
+    expect(new Set(first!.milestones.flatMap(({ imageIds }) => imageIds)).size).toBe(18);
+    expect(demo.batches.some(({ milestones }) => milestones.length === 0)).toBe(true);
+    expect(demo.batches.some(({ status }) => status === 'COMPLETED')).toBe(true);
+    const hidden = new Set(
+      demo.products.filter(({ status }) => status === 'HIDDEN').map(({ id }) => id),
+    );
+    expect(demo.batches.some(({ productId }) => hidden.has(productId))).toBe(true);
+    for (const batch of demo.batches) {
+      let previous = batch.startDate.getTime() - 1;
+      for (const { performedDate, stageName } of batch.milestones) {
+        expect(STAGES).toContain(stageName);
+        expect(performedDate.getTime()).toBeGreaterThan(previous);
+        expect(performedDate.getTime()).toBeLessThanOrEqual(asOf.getTime());
+        previous = performedDate.getTime();
+      }
+      if (batch.completedDate)
+        expect(batch.completedDate.getTime()).toBeLessThanOrEqual(asOf.getTime());
+    }
+    expect(demo.hiddenProductIds.some((id) => productIds.has(id))).toBe(false);
+    for (const { showroom } of demo.showrooms) {
+      const collection = demo.products.filter(({ showroomId }) => showroomId === showroom.id);
+      expect(
+        collection.map(({ collectionOrder }) => collectionOrder).sort((a, b) => a - b),
+      ).toEqual(collection.map((_, index) => index + 1));
+      expect(
+        collection.filter(({ featuredOrder }) => featuredOrder !== null).length,
+      ).toBeLessThanOrEqual(6);
+    }
   });
 });
