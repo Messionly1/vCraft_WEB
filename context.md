@@ -96,6 +96,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 24/11 | Trí | Sửa #81 theo review của Thắng: cả 4 xưởng đã đồng ý (`XIN-PHEP.md`). Tách cờ `vc_has_session` sang #89 (chưa có cờ thì vẫn refresh 1 lần, không làm mất phiên), đề nghị squash merge vì lịch sử nhánh có ảnh cũ |
 | 24/11 | Trí | PR #81: thay ảnh demo SVG (trông như ảnh AI) bằng ảnh thật; seed demo chỉ còn 4 xưởng thật lấy từ quatchangson.vn, quattutam.vn và báo chí; design v1.7 §12.1 tách demo / `--perf`. Đổi ID ảnh seed sang `v2` vì `/media` trả `immutable`, ID cũ làm trình duyệt giữ ảnh cũ |
 | 24/11 | Phạm Vinh Trí | Chốt nghiệm thu QR in 2 cm của TASK-BATCH-02. Sửa FR-MEDIA-09 trên #66 (ảnh chiếm ít nhất 62,9% và 73,7% thẻ ở 1024 px) và gửi review yêu cầu sửa hai điểm phân quyền trên #57. |
 | 23/11 | Thắng | Review 16 PR. Approve #51 … #56, #62, #63 (Trí), #23, #24, #43, #61 (Huy). Request changes #57, #58, #59, #60. CI đỏ ở #52, #56, #62, #63 là do hook P17 quá thời gian chờ (#49 kéo seed demo vào test), #51 sửa |
