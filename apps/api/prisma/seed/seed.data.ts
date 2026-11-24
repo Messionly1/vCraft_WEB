@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { AccountStatus, BatchStatus, ProductStatus, ShowroomStatus } from '@prisma/client';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { loadWorkshops } from './seed.workshops';
+import { ASSET_DIR, loadWorkshops } from './seed.workshops';
 
 export const DEMO_SEED = 3306;
 const DAY_MS = 86_400_000;
@@ -382,7 +384,19 @@ export function seedProfile(
 const DEMO_GENERATED = new Set([0, 50]);
 const DEMO_PUBLIC_PER_SHOWROOM = 4;
 
-export const workshopImageId = (file: string) => fixtureId(`image:v2:file:${file}`);
+const contentHashes = new Map<string, string>();
+// ID gồm mã băm nội dung: thay ảnh trong assets/ thì URL đổi theo (/media trả `immutable`).
+export const workshopImageId = (file: string) => {
+  let hash = contentHashes.get(file);
+  if (!hash) {
+    hash = createHash('sha1')
+      .update(readFileSync(path.join(ASSET_DIR, file)))
+      .digest('hex')
+      .slice(0, 12);
+    contentHashes.set(file, hash);
+  }
+  return fixtureId(`image:v2:file:${file}:${hash}`);
+};
 
 type Showroom = ReturnType<typeof buildShowrooms>[number];
 type Catalog = ReturnType<typeof buildCatalog>;
@@ -434,8 +448,8 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
         contactEmail: email,
         story: workshop.story,
         familyHistory: workshop.familyHistory,
-        latitude: Number((village.lat + workshop.offset.lat).toFixed(6)),
-        longitude: Number((village.lng + workshop.offset.lng).toFixed(6)),
+        latitude: workshop.location.lat,
+        longitude: workshop.location.lng,
         acceptsVisitors: workshop.acceptsVisitors,
         publishedAt: atDay(asOf, -190 + index),
       },

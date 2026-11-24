@@ -38,7 +38,8 @@ export type Workshop = {
   name: string;
   ownerName: string;
   address: string;
-  offset: { lat: number; lng: number };
+  /** Tọa độ thật; `note` ghi nguồn hoặc "ước lượng" khi chưa có vị trí chính xác. */
+  location: { lat: number; lng: number; note: string };
   acceptsVisitors: boolean;
   story: string;
   familyHistory: string | null;

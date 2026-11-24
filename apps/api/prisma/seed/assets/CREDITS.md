@@ -195,3 +195,17 @@ Dùng cho đồ án theo quyết định của nhóm; ảnh có thể còn dấu
 | `workshops/quat-ba-thuan/gallery/03-lam-quat.jpg` | 63-thuan.jpg |
 | `workshops/quat-ba-thuan/gallery/04-tre-em.jpg` | 65-thuan.jpg |
 | `workshops/quat-ba-thuan/gallery/05-chung-nhan.jpg` | 62-thuan.jpg |
+
+## Giá tham khảo (đối chiếu 24/11/2026)
+
+Các xưởng không công bố giá. Giá trong `workshop.json` là ước lượng của nhóm, đã đối chiếu với:
+- Tạp chí Việt Nam Hương Sắc (28/02/2026), bài về gia đình bà Tuấn: quạt giấy cỡ nhỏ 10.000–15.000 đ, cỡ lớn 30.000–50.000 đ; quạt gỗ trang trí tới hàng chục triệu. https://tapchivietnamhuongsac.vn/chang-son-lang-nghe-tram-tuoi-tim-cho-dung-giua-nhip-song-hien-dai-5115.html
+- Báo Hà Nội Mới (2015): quạt biểu diễn 20.000 đ; quạt sơn dầu trên vải toan của nghệ nhân Dương Văn Đoàn 1,5 triệu đến hơn 100 triệu đ. https://hanoimoi.vn/ve-lang-san-xuat-quat-giay-chang-son-392161.html
+
+Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: hỏi xưởng (xem `XIN-PHEP.md`).
+
+## Xử lý ảnh
+
+- Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
+- Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
+- Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.

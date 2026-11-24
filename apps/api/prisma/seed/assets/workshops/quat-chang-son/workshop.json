@@ -4,9 +4,10 @@
   "name": "Quạt Chàng Sơn – Cô Tuấn",
   "ownerName": "Nguyễn Thị Tuấn",
   "address": "Xóm Đình, thôn 3, Chàng Sơn, xã Tây Phương, Hà Nội",
-  "offset": {
-    "lat": 0.0012,
-    "lng": -0.0009
+  "location": {
+    "lat": 21.0342,
+    "lng": 105.6006,
+    "note": "Ước lượng trong lõi làng (Xóm Đình, thôn 3); cần xác nhận với xưởng"
   },
   "acceptsVisitors": true,
   "story": "Cơ sở quạt giấy của nghệ nhân Nguyễn Thị Tuấn (sinh năm 1960) ở Xóm Đình, thôn 3, làng Chàng Sơn. Gắn bó với quạt giấy từ nhỏ, đến năm 50 tuổi cô mới thực sự khởi nghiệp với nghề. Khoảng năm 2010, khi làng nghề chạy theo số lượng khiến chất lượng giảm sút, cô cùng con trai tìm tòi, cải tiến từ khung, vải, chốt quạt đến màu nan để nâng giá trị chiếc quạt Chàng Sơn. Xưởng đưa danh lam thắng cảnh Hà Nội lên mặt quạt, nhận làm quạt đặt riêng (quạt gỗ ngọc am, quạt khổ lớn phối mây tre đan và vẽ tay), thiết kế lại không gian trưng bày ngay tại làng và đón học sinh, du khách trong và ngoài nước đến trải nghiệm làm quạt.",
@@ -115,7 +116,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 50000,
+      "referencePrice": 45000,
       "description": "Quạt giấy nền chuyển cam sang vàng, vẽ tay cành hoa.",
       "images": [
         "product/01-qcs-13.jpg"
@@ -127,7 +128,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 55000,
+      "referencePrice": 50000,
       "description": "Quạt giấy trắng, giữa là ô tranh cảnh làng quê, hai bên vẽ hoa sen.",
       "images": [
         "product/03-qcs-15.jpg"
@@ -139,7 +140,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 55000,
+      "referencePrice": 50000,
       "description": "Quạt giấy vẽ phong cảnh sông nước, thuyền và núi xa tông xanh trắng.",
       "images": [
         "product/05-qcs-17.jpg"
@@ -151,7 +152,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 55000,
+      "referencePrice": 50000,
       "description": "Quạt giấy nền xanh lục vẽ cây cổ thụ và cảnh đồng quê.",
       "images": [
         "product/12-qcs-26.jpg"
@@ -163,7 +164,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 55000,
+      "referencePrice": 50000,
       "description": "Quạt giấy nền xám khói, hoa sen hồng nở to trên mặt quạt.",
       "images": [
         "product/11-qcs-23.jpg"
@@ -175,7 +176,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre nhuộm sẫm",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 55000,
+      "referencePrice": 50000,
       "description": "Quạt giấy vẽ hoa sen hồng trên nền trắng đen, nan tre nhuộm màu sẫm.",
       "images": [
         "product/13-qcs-27.jpg"
@@ -199,7 +200,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 250000,
+      "referencePrice": 240000,
       "description": "Bộ 6 quạt giấy nhiều màu (vàng, đỏ, xanh, tím, hồng…), mỗi chiếc viết một câu thư pháp.",
       "images": [
         "product/14-qcs-0.jpg"
@@ -211,7 +212,7 @@
       "category": "Quạt quà tặng in logo",
       "material": "Giấy hoặc vải, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 25000,
+      "referencePrice": 15000,
       "description": "Quạt giấy in logo thương hiệu theo yêu cầu, nhận đơn số lượng lớn cho sự kiện và quà tặng doanh nghiệp.",
       "images": [
         "product/16-qcs-25.jpg"
@@ -223,7 +224,7 @@
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
-      "referencePrice": 60000,
+      "referencePrice": 50000,
       "featured": true,
       "description": "Quạt vẽ danh thắng Hà Nội: Hồ Gươm, Tháp Rùa, phố cổ; quà lưu niệm được du khách ưa chuộng.",
       "images": [
@@ -236,7 +237,7 @@
       "category": "Quạt trang trí treo tường",
       "material": "Giấy, nan tre bản lớn",
       "dimensions": "Khổ lớn",
-      "referencePrice": 650000,
+      "referencePrice": 450000,
       "description": "Quạt khổ lớn vẽ tay khóm trúc, sông nước và thuyền, viền nan tre đan.",
       "images": [
         "workshops/quat-chang-son/press/05-quat-tranh-tre.jpg"
@@ -248,7 +249,7 @@
       "category": "Quạt trang trí treo tường",
       "material": "Giấy, nan tre",
       "dimensions": "Khổ lớn",
-      "referencePrice": 550000,
+      "referencePrice": 400000,
       "description": "Quạt trang trí khổ lớn tông nâu đất, bày trong gian nhà gỗ của xưởng.",
       "images": [
         "workshops/quat-chang-son/press/04-quat-trang-tri.jpg"
@@ -265,7 +266,7 @@
       "milestones": [
         {
           "stage": "Chọn tre / nứa",
-          "description": "Chọn tre già, phơi tại sân xưởng.",
+          "description": "Chọn cây tre già 3–4 năm tuổi, cưa thành từng khúc theo chiều dài nan quạt cầm tay.",
           "images": [
             "milestone/01-qcs-4.jpg",
             "milestone/03-qcs-7.jpg"
@@ -273,7 +274,7 @@
         },
         {
           "stage": "Chẻ & vót nan",
-          "description": "Các bà trong làng chẻ và vót nan bằng tay.",
+          "description": "Chẻ khúc tre thành nan, vót mỏng và đều tay để quạt gấp gọn, xòe tròn.",
           "images": [
             "milestone/02-qcs-8.jpg",
             "milestone/12-qcs-2.jpg"
@@ -281,23 +282,23 @@
         },
         {
           "stage": "Phơi / sấy nan",
-          "description": "Nan và quạt được phơi nắng trên sân.",
+          "description": "Phơi nan trên nong ngoài sân 2–3 nắng cho khô hẳn, tránh mối mọt và cong vênh.",
           "images": [
             "milestone/10-qcs-46.jpg",
-            "milestone/09-qcs-10.jpg"
+            "milestone/08-qcs-12.jpg"
           ]
         },
         {
           "stage": "Khoan lỗ, xâu chốt, ghép khung",
-          "description": "Nhuộm màu nan, khoan lỗ và ghép khung quạt.",
+          "description": "Khoan lỗ đầu nan, xâu chốt và đóng chặt để các nan mở đều quanh trục.",
           "images": [
-            "milestone/08-qcs-12.jpg",
-            "milestone/03-qcs-7.jpg"
+            "workshops/quat-chang-son/press/01-co-tuan.jpg",
+            "workshops/quat-chang-son/press/02-nha-go.jpg"
           ]
         },
         {
           "stage": "Bồi giấy / vải",
-          "description": "Bồi giấy lên khung, miết từng nếp gấp.",
+          "description": "Phết hồ, bồi giấy lên khung và miết từng nếp gấp; chỉ lệch một chút là giấy nhăn, nan kênh.",
           "images": [
             "milestone/04-qcs-3.jpg",
             "milestone/05-qcs-9.jpg"
@@ -305,7 +306,7 @@
         },
         {
           "stage": "Vẽ / in hoa văn",
-          "description": "Viết thư pháp và vẽ tay lên mặt quạt.",
+          "description": "Viết thư pháp chữ Tâm bằng mực đỏ, vẽ tay hoa sen và khóm trúc lên mặt quạt.",
           "images": [
             "milestone/14-qcs-tv1.jpg",
             "milestone/07-qcs-6.jpg"
@@ -313,7 +314,7 @@
         },
         {
           "stage": "Hoàn thiện",
-          "description": "Cắt mép, gắn chốt và hoàn thiện quạt.",
+          "description": "Cắt mép giấy, dán nan cái hai bên, gắn chốt và tua trang trí.",
           "images": [
             "milestone/06-qcs-11.jpg",
             "milestone/15-qcs-tv3.jpg"
@@ -321,18 +322,18 @@
         },
         {
           "stage": "Kiểm phẩm",
-          "description": "Kiểm tra từng chiếc trước khi đóng gói.",
+          "description": "Mở thử từng chiếc: nan xòe đều, giấy không rách, chữ không lem; chiếc lỗi được làm lại.",
           "images": [
             "milestone/11-qcs-5.jpg",
-            "product/14-qcs-0.jpg"
+            "milestone/09-qcs-10.jpg"
           ]
         },
         {
           "stage": "Thành phẩm",
-          "description": "Quạt thành phẩm giao cho đoàn khách.",
+          "description": "500 chiếc quạt thư pháp được xếp bó, giao cho đoàn khách trải nghiệm.",
           "images": [
             "milestone/13-qcs-1.jpg",
-            "showroom/08-qcs-47.jpg"
+            "product/14-qcs-0.jpg"
           ]
         }
       ]

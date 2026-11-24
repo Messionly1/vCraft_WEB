@@ -4,17 +4,31 @@
   "name": "Quạt nghệ thuật Dương Văn Đoàn",
   "ownerName": "Dương Văn Đoàn",
   "address": "Làng Chàng Sơn, xã Tây Phương, Hà Nội",
-  "offset": { "lat": 0.0021, "lng": 0.0016 },
+  "location": {
+    "lat": 21.0356,
+    "lng": 105.5994,
+    "note": "Ước lượng trong lõi làng; báo chí không ghi địa chỉ, cần xác nhận"
+  },
   "acceptsVisitors": false,
   "story": "Nghệ nhân Dương Văn Đoàn là con trai và người nối nghiệp duy nhất của cố nghệ nhân Dương Văn Mơ, người có công nghiên cứu, phục chế quạt cổ Chàng Sơn. Gia đình chuyên làm quạt nghệ thuật, quạt trang trí kích thước rất lớn: tranh quạt in trên lụa, mây tre hoặc vẽ tay lên giấy, từ phong cảnh làng quê, sông nước đến rồng bay phượng múa kèm câu đối do chính anh viết. Tác phẩm của xưởng được trưng bày ở nhiều triển lãm và xuất sang Nhật Bản, Hàn Quốc, Pháp, Anh, Đức; khách sạn lớn ở Hà Nội đặt quạt trang trí và quạt kê thực đơn làm quà cho khách nước ngoài.",
   "familyHistory": "Gia đình có bốn thế hệ làm quạt; quạt do cụ nội anh Đoàn làm từng được người Pháp mang sang Paris triển lãm. Năm 2009, nghệ nhân Dương Văn Mơ cùng ông Phí Quang Bộ làm chiếc quạt gỗ lớn nhất Việt Nam (rộng 9 m, cao 4,5 m), trưng bày tại lễ hội phố hoa Tết Kỷ Sửu. Ông Mơ mất năm 2018, anh Đoàn tiếp tục giữ nghề.",
   "hours": [],
   "artisans": [
-    { "name": "Dương Văn Đoàn", "bio": "Nghệ nhân vẽ tranh quạt, viết thư pháp; làm quạt trang trí cỡ lớn, có chiếc dài tới 5 m." },
-    { "name": "Dương Văn Mơ", "bio": "Cố nghệ nhân (mất năm 2018), người phục chế quạt cổ và làm chiếc quạt gỗ lớn nhất Việt Nam." }
+    {
+      "name": "Dương Văn Đoàn",
+      "bio": "Nghệ nhân vẽ tranh quạt, viết thư pháp; làm quạt trang trí cỡ lớn, có chiếc dài tới 5 m."
+    },
+    {
+      "name": "Dương Văn Mơ",
+      "bio": "Cố nghệ nhân (mất năm 2018), người phục chế quạt cổ và làm chiếc quạt gỗ lớn nhất Việt Nam."
+    }
   ],
   "certificates": [
-    { "name": "Kỷ lục chiếc quạt gỗ lớn nhất Việt Nam (rộng 9 m, cao 4,5 m)", "issuer": "Kỷ lục Việt Nam", "issuedYear": 2009 }
+    {
+      "name": "Kỷ lục chiếc quạt gỗ lớn nhất Việt Nam (rộng 9 m, cao 4,5 m)",
+      "issuer": "Kỷ lục Việt Nam",
+      "issuedYear": 2009
+    }
   ],
   "gallery": [
     "workshops/quat-nghe-thuat-duong-van-doan/gallery/01-ve-quat.jpg",
@@ -22,9 +36,44 @@
     "workshops/quat-nghe-thuat-duong-van-doan/gallery/03-quat-ky-luc.jpg"
   ],
   "products": [
-    { "key": "thuy-mac", "name": "Quạt tranh thủy mặc khổ lớn vẽ tay", "category": "Quạt trang trí treo tường", "material": "Giấy, nan tre bản lớn", "dimensions": "Khổ lớn, làm theo đặt hàng", "referencePrice": 3500000, "featured": true, "description": "Quạt trang trí cỡ lớn, nghệ nhân vẽ tay tranh thủy mặc núi non trực tiếp lên mặt quạt.", "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac.jpg"] },
-    { "key": "song-nuoc", "name": "Quạt tranh sơn dầu phong cảnh sông nước", "category": "Quạt trang trí treo tường", "material": "Giấy, nan tre nhuộm sẫm", "dimensions": "Đường kính hơn 1 m", "referencePrice": 2500000, "featured": true, "description": "Quạt trang trí vẽ sơn dầu cảnh sông nước, thuyền và làng quê bình dị.", "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg"] },
-    { "key": "rong-phuong", "name": "Quạt trang trí rồng phượng nền vàng", "category": "Quạt trang trí treo tường", "material": "Giấy, nan tre bản lớn", "dimensions": "Đường kính hơn 1 m", "referencePrice": 2500000, "description": "Quạt trang trí cỡ lớn vẽ rồng trên nền vàng, viền họa tiết truyền thống.", "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg"] }
+    {
+      "key": "thuy-mac",
+      "name": "Quạt tranh thủy mặc khổ lớn vẽ tay",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre bản lớn",
+      "dimensions": "Khổ lớn, làm theo đặt hàng",
+      "referencePrice": 3500000,
+      "featured": true,
+      "description": "Quạt trang trí cỡ lớn, nghệ nhân vẽ tay tranh thủy mặc núi non trực tiếp lên mặt quạt.",
+      "images": [
+        "workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac.jpg"
+      ]
+    },
+    {
+      "key": "song-nuoc",
+      "name": "Quạt tranh sơn dầu phong cảnh sông nước",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre nhuộm sẫm",
+      "dimensions": "Đường kính hơn 1 m",
+      "referencePrice": 2500000,
+      "featured": true,
+      "description": "Quạt trang trí vẽ sơn dầu cảnh sông nước, thuyền và làng quê bình dị.",
+      "images": [
+        "workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg"
+      ]
+    },
+    {
+      "key": "rong-phuong",
+      "name": "Quạt trang trí rồng phượng nền vàng",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre bản lớn",
+      "dimensions": "Đường kính hơn 1 m",
+      "referencePrice": 2500000,
+      "description": "Quạt trang trí cỡ lớn vẽ rồng trên nền vàng, viền họa tiết truyền thống.",
+      "images": [
+        "workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg"
+      ]
+    }
   ],
   "batches": []
 }

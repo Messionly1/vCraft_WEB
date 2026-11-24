@@ -17,7 +17,7 @@ import {
 import { ASSET_DIR, loadWorkshops, workshopImages } from './seed.workshops';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
-const village = { lat: 21.02, lng: 105.585, radiusKm: 5 };
+const village = { lat: 21.035, lng: 105.601, radiusKm: 5 };
 const showrooms = buildShowrooms(DEMO_SEED, asOf, village);
 const { products, batches } = buildCatalog(DEMO_SEED, asOf, showrooms);
 
@@ -260,6 +260,8 @@ describe('buildFixtures demo profile', () => {
     const [first] = demo.batches;
     expect(first!.milestones).toHaveLength(9);
     expect(first!.milestones.every(({ imageIds }) => imageIds.length === 2)).toBe(true);
+    // K2: mỗi công đoạn có ảnh riêng, không dùng lại ảnh trong cùng lô.
+    expect(new Set(first!.milestones.flatMap(({ imageIds }) => imageIds)).size).toBe(18);
     expect(demo.batches.some(({ milestones }) => milestones.length === 0)).toBe(true);
     expect(demo.batches.some(({ status }) => status === 'COMPLETED')).toBe(true);
     const hidden = new Set(
