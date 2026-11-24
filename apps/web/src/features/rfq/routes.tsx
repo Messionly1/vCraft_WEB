@@ -98,23 +98,16 @@ export const rfqRoutes: RouteObject[] = [
   },
   {
     path: '/quan-tri/dieu-phoi',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage scr="SCR-43" title="Bảng điều phối đơn" owner="Huy" task="TASK-RFQ-10" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./AdminDispatchPage')).default;
+      return { Component: () => <RequireRole roles={['ADMIN']}><Page /></RequireRole> };
+    },
   },
   {
     path: '/quan-tri/dieu-phoi/:requestId',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage
-          scr="SCR-44"
-          title="Chi tiết yêu cầu (Admin)"
-          owner="Huy"
-          task="TASK-RFQ-10"
-        />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./AdminRequestDetailPage')).default;
+      return { Component: () => <RequireRole roles={['ADMIN']}><Page /></RequireRole> };
+    },
   },
 ];

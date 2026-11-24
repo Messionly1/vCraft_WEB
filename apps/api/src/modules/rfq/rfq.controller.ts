@@ -8,6 +8,10 @@ import type {
   ListMyQuoteRequestsQuery,
   CancelQuoteRequestBody,
   AcceptBidsBody,
+  DispatchBoardQuery,
+  AdminCancelBody,
+  BidMessageParams,
+  AdminMessagesQuery,
 } from './rfq.schemas';
 
 function setReadCachePolicy(req: Request, res: Response): void {
@@ -77,4 +81,29 @@ export async function acceptBids(req: Request, res: Response): Promise<void> {
     body: AcceptBidsBody;
   };
   res.json(await service.acceptBids(req.user!.id, params.requestId, body));
+}
+
+export async function listDispatchBoard(req: Request, res: Response): Promise<void> {
+  const { query } = res.locals.input as { query: DispatchBoardQuery };
+  res.json(await service.listDispatchBoard(query));
+}
+
+export async function adminCancelQuoteRequest(req: Request, res: Response): Promise<void> {
+  const { params, body } = res.locals.input as { params: QuoteRequestParams; body: AdminCancelBody };
+  res.json(await service.adminCancelQuoteRequest(req.user!.id, params.requestId, body));
+}
+
+export async function adminGetClosedRequestBids(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: QuoteRequestParams };
+  res.json(await service.adminGetClosedRequestBids(req.user!.id, params.requestId));
+}
+
+export async function adminListBidMessages(req: Request, res: Response): Promise<void> {
+  const { params, query } = res.locals.input as { params: BidMessageParams; query: AdminMessagesQuery };
+  res.json(await service.adminListBidMessages(req.user!.id, params.bidId, query.before));
+}
+
+export async function getQuoteRequestHistory(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: QuoteRequestParams };
+  res.json(await service.getQuoteRequestHistory(req.user!, params.requestId));
 }

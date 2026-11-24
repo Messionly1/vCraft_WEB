@@ -6,9 +6,13 @@ import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
 import * as bidModule from '../bid';
+import * as adm from '../adm';
+import * as batchModule from '../batch';
+import { prisma } from '../../shared/db/prisma';
 import type { Tx } from '../../shared/db/prisma';
 import {
   REQUEST_STATUS_LABELS,
+  lockRow,
   withRequestAndUserLock,
   withRequestLock,
   withTx,
@@ -31,6 +35,8 @@ import type {
   CreateQuoteRequestBody,
   ListQuoteRequestsQuery,
   ListMyQuoteRequestsQuery,
+  DispatchBoardQuery,
+  AdminCancelBody,
   UpdateQuoteRequestBody,
   CancelQuoteRequestBody,
 } from './rfq.schemas';
@@ -623,6 +629,217 @@ export async function acceptBids(
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   await invalidateGuestReads(requestId);
   return result.value;
+}
+
+const ADMIN_CLOSED_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED'] as const;
+
+export async function listDispatchBoard(query: DispatchBoardQuery) {
+  const pageSize = PAGE_SIZE.admin;
+  const where = {
+    status: query.status && query.status !== 'DRAFT' ? query.status : { not: 'DRAFT' as const },
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.quoteRequest.findMany({
+      where,
+      orderBy: [{ postedAt: 'desc' }, { id: 'desc' }],
+      ...skipTake(query.page, pageSize),
+      select: {
+        id: true, title: true, quantity: true, status: true, cancelledBy: true, bidCount: true,
+        bidDeadline: true, deliveryDeadline: true, postedAt: true, acceptedAt: true,
+        buyer: { select: { displayName: true } }, category: { select: { id: true, name: true } },
+        allotments: { select: {
+          artisan: { select: { displayName: true } }, quantity: true, status: true, progressPercent: true,
+          _count: { select: { batches: true } },
+        } },
+      },
+    }),
+    prisma.quoteRequest.count({ where }),
+  ]);
+  return toPage(rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    buyerName: row.buyer.displayName,
+    ...(row.category ? { category: row.category } : {}),
+    quantity: row.quantity!,
+    status: row.status,
+    ...(row.cancelledBy ? { cancelledBy: row.cancelledBy } : {}),
+    bidCount: row.bidCount,
+    bidDeadline: dateOnly(row.bidDeadline!),
+    deliveryDeadline: dateOnly(row.deliveryDeadline!),
+    ...(row.postedAt ? { postedAt: row.postedAt.toISOString() } : {}),
+    ...(row.acceptedAt ? { allotments: row.allotments.map((item) => ({
+      artisanName: item.artisan.displayName,
+      quantity: item.quantity,
+      status: item.status,
+      progressPercent: item.progressPercent,
+      batchCount: item._count.batches,
+    })) } : {}),
+  })), total, query.page, pageSize);
+}
+
+export async function adminCancelQuoteRequest(adminId: string, requestId: string, input: AdminCancelBody) {
+  const recipients = async (tx: Tx) => {
+    const request = await tx.quoteRequest.findUnique({ where: { id: requestId }, select: { buyerId: true } });
+    const bids = await tx.bid.findMany({ where: { quoteRequestId: requestId }, select: { artisanId: true } });
+    return [...new Set([...(request ? [request.buyerId] : []), ...bids.map((bid) => bid.artisanId)])];
+  };
+  const result = await withRequestAndUserLock(requestId, recipients, async (tx) => {
+    const current = await repo.findForWrite(tx, requestId);
+    if (!current) throw rfqErrors.create('ERR-RFQ-15');
+    if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-07');
+    }
+    if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+    if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+    if (current.status !== 'SENT' && current.status !== 'BIDDING') throw rfqErrors.create('ERR-RFQ-15');
+
+    await transition(tx, {
+      code: 'ST-06', entityType: 'QUOTE_REQUEST', entityId: requestId, quoteRequestId: requestId,
+      actorId: adminId, reason: input.reason,
+    });
+    await tx.quoteRequest.update({ where: { id: requestId }, data: {
+      cancelledBy: 'ADMIN', cancelReason: input.reason, cancelledAt: new Date(),
+    } });
+    const bids = await repo.findCancellationBids(tx, requestId);
+    for (const bid of bids) await lockRow(tx, 'Bid', bid.id);
+    for (const bid of bids) {
+      if (bid.status === 'SUBMITTED') await transition(tx, {
+        code: 'ST-18', entityType: 'BID', entityId: bid.id, quoteRequestId: requestId, reason: input.reason,
+      });
+    }
+    await adm.audit(tx, {
+      actorId: adminId, action: 'RFQ_CANCEL_VIOLATION', targetType: 'QUOTE_REQUEST',
+      targetId: requestId, targetLabel: current.title, reason: input.reason,
+    });
+    const userIds = [...new Set([current.buyerId, ...bids.map((bid) => bid.artisanId)])];
+    await ntf.notifyMany(tx, userIds.map((recipientId) => ({
+      recipientId, type: 'NTF_09' as const,
+      summary: `Yêu cầu ${current.title} đã bị Admin hủy: ${input.reason}`,
+      targetType: 'QUOTE_REQUEST' as const, targetId: requestId, quoteRequestId: requestId,
+    })), { actorId: adminId });
+    return repo.findOwnerDetail(tx, requestId);
+  }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
+  if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
+  await invalidateGuestReads(requestId);
+  const item = await prisma.quoteRequest.findUnique({ where: { id: requestId }, select: {
+    id: true, title: true, quantity: true, status: true, cancelledBy: true, bidCount: true,
+    bidDeadline: true, deliveryDeadline: true, postedAt: true, acceptedAt: true,
+    buyer: { select: { displayName: true } }, category: { select: { id: true, name: true } },
+    allotments: { select: { artisan: { select: { displayName: true } }, quantity: true, status: true, progressPercent: true, _count: { select: { batches: true } } } },
+  } });
+  if (!item) throw rfqErrors.create('ERR-RFQ-15');
+  return {
+    id: item.id, title: item.title, buyerName: item.buyer.displayName,
+    ...(item.category ? { category: item.category } : {}), quantity: item.quantity!, status: item.status,
+    ...(item.cancelledBy ? { cancelledBy: item.cancelledBy } : {}), bidCount: item.bidCount,
+    bidDeadline: dateOnly(item.bidDeadline!), deliveryDeadline: dateOnly(item.deliveryDeadline!),
+    ...(item.postedAt ? { postedAt: item.postedAt.toISOString() } : {}),
+    ...(item.acceptedAt ? { allotments: item.allotments.map((row) => ({ artisanName: row.artisan.displayName, quantity: row.quantity, status: row.status, progressPercent: row.progressPercent, batchCount: row._count.batches })) } : {}),
+  };
+}
+
+export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string) {
+  const request = await prisma.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: { buyerId: true, status: true, cancelledBy: true, bids: { select: { id: true, artisanId: true, allotment: { select: { id: true } } } } },
+  });
+  const isBuyerOwner = viewer.role === 'BUYER' && viewer.id === request?.buyerId;
+  const isRelatedArtisan = viewer.role === 'ARTISAN' && request?.bids.some((bid) => bid.artisanId === viewer.id);
+  if (!request || (request.status === 'DRAFT' && !isBuyerOwner) ||
+      (viewer.role === 'BUYER' && !isBuyerOwner) ||
+      (viewer.role === 'ARTISAN' && !isRelatedArtisan) ||
+      (request.cancelledBy === 'ADMIN' && viewer.id !== request.buyerId && viewer.role !== 'ADMIN' && !request.bids.some((bid) => bid.artisanId === viewer.id))) {
+    throw rfqErrors.create('ERR-RFQ-15');
+  }
+  const closed = ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number]);
+  const allowedBidIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
+    ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id).map((bid) => bid.id));
+  const allowedAllotmentIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
+    ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id && bid.allotment).map((bid) => bid.allotment!.id));
+  const rows = await prisma.statusHistory.findMany({
+    where: { quoteRequestId: requestId }, include: { actor: { select: { displayName: true } } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  const visible = rows.filter((row) => {
+    if (row.entityType === 'QUOTE_REQUEST') return true;
+    if (viewer.role === 'ADMIN') return closed;
+    if (viewer.role === 'BUYER' && viewer.id === request.buyerId) return true;
+    return row.entityType === 'BID' ? allowedBidIds?.has(row.entityId) : allowedAllotmentIds?.has(row.entityId);
+  });
+  const output = visible.map((row) => {
+    const ownEntity = row.entityType === 'QUOTE_REQUEST' || viewer.role === 'BUYER' ||
+      (row.entityType === 'BID' ? allowedBidIds?.has(row.entityId) : allowedAllotmentIds?.has(row.entityId));
+    return {
+      id: row.id, entityType: row.entityType, entityId: row.entityId,
+      ...(row.fromStatus ? { fromStatus: row.fromStatus } : {}), toStatus: row.toStatus,
+      transitionCode: row.transitionCode,
+      actorName: row.actorId == null ? 'Hệ thống' : ownEntity || viewer.role !== 'ARTISAN' ? row.actor?.displayName ?? 'Hệ thống' : 'Hộ khác',
+      ...(row.reason ? { reason: row.reason } : {}), ...(row.bidVersionNo != null ? { bidVersionNo: row.bidVersionNo } : {}),
+      createdAt: row.createdAt.toISOString(),
+    };
+  });
+  return { items: output };
+}
+
+export async function adminGetClosedRequestBids(adminId: string, requestId: string) {
+  const request = await prisma.quoteRequest.findUnique({ where: { id: requestId }, select: { id: true, status: true, title: true } });
+  if (!request) throw rfqErrors.create('ERR-RFQ-15');
+  if (!ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
+    throw rfqErrors.create('ERR-RFQ-24');
+  }
+  await withTx(async (tx) => adm.audit(tx, {
+    actorId: adminId, action: 'RFQ_VIEW_CLOSED_BIDS', targetType: 'QUOTE_REQUEST',
+    targetId: requestId, targetLabel: request.title,
+  }));
+  const admin: AuthUser = { id: adminId, sessionId: '', role: 'ADMIN', status: 'ACTIVE', mustChangePassword: false };
+  const [requestDetail, bidRows, allotments] = await Promise.all([
+    getQuoteRequest(admin, requestId),
+    prisma.bid.findMany({ where: { quoteRequestId: requestId }, select: { id: true }, orderBy: [{ firstSubmittedAt: 'asc' }, { id: 'asc' }] }),
+    prisma.allotment.findMany({ where: { quoteRequestId: requestId }, include: {
+      quoteRequest: { select: { id: true, title: true, status: true } },
+      artisan: { select: { status: true, showroom: { select: { id: true, name: true, slug: true, status: true } } } },
+      progressUpdates: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
+      batches: { include: { batch: { include: { product: { select: { name: true } } } } } },
+    } }),
+  ]);
+  const bids = await Promise.all(bidRows.map(({ id }) => bidModule.getBid(admin, id)));
+  return { request: requestDetail, bids, allotments: allotments.map((row) => ({
+    id: row.id, quoteRequest: row.quoteRequest, bidId: row.bidId, bidVersionNo: row.bidVersionNo,
+    ...(row.artisan.showroom ? { artisan: { id: row.artisan.showroom.id, name: row.artisan.showroom.name,
+      ...(row.artisan.status === 'ACTIVE' && row.artisan.showroom.status === 'PUBLISHED' ? { slug: row.artisan.showroom.slug } : {}) } } : {}),
+    quantity: row.quantity, unitPrice: row.unitPrice, totalAmount: row.quantity * row.unitPrice,
+    committedDate: dateOnly(row.committedDate), status: row.status, progressPercent: row.progressPercent,
+    isOverdue: row.committedDate < new Date() && row.status !== 'HANDED_OVER' && row.status !== 'DELIVERED',
+    ...(row.startedAt ? { startedAt: row.startedAt.toISOString() } : {}),
+    ...(row.handedOverAt ? { handedOverAt: row.handedOverAt.toISOString() } : {}),
+    ...(row.handoverNote ? { handoverNote: row.handoverNote } : {}),
+    ...(row.deliveredAt ? { deliveredAt: row.deliveredAt.toISOString() } : {}),
+    progressUpdates: row.progressUpdates.map((item) => ({ id: item.id, percent: item.percent, ...(item.note ? { note: item.note } : {}), createdAt: item.createdAt.toISOString() })),
+    batches: row.batches.map(({ batch }) => ({ id: batch.id, code: batch.code, productName: batch.product.name, status: batch.status, publicUrl: batchModule.batchPublicUrl(batch.code) })),
+  })) };
+}
+
+export async function adminListBidMessages(adminId: string, bidId: string, before?: string) {
+  const bid = await prisma.bid.findUnique({ where: { id: bidId }, select: { quoteRequestId: true, quoteRequest: { select: { status: true, title: true } } } });
+  if (!bid) throw bidModule.bidErrors.create('ERR-BID-10');
+  if (!ADMIN_CLOSED_STATUSES.includes(bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number])) throw rfqErrors.create('ERR-RFQ-24');
+  await withTx(async (tx) => adm.audit(tx, {
+    actorId: adminId, action: 'RFQ_VIEW_CONVERSATION', targetType: 'BID', targetId: bidId,
+    targetLabel: bid.quoteRequest.title,
+  }));
+  const rows = await prisma.message.findMany({
+    where: { bidId, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
+    include: { sender: { select: { id: true, displayName: true, role: true } } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: PAGE_SIZE.messages + 1,
+  });
+  const hasMore = rows.length > PAGE_SIZE.messages;
+  const page = rows.slice(0, PAGE_SIZE.messages).reverse();
+  const images = await media.listFor('MESSAGE', page.map(({ id }) => id));
+  return {
+    items: page.map((row) => ({ id: row.id, sender: row.sender, ...(row.content ? { content: row.content } : {}), images: images.get(row.id) ?? [], createdAt: row.createdAt.toISOString() })),
+    hasMore, channel: { isOpen: false },
+  };
 }
 
 const guestDetailKey = (requestId: string) => `cache:rfq:guest:${requestId}`;

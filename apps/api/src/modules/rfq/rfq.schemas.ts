@@ -69,6 +69,16 @@ export const listMyQuoteRequestsQuery = z
     page: pageQuery.catch(1),
   });
 
+export const dispatchBoardQuery = z.object({
+  status: z.enum(['DRAFT', 'SENT', 'BIDDING', 'ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED']).optional().catch(undefined),
+  categoryId: z.uuid().optional().catch(undefined),
+  page: pageQuery.catch(1),
+});
+
+export const adminCancelBody = z.object({ reason: z.string().trim().min(10).max(500) }).strict();
+export const bidMessageParams = z.object({ bidId: z.uuid() }).strict();
+export const adminMessagesQuery = z.object({ before: z.iso.datetime({ offset: true }).optional().catch(undefined) });
+
 export const cancelQuoteRequestBody = z
   .object({
     reason: z.string().trim().max(500).transform((value) => value || undefined).optional(),
@@ -89,4 +99,8 @@ export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
 export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuery>;
 export type ListMyQuoteRequestsQuery = z.infer<typeof listMyQuoteRequestsQuery>;
 export type CancelQuoteRequestBody = z.infer<typeof cancelQuoteRequestBody>;
+export type DispatchBoardQuery = z.infer<typeof dispatchBoardQuery>;
+export type AdminCancelBody = z.infer<typeof adminCancelBody>;
+export type BidMessageParams = z.infer<typeof bidMessageParams>;
+export type AdminMessagesQuery = z.infer<typeof adminMessagesQuery>;
 export type AcceptBidsBody = z.infer<typeof acceptBidsBody>;

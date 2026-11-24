@@ -15,10 +15,54 @@ import {
   listMyQuoteRequestsQuery,
   quoteRequestParams,
   updateQuoteRequestBody,
+  dispatchBoardQuery,
+  adminCancelBody,
+  bidMessageParams,
+  adminMessagesQuery,
 } from './rfq.schemas';
 import * as service from './rfq.service';
 
 export const rfqRouter = Router();
+
+rfqRouter.get(
+  '/admin/quote-requests',
+  authenticate('listDispatchBoard'),
+  requireRole('ADMIN'),
+  validate({ query: dispatchBoardQuery }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
+  controller.listDispatchBoard,
+);
+
+rfqRouter.post(
+  '/admin/quote-requests/:requestId/cancel',
+  authenticate('adminCancelQuoteRequest'),
+  requireRole('ADMIN'),
+  validate({ params: quoteRequestParams, body: adminCancelBody }, 'ERR-RFQ-14', rfqErrors.messages['ERR-RFQ-14']),
+  controller.adminCancelQuoteRequest,
+);
+
+rfqRouter.get(
+  '/admin/quote-requests/:requestId/bids',
+  authenticate('adminGetClosedRequestBids'),
+  requireRole('ADMIN'),
+  validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.adminGetClosedRequestBids,
+);
+
+rfqRouter.get(
+  '/admin/bids/:bidId/messages',
+  authenticate('adminListBidMessages'),
+  requireRole('ADMIN'),
+  validate({ params: bidMessageParams, query: adminMessagesQuery }, 'ERR-BID-10', rfqErrors.messages['ERR-RFQ-15']),
+  controller.adminListBidMessages,
+);
+
+rfqRouter.get(
+  '/quote-requests/:requestId/history',
+  authenticate('getQuoteRequestHistory'),
+  requireRole('BUYER', 'ARTISAN', 'ADMIN'),
+  validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.getQuoteRequestHistory,
+);
 
 media.registerAccessResolver('QUOTE_REQUEST', service.canAccessAttachments);
 

@@ -176,6 +176,7 @@ export function findCancellationBids(tx: Tx, requestId: string) {
       quoteRequestId: requestId,
       status: { in: ['SUBMITTED', 'WITHDRAWN'] },
     },
+    orderBy: { id: 'asc' },
     select: { id: true, artisanId: true, status: true },
   });
 }
