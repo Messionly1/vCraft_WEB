@@ -67,6 +67,10 @@ afterAll(async () => {
   try {
     if (dbUp) {
       await prisma.notification.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
+      const bids = await prisma.bid.findMany({ where: { quoteRequestId: { in: requestIds } }, select: { id: true } });
+      await prisma.message.deleteMany({ where: { bidId: { in: bids.map(({ id }) => id) } } });
+      await prisma.allotment.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
+      await prisma.bid.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
       await prisma.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
       if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } });
     }
@@ -116,7 +120,7 @@ describe('TASK-RFQ-10 admin RFQ operations', () => {
     const artisan = await identity('ARTISAN');
     const bid = await request(app).post(`/api/v1/quote-requests/${requestId}/bids`)
       .auth(artisan.token, { type: 'bearer' })
-      .send({ unitPrice: 12000, quantity: 100, completionDate: vnDate() })
+      .send({ unitPrice: 12000, quantity: 120, completionDate: vnDate() })
       .expect(201);
     await request(app).post(`/api/v1/quote-requests/${requestId}/accept`)
       .auth(buyerToken, { type: 'bearer' })
