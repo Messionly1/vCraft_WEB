@@ -36,6 +36,24 @@ export function findBidMessageIdentity(bidId: string) {
   });
 }
 
+export function findAdminMessageContext(bidId: string) {
+  return prisma.bid.findUnique({
+    where: { id: bidId },
+    select: {
+      id: true,
+      quoteRequest: { select: { status: true, title: true } },
+    },
+  });
+}
+
+export function findBidIdsForRequest(requestId: string) {
+  return prisma.bid.findMany({
+    where: { quoteRequestId: requestId },
+    select: { id: true },
+    orderBy: [{ firstSubmittedAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
 export function findMessageParticipants(tx: Tx, bidId: string) {
   return tx.bid.findUnique({
     where: { id: bidId },
@@ -175,10 +193,10 @@ export function setCurrentVersion(tx: Tx, bidId: string, currentVersion: number)
   return tx.bid.update({ where: { id: bidId }, data: { currentVersion } });
 }
 
-export function incrementBidCount(tx: Tx, requestId: string, amount: 1 | -1) {
+export function incrementBidCount(tx: Tx, requestId: string, amount: number) {
   return tx.quoteRequest.update({
     where: { id: requestId },
-    data: { bidCount: amount === 1 ? { increment: 1 } : { decrement: 1 } },
+    data: { bidCount: amount > 0 ? { increment: amount } : { decrement: -amount } },
   });
 }
 

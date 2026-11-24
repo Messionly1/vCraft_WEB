@@ -51,3 +51,59 @@ tools/        Script sinh mã từ đặc tả
 
 - **Vitest báo `Cannot read properties of undefined (reading 'config')` trên Windows**: terminal đang ở `c:\…` (chữ thường). Mở terminal mới ở `C:\…` (chữ hoa) rồi chạy lại. CI không bị.
 - **`npm install` lỗi `edgesOut`**: thường do lệch peer dependency khi đổi phiên bản gói. Giữ đúng phiên bản đã ghim trong `package.json`.
+
+## Triển khai bản demo (VPS)
+
+Dùng Ubuntu 22.04 trở lên, Docker Engine và plugin Docker Compose v2.20.3 trở lên. Mở cổng TCP 80 và 443, trỏ bản ghi DNS A của tên miền demo đến IP công khai của VPS. Chốt tên miền trước khi in mã QR vì mã đã in giữ nguyên `PUBLIC_BASE_URL`.
+
+**Khởi động lần đầu.** Chạy bằng Bash trên VPS. Repo đang để private nên VPS cần quyền clone (deploy key chỉ đọc hoặc `gh auth login`). Hai lệnh `openssl` tạo riêng mật khẩu PostgreSQL và khóa JWT. Giữ lại `deploy/.env.prod` cho các lần cập nhật.
+
+```bash
+git clone https://github.com/Messionly1/vCraft_WEB.git ~/vcraft
+cd ~/vcraft
+read -rp 'Tên miền demo: ' DOMAIN
+read -rp 'Email nhận thông báo chứng chỉ: ' EMAIL
+umask 077
+cp deploy/.env.prod.example deploy/.env.prod
+sed -i -e "s/^DOMAIN=.*/DOMAIN=$DOMAIN/" -e 's/^NGINX_MODE=.*/NGINX_MODE=http/' \
+  -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" \
+  -e "s/^JWT_ACCESS_SECRET=.*/JWT_ACCESS_SECRET=$(openssl rand -hex 32)/" deploy/.env.prod
+docker compose -f docker-compose.prod.yml up -d --build --wait
+docker compose -f docker-compose.prod.yml run --rm certbot certonly --webroot \
+  -w /var/www/certbot -d "$DOMAIN" --email "$EMAIL" --agree-tos --no-eff-email
+```
+
+Sau khi cấp chứng chỉ thành công, bật HTTPS, nạp dữ liệu demo rồi kiểm tra API. API tự áp dụng migration khi khởi động. Lệnh seed **xóa và tạo lại** dữ liệu demo: chỉ chạy lúc dựng lần đầu hoặc khi muốn đưa dữ liệu về trạng thái ban đầu.
+
+```bash
+sed -i 's/^NGINX_MODE=http$/NGINX_MODE=https/' deploy/.env.prod
+docker compose -f docker-compose.prod.yml up -d --wait
+docker compose -f docker-compose.prod.yml run --rm api node dist/prisma/seed/index.js
+curl -fsS "https://$DOMAIN/api/v1/health"
+```
+
+**Cập nhật.** Chạy trong thư mục `~/vcraft`.
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build --wait
+```
+
+**Gia hạn chứng chỉ.** Thêm dòng sau bằng `crontab -e` của tài khoản triển khai. Giữ cổng 80 mở để Let's Encrypt đọc tệp xác minh.
+
+```cron
+17 3 * * * cd "$HOME/vcraft" && /usr/bin/docker compose -f docker-compose.prod.yml run --rm -T certbot renew --quiet && /usr/bin/docker compose -f docker-compose.prod.yml exec -T web nginx -s reload
+```
+
+**Kiểm tra HTTP trên Windows.** Từ thư mục repo với Docker Desktop đang chạy, tạo cấu hình cục bộ lần đầu bằng PowerShell. Các URL dùng cùng origin và cookie dùng được qua HTTP.
+
+```powershell
+$localConfig = (Get-Content -Raw deploy/.env.prod.example).Replace('DOMAIN=demo.example.org', 'DOMAIN=localhost').Replace('NGINX_MODE=https', 'NGINX_MODE=http').Replace('PUBLIC_BASE_URL=https://', 'PUBLIC_BASE_URL=http://').Replace('COOKIE_SECURE=true', 'COOKIE_SECURE=false')
+$localConfig = $localConfig.Replace('replace-with-generated-hex', (node -p "require('crypto').randomBytes(32).toString('hex')")).Replace('replace-with-an-independent-generated-secret', (node -p "require('crypto').randomBytes(32).toString('hex')"))
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'deploy/.env.prod'), $localConfig)
+docker compose -f docker-compose.prod.yml up -d --build --wait
+docker compose -f docker-compose.prod.yml run --rm api node dist/prisma/seed/index.js
+curl.exe -fsS http://localhost/api/v1/health
+```
+
+Mở `http://localhost`, chọn một xưởng có ảnh rồi tải lại trang showroom. Kiểm tra ảnh từ `/media/` tải thành công. Đăng nhập và tải lại trang một lần nữa để kiểm tra phiên.

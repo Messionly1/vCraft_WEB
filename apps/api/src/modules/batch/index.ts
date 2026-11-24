@@ -6,6 +6,7 @@ import { lockRow } from '../../shared/db/tx';
 import { batchErrors } from './batch.errors';
 import { toBatchRef } from './batch.mapper';
 import { findBatchRefs } from './batch.repository';
+export { batchPublicUrl } from './batch.code';
 
 export interface BatchRef {
   id: string;

@@ -26,6 +26,8 @@ const pages = [
   { name: 'SCR-04 product list', path: '/san-pham', main: 'a[href^="/san-pham/"]' },
   { name: 'SCR-06 batch trace', path: `/lo/${TRACE_CODE}`, main: 'text=Nhật ký sản xuất' },
   { name: 'SCR-03 showroom', path: `/showroom/${SHOWROOM_SLUG}`, main: 'h1' },
+  // Added 24/11: the RFQ board (Huy). Add SCR-01 home ('/', main 'a[href^="/showroom/"]') once #74 merges.
+  { name: 'SCR-10 RFQ board', path: '/san-yeu-cau', main: 'a[href^="/san-yeu-cau/"]' },
 ];
 
 const median = (values) => {

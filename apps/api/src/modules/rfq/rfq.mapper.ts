@@ -1,12 +1,52 @@
 import type { MediaAsset } from '@prisma/client';
 import type { Schema } from '../../contract';
-import type { BoardRow, DetailRow, MyQuoteRequestRow, OwnerDetailRow } from './rfq.repository';
+import type {
+  BoardRow,
+  DetailRow,
+  DispatchBoardRow,
+  MyQuoteRequestRow,
+  OwnerDetailRow,
+} from './rfq.repository';
 import { toImageRef } from '../media';
 
 export type ViewerClass = Schema<'ViewerClass'>;
 
 function dateOnly(value: Date): string {
   return value.toISOString().slice(0, 10);
+}
+
+export function toDispatchItem(row: DispatchBoardRow): Schema<'DispatchItem'> {
+  if (row.quantity == null || row.bidDeadline == null || row.deliveryDeadline == null) {
+    throw new Error(`Published quote request ${row.id} is missing required dispatch fields.`);
+  }
+  return {
+    id: row.id,
+    title: row.title,
+    buyerName: row.buyer.displayName,
+    ...(row.category ? { category: row.category } : {}),
+    quantity: row.quantity,
+    status: row.status,
+    ...(row.cancelledBy ? { cancelledBy: row.cancelledBy } : {}),
+    bidCount: row.bidCount,
+    bidDeadline: dateOnly(row.bidDeadline),
+    deliveryDeadline: dateOnly(row.deliveryDeadline),
+    ...(row.postedAt ? { postedAt: row.postedAt.toISOString() } : {}),
+    ...(row.acceptedAt
+      ? {
+          allotments: row.allotments.map((item) => {
+            const showroomName = item.artisan.showroom?.name;
+            if (!showroomName) throw new Error(`Allotment for request ${row.id} has no workshop name.`);
+            return {
+              artisanName: showroomName,
+              quantity: item.quantity,
+              status: item.status,
+              progressPercent: item.progressPercent,
+              batchCount: item._count.batches,
+            };
+          }),
+        }
+      : {}),
+  };
 }
 
 function isAcceptingBids(status: BoardRow['status'], bidClosesAt: Date | null, now: Date): boolean {

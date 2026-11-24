@@ -5,6 +5,7 @@ import { Router, type RequestHandler } from 'express';
 import { authenticate, optionalAuth, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
 import { validate } from '../../shared/http/validate';
 import * as media from '../media';
+import { bidErrors } from '../bid';
 import * as controller from './rfq.controller';
 import { rfqErrors } from './rfq.errors';
 import {
@@ -20,6 +21,10 @@ import {
   progressInput,
   quoteRequestParams,
   updateQuoteRequestBody,
+  dispatchBoardQuery,
+  adminCancelBody,
+  bidMessageParams,
+  adminMessagesQuery,
 } from './rfq.schemas';
 
 const preserveValidatedParams: RequestHandler = (_req, res, next) => {
@@ -37,6 +42,46 @@ const restoreValidatedParams: RequestHandler = (_req, res, next) => {
 import * as service from './rfq.service';
 
 export const rfqRouter = Router();
+
+rfqRouter.get(
+  '/admin/quote-requests',
+  authenticate('listDispatchBoard'),
+  requireRole('ADMIN'),
+  validate({ query: dispatchBoardQuery }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
+  controller.listDispatchBoard,
+);
+
+rfqRouter.post(
+  '/admin/quote-requests/:requestId/cancel',
+  authenticate('adminCancelQuoteRequest'),
+  requireRole('ADMIN'),
+  validate({ params: quoteRequestParams, body: adminCancelBody }, 'ERR-RFQ-14', rfqErrors.messages['ERR-RFQ-14']),
+  controller.adminCancelQuoteRequest,
+);
+
+rfqRouter.get(
+  '/admin/quote-requests/:requestId/bids',
+  authenticate('adminGetClosedRequestBids'),
+  requireRole('ADMIN'),
+  validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.adminGetClosedRequestBids,
+);
+
+rfqRouter.get(
+  '/admin/bids/:bidId/messages',
+  authenticate('adminListBidMessages'),
+  requireRole('ADMIN'),
+  validate({ params: bidMessageParams, query: adminMessagesQuery }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
+  controller.adminListBidMessages,
+);
+
+rfqRouter.get(
+  '/quote-requests/:requestId/history',
+  authenticate('getQuoteRequestHistory'),
+  requireRole('BUYER', 'ARTISAN', 'ADMIN'),
+  validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.getQuoteRequestHistory,
+);
 
 media.registerAccessResolver('QUOTE_REQUEST', service.canAccessAttachments);
 

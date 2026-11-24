@@ -142,7 +142,9 @@ describeDb('AUTH endpoints and admin seed', () => {
       });
       expect(claims).toMatchObject({ sub: user.id, role: 'BUYER' });
       const [header] = res.get('Set-Cookie')!;
-      expect(header!.split('; ').slice(1)).toEqual(
+      const attrs = header!.split('; ').slice(1);
+      expect(attrs.includes('Secure')).toBe(env.COOKIE_SECURE);
+      expect(attrs).toEqual(
         expect.arrayContaining([
           'HttpOnly',
           ...(env.COOKIE_SECURE ? ['Secure'] : []),

@@ -7,12 +7,13 @@ import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
 import * as bidModule from '../bid';
+import * as adm from '../adm';
 import type { Tx } from '../../shared/db/prisma';
 import {
   REQUEST_STATUS_LABELS,
+  lockRow,
   withRequestAndUserLock,
   withRequestLock,
-  lockRow,
   withTx,
 } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
@@ -26,6 +27,7 @@ import {
   toQuoteRequestDetail,
   toQuoteRequestSummary,
   toMyQuoteRequestItem,
+  toDispatchItem,
   type ViewerClass,
 } from './rfq.mapper';
 import * as repo from './rfq.repository';
@@ -33,6 +35,8 @@ import type {
   CreateQuoteRequestBody,
   ListQuoteRequestsQuery,
   ListMyQuoteRequestsQuery,
+  DispatchBoardQuery,
+  AdminCancelBody,
   UpdateQuoteRequestBody,
   CancelQuoteRequestBody,
   HandOverInput,
@@ -633,7 +637,7 @@ export async function acceptBids(
         committedDate: dateOnly(allotment.committedDate),
         status: 'AWARDED' as const,
         progressPercent: 0,
-        isOverdue: dateOnly(now) > dateOnly(allotment.committedDate),
+        isOverdue: vnDate(now) > dateOnly(allotment.committedDate),
         progressUpdates: [],
         batches: [],
       })),
@@ -642,6 +646,134 @@ export async function acceptBids(
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   await invalidateGuestReads(requestId);
   return result.value;
+}
+
+const ADMIN_CLOSED_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED'] as const;
+
+export async function listDispatchBoard(query: DispatchBoardQuery) {
+  const pageSize = PAGE_SIZE.admin;
+  const [rows, total] = await repo.findDispatchBoard(query);
+  return toPage(rows.map(toDispatchItem), total, query.page, pageSize);
+}
+
+export async function adminCancelQuoteRequest(adminId: string, requestId: string, input: AdminCancelBody) {
+  const recipients = async (tx: Tx) => {
+    const request = await repo.findCancellationRecipients(tx, requestId);
+    return [...new Set([...(request ? [request.buyerId] : []), ...(request?.bids.map((bid) => bid.artisanId) ?? [])])];
+  };
+  const result = await withRequestAndUserLock(requestId, recipients, async (tx) => {
+    const current = await repo.findForWrite(tx, requestId);
+    if (!current) throw rfqErrors.create('ERR-RFQ-15');
+    if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-07');
+    }
+    if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+    if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+    if (current.status !== 'SENT' && current.status !== 'BIDDING') throw rfqErrors.create('ERR-RFQ-15');
+
+    await transition(tx, {
+      code: 'ST-06', entityType: 'QUOTE_REQUEST', entityId: requestId, quoteRequestId: requestId,
+      actorId: adminId, reason: input.reason,
+    });
+    await repo.setAdminCancellation(tx, requestId, input.reason, new Date());
+    const bids = await repo.findCancellationBids(tx, requestId);
+    for (const bid of bids) await lockRow(tx, 'Bid', bid.id);
+    for (const bid of bids) {
+      if (bid.status === 'SUBMITTED') await transition(tx, {
+        code: 'ST-18', entityType: 'BID', entityId: bid.id, quoteRequestId: requestId, reason: input.reason,
+      });
+    }
+    await adm.audit(tx, {
+      actorId: adminId, action: 'RFQ_CANCEL_VIOLATION', targetType: 'QUOTE_REQUEST',
+      targetId: requestId, targetLabel: current.title, reason: input.reason,
+    });
+    const userIds = [...new Set([current.buyerId, ...bids.map((bid) => bid.artisanId)])];
+    await ntf.notifyMany(tx, userIds.map((recipientId) => ({
+      recipientId, type: 'NTF_09' as const,
+      summary: rfqNotificationSummaries.requestCancelledByAdmin(current.title, input.reason),
+      targetType: 'QUOTE_REQUEST' as const, targetId: requestId, quoteRequestId: requestId,
+    })), { actorId: adminId });
+    return repo.findOwnerDetail(tx, requestId);
+  }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
+  if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
+  await invalidateGuestReads(requestId);
+  const item = await repo.findDispatchItem(requestId);
+  if (!item) throw rfqErrors.create('ERR-RFQ-15');
+  return toDispatchItem(item);
+}
+
+export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string) {
+  const request = await repo.findHistoryContext(requestId);
+  const isBuyerOwner = viewer.role === 'BUYER' && viewer.id === request?.buyerId;
+  const isRelatedArtisan = viewer.role === 'ARTISAN' && request?.bids.some((bid) => bid.artisanId === viewer.id);
+  if (!request || (request.status === 'DRAFT' && !isBuyerOwner) ||
+      (viewer.role === 'BUYER' && !isBuyerOwner) ||
+      (viewer.role === 'ARTISAN' && !isRelatedArtisan)) {
+    throw rfqErrors.create('ERR-RFQ-15');
+  }
+  const closed = ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number]);
+  const allowedBidIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
+    ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id).map((bid) => bid.id));
+  const allowedAllotmentIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
+    ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id && bid.allotment).map((bid) => bid.allotment!.id));
+  const rows = await repo.findRequestStatusHistory(requestId);
+  const visible = rows.filter((row) => {
+    if (row.entityType === 'QUOTE_REQUEST') return true;
+    if (viewer.role === 'ADMIN') return closed;
+    if (viewer.role === 'BUYER' && viewer.id === request.buyerId) return true;
+    return row.entityType === 'BID' ? allowedBidIds?.has(row.entityId) : allowedAllotmentIds?.has(row.entityId);
+  });
+  const output = visible.map((row) => {
+    const ownEntity = row.entityType === 'QUOTE_REQUEST' || viewer.role === 'BUYER' ||
+      (row.entityType === 'BID' ? allowedBidIds?.has(row.entityId) : allowedAllotmentIds?.has(row.entityId));
+    return {
+      id: row.id, entityType: row.entityType, entityId: row.entityId,
+      ...(row.fromStatus ? { fromStatus: row.fromStatus } : {}), toStatus: row.toStatus,
+      transitionCode: row.transitionCode,
+      actorName: row.actorId == null ? 'Hệ thống' : ownEntity || viewer.role !== 'ARTISAN' ? row.actor?.displayName ?? 'Hệ thống' : 'Hộ khác',
+      ...(row.reason ? { reason: row.reason } : {}), ...(row.bidVersionNo != null ? { bidVersionNo: row.bidVersionNo } : {}),
+      createdAt: row.createdAt.toISOString(),
+    };
+  });
+  return { items: output };
+}
+
+export async function adminGetClosedRequestBids(adminId: string, requestId: string) {
+  const request = await repo.findAdminClosedRequest(requestId);
+  if (!request) throw rfqErrors.create('ERR-RFQ-15');
+  if (!ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
+    throw rfqErrors.create('ERR-RFQ-24');
+  }
+  await withTx(async (tx) => adm.audit(tx, {
+    actorId: adminId, action: 'RFQ_VIEW_CLOSED_BIDS', targetType: 'QUOTE_REQUEST',
+    targetId: requestId, targetLabel: request.title,
+  }));
+  const [requestDetail, bidIds, allotments] = await Promise.all([
+    loadAdminClosedRequestDetail(requestId),
+    bidModule.listBidIdsForRequest(requestId),
+    repo.findRequestAllotments(requestId),
+  ]);
+  const [bids, batchRefs] = await Promise.all([
+    Promise.all(bidIds.map((bidId) => bidModule.getBidForAdmin(bidId))),
+    batch.getBatchRefs(allotments.flatMap((row) => row.batches.map(({ batchId }) => batchId))),
+  ]);
+  return {
+    request: requestDetail,
+    bids,
+    allotments: allotments.map((row) => toAllotment(row, batchRefs, { id: adminId, role: 'ADMIN' })),
+  };
+}
+
+export async function adminListBidMessages(adminId: string, bidId: string, before?: string) {
+  const bid = await bidModule.getAdminMessageContext(bidId);
+  if (!ADMIN_CLOSED_STATUSES.includes(bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
+    throw rfqErrors.create('ERR-RFQ-24');
+  }
+  await withTx(async (tx) => adm.audit(tx, {
+    actorId: adminId, action: 'RFQ_VIEW_CONVERSATION', targetType: 'BID', targetId: bidId,
+    targetLabel: bid.quoteRequest.title,
+  }));
+  return bidModule.listMessagesForAdmin(bidId, before);
 }
 
 const notFoundAllotment = () => rfqErrors.create('ERR-RFQ-15');
@@ -1125,6 +1257,19 @@ async function loadDetail(
     { isMatch, referenceProductIsPublic, attachments },
     now,
   );
+}
+
+async function loadAdminClosedRequestDetail(
+  requestId: string,
+  now: Date = new Date(),
+): Promise<Schema<'QuoteRequestDetail'>> {
+  const request = await repo.findDetail(requestId);
+  if (!request) throw rfqErrors.create('ERR-RFQ-15');
+  const referenceProductIsPublic = request.referenceProductId
+    ? (await prod.getPublicProductRef(request.referenceProductId)) != null
+    : false;
+  const attachments = toFileRefs(await repo.findDetailAttachments(requestId));
+  return toQuoteRequestDetail(request, 'V6', { referenceProductIsPublic, attachments }, now);
 }
 
 export async function getQuoteRequest(
