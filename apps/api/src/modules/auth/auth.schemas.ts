@@ -14,5 +14,24 @@ export const registerBuyerInput = z.object({
 });
 
 export const loginInput = z.object({ email, password: z.string().min(1).max(72) });
+
+// FR-AUTH-07: displayName is trimmed before the length check; phone omitted = unchanged.
+export const updateMeInput = z.object({
+  displayName: z.string().trim().min(2).max(60),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^0[0-9]{9}$/)
+    .optional(),
+});
+
+// FR-AUTH-08
+export const changePasswordInput = z.object({
+  currentPassword: z.string().min(1).max(72),
+  newPassword: passwordPolicy,
+});
+
 export type RegisterBuyerInput = z.infer<typeof registerBuyerInput>;
 export type LoginInput = z.infer<typeof loginInput>;
+export type UpdateMeInput = z.infer<typeof updateMeInput>;
+export type ChangePasswordInput = z.infer<typeof changePasswordInput>;

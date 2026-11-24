@@ -95,13 +95,56 @@ export async function deleteSession(tokenHash: string) {
 }
 
 export function deleteUserSessions(userId: string, exceptSessionId?: string): Promise<string[]> {
-  return prisma.$transaction(async (tx) => {
-    const sessions = await tx.session.findMany({
-      where: { userId, id: { not: exceptSessionId } },
-      select: { id: true },
-    });
-    const ids = sessions.map(({ id }) => id);
-    await tx.session.deleteMany({ where: { id: { in: ids } } });
-    return ids;
+  return prisma.$transaction((tx) => deleteSessionsInTx(tx, userId, exceptSessionId));
+}
+
+/** Deletes every session of `userId` except `exceptSessionId`; returns the deleted ids. */
+export async function deleteSessionsInTx(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  exceptSessionId?: string,
+): Promise<string[]> {
+  const sessions = await tx.session.findMany({
+    where: { userId, id: { not: exceptSessionId } },
+    select: { id: true },
+  });
+  const ids = sessions.map(({ id }) => id);
+  await tx.session.deleteMany({ where: { id: { in: ids } } });
+  return ids;
+}
+
+export function findPasswordHash(id: string) {
+  return prisma.user.findUnique({ where: { id }, select: { passwordHash: true } });
+}
+
+/** Lock order User → other rows, same as ADM lock / unlock (context §9). */
+export async function lockUserForUpdate(tx: Prisma.TransactionClient, id: string) {
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id}::uuid FOR UPDATE`;
+  return tx.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      phone: true,
+      passwordHash: true,
+      mustChangePassword: true,
+    },
+  });
+}
+
+export function updateProfile(
+  tx: Prisma.TransactionClient,
+  id: string,
+  data: { displayName: string; phone?: string },
+) {
+  return tx.user.update({ where: { id }, data, select: currentUserSelect });
+}
+
+export function setPassword(tx: Prisma.TransactionClient, id: string, passwordHash: string) {
+  return tx.user.update({
+    where: { id },
+    data: { passwordHash, mustChangePassword: false },
+    select: { id: true },
   });
 }

@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 import { AuthPage } from './AuthPage';
+import { ProfilePage } from './ProfilePage';
 
 export const authRoutes: RouteObject[] = [
   {
@@ -16,7 +16,7 @@ export const authRoutes: RouteObject[] = [
     path: '/tai-khoan',
     element: (
       <RequireRole allowUnapproved>
-        <PlaceholderPage scr="SCR-16" title="Hồ sơ cá nhân" owner="Thắng" task="TASK-AUTH-04" />
+        <ProfilePage />
       </RequireRole>
     ),
   },
