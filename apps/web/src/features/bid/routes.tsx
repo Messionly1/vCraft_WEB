@@ -29,28 +29,16 @@ export const bidRoutes: RouteObject[] = [
   },
   {
     path: '/xuong/bao-gia/:bidId',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage
-          scr="SCR-29"
-          title="Chi tiết báo giá và bàn bạc (Artisan)"
-          owner="Huy"
-          task="TASK-BID-02"
-        />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./BidConversationPage')).default;
+      return { Component: () => <RequireRole roles={['ARTISAN']}><Page /></RequireRole> };
+    },
   },
   {
     path: '/mua-si/yeu-cau/:requestId/bao-gia/:bidId',
-    element: (
-      <RequireRole roles={['BUYER']}>
-        <PlaceholderPage
-          scr="SCR-35"
-          title="Chi tiết báo giá và bàn bạc (Buyer)"
-          owner="Huy"
-          task="TASK-BID-02"
-        />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./BidConversationPage')).default;
+      return { Component: () => <RequireRole roles={['BUYER']}><Page buyer /></RequireRole> };
+    },
   },
 ];
