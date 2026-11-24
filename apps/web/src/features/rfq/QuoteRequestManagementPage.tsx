@@ -1,0 +1,148 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import type { Schemas } from '../../shared/api/client';
+import { useLoad } from '../../shared/api/useLoad';
+import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
+import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge } from '../../shared/ui';
+import { acceptBids, getQuoteRequest, listRequestBids } from './api';
+
+type ManagementData = {
+  request: Schemas['QuoteRequestDetail'];
+  bids: Schemas['BidCompareRow'][];
+};
+
+export default function QuoteRequestManagementPage() {
+  const { requestId = '' } = useParams();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [sort, setSort] = useState<'first_submitted' | 'unit_price' | 'completion_date' | 'total_amount'>('first_submitted');
+  const [pending, setPending] = useState(false);
+  const [actionError, setActionError] = useState<unknown>();
+  const load = useCallback(async (signal: AbortSignal): Promise<ManagementData> => {
+    const [request, result] = await Promise.all([
+      getQuoteRequest(requestId, signal),
+      listRequestBids(requestId, signal, sort),
+    ]);
+    return { request, bids: result.items };
+  }, [requestId, sort]);
+  const { resource, reload } = useLoad(load);
+  const selected = useMemo(() => {
+    if (resource.status !== 'ready') return [];
+    return resource.data.bids.filter((bid) => selectedIds.has(bid.id) && bid.status === 'SUBMITTED');
+  }, [resource, selectedIds]);
+  const totalQuantity = selected.reduce((sum, bid) => sum + bid.quantity, 0);
+  const totalAmount = selected.reduce((sum, bid) => sum + bid.totalAmount, 0);
+
+  async function confirmAcceptance() {
+    if (resource.status !== 'ready' || pending || selected.length === 0) return;
+    const request = resource.data.request;
+    const needed = request.quantity ?? 0;
+    const over = Math.max(0, totalQuantity - needed);
+    const confirmation = over > 0
+      ? `Tổng số lượng vượt ${formatThousands(over)} chiếc. Bạn vẫn muốn chốt các báo giá đã chọn?`
+      : `Chốt ${selected.length} báo giá với tổng ${formatThousands(totalQuantity)} chiếc?`;
+    if (!window.confirm(confirmation)) return;
+    setPending(true);
+    setActionError(undefined);
+    try {
+      await acceptBids(request.id, {
+        selections: selected.map(({ id, currentVersion }) => ({ bidId: id, seenVersion: currentVersion })),
+      });
+      setSelectedIds(new Set());
+      reload();
+    } catch (error) {
+      setActionError(error);
+      reload();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function toggle(bid: Schemas['BidCompareRow']) {
+    if (bid.status !== 'SUBMITTED') return;
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(bid.id)) next.delete(bid.id);
+      else next.add(bid.id);
+      return next;
+    });
+  }
+
+  return (
+    <section className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: 'Yêu cầu của tôi', to: '/mua-si/yeu-cau' }]}
+        title="Quản lý yêu cầu"
+      />
+      {resource.status === 'loading' && <SkeletonText lines={8} />}
+      {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+      {resource.status === 'ready' && (
+        <>
+          {actionError != null && <ErrorBanner error={actionError} onRetry={reload} />}
+          <Card padded className="grid gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm text-ink-muted">{resource.data.request.category?.name}</p>
+                <h1 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h1>
+              </div>
+              <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
+            </div>
+            <dl className="grid gap-3 text-sm sm:grid-cols-3">
+              <div><dt className="text-ink-muted">Số lượng yêu cầu</dt><dd className="font-semibold">{formatThousands(resource.data.request.quantity ?? 0)} chiếc</dd></div>
+              {resource.data.request.bidDeadline && <div><dt className="text-ink-muted">Hạn nhận báo giá</dt><dd className="font-semibold">{formatCalendarDate(resource.data.request.bidDeadline)}</dd></div>}
+              <div><dt className="text-ink-muted">Báo giá hiện có</dt><dd className="font-semibold">{resource.data.bids.length}</dd></div>
+            </dl>
+          </Card>
+
+          <Card padded className="grid gap-4">
+            <div>
+              <h2 className="font-display text-xl font-bold">So sánh báo giá</h2>
+              <p className="text-sm text-ink-muted">Báo giá rút hoặc không còn hiệu lực không thể chọn. Số phiên bản được gửi lại khi chốt.</p>
+            </div>
+            <label className="grid max-w-xs gap-1 text-sm font-semibold">
+              Sắp xếp báo giá
+              <select className="min-h-touch rounded-control border border-paper-edge bg-paper-light px-3" value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}>
+                <option value="first_submitted">Thời điểm gửi</option>
+                <option value="unit_price">Đơn giá</option>
+                <option value="completion_date">Ngày hoàn thành</option>
+                <option value="total_amount">Thành tiền</option>
+              </select>
+            </label>
+            {resource.data.bids.length === 0 ? (
+              <p className="rounded-control bg-paper-muted p-4 text-sm text-ink-muted">Chưa có báo giá nào.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+                  <thead><tr className="border-b border-paper-edge text-ink-muted"><th className="p-3">Chọn</th><th className="p-3">Hộ</th><th className="p-3">Đơn giá</th><th className="p-3">Số lượng nhận</th><th className="p-3">Thành tiền</th><th className="p-3">Ngày hoàn thành</th><th className="p-3">Phiên bản</th><th className="p-3">Trạng thái</th></tr></thead>
+                  <tbody>
+                    {resource.data.bids.map((bid) => (
+                      <tr key={bid.id} className={`border-b border-paper-edge align-top ${bid.status === 'WITHDRAWN' ? 'text-ink-muted opacity-60' : ''}`}>
+                        <td className="p-3"><input aria-label={`Chọn báo giá của ${bid.artisan.name}`} type="checkbox" checked={selectedIds.has(bid.id)} disabled={bid.status !== 'SUBMITTED' || resource.data.request.status !== 'BIDDING'} onChange={() => toggle(bid)} /></td>
+                        <td className="p-3 font-semibold">{bid.artisan.slug ? <Link className="text-brand underline" to={`/showroom/${encodeURIComponent(bid.artisan.slug)}`}>{bid.artisan.name}</Link> : bid.artisan.name}</td>
+                        <td className="p-3">{formatVnd(bid.unitPrice)}</td>
+                        <td className="p-3">{formatThousands(bid.quantity)} chiếc</td>
+                        <td className="p-3">{formatVnd(bid.totalAmount)}</td>
+                        <td className="p-3">{formatCalendarDate(bid.completionDate)}{bid.isLate && <span className="block text-xs text-accent">Trễ hạn giao</span>}</td>
+                        <td className="p-3">{bid.currentVersion}</td>
+                        <td className="p-3">{bid.status === 'SUBMITTED' ? 'Đang gửi' : bid.status === 'WITHDRAWN' ? 'Đã rút' : bid.status === 'ACCEPTED' ? 'Đã chọn' : bid.status === 'REJECTED' ? 'Không được chọn' : 'Không còn hiệu lực'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-paper-muted p-4">
+              <div className="text-sm">
+                <p>Đã chọn: <strong>{formatThousands(totalQuantity)} / {formatThousands(resource.data.request.quantity ?? 0)} chiếc</strong></p>
+                <p className="text-ink-muted">Tổng thành tiền: {formatVnd(totalAmount)}</p>
+                {totalQuantity < (resource.data.request.quantity ?? 0) && <p className="text-accent">Còn thiếu {formatThousands((resource.data.request.quantity ?? 0) - totalQuantity)} chiếc.</p>}
+                {totalQuantity > (resource.data.request.quantity ?? 0) && <p className="text-accent">Vượt {formatThousands(totalQuantity - (resource.data.request.quantity ?? 0))} chiếc; có thể chốt sau khi xác nhận.</p>}
+              </div>
+              <Button loading={pending} disabled={resource.data.request.status !== 'BIDDING' || selected.length === 0} onClick={() => void confirmAcceptance()}>Chốt báo giá</Button>
+            </div>
+          </Card>
+        </>
+      )}
+    </section>
+  );
+}

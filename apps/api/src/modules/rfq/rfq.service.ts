@@ -5,6 +5,7 @@ import * as media from '../media';
 import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
+import * as bidModule from '../bid';
 import type { Tx } from '../../shared/db/prisma';
 import {
   REQUEST_STATUS_LABELS,
@@ -422,6 +423,206 @@ export async function listMyQuoteRequests(
     query.page,
     size,
   );
+}
+
+export async function acceptBids(
+  buyerId: string,
+  requestId: string,
+  input: import('./rfq.schemas').AcceptBidsBody,
+  now: Date = new Date(),
+): Promise<Schema<'AcceptBidsResult'>> {
+  const getAcceptanceUserIds = async (tx: Tx): Promise<string[]> => {
+    const request = await repo.findAcceptanceUserIds(tx, requestId);
+    return [...new Set([buyerId, ...(request?.bids.map(({ artisanId }) => artisanId) ?? [])])];
+  };
+
+  const result = await withRequestAndUserLock(requestId, getAcceptanceUserIds, async (tx) => {
+    const current = await repo.findForWrite(tx, requestId);
+    if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
+    if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-07');
+    }
+    if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+    if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+    if (current.status !== 'BIDDING') {
+      throw rfqErrors.create('ERR-RFQ-06', {
+        params: { status: REQUEST_STATUS_LABELS[current.status] },
+        details: { status: current.status },
+      });
+    }
+    if (input.selections.length === 0) throw rfqErrors.create('ERR-RFQ-16');
+
+    const selectionIds = input.selections.map(({ bidId }) => bidId);
+    if (new Set(selectionIds).size !== selectionIds.length) throw rfqErrors.create('ERR-RFQ-16');
+
+    const allIds = await tx.bid.findMany({
+      where: { quoteRequestId: requestId },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    for (const { id } of allIds) {
+      await tx.$queryRaw`SELECT id FROM "Bid" WHERE id = ${id}::uuid FOR UPDATE`;
+    }
+    const bids = await repo.findBidsForAcceptance(tx, requestId);
+    const byId = new Map(bids.map((bid) => [bid.id, bid]));
+    const latestBidRows = () => bids.map((item) => bidModule.toCompareRow(item, current.deliveryDeadline));
+    const selectedBids = input.selections.map((selection) => {
+      const bid = byId.get(selection.bidId);
+      if (!bid || bid.status !== 'SUBMITTED') {
+        throw rfqErrors.create('ERR-RFQ-12', {
+          params: { 'tên hộ': bid?.artisan.showroom?.name ?? 'hộ được chọn' },
+          details: { bids: latestBidRows() },
+        });
+      }
+      return { selection, bid };
+    });
+    const selected: Array<{
+      bid: (typeof bids)[number];
+      version: NonNullable<(typeof bids)[number]['versions'][number]>;
+    }> = [];
+    for (const { selection, bid } of selectedBids) {
+      if (bid.currentVersion !== selection.seenVersion) {
+        throw rfqErrors.create('ERR-RFQ-11', {
+          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
+          details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
+        });
+      }
+      const version = bid.versions[0];
+      if (!version || version.versionNo !== selection.seenVersion) {
+        throw rfqErrors.create('ERR-RFQ-11', {
+          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
+          details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
+        });
+      }
+      selected.push({ bid, version });
+    }
+    const requestedQuantity = current.quantity ?? 0;
+    const selectedQuantity = selected.reduce((sum, item) => sum + item.version.quantity, 0);
+    if (selectedQuantity < requestedQuantity) {
+      throw rfqErrors.create('ERR-RFQ-10', {
+        params: { n: String(requestedQuantity - selectedQuantity) },
+        details: { bids: latestBidRows() },
+      });
+    }
+
+    const selectedIds = new Set(selectionIds);
+    const submittedCount = bids.filter((bid) => bid.status === 'SUBMITTED').length;
+    await transition(tx, {
+      code: 'ST-09',
+      entityType: 'QUOTE_REQUEST',
+      entityId: requestId,
+      quoteRequestId: requestId,
+      actorId: buyerId,
+    });
+    await repo.markAccepted(tx, requestId, now, submittedCount);
+
+    const created: Array<{
+      id: string;
+      bidId: string;
+      bidVersionNo: number;
+      quantity: number;
+      unitPrice: number;
+      committedDate: Date;
+      artisanId: string;
+      showroom: { id: string; name: string; slug: string | null } | null;
+    }> = [];
+    for (const { bid, version } of selected) {
+      await transition(tx, {
+        code: 'ST-16',
+        entityType: 'BID',
+        entityId: bid.id,
+        quoteRequestId: requestId,
+      });
+      await tx.bid.update({ where: { id: bid.id }, data: { acceptedVersion: version.versionNo } });
+      const allotment = await tx.allotment.create({
+        data: {
+          quoteRequestId: requestId,
+          bidId: bid.id,
+          artisanId: bid.artisanId,
+          bidVersionNo: version.versionNo,
+          quantity: version.quantity,
+          unitPrice: version.unitPrice,
+          committedDate: version.completionDate,
+        },
+      });
+      await transition(tx, {
+        code: 'ST-19',
+        entityType: 'ALLOTMENT',
+        entityId: allotment.id,
+        quoteRequestId: requestId,
+      });
+      created.push({
+        id: allotment.id,
+        bidId: bid.id,
+        bidVersionNo: version.versionNo,
+        quantity: version.quantity,
+        unitPrice: version.unitPrice,
+        committedDate: version.completionDate,
+        artisanId: bid.artisanId,
+        showroom: bid.artisan.showroom,
+      });
+      await ntf.notify(tx, {
+        recipientId: bid.artisanId,
+        type: 'NTF_06',
+        summary: rfqNotificationSummaries.bidAccepted(current.title, version.quantity),
+        targetType: 'ALLOTMENT',
+        targetId: allotment.id,
+        quoteRequestId: requestId,
+      }, { actorId: buyerId });
+    }
+    for (const bid of bids) {
+      if (bid.status === 'SUBMITTED' && !selectedIds.has(bid.id)) {
+        await transition(tx, {
+          code: 'ST-17',
+          entityType: 'BID',
+          entityId: bid.id,
+          quoteRequestId: requestId,
+        });
+        await ntf.notify(tx, {
+          recipientId: bid.artisanId,
+          type: 'NTF_07',
+          summary: rfqNotificationSummaries.bidRejected(current.title),
+          targetType: 'BID',
+          targetId: bid.id,
+          quoteRequestId: requestId,
+        }, { actorId: buyerId });
+      }
+    }
+    await tx.quoteRequest.update({
+      where: { id: requestId },
+      data: { allotmentCount: created.length },
+    });
+    return {
+      request: await ownerDetail(tx, requestId, now),
+      allotments: created.map((allotment) => ({
+        id: allotment.id,
+        quoteRequest: { id: requestId, title: current.title, status: 'ACCEPTED' as const },
+        bidId: allotment.bidId,
+        bidVersionNo: allotment.bidVersionNo,
+        ...(allotment.showroom
+          ? {
+              artisan: {
+                id: allotment.showroom.id,
+                name: allotment.showroom.name,
+                ...(allotment.showroom.slug ? { slug: allotment.showroom.slug } : {}),
+              },
+            }
+          : {}),
+        quantity: allotment.quantity,
+        unitPrice: allotment.unitPrice,
+        totalAmount: allotment.quantity * allotment.unitPrice,
+        committedDate: dateOnly(allotment.committedDate),
+        status: 'AWARDED' as const,
+        progressPercent: 0,
+        isOverdue: dateOnly(now) > dateOnly(allotment.committedDate),
+        progressUpdates: [],
+        batches: [],
+      })),
+    };
+  }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
+  if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
+  await invalidateGuestReads(requestId);
+  return result.value;
 }
 
 const guestDetailKey = (requestId: string) => `cache:rfq:guest:${requestId}`;

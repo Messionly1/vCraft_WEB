@@ -85,11 +85,16 @@ export const rfqRoutes: RouteObject[] = [
   },
   {
     path: '/mua-si/yeu-cau/:requestId',
-    element: (
-      <RequireRole roles={['BUYER']}>
-        <PlaceholderPage scr="SCR-34" title="Quản lý yêu cầu" owner="Huy" task="TASK-RFQ-07" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./QuoteRequestManagementPage')).default;
+      return {
+        Component: () => (
+          <RequireRole roles={['BUYER']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
+    },
   },
   {
     path: '/quan-tri/dieu-phoi',
