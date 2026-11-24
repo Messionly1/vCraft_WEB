@@ -617,6 +617,14 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
     expect(firstBid.status).toBe(201);
     expect(secondBid.status).toBe(201);
     expect(acceptedBid.status).toBe(201);
+    const submittedOwners = await prisma.bid.findMany({
+      where: { id: { in: [firstBid.body.id, secondBid.body.id] } },
+      select: { quoteRequestId: true, quoteRequest: { select: { buyerId: true } } },
+    });
+    expect(submittedOwners).toEqual(expect.arrayContaining([
+      { quoteRequestId: firstRequest.id, quoteRequest: { buyerId } },
+      { quoteRequestId: secondRequest.id, quoteRequest: { buyerId: otherBuyerId } },
+    ]));
     await request(app).post(`/api/v1/quote-requests/${acceptedRequest.id}/accept`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({ selections: [{ bidId: acceptedBid.body.id, seenVersion: 1 }] })
@@ -650,10 +658,10 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
       where: { type: 'NTF_04', quoteRequestId: { in: [firstRequest.id, secondRequest.id] } },
       select: { recipientId: true, quoteRequestId: true },
     });
-    expect(lockNotifications).toHaveLength(2);
-    expect(lockNotifications).toEqual(expect.arrayContaining([
-      { recipientId: buyerId, quoteRequestId: firstRequest.id },
-      { recipientId: otherBuyerId, quoteRequestId: secondRequest.id },
-    ]));
+    expect(lockNotifications.map(({ recipientId, quoteRequestId }) => `${recipientId}:${quoteRequestId}`).sort())
+      .toEqual([
+        `${buyerId}:${firstRequest.id}`,
+        `${otherBuyerId}:${secondRequest.id}`,
+      ].sort());
   });
 });
