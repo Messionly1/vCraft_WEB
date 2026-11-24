@@ -11,6 +11,10 @@ export async function getUnreadNotificationCount(req: Request, res: Response): P
   res.json(await service.getUnreadNotificationCount(req.user!.id));
 }
 
+export async function markAllNotificationsRead(req: Request, res: Response): Promise<void> {
+  res.json(await service.markAllNotificationsRead(req.user!.id));
+}
+
 export async function markNotificationRead(req: Request, res: Response): Promise<void> {
   const { params } = res.locals.input as { params: NotificationParams };
   res.json(await service.markNotificationRead(req.user!.id, params.notificationId));

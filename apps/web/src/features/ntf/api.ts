@@ -22,5 +22,9 @@ export function markNotificationRead(id: string) {
   });
 }
 
+export function markAllNotificationsRead() {
+  return apiFetch<Schemas['UnreadCount']>('/me/notifications/read-all', { method: 'POST' });
+}
+
 // Both the page and the dropdown can change the inbox while the bell is mounted.
 export const inboxChanges = new EventTarget();

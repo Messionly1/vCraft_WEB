@@ -23,6 +23,13 @@ ntfRouter.get(
   controller.getUnreadNotificationCount,
 );
 
+// Before /:notificationId/read so "read-all" is never parsed as an id.
+ntfRouter.post(
+  '/me/notifications/read-all',
+  authenticate('markAllNotificationsRead'),
+  controller.markAllNotificationsRead,
+);
+
 ntfRouter.post(
   '/me/notifications/:notificationId/read',
   authenticate('markNotificationRead'),
