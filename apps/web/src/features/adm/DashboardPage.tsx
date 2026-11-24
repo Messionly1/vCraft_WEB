@@ -19,6 +19,10 @@ export default function DashboardPage() {
           Mở hàng chờ duyệt
         </Link>
       </section>
+      <nav className="flex flex-wrap gap-4 text-brand-dark underline">
+        <Link to="/quan-tri/tai-khoan/tao-nghe-nhan">Tạo tài khoản hộ làm nghề</Link>
+        <Link to="/quan-tri/nhat-ky">Nhật ký quản trị</Link>
+      </nav>
     </Page>
   );
 }

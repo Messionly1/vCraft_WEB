@@ -4,6 +4,7 @@ import { refreshSession } from '../../shared/api/client';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { getMyArtisanProfile } from './api';
+import { ProfileForm } from './ProfileForm';
 import { ProfileImages } from './ProfileImages';
 import { Badge, heading, Page, panel, RequestStatus, useRequest } from './ui';
 
@@ -65,6 +66,7 @@ function SubmittedProfile() {
               </div>
             </dl>
           </section>
+          {data.status === 'REJECTED' && <ProfileForm profile={data} onResubmitted={reload} />}
           <ProfileImages title="Ảnh xưởng" images={data.workshopImages} size="medium" />
           <ProfileImages title="Giấy chứng nhận" images={data.certificateImages} size="medium" />
         </>

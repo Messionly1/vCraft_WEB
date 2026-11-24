@@ -1,5 +1,11 @@
 import type { Schema } from '../../contract';
-import type { findDetail, findForReview } from './adm.repository';
+import type {
+  createArtisanAccount,
+  findDetail,
+  findForReview,
+  listAuditRows,
+  findOwnProfile,
+} from './adm.repository';
 
 type Profile = NonNullable<Awaited<ReturnType<typeof findForReview>>>;
 type Detail = NonNullable<Awaited<ReturnType<typeof findDetail>>>;
@@ -47,5 +53,63 @@ export function toAdminDetail(
       ...(submission.decidedAt && { decidedAt: submission.decidedAt.toISOString() }),
       ...(submission.reason != null && { reason: submission.reason }),
     })),
+  };
+}
+
+export function toCreateResult(
+  user: Awaited<ReturnType<typeof createArtisanAccount>>['user'],
+  initialPassword: string,
+): Schema<'AdminCreateArtisanResult'> {
+  const { id, email, displayName, role, status, createdAt } = user;
+  return {
+    initialPassword,
+    user: {
+      id,
+      email,
+      displayName,
+      role,
+      status,
+      createdAt: createdAt.toISOString(),
+      artisanProfileStatus: 'APPROVED',
+    },
+  };
+}
+
+export function toAuditItem(
+  row: Awaited<ReturnType<typeof listAuditRows>>['rows'][number],
+): Schema<'AuditLogItem'> {
+  const { id, actor, action, targetId, targetLabel, targetType, reason, createdAt } = row;
+  return {
+    id,
+    actor,
+    action,
+    targetId,
+    targetLabel,
+    targetType,
+    ...(reason !== null && { reason }),
+    createdAt: createdAt.toISOString(),
+  };
+}
+
+export function toSelf(
+  profile: NonNullable<Awaited<ReturnType<typeof findOwnProfile>>>,
+  workshopImages: Schema<'ImageRef'>[],
+  certificateImages: Schema<'ImageRef'>[],
+): Schema<'ArtisanProfileSelf'> {
+  return {
+    id: profile.id,
+    status: profile.status,
+    submittedAt: profile.submittedAt.toISOString(),
+    submissionCount: profile.submissionCount,
+    ownerName: profile.ownerName,
+    nationalIdMasked: '********' + profile.nationalId.slice(-4),
+    phone: profile.phone,
+    workshopAddress: profile.workshopAddress,
+    workshopImages,
+    certificateImages,
+    ...(profile.status === 'REJECTED' && {
+      rejectReason: profile.rejectReason ?? undefined,
+      reviewedAt: profile.reviewedAt?.toISOString(),
+    }),
   };
 }
