@@ -30,17 +30,13 @@ export default function QuoteRequestBoardPage() {
   const state = boardState(params.get('state'));
   const categoryId = params.get('categoryId') || undefined;
   const page = parsePageParam(params.get('page'));
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      const [requests, categories] = await Promise.all([
-        listQuoteRequests({ state, categoryId, page }, signal),
-        listCategories(signal),
-      ]);
-      return { requests, categories: categories.items };
-    },
+  const loadRequests = useCallback(
+    (signal: AbortSignal) => listQuoteRequests({ state, categoryId, page }, signal),
     [state, categoryId, page],
   );
-  const { resource, reload } = useLoad(load);
+  const loadCategories = useCallback((signal: AbortSignal) => listCategories(signal), []);
+  const { resource, reload } = useLoad(loadRequests);
+  const { resource: categoryResource, reload: reloadCategories } = useLoad(loadCategories);
 
   function setFilter(key: 'state' | 'categoryId', value: string) {
     const next = new URLSearchParams(params);
@@ -77,8 +73,8 @@ export default function QuoteRequestBoardPage() {
             onChange={(event) => setFilter('categoryId', event.target.value)}
           >
             <option value="">Tất cả danh mục</option>
-            {resource.status === 'ready' &&
-              resource.data.categories.map(({ id, name }) => (
+            {categoryResource.status === 'ready' &&
+              categoryResource.data.items.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
                 </option>
@@ -86,13 +82,16 @@ export default function QuoteRequestBoardPage() {
           </Select>
         </FormField>
       </div>
+      {categoryResource.status === 'error' && (
+        <ErrorBanner error={categoryResource.error} onRetry={reloadCategories} />
+      )}
       {resource.status === 'loading' && <SkeletonGrid count={6} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && (
         <>
-          {resource.data.requests.items.length ? (
+          {resource.data.items.length ? (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {resource.data.requests.items.map((item) => (
+              {resource.data.items.map((item) => (
                 <RequestCard key={item.id} item={item} />
               ))}
             </ul>
@@ -105,7 +104,7 @@ export default function QuoteRequestBoardPage() {
               }
             />
           )}
-          <Pagination meta={resource.data.requests.meta} />
+          <Pagination meta={resource.data.meta} />
         </>
       )}
     </section>

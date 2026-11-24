@@ -69,7 +69,25 @@ export function findBidsForAcceptance(tx: Tx, requestId: string) {
     orderBy: { id: 'asc' },
     include: {
       versions: { orderBy: { versionNo: 'desc' }, take: 1 },
-      artisan: { select: { showroom: { select: { id: true, name: true } } } },
+      artisan: {
+        select: {
+          status: true,
+          showroom: { select: { id: true, name: true, slug: true, status: true } },
+        },
+      },
+    },
+  });
+}
+
+export function findAcceptanceUserIds(tx: Tx, requestId: string) {
+  return tx.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: {
+      buyerId: true,
+      bids: {
+        where: { status: 'SUBMITTED' },
+        select: { artisanId: true },
+      },
     },
   });
 }

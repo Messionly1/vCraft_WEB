@@ -14,6 +14,14 @@ export interface RequestFormState {
 
 export type RequestIntent = 'draft' | 'publish';
 
+type QuoteRequest = Schemas['QuoteRequestDetail'];
+
+interface SaveRequestDependencies {
+  create(input: Schemas['QuoteRequestCreateInput']): Promise<QuoteRequest>;
+  update(id: string, input: Schemas['QuoteRequestUpdateInput']): Promise<QuoteRequest>;
+  publish(id: string): Promise<QuoteRequest>;
+}
+
 const dateDiff = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
@@ -108,6 +116,33 @@ export function toUpdateInput(
     deliveryDeadline: form.deliveryDeadline || null,
     version,
   };
+}
+
+export async function saveQuoteRequest(
+  current: QuoteRequest | null,
+  form: RequestFormState,
+  attachmentIds: string[],
+  intent: RequestIntent,
+  dependencies: SaveRequestDependencies,
+  onSaved: (request: QuoteRequest) => void,
+): Promise<QuoteRequest> {
+  let saved = current
+    ? await dependencies.update(current.id, toUpdateInput(form, attachmentIds, current.version!))
+    : await dependencies.create(toCreateInput(form, attachmentIds));
+  onSaved(saved);
+  if (intent === 'publish' && saved.status === 'DRAFT') {
+    saved = await dependencies.publish(saved.id);
+    onSaved(saved);
+  }
+  return saved;
+}
+
+export function includeSelected<T extends { id: string }>(items: T[], selected?: T): T[] {
+  return selected && !items.some(({ id }) => id === selected.id) ? [selected, ...items] : items;
+}
+
+export function previousPageAfterRemoval(page: number, itemCount: number): number | undefined {
+  return page > 1 && itemCount === 0 ? page - 1 : undefined;
 }
 
 export function boardState(value: string | null): 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'ALL' {

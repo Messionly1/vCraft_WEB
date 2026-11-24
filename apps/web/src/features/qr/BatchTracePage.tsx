@@ -11,12 +11,14 @@ import {
   ErrorBanner,
   ImageFrame,
   PageHeader,
+  Skeleton,
   SkeletonText,
   StatusBadge,
 } from '../../shared/ui';
-import { MilestoneTimeline } from '../batch/MilestoneTimeline';
+import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/MilestoneTimeline';
 import { getBatchTrace } from './api';
 
+const productColumns = 'grid min-w-0 gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]';
 const pageWidth = 'mx-auto w-full max-w-3xl min-w-0 px-4 py-6 sm:px-6 sm:py-8';
 
 export default function BatchTracePage() {
@@ -25,9 +27,28 @@ export default function BatchTracePage() {
   const { resource, reload } = useLoad(load);
   if (resource.status === 'loading') {
     return (
-      <section aria-busy="true" className={pageWidth}>
-        <PageHeader title="Truy xuất lô sản xuất" />
-        <SkeletonText lines={4} />
+      <section
+        className={`${pageWidth} grid gap-6`}
+        role="status"
+        aria-label="Đang tải trang truy xuất"
+      >
+        <h1 className="sr-only">Truy xuất lô sản xuất</h1>
+        <Card>
+          <Skeleton className="aspect-video rounded-none" />
+          <CardBody>
+            <SkeletonText lines={4} />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody className={productColumns}>
+            <Skeleton className="aspect-[4/3]" />
+            <SkeletonText lines={5} />
+          </CardBody>
+        </Card>
+        <div className="grid gap-4">
+          <Skeleton className="h-8 w-44" />
+          <MilestoneTimelineSkeleton />
+        </div>
       </section>
     );
   }
@@ -35,7 +56,7 @@ export default function BatchTracePage() {
     const error = resource.error;
     if (error instanceof ApiError && error.status === 404) {
       return (
-        <section className={pageWidth}>
+        <section className={pageWidth} role="alert">
           <PageHeader title="Không tìm thấy lô" />
           <EmptyState
             title="Kiểm tra lại mã trên sản phẩm"
@@ -76,14 +97,15 @@ export default function BatchTracePage() {
           priority
           variant="large"
           ratio="16/9"
+          sizes="(min-width: 768px) 718px, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"
         />
         <div className="grid gap-3 p-4 sm:p-6">
           <p className="text-sm font-medium text-brand">Truy xuất nguồn gốc</p>
           <h1 className="break-words font-display text-3xl font-semibold">{showroom.name}</h1>
           {showroom.isSuspended && (
-            <p className="rounded-control bg-warning-soft p-3 text-sm font-medium text-warning">
-              Hộ đang tạm ngừng hoạt động
-            </p>
+            <div>
+              <StatusBadge label="Hộ đang tạm ngừng hoạt động" tone="warning" />
+            </div>
           )}
           {showroom.storyExcerpt && (
             <p className="whitespace-pre-wrap break-words text-ink-muted">
@@ -105,13 +127,16 @@ export default function BatchTracePage() {
         </div>
       </header>
       <Card>
-        <CardBody className="grid min-w-0 gap-4 sm:grid-cols-[10rem_1fr]">
-          <ImageFrame image={product.thumbnail} alt={product.name} ratio="4/3" />
+        <CardBody className={productColumns}>
+          <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="4/3" />
           <div className="min-w-0">
             <h2 className="break-words text-xl font-semibold">
               {productPath ? (
-                <Link to={productPath} className="text-brand underline underline-offset-4">
-                  {product.name}
+                <Link
+                  to={productPath}
+                  className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline underline-offset-4 [overflow-wrap:anywhere]"
+                >
+                  <span className="min-w-0">{product.name}</span>
                 </Link>
               ) : (
                 product.name

@@ -12,15 +12,17 @@ import {
   EmptyState,
   ErrorBanner,
   PageHeader,
+  Skeleton,
   SkeletonText,
   StatusBadge,
 } from '../../shared/ui';
 import { completeBatch, deleteBatch, deleteBatchMilestone, getMyBatch, updateBatch } from './api';
 import { BatchForm } from './BatchForm';
 import { BatchQr } from './BatchQr';
-import { MilestoneTimeline } from './MilestoneTimeline';
+import { MilestoneTimeline, MilestoneTimelineSkeleton } from './MilestoneTimeline';
 
 const listPath = '/xuong/lo';
+const detailColumns = 'grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
 
 function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reload(): void }) {
   const navigate = useNavigate();
@@ -56,7 +58,7 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
         breadcrumbs={[{ label: 'Lô của tôi', to: listPath }]}
       />
       {error != null && <ErrorBanner error={error} />}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className={detailColumns}>
         <Card>
           <CardBody className="grid gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -148,7 +150,7 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
         {batch.allotments.length ? (
           <ul className="grid gap-2">
             {batch.allotments.map((item) => (
-              <li key={item.allotmentId} className="flex flex-wrap items-center gap-2">
+              <li key={item.allotmentId} className="flex min-w-0 flex-wrap items-center gap-2">
                 <ButtonLink
                   to={`/xuong/phan-viec/${encodeURIComponent(item.allotmentId)}`}
                   variant="ghost"
@@ -160,7 +162,7 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">Lô chưa gắn với phần việc nào.</p>
+          <EmptyState title="Lô chưa gắn với phần việc nào." />
         )}
       </section>
       <section aria-labelledby="batch-timeline">
@@ -168,7 +170,9 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
           <h2 id="batch-timeline" className="font-display text-2xl font-semibold">
             Nhật ký sản xuất
           </h2>
-          {inProduction && !pending && <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>}
+          {batch.milestones.length > 0 && inProduction && !pending && (
+            <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>
+          )}
         </div>
         {batch.milestones.length ? (
           <MilestoneTimeline
@@ -199,7 +203,12 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
             }
           />
         ) : (
-          <EmptyState title="Chưa có mốc nhật ký" />
+          <EmptyState
+            title="Chưa có mốc nhật ký"
+            action={
+              inProduction && !pending && <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>
+            }
+          />
         )}
       </section>
     </div>
@@ -216,7 +225,30 @@ function BatchDetailLoader() {
     <section className="mx-auto w-full max-w-page px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader title="Chi tiết lô" breadcrumbs={[{ label: 'Lô của tôi', to: listPath }]} />
       {resource.status === 'loading' ? (
-        <SkeletonText lines={5} />
+        <div role="status" aria-label="Đang tải chi tiết lô" className="grid gap-6">
+          <div className={detailColumns}>
+            <Card padded className="grid content-start gap-4">
+              <SkeletonText lines={5} />
+              <Skeleton className="min-h-touch w-28" />
+            </Card>
+            <Card padded className="grid gap-3">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="aspect-[1100/1182] w-full max-w-60" />
+              <SkeletonText lines={1} />
+            </Card>
+          </div>
+          <div className="grid justify-items-start gap-2">
+            <Skeleton className="h-7 w-36" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="min-h-touch w-32" />
+              <Skeleton className="h-6 w-24" />
+            </div>
+          </div>
+          <div className="grid gap-4">
+            <Skeleton className="h-8 w-44" />
+            <MilestoneTimelineSkeleton />
+          </div>
+        </div>
       ) : (
         <ErrorBanner error={resource.error} onRetry={reload} />
       )}

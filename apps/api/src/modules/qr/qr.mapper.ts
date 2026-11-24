@@ -1,8 +1,13 @@
 import type { Schema } from '../../contract';
+import { batchPublicUrl } from '../batch/batch.code';
 import { toImageRef, type ImageRef } from '../media';
-import type { BatchTraceRow } from './qr.repository';
+import type { BatchTraceRow, RecentBatchRow } from './qr.repository';
 
 const toDateString = (date: Date): string => date.toISOString().slice(0, 10);
+
+export function toRecentBatch({ code, status, product }: RecentBatchRow): Schema<'RecentBatch'> {
+  return { code, productName: product.name, status, publicUrl: batchPublicUrl(code) };
+}
 
 export function toBatchTrace(
   row: BatchTraceRow,

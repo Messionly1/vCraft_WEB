@@ -6,6 +6,7 @@ import * as media from '../media';
 import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
+import * as bidModule from '../bid';
 import type { Tx } from '../../shared/db/prisma';
 import {
   REQUEST_STATUS_LABELS,
@@ -436,7 +437,12 @@ export async function acceptBids(
   input: import('./rfq.schemas').AcceptBidsBody,
   now: Date = new Date(),
 ): Promise<Schema<'AcceptBidsResult'>> {
-  const result = await withRequestLock(requestId, async (tx) => {
+  const getAcceptanceUserIds = async (tx: Tx): Promise<string[]> => {
+    const request = await repo.findAcceptanceUserIds(tx, requestId);
+    return [...new Set([buyerId, ...(request?.bids.map(({ artisanId }) => artisanId) ?? [])])];
+  };
+
+  const result = await withRequestAndUserLock(requestId, getAcceptanceUserIds, async (tx) => {
     const current = await repo.findForWrite(tx, requestId);
     if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
     if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
@@ -465,44 +471,37 @@ export async function acceptBids(
     }
     const bids = await repo.findBidsForAcceptance(tx, requestId);
     const byId = new Map(bids.map((bid) => [bid.id, bid]));
-    const latestBidRows = () => bids.map((bid) => {
-      const version = bid.versions[0];
-      return {
-        id: bid.id,
-        artisan: { id: bid.artisan.showroom?.id ?? '', name: bid.artisan.showroom?.name ?? '' },
-        status: bid.status,
-        currentVersion: bid.currentVersion,
-        unitPrice: version?.unitPrice ?? 0,
-        quantity: version?.quantity ?? 0,
-        totalAmount: (version?.unitPrice ?? 0) * (version?.quantity ?? 0),
-        completionDate: version ? dateOnly(version.completionDate) : dateOnly(now),
-        isLate: Boolean(current.deliveryDeadline && version && version.completionDate > current.deliveryDeadline),
-        firstSubmittedAt: bid.firstSubmittedAt.toISOString(),
-      };
-    });
-    const selected = input.selections.map((selection) => {
+    const latestBidRows = () => bids.map((item) => bidModule.toCompareRow(item, current.deliveryDeadline));
+    const selectedBids = input.selections.map((selection) => {
       const bid = byId.get(selection.bidId);
       if (!bid || bid.status !== 'SUBMITTED') {
         throw rfqErrors.create('ERR-RFQ-12', {
-          params: { 'tên hộ': bid?.artisan.showroom?.name ?? 'được chọn' },
+          params: { 'tên hộ': bid?.artisan.showroom?.name ?? 'hộ được chọn' },
           details: { bids: latestBidRows() },
         });
       }
+      return { selection, bid };
+    });
+    const selected: Array<{
+      bid: (typeof bids)[number];
+      version: NonNullable<(typeof bids)[number]['versions'][number]>;
+    }> = [];
+    for (const { selection, bid } of selectedBids) {
       if (bid.currentVersion !== selection.seenVersion) {
         throw rfqErrors.create('ERR-RFQ-11', {
-          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'được chọn' },
+          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
           details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
         });
       }
       const version = bid.versions[0];
       if (!version || version.versionNo !== selection.seenVersion) {
         throw rfqErrors.create('ERR-RFQ-11', {
-          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'được chọn' },
+          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
           details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
         });
       }
-      return { bid, version };
-    });
+      selected.push({ bid, version });
+    }
     const requestedQuantity = current.quantity ?? 0;
     const selectedQuantity = selected.reduce((sum, item) => sum + item.version.quantity, 0);
     if (selectedQuantity < requestedQuantity) {
@@ -531,7 +530,7 @@ export async function acceptBids(
       unitPrice: number;
       committedDate: Date;
       artisanId: string;
-      showroom: { id: string; name: string } | null;
+      showroom: { id: string; name: string; slug: string | null } | null;
     }> = [];
     for (const { bid, version } of selected) {
       await transition(tx, {
@@ -571,7 +570,7 @@ export async function acceptBids(
       await ntf.notify(tx, {
         recipientId: bid.artisanId,
         type: 'NTF_06',
-        summary: `Báo giá của bạn cho ${current.title} đã được chọn: ${version.quantity} chiếc`,
+        summary: rfqNotificationSummaries.bidAccepted(current.title, version.quantity),
         targetType: 'ALLOTMENT',
         targetId: allotment.id,
         quoteRequestId: requestId,
@@ -588,7 +587,7 @@ export async function acceptBids(
         await ntf.notify(tx, {
           recipientId: bid.artisanId,
           type: 'NTF_07',
-          summary: `Báo giá của bạn cho ${current.title} không được chọn`,
+          summary: rfqNotificationSummaries.bidRejected(current.title),
           targetType: 'BID',
           targetId: bid.id,
           quoteRequestId: requestId,
@@ -607,7 +606,13 @@ export async function acceptBids(
         bidId: allotment.bidId,
         bidVersionNo: allotment.bidVersionNo,
         ...(allotment.showroom
-          ? { artisan: { id: allotment.showroom.id, name: allotment.showroom.name } }
+          ? {
+              artisan: {
+                id: allotment.showroom.id,
+                name: allotment.showroom.name,
+                ...(allotment.showroom.slug ? { slug: allotment.showroom.slug } : {}),
+              },
+            }
           : {}),
         quantity: allotment.quantity,
         unitPrice: allotment.unitPrice,

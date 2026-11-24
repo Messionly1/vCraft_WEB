@@ -186,7 +186,9 @@ describe('TASK-BID-01 write operations', () => {
       where: { quoteRequestId: quote.id, type: 'NTF_02' },
     });
     expect(notification.recipientId).toBe(buyerId);
-    expect(notification.summary).not.toContain('12000');
+    expect(notification.summary).toBe(
+      `BID01 artisan A showroom vừa gửi báo giá cho yêu cầu ${quote.title}`,
+    );
   });
 
   it('accepts two simultaneous first bids but records ST-03 exactly once', async () => {
@@ -312,9 +314,38 @@ describe('TASK-BID-01 write operations', () => {
     const cancelled = await createQuoteRequest('CANCELLED');
     expect((await submit(cancelled.id)).body.code).toBe('ERR-BID-08');
     const pending = await createQuoteRequest();
-    expect((await submit(pending.id, pendingToken)).body.code).toBe('ERR-AUTH-03');
+    expect((await submit(pending.id, pendingToken)).body).toMatchObject({
+      code: 'ERR-AUTH-03',
+      message: 'Bạn không có quyền thực hiện thao tác này.',
+    });
     const admin = await createQuoteRequest();
-    expect((await submit(admin.id, adminToken)).body.code).toBe('ERR-AUTH-03');
+    expect((await submit(admin.id, adminToken)).body).toMatchObject({
+      code: 'ERR-AUTH-03',
+      message: 'Bạn không có quyền thực hiện thao tác này.',
+    });
+  });
+
+  it('normalizes notes and treats whitespace-only changes as no change', async () => {
+    const quote = await createQuoteRequest();
+    const created = await submit(
+      quote.id,
+      artisanAToken,
+      validBid({ note: '  Ghi chú đã chuẩn hóa  ' }),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.versions[0].note).toBe('Ghi chú đã chuẩn hóa');
+
+    const noChange = await request(app)
+      .post(`/api/v1/bids/${created.body.id}/versions`)
+      .set('Authorization', `Bearer ${artisanAToken}`)
+      .send({ ...validBid({ note: 'Ghi chú đã chuẩn hóa   ' }), baseVersion: 1 });
+    expect(noChange.body.code).toBe('ERR-BID-14');
+    expect(await prisma.bidVersion.count({ where: { bidId: created.body.id } })).toBe(1);
+
+    const blankQuote = await createQuoteRequest();
+    const blank = await submit(blankQuote.id, artisanAToken, validBid({ note: '   ' }));
+    expect(blank.status).toBe(201);
+    expect(blank.body.versions[0]).not.toHaveProperty('note');
   });
 
   it('creates immutable revisions and rejects no-op and stale versions', async () => {
@@ -348,6 +379,110 @@ describe('TASK-BID-01 write operations', () => {
     expect(
       await prisma.notification.count({ where: { quoteRequestId: quote.id, type: 'NTF_03' } }),
     ).toBe(1);
+    expect(
+      await prisma.notification.findFirstOrThrow({
+        where: { quoteRequestId: quote.id, type: 'NTF_03' },
+      }),
+    ).toMatchObject({
+      summary: `BID01 artisan A showroom đã cập nhật báo giá (phiên bản 2) cho ${quote.title}`,
+    });
+  });
+
+  it.each(['revision', 'withdrawal'] as const)(
+    'rejects a %s when the artisan is locked after authentication but before the write transaction',
+    async (operation) => {
+      const quote = await createQuoteRequest();
+      const created = await submit(quote.id);
+      let releaseUserLock!: () => void;
+      let signalUserLockAcquired!: () => void;
+      const userLockAcquired = new Promise<void>((resolve) => {
+        signalUserLockAcquired = resolve;
+      });
+      const holdUserLock = new Promise<void>((resolve) => {
+        releaseUserLock = resolve;
+      });
+      const lockAndDisableUser = prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${artisanAId}::uuid FOR UPDATE`;
+        signalUserLockAcquired();
+        await holdUserLock;
+        await tx.user.update({
+          where: { id: artisanAId },
+          data: { status: 'LOCKED', lockReason: 'Locked during bid operation test' },
+        });
+      });
+      await userLockAcquired;
+
+      const responsePromise =
+        operation === 'revision'
+          ? request(app)
+              .post(`/api/v1/bids/${created.body.id}/versions`)
+              .set('Authorization', `Bearer ${artisanAToken}`)
+              .send({ ...validBid({ unitPrice: 13_000 }), baseVersion: 1 })
+          : request(app)
+              .post(`/api/v1/bids/${created.body.id}/withdraw`)
+              .set('Authorization', `Bearer ${artisanAToken}`);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        releaseUserLock();
+        await lockAndDisableUser;
+        const response = await responsePromise;
+        expect(response.status).toBe(403);
+        expect(response.body.code).toBe('ERR-AUTH-08');
+        expect(await prisma.bidVersion.count({ where: { bidId: created.body.id } })).toBe(1);
+        expect(await prisma.bid.findUniqueOrThrow({ where: { id: created.body.id } })).toMatchObject({
+          status: 'SUBMITTED',
+        });
+      } finally {
+        releaseUserLock();
+        await lockAndDisableUser.catch(() => undefined);
+        await prisma.user.update({
+          where: { id: artisanAId },
+          data: { status: 'ACTIVE', lockReason: null },
+        });
+      }
+    },
+  );
+
+  it('allows revision and withdrawal after the bid deadline until the seven-day expiry', async () => {
+    const quote = await createQuoteRequest();
+    const created = await submit(quote.id);
+    const yesterday = addDays(vnDate(), -1);
+    await prisma.quoteRequest.update({
+      where: { id: quote.id },
+      data: {
+        bidDeadline: new Date(`${yesterday}T00:00:00.000Z`),
+        bidClosesAt: bidClosesAt(yesterday),
+      },
+    });
+
+    const revised = await request(app)
+      .post(`/api/v1/bids/${created.body.id}/versions`)
+      .set('Authorization', `Bearer ${artisanAToken}`)
+      .send({ ...validBid({ unitPrice: 13_000 }), baseVersion: 1 });
+    expect(revised.status).toBe(201);
+    const withdrawn = await request(app)
+      .post(`/api/v1/bids/${created.body.id}/withdraw`)
+      .set('Authorization', `Bearer ${artisanAToken}`);
+    expect(withdrawn.status).toBe(200);
+
+    const expiredQuote = await createQuoteRequest();
+    const expiredBid = await submit(expiredQuote.id);
+    const eightDaysAgo = addDays(vnDate(), -8);
+    await prisma.quoteRequest.update({
+      where: { id: expiredQuote.id },
+      data: {
+        bidDeadline: new Date(`${eightDaysAgo}T00:00:00.000Z`),
+        bidClosesAt: bidClosesAt(eightDaysAgo),
+      },
+    });
+    const expiredRevision = await request(app)
+      .post(`/api/v1/bids/${expiredBid.body.id}/versions`)
+      .set('Authorization', `Bearer ${artisanAToken}`)
+      .send({ ...validBid({ unitPrice: 14_000 }), baseVersion: 1 });
+    expect(expiredRevision.body.code).toBe('ERR-BID-08');
+    expect(
+      (await prisma.quoteRequest.findUniqueOrThrow({ where: { id: expiredQuote.id } })).status,
+    ).toBe('EXPIRED');
   });
 
   it('withdraws atomically, decrements bidCount once, and closes the channel', async () => {
@@ -367,10 +502,17 @@ describe('TASK-BID-01 write operations', () => {
     const repeated = await request(app)
       .post(`/api/v1/bids/${created.body.id}/withdraw`)
       .set('Authorization', `Bearer ${artisanAToken}`);
-    expect(repeated.body.code).toBe('ERR-BID-09');
-    expect(
-      await prisma.notification.count({ where: { quoteRequestId: quote.id, type: 'NTF_04' } }),
-    ).toBe(1);
+    expect(repeated.body).toMatchObject({
+      code: 'ERR-BID-09',
+      message: 'Báo giá đang ở trạng thái Đã rút nên không thể thực hiện thao tác này.',
+    });
+    const notifications = await prisma.notification.findMany({
+      where: { quoteRequestId: quote.id, type: 'NTF_04' },
+    });
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]!.summary).toBe(
+      `BID01 artisan A showroom đã rút báo giá cho ${quote.title}`,
+    );
   });
 });
 
@@ -423,5 +565,34 @@ describe('TASK-BID-01 sealed reads', () => {
     expect(ownRow).toBeDefined();
     expect(ownRow.id).not.toBe(comparison.body.items[0].id);
     expect(mine.body.meta).toMatchObject({ page: 1, pageSize: 20 });
+  });
+
+  it('skips corrupt comparison rows instead of failing the entire bid list', async () => {
+    const quote = await createQuoteRequest();
+    const valid = await submit(quote.id, artisanAToken);
+    const missingShowroom = await identity('ARTISAN', 'BID01 missing showroom');
+    const hidden = await submit(
+      quote.id,
+      missingShowroom.token,
+      validBid({ unitPrice: 13_000 }),
+    );
+    expect(hidden.status).toBe(201);
+    await prisma.showroom.delete({ where: { ownerId: missingShowroom.id } });
+    const missingVersionOwner = await identity('ARTISAN', 'BID01 missing version');
+    const missingVersion = await prisma.bid.create({
+      data: { quoteRequestId: quote.id, artisanId: missingVersionOwner.id },
+    });
+
+    const comparison = await request(app)
+      .get(`/api/v1/quote-requests/${quote.id}/bids`)
+      .set('Authorization', `Bearer ${buyerToken}`);
+    expect(comparison.status).toBe(200);
+    expect(comparison.body.items.map((item: { id: string }) => item.id)).toEqual([valid.body.id]);
+
+    const mine = await request(app)
+      .get('/api/v1/me/bids')
+      .set('Authorization', `Bearer ${missingVersionOwner.token}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.items).not.toContainEqual(expect.objectContaining({ id: missingVersion.id }));
   });
 });

@@ -131,11 +131,15 @@ export function listProcessStages(signal?: AbortSignal) {
   return apiFetch<{ items: Schemas['ProcessStage'][] }>('/process-stages', { signal });
 }
 
-export function listReferenceProducts(signal?: AbortSignal) {
+export function listReferenceProducts(query?: string, signal?: AbortSignal) {
   return apiFetch<{ items: Schemas['ProductCard'][]; meta: Schemas['PageMeta'] }>('/products', {
-    query: { page: 1, sort: 'newest' },
+    query: { q: query, page: 1, sort: 'newest' },
     signal,
   });
+}
+
+export function getProduct(id: string, signal?: AbortSignal) {
+  return apiFetch<Schemas['ProductPublic']>(`/products/${encodeURIComponent(id)}`, { signal });
 }
 
 export function getMyShowroom(signal?: AbortSignal) {

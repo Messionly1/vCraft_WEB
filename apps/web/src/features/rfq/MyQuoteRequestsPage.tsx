@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
@@ -20,6 +20,8 @@ import {
   parsePageParam,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, listMyQuoteRequests } from './api';
+import { CancelRequestDialog } from './CancelRequestDialog';
+import { previousPageAfterRemoval } from './requestForm';
 
 type RequestStatus = Schemas['QuoteRequestStatus'];
 const statuses = Object.keys(STATUS.quoteRequest) as RequestStatus[];
@@ -35,7 +37,17 @@ export default function MyQuoteRequestsPage() {
   );
   const { resource, reload } = useLoad(load);
   const [pending, setPending] = useState<string>();
+  const [cancelling, setCancelling] = useState<Schemas['MyQuoteRequestItem']>();
   const [error, setError] = useState<unknown>();
+
+  useEffect(() => {
+    if (resource.status !== 'ready') return;
+    const previous = previousPageAfterRemoval(page, resource.data.items.length);
+    if (previous === undefined) return;
+    const next = new URLSearchParams(params);
+    next.set('page', String(previous));
+    setParams(next);
+  }, [page, params, resource, setParams]);
 
   async function remove(item: Schemas['MyQuoteRequestItem']) {
     if (pending || !window.confirm(`Xóa bản nháp “${item.title}”?`)) return;
@@ -43,21 +55,6 @@ export default function MyQuoteRequestsPage() {
     setError(undefined);
     try {
       await deleteQuoteRequest(item.id);
-      reload();
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setPending(undefined);
-    }
-  }
-
-  async function cancel(item: Schemas['MyQuoteRequestItem']) {
-    const reason = window.prompt('Lý do hủy (không bắt buộc):');
-    if (reason === null || pending) return;
-    setPending(item.id);
-    setError(undefined);
-    try {
-      await cancelQuoteRequest(item.id, reason.trim() || undefined);
       reload();
     } catch (caught) {
       setError(caught);
@@ -101,6 +98,7 @@ export default function MyQuoteRequestsPage() {
                 <Card as="li" key={item.id} className="min-w-0">
                   <CardBody className="gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
+                      {/* TASK-RFQ-07 will replace this public detail route with SCR-34. */}
                       <Link
                         className="min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={`/san-yeu-cau/${item.id}`}
@@ -149,7 +147,7 @@ export default function MyQuoteRequestsPage() {
                         <Button
                           variant="danger"
                           disabled={Boolean(pending)}
-                          onClick={() => void cancel(item)}
+                          onClick={() => setCancelling(item)}
                         >
                           Hủy
                         </Button>
@@ -167,6 +165,16 @@ export default function MyQuoteRequestsPage() {
           )}
           <Pagination meta={resource.data.meta} />
         </>
+      )}
+      {cancelling && (
+        <CancelRequestDialog
+          title={cancelling.title}
+          onClose={() => setCancelling(undefined)}
+          onConfirm={async (reason) => {
+            await cancelQuoteRequest(cancelling.id, reason);
+            reload();
+          }}
+        />
       )}
     </section>
   );

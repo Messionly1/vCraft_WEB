@@ -10,6 +10,8 @@ export interface ImageFrameProps {
   ratio?: '1/1' | '4/3' | '3/2' | '16/9' | 'auto';
   alt: string;
   priority?: boolean;
+  /** Chỉ cho `variant="large"`: bề rộng hiển thị để màn hẹp tự chọn bản medium (mặc định 100vw). */
+  sizes?: string;
   className?: string;
 }
 
@@ -70,11 +72,13 @@ function FramePicture({
   src,
   alt,
   priority,
+  sizes,
 }: {
   image: Schemas['ImageRef'];
   src: string;
   alt: string;
   priority: boolean;
+  sizes?: string;
 }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [anchor, inView] = useNearViewport(priority || image.isPrivate);
@@ -82,11 +86,11 @@ function FramePicture({
 
   const imageProps = {
     src,
-    alt: image.alt ?? alt,
+    alt: image.alt?.trim() || alt,
     width: image.width,
     height: image.height,
     className: cn(
-      'h-full w-full object-cover motion-safe:transition-opacity duration-base',
+      'h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-base',
       status === 'loaded' ? 'opacity-100' : 'opacity-0',
     ),
     onLoad: () => setStatus('loaded'),
@@ -102,6 +106,7 @@ function FramePicture({
         ) : !inView ? null : (
           <img
             {...imageProps}
+            {...(sizes ? { srcSet: `${image.urls.medium} 800w, ${src} 1600w`, sizes } : {})}
             loading={priority ? 'eager' : 'lazy'}
             {...(priority ? { fetchpriority: 'high' } : {})}
             decoding="async"
@@ -119,6 +124,7 @@ export function ImageFrame({
   ratio = '4/3',
   alt,
   priority = false,
+  sizes = '100vw',
   className,
 }: ImageFrameProps) {
   const size =
@@ -143,6 +149,8 @@ export function ImageFrame({
           src={src}
           alt={alt}
           priority={priority}
+          // Bản large 1.600 px chỉ cần khi khung đủ rộng; màn hẹp lấy medium 800 px (NFR-02.5)
+          sizes={variant === 'large' && !image.isPrivate ? sizes : undefined}
         />
       ) : (
         <ImageFallback />

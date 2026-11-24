@@ -21,9 +21,9 @@ export function Card({
   return (
     <Tag
       className={cn(
-        'overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-card',
+        'min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-card',
         interactive &&
-          'transition duration-base hover:-translate-y-0.5 hover:shadow-raised focus-within:shadow-raised',
+          'motion-safe:transition motion-safe:duration-base motion-safe:hover:-translate-y-0.5 hover:shadow-raised focus-within:shadow-raised',
         padded && 'p-4 sm:p-6',
         className,
       )}
@@ -58,5 +58,5 @@ export function CardMedia({
 }
 
 export function CardBody({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('flex flex-col gap-1 p-3 sm:p-4', className)}>{children}</div>;
+  return <div className={cn('flex min-w-0 flex-col gap-1 p-3 sm:p-4', className)}>{children}</div>;
 }
