@@ -15,6 +15,7 @@ const requestIds: string[] = [];
 const mediaIds: string[] = [];
 let dbUp = false;
 let buyerId: string;
+let otherBuyerId: string;
 let artisanAId: string;
 let buyerToken: string;
 let otherBuyerToken: string;
@@ -22,6 +23,7 @@ let artisanAToken: string;
 let artisanBToken: string;
 let pendingToken: string;
 let adminToken: string;
+let adminId: string;
 
 async function identity(role: Role, label: string, approved = true) {
   const user = await prisma.user.create({
@@ -123,6 +125,7 @@ beforeAll(async () => {
   const pending = await identity('ARTISAN', 'BID01 pending', false);
   const admin = await identity('ADMIN', 'BID01 admin');
   buyerId = buyer.id;
+  otherBuyerId = otherBuyer.id;
   artisanAId = artisanA.id;
   buyerToken = buyer.token;
   otherBuyerToken = otherBuyer.token;
@@ -130,6 +133,7 @@ beforeAll(async () => {
   artisanBToken = artisanB.token;
   pendingToken = pending.token;
   adminToken = admin.token;
+  adminId = admin.id;
 });
 
 beforeEach(({ skip }) => {
@@ -155,7 +159,8 @@ afterAll(async () => {
       await prisma.session.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.showroom.deleteMany({ where: { ownerId: { in: userIds } } });
       await prisma.artisanProfile.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      // AuditLog is append-only and references its actor; retain the Admin fixture that authored lock tests.
+      await prisma.user.deleteMany({ where: { id: { in: userIds.filter((id) => id !== adminId) } } });
     }
   } finally {
     await redis.quit().catch(() => undefined);
@@ -594,5 +599,49 @@ describe('TASK-BID-01 sealed reads', () => {
       .set('Authorization', `Bearer ${missingVersionOwner.token}`);
     expect(mine.status).toBe(200);
     expect(mine.body.items).not.toContainEqual(expect.objectContaining({ id: missingVersion.id }));
+  });
+});
+
+describe('TASK-BID-04 withdrawals on account lock', () => {
+  it('withdraws all Submitted bids, updates counts and notifies Buyers while preserving an Accepted allotment', async () => {
+    const firstRequest = await createQuoteRequest();
+    const secondRequest = await createQuoteRequest('SENT', { buyerId: otherBuyerId });
+    const acceptedRequest = await createQuoteRequest();
+    const firstBid = await submit(firstRequest.id);
+    const secondBid = await submit(secondRequest.id);
+    const acceptedBid = await submit(acceptedRequest.id, artisanAToken, validBid({ quantity: 500 }));
+    expect(firstBid.status).toBe(201);
+    expect(secondBid.status).toBe(201);
+    expect(acceptedBid.status).toBe(201);
+    await request(app).post(`/api/v1/quote-requests/${acceptedRequest.id}/accept`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ selections: [{ bidId: acceptedBid.body.id, seenVersion: 1 }] })
+      .expect(200);
+    const acceptedAllotment = await prisma.allotment.findUniqueOrThrow({ where: { bidId: acceptedBid.body.id } });
+
+    await request(app).post(`/api/v1/admin/users/${artisanAId}/lock`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Vi phạm quy định của sàn.' })
+      .expect(200);
+    const losingAccept = await request(app).post(`/api/v1/quote-requests/${firstRequest.id}/accept`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ selections: [{ bidId: firstBid.body.id, seenVersion: 1 }] });
+    expect(losingAccept.body.code).toBe('ERR-RFQ-12');
+
+    const [withdrawnA, withdrawnB, acceptedAfter] = await Promise.all([
+      prisma.bid.findUniqueOrThrow({ where: { id: firstBid.body.id } }),
+      prisma.bid.findUniqueOrThrow({ where: { id: secondBid.body.id } }),
+      prisma.bid.findUniqueOrThrow({ where: { id: acceptedBid.body.id }, include: { allotment: true } }),
+    ]);
+    expect(withdrawnA.status).toBe('WITHDRAWN');
+    expect(withdrawnB.status).toBe('WITHDRAWN');
+    expect(acceptedAfter.status).toBe('ACCEPTED');
+    expect(acceptedAfter.allotment).toMatchObject({ id: acceptedAllotment.id, status: 'AWARDED' });
+    expect((await prisma.quoteRequest.findUniqueOrThrow({ where: { id: firstRequest.id } })).bidCount).toBe(0);
+    expect((await prisma.quoteRequest.findUniqueOrThrow({ where: { id: secondRequest.id } })).bidCount).toBe(0);
+    const history = await prisma.statusHistory.findMany({ where: { entityId: { in: [firstBid.body.id, secondBid.body.id] }, transitionCode: 'ST-14' } });
+    expect(history).toHaveLength(2);
+    expect(history.every((event) => event.actorId === null && event.reason === 'Tài khoản hộ bị khóa')).toBe(true);
+    expect(await prisma.notification.count({ where: { type: 'NTF_04', quoteRequestId: { in: [firstRequest.id, secondRequest.id] } } })).toBe(2);
   });
 });
