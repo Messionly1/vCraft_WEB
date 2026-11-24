@@ -70,6 +70,14 @@ afterAll(async () => {
       const bids = await prisma.bid.findMany({ where: { quoteRequestId: { in: requestIds } }, select: { id: true } });
       await prisma.message.deleteMany({ where: { bidId: { in: bids.map(({ id }) => id) } } });
       await prisma.allotment.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
+      const versions = await prisma.bidVersion.findMany({
+        where: { bidId: { in: bids.map(({ id }) => id) } },
+        select: { id: true },
+      });
+      await prisma.mediaAttachment.deleteMany({
+        where: { ownerType: 'BID_VERSION', ownerId: { in: versions.map(({ id }) => id) } },
+      });
+      await prisma.bidVersion.deleteMany({ where: { id: { in: versions.map(({ id }) => id) } } });
       await prisma.bid.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
       await prisma.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
       if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } });
