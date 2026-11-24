@@ -164,6 +164,10 @@ describe('TASK-RFQ-08 allotments', () => {
     if (!dbUp) return skip('PostgreSQL is unavailable');
     const scenario = await createScenario();
     const [firstId, secondId] = scenario.allotmentIds;
+    const guestDetailKey = `cache:rfq:guest:${scenario.quoteId}`;
+    const guestListKey = `cache:rfq:guest:list:${randomUUID()}`;
+    await redis.set(guestDetailKey, 'stale-detail', 'EX', 30);
+    await redis.set(guestListKey, 'stale-list', 'EX', 30);
     const [first, second] = await Promise.all([
       request(app).post(`/api/v1/allotments/${firstId}/start`).set(auth(artisans[0]!.token)),
       request(app).post(`/api/v1/allotments/${secondId}/start`).set(auth(artisans[1]!.token)),
@@ -173,6 +177,11 @@ describe('TASK-RFQ-08 allotments', () => {
     expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: scenario.quoteId } })).toMatchObject({ status: 'IN_PRODUCTION' });
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: scenario.quoteId, transitionCode: 'ST-10' } })).toBe(1);
     expect(await prisma.notification.count({ where: { quoteRequestId: scenario.quoteId, type: 'NTF_14' } })).toBe(1);
+    expect(await redis.get(guestDetailKey)).toBeNull();
+    expect(await redis.get(guestListKey)).toBeNull();
+    const repeatedStart = await request(app).post(`/api/v1/allotments/${firstId}/start`).set(auth(artisans[0]!.token));
+    expect(repeatedStart.status).toBe(409);
+    expect(repeatedStart.body.code).toBe('ERR-RFQ-17');
 
     const tooLarge = await request(app).post(`/api/v1/allotments/${firstId}/progress`).set(auth(artisans[0]!.token)).send({ percent: 120 });
     expect(tooLarge.status).toBe(400);
@@ -180,24 +189,44 @@ describe('TASK-RFQ-08 allotments', () => {
     const progress = await request(app).post(`/api/v1/allotments/${firstId}/progress`).set(auth(artisans[0]!.token)).send({ percent: 60, note: 'Đã hoàn thành phần nan quạt.' });
     expect(progress.status).toBe(200);
     expect(progress.body).toMatchObject({ status: 'IN_PRODUCTION', progressPercent: 60, progressUpdates: [expect.objectContaining({ percent: 60 })] });
+    const laterProgress = await request(app).post(`/api/v1/allotments/${firstId}/progress`).set(auth(artisans[0]!.token)).send({ percent: 75, note: 'Đã hoàn thiện phần nan quạt.' });
+    expect(laterProgress.status).toBe(200);
+    expect(laterProgress.body.progressUpdates).toHaveLength(2);
 
     const ownBatch = await createBatch(0);
     const foreignBatch = await createBatch(1);
     const foreign = await request(app).put(`/api/v1/allotments/${firstId}/batches/${foreignBatch.id}`).set(auth(artisans[0]!.token));
     expect(foreign.status).toBe(400);
     expect(foreign.body.code).toBe('ERR-RFQ-19');
+    const missingBatch = await request(app).put(`/api/v1/allotments/${firstId}/batches/${randomUUID()}`).set(auth(artisans[0]!.token));
+    expect(missingBatch.status).toBe(404);
+    expect(missingBatch.body.code).toBe('ERR-BATCH-09');
     const handoverWithoutBatch = await request(app).post(`/api/v1/allotments/${firstId}/hand-over`).set(auth(artisans[0]!.token)).send({});
     expect(handoverWithoutBatch.status).toBe(409);
     expect(handoverWithoutBatch.body.code).toBe('ERR-RFQ-18');
     await request(app).put(`/api/v1/allotments/${firstId}/batches/${ownBatch.id}`).set(auth(artisans[0]!.token)).expect(200);
     await request(app).put(`/api/v1/allotments/${firstId}/batches/${ownBatch.id}`).set(auth(artisans[0]!.token)).expect(200);
     expect(await prisma.allotmentBatch.count({ where: { allotmentId: firstId } })).toBe(1);
+    const buyerView = await request(app).get(`/api/v1/quote-requests/${scenario.quoteId}/allotments`).set(auth(buyer.token));
+    const buyerFirstAllotment = buyerView.body.items.find((item: { id: string }) => item.id === firstId);
+    expect(buyerFirstAllotment.progressUpdates).toHaveLength(2);
+    expect(buyerFirstAllotment.progressUpdates).toEqual(expect.arrayContaining([
+      expect.objectContaining({ percent: 60, note: 'Đã hoàn thành phần nan quạt.' }),
+      expect.objectContaining({ percent: 75, note: 'Đã hoàn thiện phần nan quạt.' }),
+    ]));
+    expect(buyerFirstAllotment.batches).toEqual([expect.objectContaining({ id: ownBatch.id, publicUrl: expect.any(String) })]);
+    const earlyConfirm = await request(app).post(`/api/v1/allotments/${firstId}/confirm-delivery`).set(auth(buyer.token));
+    expect(earlyConfirm.status).toBe(409);
+    expect(earlyConfirm.body.code).toBe('ERR-RFQ-22');
     const handedOver = await request(app).post(`/api/v1/allotments/${firstId}/hand-over`).set(auth(artisans[0]!.token)).send({ handoverNote: 'Đã bàn giao cho đơn vị vận chuyển.' });
     expect(handedOver.status).toBe(200);
     expect(handedOver.body).toMatchObject({ status: 'HANDED_OVER', progressPercent: 100, batches: [expect.objectContaining({ id: ownBatch.id })] });
     const lockedBatchChange = await request(app).delete(`/api/v1/allotments/${firstId}/batches/${ownBatch.id}`).set(auth(artisans[0]!.token));
     expect(lockedBatchChange.status).toBe(409);
     expect(lockedBatchChange.body.code).toBe('ERR-RFQ-21');
+    const lockedProgressChange = await request(app).post(`/api/v1/allotments/${firstId}/progress`).set(auth(artisans[0]!.token)).send({ percent: 90 });
+    expect(lockedProgressChange.status).toBe(409);
+    expect(lockedProgressChange.body.code).toBe('ERR-RFQ-21');
     expect(await prisma.notification.count({ where: { quoteRequestId: scenario.quoteId, type: 'NTF_12' } })).toBe(1);
   });
 
@@ -233,8 +262,18 @@ describe('TASK-RFQ-08 allotments', () => {
     expect((await request(app).post(`/api/v1/allotments/${firstId}/confirm-delivery`).set(auth(buyer.token))).body.code).toBe('ERR-RFQ-17');
     expect(await prisma.notification.count({ where: { quoteRequestId: scenario.quoteId, type: 'NTF_13' } })).toBe(1);
 
-    const lastDelivered = await request(app).post(`/api/v1/allotments/${secondId}/confirm-delivery`).set(auth(buyer.token));
-    expect(lastDelivered.status).toBe(200);
+    const deliveredGuestDetailKey = `cache:rfq:guest:${scenario.quoteId}`;
+    const deliveredGuestListKey = `cache:rfq:guest:list:${randomUUID()}`;
+    await redis.set(deliveredGuestDetailKey, 'stale-detail', 'EX', 30);
+    await redis.set(deliveredGuestListKey, 'stale-list', 'EX', 30);
+    const simultaneousLastConfirmations = await Promise.all([
+      request(app).post(`/api/v1/allotments/${secondId}/confirm-delivery`).set(auth(buyer.token)),
+      request(app).post(`/api/v1/allotments/${secondId}/confirm-delivery`).set(auth(buyer.token)),
+    ]);
+    expect(simultaneousLastConfirmations.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(simultaneousLastConfirmations.find(({ status }) => status === 409)?.body.code).toBe('ERR-RFQ-17');
+    expect(await redis.get(deliveredGuestDetailKey)).toBeNull();
+    expect(await redis.get(deliveredGuestListKey)).toBeNull();
     expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: scenario.quoteId } })).toMatchObject({ status: 'DELIVERED' });
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: scenario.quoteId, transitionCode: 'ST-11' } })).toBe(1);
     expect(await prisma.notification.count({ where: { quoteRequestId: scenario.quoteId, type: 'NTF_13' } })).toBe(2);

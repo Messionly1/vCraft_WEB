@@ -124,6 +124,13 @@ export function findAllotmentRequestId(allotmentId: string) {
   return prisma.allotment.findUnique({ where: { id: allotmentId }, select: { quoteRequestId: true } });
 }
 
+export function findAllotmentLockUserIds(tx: Tx, allotmentId: string) {
+  return tx.allotment.findUnique({
+    where: { id: allotmentId },
+    select: { artisanId: true, quoteRequest: { select: { buyerId: true } } },
+  });
+}
+
 export function findAllotmentForWrite(tx: Tx, allotmentId: string) {
   return tx.allotment.findUnique({ where: { id: allotmentId }, include: allotmentInclude });
 }

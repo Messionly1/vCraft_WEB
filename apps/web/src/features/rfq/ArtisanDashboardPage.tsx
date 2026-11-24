@@ -14,19 +14,31 @@ import {
 } from '../../shared/ui';
 import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
 
+async function firstActiveAllotments(signal: AbortSignal) {
+  const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
+  let page = 1;
+  while (active.length < 4) {
+    const result = await listMyAllotments({ page }, signal);
+    active.push(...result.items.filter(({ status }) => status !== 'DELIVERED'));
+    if (page * result.meta.pageSize >= result.meta.total || result.items.length === 0) break;
+    page += 1;
+  }
+  return active.slice(0, 4);
+}
+
 export default function ArtisanDashboardPage() {
   const load = useCallback(async (signal: AbortSignal) => {
     const [showroom, requests, bids, allotments] = await Promise.all([
       getMyShowroom(signal),
       listQuoteRequests({ state: 'OPEN', page: 1 }, signal),
       listMySubmittedBids(signal),
-      listMyAllotments({ page: 1 }, signal),
+      firstActiveAllotments(signal),
     ]);
     return {
       showroom,
       requests: requests.items.filter(({ isMatch }) => isMatch).slice(0, 4),
       bids: bids.items.slice(0, 4),
-      allotments: allotments.items.slice(0, 4),
+      allotments,
     };
   }, []);
   const { resource, reload } = useLoad(load);

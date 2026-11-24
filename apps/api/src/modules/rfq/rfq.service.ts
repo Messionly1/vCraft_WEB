@@ -641,7 +641,11 @@ function lockedAllotment<T>(allotmentId: string, operation: (tx: Tx, row: repo.A
   return (async () => {
     const identity = await repo.findAllotmentRequestId(allotmentId);
     if (!identity) throw notFoundAllotment();
-    const result = await withRequestLock(identity.quoteRequestId, async (tx) => {
+    const getUserIds = async (tx: Tx): Promise<string[]> => {
+      const row = await repo.findAllotmentLockUserIds(tx, allotmentId);
+      return row ? [row.quoteRequest.buyerId, row.artisanId] : [];
+    };
+    const result = await withRequestAndUserLock(identity.quoteRequestId, getUserIds, async (tx) => {
       if (!(await lockRow(tx, 'Allotment', allotmentId))) throw notFoundAllotment();
       const row = await repo.findAllotmentForWrite(tx, allotmentId);
       if (!row || row.quoteRequestId !== identity.quoteRequestId) throw notFoundAllotment();
@@ -705,7 +709,7 @@ export async function startAllotment(
   allotmentId: string,
   now: Date = new Date(),
 ): Promise<Schema<'Allotment'>> {
-  await lockedAllotment(allotmentId, async (tx, row) => {
+  const requestId = await lockedAllotment(allotmentId, async (tx, row) => {
     if (row.artisanId !== artisanId) throw notFoundAllotment();
     if (row.status !== 'AWARDED') throw invalidAllotmentState(row.status);
     const firstStart = row.quoteRequest.status === 'ACCEPTED';
@@ -728,13 +732,14 @@ export async function startAllotment(
         quoteRequestId: row.quoteRequestId,
       });
     }
-    const buyerSummary = firstStart
-      ? `Phần việc của xưởng ${row.artisan.showroom?.name ?? ''} cho ${row.quoteRequest.title} đã bắt đầu; yêu cầu đã chuyển sang Đang sản xuất`
-      : `Xưởng ${row.artisan.showroom?.name ?? ''} đã bắt đầu phần việc của ${row.quoteRequest.title}`;
     await ntf.notify(tx, {
       recipientId: row.quoteRequest.buyer.id,
       type: 'NTF_11',
-      summary: buyerSummary,
+      summary: rfqNotificationSummaries.allotmentStarted(
+        row.artisan.showroom?.name ?? '',
+        row.quoteRequest.title,
+        firstStart,
+      ),
       targetType: 'ALLOTMENT',
       targetId: row.id,
       quoteRequestId: row.quoteRequestId,
@@ -746,13 +751,15 @@ export async function startAllotment(
         .map((recipientId) => ({
           recipientId,
           type: 'NTF_14' as const,
-          summary: `Yêu cầu ${row.quoteRequest.title} đã chuyển sang Đang sản xuất`,
+          summary: rfqNotificationSummaries.requestInProduction(row.quoteRequest.title),
           targetType: 'QUOTE_REQUEST' as const,
           targetId: row.quoteRequestId,
           quoteRequestId: row.quoteRequestId,
         })), { actorId: artisanId });
     }
+    return firstStart ? row.quoteRequestId : undefined;
   });
+  if (requestId) await invalidateGuestReads(requestId);
   return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
 }
 
@@ -780,10 +787,9 @@ async function lockOwnedBatchForAllotment(
   showroomId: string | undefined,
 ) {
   if (!showroomId) throw rfqErrors.create('ERR-RFQ-19');
-  const owned = await batch.lockOwnedBatch(tx, batchId, showroomId);
-  if (owned) return;
-  const exists = await tx.batch.findUnique({ where: { id: batchId }, select: { id: true } });
-  if (!exists) throw new AppError('ERR-BATCH-09', 'Không tìm thấy lô.');
+  const result = await batch.lockBatchForShowroom(tx, batchId, showroomId);
+  if (result.kind === 'owned') return;
+  if (result.kind === 'notFound') throw batch.batchNotFoundError();
   throw rfqErrors.create('ERR-RFQ-19');
 }
 
@@ -820,12 +826,7 @@ export async function unlinkAllotmentBatch(
       throw rfqErrors.create('ERR-RFQ-21');
     }
     if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
-    const owned = await batch.lockOwnedBatch(tx, batchId, row.artisan.showroom?.id ?? '');
-    if (!owned) {
-      const exists = await tx.batch.findUnique({ where: { id: batchId }, select: { id: true } });
-      if (!exists) throw new AppError('ERR-BATCH-09', 'Không tìm thấy lô.');
-      throw rfqErrors.create('ERR-RFQ-19');
-    }
+    await lockOwnedBatchForAllotment(tx, batchId, row.artisan.showroom?.id);
     if (await repo.findAllotmentBatch(tx, allotmentId, batchId)) {
       await repo.unlinkBatch(tx, allotmentId, batchId);
     }
@@ -855,7 +856,11 @@ export async function handOverAllotment(
     await ntf.notify(tx, {
       recipientId: row.quoteRequest.buyer.id,
       type: 'NTF_12',
-      summary: `Xưởng ${row.artisan.showroom?.name ?? ''} đã bàn giao ${row.quantity} chiếc của ${row.quoteRequest.title}. Vui lòng xác nhận khi nhận hàng`,
+      summary: rfqNotificationSummaries.allotmentHandedOver(
+        row.artisan.showroom?.name ?? '',
+        row.quantity,
+        row.quoteRequest.title,
+      ),
       targetType: 'ALLOTMENT',
       targetId: row.id,
       quoteRequestId: row.quoteRequestId,
@@ -869,7 +874,7 @@ export async function confirmAllotmentDelivery(
   allotmentId: string,
   now: Date = new Date(),
 ): Promise<Schema<'Allotment'>> {
-  await lockedAllotment(allotmentId, async (tx, row) => {
+  const requestId = await lockedAllotment(allotmentId, async (tx, row) => {
     if (row.quoteRequest.buyer.id !== buyerId) throw notFoundAllotment();
     if (row.status === 'DELIVERED') throw invalidAllotmentState(row.status);
     if (row.status !== 'HANDED_OVER') throw rfqErrors.create('ERR-RFQ-22');
@@ -893,9 +898,7 @@ export async function confirmAllotmentDelivery(
     await ntf.notify(tx, {
       recipientId: row.artisanId,
       type: 'NTF_13',
-      summary: lastRemaining
-        ? `Người mua đã xác nhận nhận hàng phần việc của ${row.quoteRequest.title}; yêu cầu đã hoàn tất giao hàng`
-        : `Người mua đã xác nhận nhận hàng phần việc của ${row.quoteRequest.title}`,
+      summary: rfqNotificationSummaries.deliveryConfirmed(row.quoteRequest.title, lastRemaining),
       targetType: 'ALLOTMENT',
       targetId: row.id,
       quoteRequestId: row.quoteRequestId,
@@ -907,13 +910,15 @@ export async function confirmAllotmentDelivery(
         .map((recipientId) => ({
           recipientId,
           type: 'NTF_15' as const,
-          summary: `Yêu cầu ${row.quoteRequest.title} đã hoàn tất giao hàng`,
+          summary: rfqNotificationSummaries.requestDelivered(row.quoteRequest.title),
           targetType: 'QUOTE_REQUEST' as const,
           targetId: row.quoteRequestId,
           quoteRequestId: row.quoteRequestId,
         })), { actorId: buyerId });
     }
+    return lastRemaining ? row.quoteRequestId : undefined;
   });
+  if (requestId) await invalidateGuestReads(requestId);
   return allotmentResponse(allotmentId, { id: buyerId, role: 'BUYER' }, now);
 }
 

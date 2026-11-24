@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
-import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
+import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
 import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge } from '../../shared/ui';
 import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, listRequestAllotments, listRequestBids } from './api';
 
@@ -124,7 +124,19 @@ export default function QuoteRequestManagementPage() {
                     </div>
                     <p className="text-sm">Tiến độ: <strong>{allotment.progressPercent}%</strong> · Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
                     {allotment.batches.length > 0 && <ul className="grid gap-1 text-sm">{allotment.batches.map((batch) => <li key={batch.id}><Link className="text-brand underline" to={batch.publicUrl}>Lô {batch.code} · {batch.productName}</Link></li>)}</ul>}
-                    {allotment.progressUpdates.length > 0 && <p className="text-sm text-ink-muted">Cập nhật gần nhất: {allotment.progressUpdates[0]?.percent}%{allotment.progressUpdates[0]?.note ? ` · ${allotment.progressUpdates[0].note}` : ''}</p>}
+                    {allotment.progressUpdates.length > 0 && (
+                      <div className="grid gap-1 text-sm text-ink-muted">
+                        <p className="font-semibold text-ink">Lịch sử tiến độ</p>
+                        <ol className="grid gap-1">
+                          {allotment.progressUpdates.map((update) => (
+                            <li key={update.id}>
+                              {formatDateTimeVN(update.createdAt)} · {update.percent}%
+                              {update.note ? ` · ${update.note}` : ''}
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
                     {allotment.status === 'HANDED_OVER' && <Button loading={pending} onClick={() => void confirmDelivery(allotment)}>Xác nhận đã nhận hàng</Button>}
                   </li>
                 ))}

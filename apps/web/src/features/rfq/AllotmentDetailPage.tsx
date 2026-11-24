@@ -7,22 +7,45 @@ import { Button, Card, ErrorBanner, FormField, Input, PageHeader, Select, Skelet
 import { listMyBatches } from '../batch/api';
 import { addAllotmentProgress, getAllotment, handOverAllotment, linkAllotmentBatch, startAllotment, unlinkAllotmentBatch } from './api';
 
-type PageData = { allotment: Schemas['Allotment']; batches: Schemas['MyBatchListItem'][] };
+type PageData = {
+  allotment: Schemas['Allotment'];
+  batches: Schemas['MyBatchListItem'][];
+  batchError?: unknown;
+};
 
 export default function AllotmentDetailPage() {
   const { allotmentId = '' } = useParams();
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<unknown>();
   const [percent, setPercent] = useState('');
+  const [progressError, setProgressError] = useState<string>();
   const [progressNote, setProgressNote] = useState('');
   const [batchId, setBatchId] = useState('');
   const [handoverNote, setHandoverNote] = useState('');
   const load = useCallback(async (signal: AbortSignal): Promise<PageData> => {
-    const [allotment, batches] = await Promise.all([
+    const [allotment, batchResult] = await Promise.all([
       getAllotment(allotmentId, signal),
-      listMyBatches({ page: 1 }, signal),
+      (async () => {
+        try {
+          const firstPage = await listMyBatches({ page: 1 }, signal);
+          const batches = [...firstPage.items];
+          for (let page = 2; batches.length < firstPage.meta.total; page += 1) {
+            const nextPage = await listMyBatches({ page }, signal);
+            if (nextPage.items.length === 0) break;
+            batches.push(...nextPage.items);
+          }
+          return { batches };
+        } catch (error) {
+          if (signal.aborted) throw error;
+          return { batches: [] as Schemas['MyBatchListItem'][], error };
+        }
+      })(),
     ]);
-    return { allotment, batches: batches.items };
+    return {
+      allotment,
+      batches: batchResult.batches,
+      ...('error' in batchResult ? { batchError: batchResult.error } : {}),
+    };
   }, [allotmentId]);
   const { resource, reload } = useLoad(load);
 
@@ -33,6 +56,7 @@ export default function AllotmentDetailPage() {
     try {
       await action();
       setPercent('');
+      setProgressError(undefined);
       setProgressNote('');
       setHandoverNote('');
       reload();
@@ -46,7 +70,11 @@ export default function AllotmentDetailPage() {
 
   async function addProgress() {
     const value = Number(percent);
-    if (!Number.isInteger(value) || value < 0 || value > 100) return;
+    if (!Number.isInteger(value) || value < 0 || value > 100) {
+      setProgressError('Tiến độ phải là số nguyên từ 0 đến 100%.');
+      return;
+    }
+    setProgressError(undefined);
     await mutate(() => addAllotmentProgress(allotmentId, { percent: value, ...(progressNote.trim() ? { note: progressNote.trim() } : {}) }));
   }
 
@@ -79,7 +107,8 @@ export default function AllotmentDetailPage() {
               {canEdit && (
                 <form className="grid gap-3 rounded-control border border-paper-edge p-4" onSubmit={(event) => { event.preventDefault(); void addProgress(); }}>
                   <h2 className="font-semibold">Cập nhật tiến độ</h2>
-                  <FormField label="Phần trăm hoàn thành" required><Input type="number" min="0" max="100" step="1" value={percent} onChange={(event) => setPercent(event.target.value)} /></FormField>
+                  <FormField label="Phần trăm hoàn thành" required><Input aria-invalid={progressError ? true : undefined} type="number" min="0" max="100" step="1" value={percent} onChange={(event) => { setPercent(event.target.value); setProgressError(undefined); }} /></FormField>
+                  {progressError && <p className="text-sm text-danger" role="alert">{progressError}</p>}
                   <FormField label="Ghi chú"><Textarea maxLength={500} value={progressNote} onChange={(event) => setProgressNote(event.target.value)} /></FormField>
                   <Button loading={pending} disabled={percent === ''}>Lưu tiến độ</Button>
                 </form>
@@ -87,6 +116,7 @@ export default function AllotmentDetailPage() {
             </Card>
             <Card padded className="grid gap-4">
               <h2 className="font-display text-xl font-bold">Lô sản xuất</h2>
+              {resource.data.batchError != null && <ErrorBanner error={resource.data.batchError} onRetry={reload} />}
               {allotment.batches.length ? <ul className="grid gap-2">{allotment.batches.map((batch) => <li className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-paper-edge p-3" key={batch.id}><div><Link className="font-semibold text-brand underline" to={batch.publicUrl}>Lô {batch.code}</Link><p className="text-sm text-ink-muted">{batch.productName}</p></div><div className="flex items-center gap-2"><StatusBadge kind="batch" status={batch.status} />{canEdit && <Button size="sm" variant="danger" loading={pending} onClick={() => void mutate(() => unlinkAllotmentBatch(allotment.id, batch.id))}>Gỡ lô</Button>}</div></li>)}</ul> : <p className="text-sm text-ink-muted">Chưa gắn lô nào.</p>}
               {canEdit && <div className="flex flex-wrap items-end gap-3"><FormField className="min-w-56 flex-1" label="Chọn lô của xưởng"><Select value={batchId} onChange={(event) => setBatchId(event.target.value)}><option value="">Chọn lô</option>{availableBatches.filter((item) => !attachedIds.has(item.id)).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.product.name}</option>)}</Select></FormField><Button disabled={!batchId} loading={pending} onClick={() => void mutate(async () => { await linkAllotmentBatch(allotment.id, batchId); setBatchId(''); })}>Gắn lô</Button></div>}
             </Card>
