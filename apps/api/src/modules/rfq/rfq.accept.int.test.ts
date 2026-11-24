@@ -223,7 +223,8 @@ describe('TASK-RFQ-07 accept bids', () => {
     expect(tooLittle.status).toBe(409);
     expect(tooLittle.body.code).toBe('ERR-RFQ-10');
     expect(tooLittle.body.details.bids).toHaveLength(2);
-    expect(tooLittle.body.details.bids[0]).toMatchObject({
+    const selectedBidRow = tooLittle.body.details.bids.find((bid: { id: string }) => bid.id === insufficient.bidIds[0]);
+    expect(selectedBidRow).toMatchObject({
       artisan: { id: expect.any(String), name: expect.any(String), slug: expect.any(String) },
       currentVersion: 1,
       unitPrice: 10_000,
