@@ -1,14 +1,21 @@
-import { afterAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createArtisan, createQuoteRequest, createUser, describeDb, resetDb } from '../../test';
 import { prisma } from '../shared/db/prisma';
 import { lockRow, withTx } from '../shared/db/tx';
+import { connectRedis, redis } from '../shared/redis/client';
+import * as rfq from '../modules/rfq';
+import { expiryCandidateWhere } from '../modules/rfq';
 import { expireQuoteRequests } from './expireQuoteRequests';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describeDb('expireQuoteRequests', () => {
+  beforeAll(connectRedis);
   beforeEach(resetDb);
-  afterAll(() => prisma.$disconnect());
+  afterAll(async () => {
+    await prisma.$disconnect();
+    redis.disconnect();
+  });
 
   it('expires due requests through ST-07 and ignores requests that are not due', async () => {
     const buyer = await createUser();
@@ -100,7 +107,7 @@ describeDb('expireQuoteRequests', () => {
     ).resolves.toEqual([buyer.id, artisan.id].sort().map((recipientId) => ({ recipientId })));
   });
 
-  it('rechecks ST-08 after locking and leaves a recent Bidding request open', async () => {
+  it('excludes a recent Bidding request with bids from expiry candidates', async () => {
     const buyer = await createUser();
     const artisan = await createArtisan();
     const request = await createQuoteRequest({
@@ -111,6 +118,12 @@ describeDb('expireQuoteRequests', () => {
     });
     await prisma.bid.create({ data: { quoteRequestId: request.id, artisanId: artisan.id } });
 
+    const candidates = await prisma.quoteRequest.findMany({
+      where: expiryCandidateWhere(new Date()),
+      select: { id: true },
+    });
+    expect(candidates.map(({ id }) => id)).not.toContain(request.id);
+
     await expireQuoteRequests();
 
     await expect(
@@ -118,6 +131,68 @@ describeDb('expireQuoteRequests', () => {
     ).resolves.toMatchObject({ status: 'BIDDING', expiredAt: null, version: request.version });
     expect(await prisma.statusHistory.count({ where: { quoteRequestId: request.id } })).toBe(0);
     expect(await prisma.notification.count({ where: { quoteRequestId: request.id } })).toBe(0);
+  });
+
+  it('continues processing after one candidate fails', async () => {
+    const buyer = await createUser();
+    const failed = await createQuoteRequest({
+      buyerId: buyer.id,
+      status: 'SENT',
+      bidClosesAt: new Date(Date.now() - 60_000),
+    });
+    const next = await createQuoteRequest({
+      buyerId: buyer.id,
+      status: 'SENT',
+      bidClosesAt: new Date(Date.now() - 60_000),
+    });
+    const orderedIds = (
+      await prisma.quoteRequest.findMany({
+        where: expiryCandidateWhere(new Date()),
+        orderBy: { id: 'asc' },
+        select: { id: true },
+      })
+    ).map(({ id }) => id);
+    expect(new Set(orderedIds)).toEqual(new Set([failed.id, next.id]));
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(rfq, 'expireIfDue').mockRejectedValueOnce(new Error('temporary row failure'));
+
+    try {
+      await expireQuoteRequests();
+    } finally {
+      vi.restoreAllMocks();
+    }
+
+    expect(logError).toHaveBeenCalledWith(
+      '[job:expire-rfq]',
+      orderedIds[0],
+      expect.objectContaining({ message: 'temporary row failure' }),
+    );
+    const failedId = orderedIds[0];
+    const processedId = orderedIds[1];
+    await expect(
+      prisma.quoteRequest.findUniqueOrThrow({ where: { id: failedId } }),
+    ).resolves.toMatchObject({ status: 'SENT' });
+    await expect(
+      prisma.quoteRequest.findUniqueOrThrow({ where: { id: processedId } }),
+    ).resolves.toMatchObject({ status: 'EXPIRED' });
+  });
+
+  it('invalidates Guest detail and list caches after expiry commits', async () => {
+    const buyer = await createUser();
+    const request = await createQuoteRequest({
+      buyerId: buyer.id,
+      status: 'SENT',
+      bidClosesAt: new Date(Date.now() - 60_000),
+    });
+    const detailKey = `cache:rfq:guest:${request.id}`;
+    const listKey = 'cache:rfq:guest:list:expiry-test';
+    await redis.set(detailKey, 'stale-detail', 'EX', 30);
+    await redis.set(listKey, 'stale-list', 'EX', 30);
+
+    await expireQuoteRequests();
+
+    await expect(redis.exists(detailKey)).resolves.toBe(0);
+    await expect(redis.exists(listKey)).resolves.toBe(0);
   });
 
   it('skips a locked request without blocking and processes it on the next run', async () => {
@@ -141,8 +216,11 @@ describeDb('expireQuoteRequests', () => {
       releaseLock = resolve;
     });
     const holder = withTx(async (tx) => {
-      expect(await lockRow(tx, 'QuoteRequest', lockedRequest.id)).toBe(true);
-      signalLocked();
+      try {
+        expect(await lockRow(tx, 'QuoteRequest', lockedRequest.id)).toBe(true);
+      } finally {
+        signalLocked();
+      }
       await released;
     });
     await locked;

@@ -47,6 +47,19 @@ type Publishable = Pick<
   | 'postedAt'
 >;
 
+/** Expire an eligible request under its row lock and clear Guest read caches after commit. */
+export async function expireIfDue(requestId: string): Promise<void> {
+  const result = await withRequestLock(
+    requestId,
+    async (tx) => {
+      const request = await repo.findForWrite(tx, requestId);
+      return request?.status === 'EXPIRED';
+    },
+    { skipLocked: true, continueAfterExpiry: true },
+  );
+  if (result.found && result.value) await invalidateGuestReads(requestId);
+}
+
 const hasOwn = <K extends PropertyKey>(value: object, key: K): value is Record<K, unknown> =>
   Object.prototype.hasOwnProperty.call(value, key);
 
