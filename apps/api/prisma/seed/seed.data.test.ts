@@ -17,7 +17,7 @@ import {
 import { ASSET_DIR, loadWorkshops, workshopImages } from './seed.workshops';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
-const village = { lat: 21.035, lng: 105.601, radiusKm: 5 };
+const village = { lat: 21.0346, lng: 105.6054, radiusKm: 5 };
 const showrooms = buildShowrooms(DEMO_SEED, asOf, village);
 const { products, batches } = buildCatalog(DEMO_SEED, asOf, showrooms);
 

@@ -3,11 +3,11 @@
   "source": "https://quatchangson.vn; Hà Nội Online (\"Nghệ nhân Hà Nội: Quạt Chàng Sơn - Nếp gấp thời gian\"); Báo Nhân Dân",
   "name": "Quạt Chàng Sơn – Cô Tuấn",
   "ownerName": "Nguyễn Thị Tuấn",
-  "address": "Xóm Đình, thôn 3, Chàng Sơn, xã Tây Phương, Hà Nội",
+  "address": "Số 37 Xóm Đình, thôn Chàng Sơn, xã Tây Phương, Hà Nội",
   "location": {
-    "lat": 21.0342,
-    "lng": 105.6006,
-    "note": "Ước lượng trong lõi làng (Xóm Đình, thôn 3); cần xác nhận với xưởng"
+    "lat": 21.0349127,
+    "lng": 105.6066738,
+    "note": "Google Maps: Quạt Chàng Sơn, Số 37, Xóm Đình"
   },
   "acceptsVisitors": true,
   "story": "Cơ sở quạt giấy của nghệ nhân Nguyễn Thị Tuấn (sinh năm 1960) ở Xóm Đình, thôn 3, làng Chàng Sơn. Gắn bó với quạt giấy từ nhỏ, đến năm 50 tuổi cô mới thực sự khởi nghiệp với nghề. Khoảng năm 2010, khi làng nghề chạy theo số lượng khiến chất lượng giảm sút, cô cùng con trai tìm tòi, cải tiến từ khung, vải, chốt quạt đến màu nan để nâng giá trị chiếc quạt Chàng Sơn. Xưởng đưa danh lam thắng cảnh Hà Nội lên mặt quạt, nhận làm quạt đặt riêng (quạt gỗ ngọc am, quạt khổ lớn phối mây tre đan và vẽ tay), thiết kế lại không gian trưng bày ngay tại làng và đón học sinh, du khách trong và ngoài nước đến trải nghiệm làm quạt.",
@@ -262,7 +262,7 @@
       "product": "thu-phap-tam",
       "status": "IN_PRODUCTION",
       "quantity": 500,
-      "note": "Lô quạt thư pháp đặt cho đoàn khách trải nghiệm. Đủ 9 mốc, dùng cho kịch bản K2.",
+      "note": "Lô quạt thư pháp chữ Tâm đặt làm quà cho đoàn khách trải nghiệm tại xưởng.",
       "milestones": [
         {
           "stage": "Chọn tre / nứa",

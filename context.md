@@ -187,7 +187,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 **Dữ liệu demo (người chấm nhìn thấy trước tiên)**
 - ~~Giá tham khảo là ước lượng~~ đã đối chiếu với báo (giấy 30–50 nghìn, sơn dầu của Đoàn ≥ 1,5 triệu; `CREDITS.md`). Còn: giá quạt vải / quạt tranh 1 m của Từ Tâm chưa có nguồn, hỏi xưởng.
-- ~~Tọa độ giả~~ OI-DES-06 đã đóng: tâm làng 21.0350, 105.6010 (cũ là chùa Tây Phương); Từ Tâm dùng tọa độ Google Maps thật. Còn: Cô Tuấn, Đoàn, bà Thuận là vị trí ước lượng (`location.note`), hỏi xưởng.
+- ~~Tọa độ giả~~ OI-DES-06 đã đóng: tâm làng = Đình Chàng Sơn 21.0346, 105.6054 (cũ là chùa Tây Phương); Từ Tâm dùng tọa độ Google Maps thật. Còn: Cô Tuấn đã có tọa độ Google Maps (Số 37 Xóm Đình); Đoàn, bà Thuận vẫn là vị trí ước lượng (`location.note`), hỏi xưởng.
 - ~~Ảnh Đoàn mờ~~ đã phóng to ×2 (Lanczos + làm nét). Vẫn nên xin ảnh gốc lớn hơn.
 - ~~Dấu DANTRI, H1~~ đã cắt bỏ.
 - ~~K2 lặp ảnh~~ lô K2 có 18 ảnh khác nhau, mô tả từng công đoạn cụ thể (có test).

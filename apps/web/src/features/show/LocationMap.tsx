@@ -42,7 +42,7 @@ export function ReducedMotionMapKeyboard() {
 }
 
 // Tâm làng Chàng Sơn, khớp VILLAGE_CENTER_* của API (OI-DES-06).
-const villageCenter: LatLngTuple = [21.035, 105.601];
+const villageCenter: LatLngTuple = [21.0346, 105.6054];
 const workshopIcon = icon({
   iconUrl: markerUrl,
   iconRetinaUrl: markerRetinaUrl,

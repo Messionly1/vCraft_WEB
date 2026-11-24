@@ -4,7 +4,7 @@ Mỗi xưởng trong `workshops/` cần một bằng chứng đồng ý (ảnh c
 
 | Xưởng | Liên hệ công khai | Hỏi thêm | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| Quạt Chàng Sơn – Cô Tuấn | Zalo trên quatchangson.vn | Tọa độ xưởng (Xóm Đình, thôn 3), giá sỉ quạt giấy | Nhóm báo đã đồng ý (24/11) | Chưa lưu |
+| Quạt Chàng Sơn – Cô Tuấn | Zalo trên quatchangson.vn | Giá sỉ quạt giấy (tọa độ đã có: Số 37 Xóm Đình) | Nhóm báo đã đồng ý (24/11) | Chưa lưu |
 | Xưởng Quạt Từ Tâm | Hotline / Zalo trên quattutam.vn/lien-he | Giá sỉ quạt vải, quạt tranh 1 m; dùng ảnh báo Dân trí, Hà Nội Mới về xưởng | Nhóm báo đã đồng ý (24/11) | Chưa lưu |
 | Quạt nghệ thuật Dương Văn Đoàn | Chưa có (chỉ có báo chí) | Địa chỉ, ảnh tác phẩm độ phân giải cao, giá quạt trang trí | Chưa liên hệ | – |
 | Cơ sở bà Nguyễn Thị Thuận | Chưa có (công ty của con gái bà, theo Dân Việt) | Địa chỉ, ảnh sản phẩm, giá | Chưa liên hệ | – |
