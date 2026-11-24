@@ -5,6 +5,8 @@ coverage/
 .env
 .env.*
 !.env.example
+!deploy/.env.prod.example
+deploy/.env.prod
 uploads/
 apps/api/uploads/
 apps/api/uploads-test/
