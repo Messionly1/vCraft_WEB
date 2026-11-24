@@ -1,0 +1,10 @@
+include /etc/nginx/vcraft/common.conf;
+
+server {
+    listen 80;
+    server_name ${DOMAIN};
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    include /etc/nginx/vcraft/site.conf;
+}

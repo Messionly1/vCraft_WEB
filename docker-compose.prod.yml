@@ -1,0 +1,6 @@
+name: vcraft-prod
+# Load interpolation variables for bare compose commands (including the seed).
+include:
+  - path: deploy/compose.yml
+    project_directory: .
+    env_file: deploy/.env.prod
