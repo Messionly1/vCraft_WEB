@@ -1,0 +1,126 @@
+import { useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { useLoad } from '../../shared/api/useLoad';
+import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
+import {
+  ButtonLink,
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorBanner,
+  PageHeader,
+  SkeletonGrid,
+  StatusBadge,
+} from '../../shared/ui';
+import { getMyShowroom, listMySubmittedBids, listQuoteRequests } from './api';
+
+export default function ArtisanDashboardPage() {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [showroom, requests, bids] = await Promise.all([
+      getMyShowroom(signal),
+      listQuoteRequests({ state: 'OPEN', page: 1 }, signal),
+      listMySubmittedBids(signal),
+    ]);
+    return {
+      showroom,
+      requests: requests.items.filter(({ isMatch }) => isMatch).slice(0, 4),
+      bids: bids.items.slice(0, 4),
+    };
+  }, []);
+  const { resource, reload } = useLoad(load);
+  return (
+    <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Bảng làm việc xưởng"
+        description="Theo dõi showroom, yêu cầu phù hợp và báo giá đang chờ."
+      />
+      {resource.status === 'loading' && <SkeletonGrid count={4} />}
+      {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+      {resource.status === 'ready' && (
+        <>
+          <Card padded className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm text-ink-muted">Showroom</p>
+              <h2 className="font-display text-xl font-semibold">{resource.data.showroom.name}</h2>
+              <div className="mt-2">
+                <StatusBadge kind="showroom" status={resource.data.showroom.status} />
+              </div>
+              {resource.data.showroom.missingForPublish.length > 0 && (
+                <p className="mt-2 text-sm text-warning">
+                  Còn {resource.data.showroom.missingForPublish.length} mục cần hoàn thiện để công
+                  khai.
+                </p>
+              )}
+            </div>
+            <ButtonLink to="/xuong/showroom" variant="secondary">
+              Quản lý showroom
+            </ButtonLink>
+          </Card>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <section className="grid content-start gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-semibold">Yêu cầu phù hợp mới</h2>
+                <Link to="/san-yeu-cau" className="text-sm font-semibold text-brand">
+                  Xem sàn
+                </Link>
+              </div>
+              {resource.data.requests.length ? (
+                <ul className="grid gap-3">
+                  {resource.data.requests.map((item) => (
+                    <Card as="li" key={item.id}>
+                      <CardBody>
+                        <Link
+                          className="font-semibold text-brand-dark hover:text-accent"
+                          to={`/san-yeu-cau/${item.id}`}
+                        >
+                          {item.title}
+                        </Link>
+                        <p className="text-sm text-ink-muted">
+                          {formatThousands(item.quantity)} chiếc · hạn{' '}
+                          {formatCalendarDate(item.bidDeadline)}
+                        </p>
+                      </CardBody>
+                    </Card>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="Chưa có yêu cầu phù hợp mới" />
+              )}
+            </section>
+            <section className="grid content-start gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-semibold">Báo giá đang chờ</h2>
+                <Link to="/xuong/bao-gia" className="text-sm font-semibold text-brand">
+                  Xem tất cả
+                </Link>
+              </div>
+              {resource.data.bids.length ? (
+                <ul className="grid gap-3">
+                  {resource.data.bids.map((bid) => (
+                    <Card as="li" key={bid.id}>
+                      <CardBody>
+                        <Link
+                          className="font-semibold text-brand-dark hover:text-accent"
+                          to={`/xuong/bao-gia/${bid.id}`}
+                        >
+                          {bid.quoteRequest.title}
+                        </Link>
+                        <p className="text-sm text-ink-muted">
+                          {formatThousands(bid.quantity)} chiếc · {formatVnd(bid.unitPrice)}/chiếc ·
+                          hoàn thành {formatCalendarDate(bid.completionDate)}
+                        </p>
+                        <StatusBadge kind="bid" status={bid.status} />
+                      </CardBody>
+                    </Card>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="Chưa có báo giá đang chờ" />
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

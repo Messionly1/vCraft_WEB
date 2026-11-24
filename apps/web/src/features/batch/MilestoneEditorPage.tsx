@@ -107,6 +107,7 @@ function MilestoneForm({
                 <FormField label="Công đoạn" required error={fields.stageId}>
                   <Select value={stage} onChange={(event) => setStage(event.target.value)}>
                     <option value="">Chọn công đoạn</option>
+                    {options.length === 0 && <option disabled>Chưa có công đoạn mẫu</option>}
                     {options.map(({ id, name }) => (
                       <option value={id} key={id}>
                         {name}
@@ -213,6 +214,13 @@ function MilestoneEditor() {
           </div>
           <Skeleton className="h-32" />
           <Skeleton className="h-24" />
+          {milestoneId && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((item) => (
+                <Skeleton key={item} className="aspect-square" />
+              ))}
+            </div>
+          )}
           <Skeleton className="min-h-touch w-24" />
         </Card>
       )}

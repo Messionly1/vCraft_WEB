@@ -131,8 +131,7 @@ function limitError(n: number): AppError {
 }
 
 function cannotClear(field: keyof typeof publishLabels): AppError {
-  const message = showErrors.messages['ERR-SHOW-08'].replace('{tên trường}', publishLabels[field]);
-  return new AppError('ERR-SHOW-08', message);
+  return showErrors.create('ERR-SHOW-08', { params: { 'tên trường': publishLabels[field] } });
 }
 
 function invalidField(field: string, message: string): AppError {

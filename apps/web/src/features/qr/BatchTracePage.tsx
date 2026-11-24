@@ -45,7 +45,10 @@ export default function BatchTracePage() {
             <SkeletonText lines={5} />
           </CardBody>
         </Card>
-        <MilestoneTimelineSkeleton />
+        <div className="grid gap-4">
+          <Skeleton className="h-8 w-44" />
+          <MilestoneTimelineSkeleton />
+        </div>
       </section>
     );
   }
@@ -94,6 +97,7 @@ export default function BatchTracePage() {
           priority
           variant="large"
           ratio="16/9"
+          sizes="(min-width: 768px) 718px, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"
         />
         <div className="grid gap-3 p-4 sm:p-6">
           <p className="text-sm font-medium text-brand">Truy xuất nguồn gốc</p>

@@ -1,0 +1,50 @@
+import { Link } from 'react-router-dom';
+import type { Schemas } from '../../shared/api/client';
+import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
+import { Card, CardBody, StatusBadge } from '../../shared/ui';
+
+export function RequestCard({ item }: { item: Schemas['QuoteRequestSummary'] }) {
+  return (
+    <Card as="li" interactive className="h-full min-w-0">
+      <CardBody className="h-full gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <Link
+            to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
+            className="min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+          >
+            {item.title}
+          </Link>
+          <StatusBadge kind="quoteRequest" status={item.status} />
+        </div>
+        <p className="text-sm text-ink-muted">
+          {item.category?.name ?? 'Chưa phân loại'} · {formatThousands(item.quantity)} chiếc
+        </p>
+        <dl className="grid grid-cols-2 gap-2 text-sm">
+          <div>
+            <dt className="text-ink-muted">Hạn nhận báo giá</dt>
+            <dd className="font-medium">{formatCalendarDate(item.bidDeadline)}</dd>
+          </div>
+          <div>
+            <dt className="text-ink-muted">Báo giá hiệu lực</dt>
+            <dd className="font-medium">{item.bidCount}</dd>
+          </div>
+        </dl>
+        <div className="mt-auto flex flex-wrap gap-2 text-xs font-semibold">
+          {item.isMatch && (
+            <span className="rounded-pill bg-success-soft px-2.5 py-1 text-success">Phù hợp</span>
+          )}
+          {item.hasMyBid && (
+            <span className="rounded-pill bg-brand-100 px-2.5 py-1 text-brand-800">
+              Bạn đã báo giá
+            </span>
+          )}
+          {!item.isAcceptingBids && ['SENT', 'BIDDING'].includes(item.status) && (
+            <span className="rounded-pill bg-warning-soft px-2.5 py-1 text-warning">
+              Đã hết hạn nhận báo giá
+            </span>
+          )}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}

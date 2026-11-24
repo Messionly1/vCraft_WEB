@@ -237,7 +237,26 @@ export async function findMatchingShowroom(ownerId: string, criteria: MatchCrite
   const conditions = specialtyConditions(criteria);
   if (!conditions.length) return null;
   return prisma.showroom.findUnique({
-    where: { ownerId, OR: conditions },
+    where: {
+      ownerId,
+      OR: conditions,
+      owner: { role: 'ARTISAN', status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
+    },
     select: { id: true },
+  });
+}
+
+/** One bounded query used by RFQ's match-first board ordering. */
+export function findMatchProfile(ownerId: string) {
+  return prisma.showroom.findUnique({
+    where: {
+      ownerId,
+      owner: { role: 'ARTISAN', status: 'ACTIVE', artisanProfile: { status: 'APPROVED' } },
+    },
+    select: {
+      categories: { select: { id: true } },
+      stages: { select: { id: true } },
+      products: { select: { id: true } },
+    },
   });
 }

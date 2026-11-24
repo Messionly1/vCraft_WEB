@@ -194,7 +194,16 @@ export function CustomizeTab({ showroom }: { showroom: Showroom }) {
     return (
       <div role="status" aria-label="Đang tải sản phẩm công khai" className="grid gap-2">
         {[0, 1, 2].map((row) => (
-          <Skeleton key={row} className="h-16" />
+          <div
+            key={row}
+            className="flex flex-wrap items-center gap-2 rounded-card border border-paper-edge p-2"
+          >
+            <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2">
+              <Skeleton className="aspect-square w-12 shrink-0" />
+              <Skeleton className="h-4 w-24 max-w-full" />
+            </div>
+            <Skeleton className="min-h-touch w-28" />
+          </div>
         ))}
       </div>
     );

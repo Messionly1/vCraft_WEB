@@ -1,6 +1,7 @@
 import type { QuoteRequest } from '@prisma/client';
 import type { Tx } from '../../shared/db/prisma';
 import { notifyMany } from '../ntf';
+import { rfqNotificationSummaries } from './rfq.notifications';
 import { transition } from './rfq.state';
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
@@ -48,7 +49,7 @@ export async function applyExpiryIfDue(
     [request.buyerId, ...new Set(submitted.map((bid) => bid.artisanId))].map((recipientId) => ({
       recipientId,
       type: 'NTF_10',
-      summary: `Yêu cầu ${request.title} đã hết hạn`,
+      summary: rfqNotificationSummaries.requestExpired(request.title),
       targetType: 'QUOTE_REQUEST',
       targetId: request.id,
       quoteRequestId: request.id,
