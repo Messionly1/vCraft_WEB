@@ -1,0 +1,8 @@
+include /etc/nginx/vcraft/common.conf;
+
+server {
+    listen 80;
+    server_name ${DOMAIN};
+    set $public_scheme https;
+    include /etc/nginx/vcraft/site.conf;
+}
