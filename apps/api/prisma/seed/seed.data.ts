@@ -37,8 +37,9 @@ export function createRandom(seed: number) {
 // Khớp số ảnh thật trong prisma/seed/assets/<context>/.
 export const IMAGE_POOLS = { SHOWROOM: 24, PRODUCT: 16, MILESTONE: 15 } as const;
 export type ImageContext = keyof typeof IMAGE_POOLS;
+// "v2": ảnh thật thay ảnh SVG. Đổi ID để URL đổi, vì /media trả `immutable` nên trình duyệt giữ ảnh cũ.
 export const imageId = (context: ImageContext, index: number) =>
-  fixtureId(`image:${context}:${index}`);
+  fixtureId(`image:v2:${context}:${index}`);
 
 const families = ['Nguyễn', 'Trần', 'Đỗ', 'Phạm', 'Lê', 'Vũ', 'Hoàng', 'Bùi', 'Đặng', 'Đinh'];
 const households = [
@@ -360,4 +361,61 @@ export function buildCatalog(
     };
   });
   return { products, batches };
+}
+
+/**
+ * `demo` (mặc định): ít hộ, mỗi hộ có ảnh bìa thật riêng, dùng khi trình bày.
+ * `perf` (`npm run seed -- --perf`): 50 hộ, 500 sản phẩm, 60 lô cho NFR-01.1 (design §12.1).
+ */
+export type SeedProfile = 'demo' | 'perf';
+
+export function seedProfile(
+  argv: readonly string[] = process.argv,
+  value = process.env.SEED_PROFILE,
+): SeedProfile {
+  return argv.includes('--perf') || value === 'perf' ? 'perf' : 'demo';
+}
+
+// 10 hộ đầu có ảnh bìa riêng; giữ hộ bị khóa (50) và hộ Nháp (51) cho kịch bản K7.
+const DEMO_HOUSEHOLDS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 50, 51]);
+const DEMO_PUBLIC_PER_SHOWROOM = 4;
+
+/** Bộ dữ liệu theo profile. Bộ demo là tập con của bộ perf nên ID giữ nguyên giữa hai chế độ. */
+export function buildFixtures(seed: number, asOf: Date, village: Village, profile: SeedProfile) {
+  const all = buildShowrooms(seed, asOf, village);
+  const catalog = buildCatalog(seed, asOf, all);
+  if (profile === 'perf') {
+    return { showrooms: all, ...catalog, hiddenShowroomIds: [], hiddenProductIds: [] };
+  }
+
+  const showrooms = all.filter((_, index) => DEMO_HOUSEHOLDS.has(index));
+  const kept = new Set(showrooms.map(({ showroom }) => showroom.id));
+  const batches = catalog.batches.filter(({ showroomId }) => kept.has(showroomId));
+  const batchProducts = new Set(batches.map(({ productId }) => productId));
+  const publicShown = new Map<string, number>();
+  const products = catalog.products.filter(({ id, showroomId, status }) => {
+    if (!kept.has(showroomId)) return false;
+    if (status !== 'PUBLIC' || batchProducts.has(id)) return true;
+    const shown = publicShown.get(showroomId) ?? 0;
+    publicShown.set(showroomId, shown + 1);
+    return shown < DEMO_PUBLIC_PER_SHOWROOM;
+  });
+  // Đánh lại thứ tự bộ sưu tập liền mạch 1..n sau khi lọc.
+  for (const showroomId of kept) {
+    products
+      .filter((product) => product.showroomId === showroomId)
+      .sort((a, b) => a.collectionOrder - b.collectionOrder)
+      .forEach((product, index) => {
+        product.collectionOrder = index + 1;
+      });
+  }
+  const hiddenShowroomIds = all
+    .filter(({ showroom }) => !kept.has(showroom.id))
+    .map(({ showroom }) => showroom.id);
+  // Sản phẩm seed của hộ còn giữ nhưng không thuộc bộ demo (có thể còn từ lần seed perf trước).
+  const keptProducts = new Set(products.map(({ id }) => id));
+  const hiddenProductIds = catalog.products
+    .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
+    .map(({ id }) => id);
+  return { showrooms, products, batches, hiddenShowroomIds, hiddenProductIds };
 }

@@ -3,7 +3,14 @@ import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { buildCatalog, buildShowrooms, DEMO_SEED, demoReferenceDate } from './seed.data';
+import {
+  buildCatalog,
+  buildFixtures,
+  buildShowrooms,
+  DEMO_SEED,
+  demoReferenceDate,
+  seedProfile,
+} from './seed.data';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
 const village = { lat: 21.02, lng: 105.585, radiusKm: 5 };
@@ -174,11 +181,57 @@ describe('buildCatalog', () => {
     }
   });
 
+  it('keeps the full dataset in the perf profile', () => {
+    const perf = buildFixtures(DEMO_SEED, asOf, village, 'perf');
+    expect(perf.showrooms).toEqual(showrooms);
+    expect(perf.products).toEqual(products);
+    expect(perf.batches).toEqual(batches);
+    expect(perf.hiddenShowroomIds).toEqual([]);
+    expect(perf.hiddenProductIds).toEqual([]);
+  });
+
+  it('picks the profile from --perf or SEED_PROFILE, demo by default', () => {
+    expect(seedProfile([], undefined)).toBe('demo');
+    expect(seedProfile(['node', 'seed', '--perf'], undefined)).toBe('perf');
+    expect(seedProfile([], 'perf')).toBe('perf');
+  });
+
   it('repeats the same fixtures with the same seed and date', () => {
     const repeated = buildShowrooms(DEMO_SEED, asOf, village);
     expect(repeated).toEqual(showrooms);
     expect(buildCatalog(DEMO_SEED, asOf, repeated)).toEqual({ products, batches });
     expect(buildShowrooms(DEMO_SEED + 1, asOf, village)).not.toEqual(showrooms);
     expect(buildCatalog(DEMO_SEED + 1, asOf, repeated).products).not.toEqual(products);
+  });
+});
+
+describe('buildFixtures demo profile', () => {
+  const demo = buildFixtures(DEMO_SEED, asOf, village, 'demo');
+  const visible = demo.showrooms.filter(
+    ({ user, showroom }) => user.status === 'ACTIVE' && showroom.status === 'PUBLISHED',
+  );
+
+  it('shows a few households, each with its own cover photo, and keeps the K7 scenarios', () => {
+    expect(visible).toHaveLength(10);
+    expect(new Set(visible.map(({ showroom }) => showroom.coverImageId)).size).toBe(10);
+    expect(demo.showrooms.filter(({ user }) => user.status === 'LOCKED')).toHaveLength(1);
+    expect(demo.showrooms.filter(({ showroom }) => showroom.status === 'DRAFT')).toHaveLength(1);
+    expect(demo.hiddenShowroomIds).toHaveLength(showrooms.length - demo.showrooms.length);
+  });
+
+  it('keeps products and batches consistent with the kept households', () => {
+    const kept = new Set(demo.showrooms.map(({ showroom }) => showroom.id));
+    const productIds = new Set(demo.products.map(({ id }) => id));
+    expect(demo.products.every(({ showroomId }) => kept.has(showroomId))).toBe(true);
+    expect(demo.batches.every(({ productId }) => productIds.has(productId))).toBe(true);
+    expect(demo.batches.some(({ milestones }) => milestones.length === 9)).toBe(true);
+    expect(demo.hiddenProductIds.some((id) => productIds.has(id))).toBe(false);
+    for (const { showroom } of visible) {
+      const collection = demo.products.filter(({ showroomId }) => showroomId === showroom.id);
+      expect(collection.some(({ status }) => status === 'PUBLIC')).toBe(true);
+      expect(
+        collection.map(({ collectionOrder }) => collectionOrder).sort((a, b) => a - b),
+      ).toEqual(collection.map((_, index) => index + 1));
+    }
   });
 });
