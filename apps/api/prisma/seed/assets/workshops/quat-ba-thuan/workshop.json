@@ -1,0 +1,77 @@
+{
+  "slug": "quat-ba-thuan",
+  "source": "Báo Dân Việt, bài \"Giữa thời quạt máy, làng quạt Chàng Sơn vẫn bền bỉ giữ hồn nghề xuyên thế kỷ\"",
+  "name": "Cơ sở quạt bà Nguyễn Thị Thuận",
+  "ownerName": "Nguyễn Thị Thuận",
+  "address": "Thôn Chàng Sơn 2, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0336,
+    "lng": 105.6041,
+    "note": "Ước lượng gần Đình Chàng Sơn; không có trên Google Maps, cần hỏi xưởng"
+  },
+  "acceptsVisitors": true,
+  "story": "Bà Nguyễn Thị Thuận (sinh năm 1968) ở thôn Chàng Sơn 2 đã dành gần trọn cuộc đời cho những nan tre, tờ giấy; ký ức tuổi thơ của bà gắn với mùi hồ dán, mùi tre nứa. Nhờ công ty của con gái, quạt của gia đình đến được với nhiều khách hơn: quà tặng quảng cáo cho doanh nghiệp, quạt cho khách du lịch, quạt trang trí. Mọi giao dịch, quảng bá được thế hệ trẻ đưa lên website và mạng xã hội. Bà thường hướng dẫn các bé trải nghiệm làm quạt.",
+  "familyHistory": "Bà Thuận làm quen với công việc làm quạt giấy từ năm 10 tuổi. Thế hệ con cháu tiếp nối bằng cách đưa quạt Chàng Sơn lên các kênh bán hàng trực tuyến.",
+  "hours": [],
+  "artisans": [
+    {
+      "name": "Nguyễn Thị Thuận",
+      "bio": "Làm quạt giấy từ năm 10 tuổi, hướng dẫn trẻ em và du khách trải nghiệm làm quạt."
+    }
+  ],
+  "certificates": [
+    {
+      "name": "Chứng nhận của Hiệp hội Thủ công Mỹ nghệ và Làng nghề TP. Hà Nội",
+      "issuer": "Hiệp hội Thủ công Mỹ nghệ và Làng nghề TP. Hà Nội",
+      "issuedYear": 2023
+    }
+  ],
+  "gallery": [
+    "workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg",
+    "workshops/quat-ba-thuan/gallery/02-xuong.jpg",
+    "workshops/quat-ba-thuan/gallery/03-lam-quat.jpg",
+    "workshops/quat-ba-thuan/gallery/04-tre-em.jpg",
+    "workshops/quat-ba-thuan/gallery/05-chung-nhan.jpg"
+  ],
+  "products": [
+    {
+      "key": "vai-hoa-van",
+      "name": "Quạt vải in hoa văn nhiều màu",
+      "category": "Quạt vải / lụa",
+      "material": "Vải in, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 30000,
+      "featured": true,
+      "description": "Quạt vải in thư pháp và hoa văn nhiều màu (xanh, tím, đỏ, vàng), làm quà tặng du lịch và quà tặng doanh nghiệp.",
+      "images": [
+        "workshops/quat-ba-thuan/products/vai-hoa-van-1.jpg",
+        "workshops/quat-ba-thuan/products/vai-hoa-van-2.jpg"
+      ]
+    },
+    {
+      "key": "vai-do",
+      "name": "Quạt vải đỏ in chữ làm quà sự kiện",
+      "category": "Quạt vải / lụa",
+      "material": "Vải, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 25000,
+      "description": "Quạt vải đỏ in chữ, dán tay tại xưởng, đóng bó theo đơn số lượng lớn cho lễ hội và sự kiện.",
+      "images": [
+        "workshops/quat-ba-thuan/products/vai-do.jpg"
+      ]
+    },
+    {
+      "key": "trai-nghiem",
+      "name": "Quạt giấy trắng tự trang trí cho học sinh",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 15000,
+      "description": "Quạt giấy trắng để các bé tự vẽ, tô màu trong buổi trải nghiệm làm quạt.",
+      "images": [
+        "workshops/quat-ba-thuan/gallery/04-tre-em.jpg"
+      ]
+    }
+  ],
+  "batches": []
+}

@@ -2,16 +2,18 @@ import type { PrismaClient } from '@prisma/client';
 import { batchPublicUrl, generateBatchCode } from '../../src/modules/batch/batch.code';
 import { CATEGORIES, STAGES } from './prod.seed';
 import {
-  buildCatalog,
-  buildShowrooms,
+  buildFixtures,
   DEMO_OWNER_ID,
   DEMO_SEED,
   demoReferenceDate,
+  seedProfile,
 } from './seed.data';
 import { attachments } from './seed.images';
 import { DEMO_PASSWORD, village } from './show.seed';
 
 export async function seed(prisma: PrismaClient): Promise<void> {
+  const profile = seedProfile();
+  let emails: string[] = [];
   const traceUrl = await prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(3306, 4)`;
@@ -20,11 +22,13 @@ export async function seed(prisma: PrismaClient): Promise<void> {
         select: { createdAt: true },
       });
       const asOf = demoReferenceDate(owner.createdAt);
-      const { products, batches } = buildCatalog(
+      const { showrooms, products, batches, hiddenProductIds } = buildFixtures(
         DEMO_SEED,
         asOf,
-        buildShowrooms(DEMO_SEED, asOf, village),
+        village,
+        profile,
       );
+      emails = showrooms.map(({ user }) => user.email);
       const [categories, stages] = await Promise.all([
         tx.category.findMany({ where: { name: { in: CATEGORIES } } }),
         tx.processStage.findMany({ where: { name: { in: STAGES } } }),
@@ -52,6 +56,12 @@ export async function seed(prisma: PrismaClient): Promise<void> {
         // Giữ liên kết tới mẫu tham chiếu từ yêu cầu báo giá.
         await tx.product.update({ where: { id }, data });
       }
+
+      // Bộ demo trên DB từng seed bộ perf: sản phẩm thừa của các hộ còn lại chuyển sang Ẩn.
+      await tx.product.updateMany({
+        where: { id: { in: hiddenProductIds }, status: 'PUBLIC' },
+        data: { status: 'HIDDEN' },
+      });
 
       const batchIds = batches.map(({ id }) => id);
       const existingBatches = await tx.batch.findMany({
@@ -121,6 +131,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
   );
 
   console.log(`[seed] K2 trace URL: ${traceUrl}`);
-  console.log(`[seed] Artisan accounts: artisan01@demo.vcraft.vn through artisan52@demo.vcraft.vn`);
+  console.log(`[seed] Profile: ${profile} (${emails.length} households)`);
+  console.log(`[seed] Artisan accounts: ${emails[0]} … ${emails.at(-1)}`);
   console.log(`[seed] Demo password: ${DEMO_PASSWORD}`);
 }
