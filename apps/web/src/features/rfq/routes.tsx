@@ -30,19 +30,17 @@ export const rfqRoutes: RouteObject[] = [
   },
   {
     path: '/xuong/phan-viec',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage scr="SCR-30" title="Phần việc của tôi" owner="Huy" task="TASK-RFQ-08" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./MyAllotmentsPage')).default;
+      return { Component: () => <RequireRole roles={['ARTISAN']}><Page /></RequireRole> };
+    },
   },
   {
     path: '/xuong/phan-viec/:allotmentId',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage scr="SCR-31" title="Chi tiết phần việc" owner="Huy" task="TASK-RFQ-08" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./AllotmentDetailPage')).default;
+      return { Component: () => <RequireRole roles={['ARTISAN']}><Page /></RequireRole> };
+    },
   },
   {
     path: '/mua-si/yeu-cau',
@@ -85,11 +83,16 @@ export const rfqRoutes: RouteObject[] = [
   },
   {
     path: '/mua-si/yeu-cau/:requestId',
-    element: (
-      <RequireRole roles={['BUYER']}>
-        <PlaceholderPage scr="SCR-34" title="Quản lý yêu cầu" owner="Huy" task="TASK-RFQ-07" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./QuoteRequestManagementPage')).default;
+      return {
+        Component: () => (
+          <RequireRole roles={['BUYER']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
+    },
   },
   {
     path: '/quan-tri/dieu-phoi',

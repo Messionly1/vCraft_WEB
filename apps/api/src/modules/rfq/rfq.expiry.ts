@@ -4,7 +4,22 @@ import { notifyMany } from '../ntf';
 import { rfqNotificationSummaries } from './rfq.notifications';
 import { transition } from './rfq.state';
 
-const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+export const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+
+/** Select only requests that can transition to Expired at the supplied time. */
+export function expiryCandidateWhere(now: Date) {
+  return {
+    bidClosesAt: { lte: now },
+    OR: [
+      { status: 'SENT' as const },
+      {
+        status: 'BIDDING' as const,
+        bidClosesAt: { lte: new Date(now.getTime() - SEVEN_DAYS) },
+      },
+      { status: 'BIDDING' as const, bids: { none: { status: 'SUBMITTED' as const } } },
+    ],
+  };
+}
 
 /** Called only after QuoteRequest FOR UPDATE, in the same transaction. */
 export async function applyExpiryIfDue(
