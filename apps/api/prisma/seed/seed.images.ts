@@ -14,7 +14,14 @@ import {
   storageKeyOf,
   tempDirectory,
 } from '../../src/modules/media/media.storage';
-import { DEMO_OWNER_ID, IMAGE_POOLS, imageId, type ImageContext } from './seed.data';
+import {
+  DEMO_OWNER_ID,
+  IMAGE_POOLS,
+  imageId,
+  type ImageContext,
+  workshopImageId,
+} from './seed.data';
+import { ASSET_DIR, workshopImages } from './seed.workshops';
 
 const palettes = [
   ['#e9d6ad', '#a74336', '#643523'],
@@ -27,7 +34,6 @@ const palettes = [
 const variants = ['thumb.webp', 'medium.webp', 'large.webp'];
 
 // Ảnh thật đặt ở assets/<showroom|product|milestone>/. Thư mục rỗng thì dùng ảnh vẽ SVG bên dưới.
-const ASSET_DIR = path.join(__dirname, 'assets');
 const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
 const photoLists = new Map<ImageContext, Promise<string[]>>();
 
@@ -51,8 +57,12 @@ function photosOf(context: ImageContext) {
 async function demoSource(context: ImageContext, index: number) {
   const photos = await photosOf(context);
   if (photos.length === 0) return sourceImage(context, index);
-  // Chuẩn hóa: xoay theo EXIF, bỏ metadata, cạnh dài tối đa 2000px, JPEG để tệp gốc nhẹ.
-  return sharp(await readFile(photos[index % photos.length]!))
+  return normalizePhoto(photos[index % photos.length]!);
+}
+
+// Chuẩn hóa: xoay theo EXIF, bỏ metadata, cạnh dài tối đa 2000px, JPEG để tệp gốc nhẹ.
+async function normalizePhoto(file: string) {
+  return sharp(await readFile(file))
     .rotate()
     .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: 85, mozjpeg: true })
@@ -116,16 +126,20 @@ function sourceImage(context: ImageContext, index: number) {
   return sharp(svg).flatten({ background: table }).png().toBuffer();
 }
 
+type ImageSource = {
+  id: string;
+  context: ImageContext;
+  ext: 'jpg' | 'png';
+  originalName: string;
+  load: () => Promise<Buffer>;
+};
+
 async function storeImage(
-  context: ImageContext,
-  index: number,
+  { id, context, ext, originalName, load }: ImageSource,
   createdAt: Date,
 ): Promise<Prisma.MediaAssetCreateManyInput> {
-  const id = imageId(context, index);
   const storageKey = storageKeyOf(id, createdAt);
   const visibility = 'PUBLIC';
-  const photos = await photosOf(context);
-  const ext = photos.length > 0 ? 'jpg' : 'png';
   const { directory, original } = pathsOf(storageKey, visibility, ext);
   const originalPath = original!;
   const filesPresent = await Promise.all(
@@ -138,7 +152,7 @@ async function storeImage(
   );
 
   if (filesPresent.some((present) => !present)) {
-    const source = await demoSource(context, index);
+    const source = await load();
     const inspected = await inspectFile(source, source.length, context);
     if (!inspected.ok || inspected.kind !== 'IMAGE') throw new Error(`Invalid demo image ${id}`);
     const temp = await mkdtemp(path.join(tempDirectory(), 'demo-'));
@@ -167,7 +181,7 @@ async function storeImage(
     kind: 'IMAGE',
     visibility,
     storageKey,
-    originalName: `demo-${context.toLowerCase()}-${index + 1}.${ext}`,
+    originalName,
     mimeType: ext === 'jpg' ? 'image/jpeg' : 'image/png',
     sizeBytes: size,
     width,
@@ -177,14 +191,40 @@ async function storeImage(
   };
 }
 
-export async function prepareDemoImages() {
+async function poolSources(): Promise<ImageSource[]> {
+  const contexts = Object.keys(IMAGE_POOLS) as ImageContext[];
+  const hasPhotos = await Promise.all(contexts.map(async (c) => (await photosOf(c)).length > 0));
+  return contexts.flatMap((context, c) =>
+    Array.from({ length: IMAGE_POOLS[context] }, (_, index) => {
+      const ext = hasPhotos[c] ? ('jpg' as const) : ('png' as const);
+      return {
+        id: imageId(context, index),
+        context,
+        ext,
+        originalName: `demo-${context.toLowerCase()}-${index + 1}.${ext}`,
+        load: () => demoSource(context, index),
+      };
+    }),
+  );
+}
+
+function workshopSources(): ImageSource[] {
+  return workshopImages().map(({ file, context }) => ({
+    id: workshopImageId(file),
+    context,
+    ext: 'jpg' as const,
+    originalName: path.basename(file),
+    load: () => normalizePhoto(path.join(ASSET_DIR, file)),
+  }));
+}
+
+/** Ảnh cho seed: bộ ảnh chung (hộ sinh tự động) và, ở chế độ demo, ảnh của các xưởng thật. */
+export async function prepareDemoImages(withWorkshops = false) {
   // Giữ đường dẫn ổn định ngay cả khi lần chạy đầu lỗi và được chạy lại vào tháng sau.
   const createdAt = new Date('2026-01-01T00:00:00Z');
   await ensureDir(tempDirectory());
-  const sources = (Object.keys(IMAGE_POOLS) as ImageContext[]).flatMap((context) =>
-    Array.from({ length: IMAGE_POOLS[context] }, (_, index) => ({ context, index })),
-  );
-  return runPool(sources, 3, ({ context, index }) => storeImage(context, index, createdAt));
+  const sources = [...(await poolSources()), ...(withWorkshops ? workshopSources() : [])];
+  return runPool(sources, 3, (source) => storeImage(source, createdAt));
 }
 
 export function attachments(

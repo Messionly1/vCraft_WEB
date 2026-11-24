@@ -26,14 +26,15 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     select: { createdAt: true },
   });
   const asOf = existingOwner ? demoReferenceDate(existingOwner.createdAt) : new Date();
+  const profile = seedProfile();
   const { showrooms: fixtures, hiddenShowroomIds } = buildFixtures(
     DEMO_SEED,
     asOf,
     village,
-    seedProfile(),
+    profile,
   );
   const [media, passwords] = await Promise.all([
-    prepareDemoImages(),
+    prepareDemoImages(profile === 'demo'),
     Promise.all(fixtures.map(() => bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST))),
   ]);
 

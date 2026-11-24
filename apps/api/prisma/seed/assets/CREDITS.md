@@ -61,3 +61,92 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | `product/16-qcs-25.jpg` | `mau-quat/z5072294699574_7336e6d92d3a936f4a0252ae66a783f3.jpg` |
 | `milestone/14-qcs-tv1.jpg` | `truyen-hinh/z5073322981164_be8edc19424b7021974ce0a961a0db48.jpg` |
 | `milestone/15-qcs-tv3.jpg` | `truyen-hinh/z5073366208921_5c5b55e31d5ccf3d6db2a3267fd083ab.jpg` |
+
+## Xưởng Quạt Từ Tâm (`workshops/quat-tu-tam/`)
+
+Ảnh, tên, danh mục, mô tả sản phẩm và thông tin xưởng lấy từ trang chính thức https://quattutam.vn (Công ty TNHH Thiên Vân Hà Nội), ngày 24/11/2026. Nhóm đã được phép dùng cho đồ án (theo xác nhận của nhóm). Giá tham khảo là **ước lượng của nhóm**, trang không công bố giá. Ảnh đã thu về cạnh dài 1600px.
+
+| Tệp | Nguồn trên quattutam.vn/wp-content/uploads/ |
+|---|---|
+| `workshops/quat-tu-tam/gallery/01.jpg` | 20191103_140647_IMG_1248-scaled.jpg |
+| `workshops/quat-tu-tam/gallery/02.jpg` | 2.webp |
+| `workshops/quat-tu-tam/gallery/03.jpg` | 0B6A2343-42-scaled.jpg |
+| `workshops/quat-tu-tam/gallery/04.jpg` | Quat-1-28-1-scaled.jpg |
+| `workshops/quat-tu-tam/gallery/05.jpg` | 3.webp |
+| `workshops/quat-tu-tam/gallery/06.jpg` | changson19h-1-1.webp |
+| `workshops/quat-tu-tam/milestones/01-chon-tre.jpg` | 2.webp |
+| `workshops/quat-tu-tam/milestones/02-vot-nan.jpg` | 1.webp |
+| `workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg` | changson11h.webp |
+| `workshops/quat-tu-tam/milestones/04-ghep-khung.jpg` | Quat-1-36-1-scaled.jpg |
+| `workshops/quat-tu-tam/milestones/05-boi-vai.jpg` | 3.webp |
+| `workshops/quat-tu-tam/milestones/06-ve.jpg` | Quat-1-28-1-scaled.jpg |
+| `workshops/quat-tu-tam/milestones/07-hoan-thien.jpg` | changson19h-1-1.webp |
+| `workshops/quat-tu-tam/milestones/08-kiem-pham.jpg` | 20250321_092009-scaled.jpg |
+| `workshops/quat-tu-tam/milestones/09-thanh-pham.jpg` | 0B6A2343-42-scaled-1.jpg |
+| `workshops/quat-tu-tam/products/nan-nhua/01.jpg` | sản phẩm quat-nan-nhua-cam-tay.png |
+| `workshops/quat-tu-tam/products/nan-nhua/02.jpg` | sản phẩm quat-nan-nhua-cam-tay.png |
+| `workshops/quat-tu-tam/products/nan-nhua/03.jpg` | sản phẩm quat-nan-nhua-cam-tay.png |
+| `workshops/quat-tu-tam/products/nan-go/01.jpg` | sản phẩm quat-nan-go-cam-tay.jpg |
+| `workshops/quat-tu-tam/products/nan-go/02.jpg` | sản phẩm quat-nan-go-cam-tay.jpg |
+| `workshops/quat-tu-tam/products/khang-hy/01.jpg` | sản phẩm quat-khang-hy-tre.png |
+| `workshops/quat-tu-tam/products/khang-hy/02.jpg` | sản phẩm quat-khang-hy-tre.jpg |
+| `workshops/quat-tu-tam/products/khang-hy/03.jpg` | sản phẩm quat-khang-hy-tre.jpg |
+| `workshops/quat-tu-tam/products/hoa-van/01.jpg` | sản phẩm quat-nan-hoa-van-cao-cap.png |
+| `workshops/quat-tu-tam/products/hoa-van/02.jpg` | sản phẩm quat-nan-hoa-van-cao-cap.png |
+| `workshops/quat-tu-tam/products/hoa-van/03.jpg` | sản phẩm quat-nan-hoa-van-cao-cap.png |
+| `workshops/quat-tu-tam/products/nan-truyen-thong/01.jpg` | sản phẩm quat-nan-truyen-thong.jpg |
+| `workshops/quat-tu-tam/products/nan-truyen-thong/02.jpg` | sản phẩm quat-nan-truyen-thong.png |
+| `workshops/quat-tu-tam/products/nan-truyen-thong/03.jpg` | sản phẩm quat-nan-truyen-thong.png |
+| `workshops/quat-tu-tam/products/chua-chien/01.jpg` | sản phẩm quat-chua-chien-bieu-tuong-cua.jpg |
+| `workshops/quat-tu-tam/products/chua-chien/02.jpg` | sản phẩm quat-chua-chien-bieu-tuong-cua.jpg |
+| `workshops/quat-tu-tam/products/chua-chien/03.jpg` | sản phẩm quat-chua-chien-bieu-tuong-cua.jpg |
+| `workshops/quat-tu-tam/products/concert/01.jpg` | sản phẩm quat-concert-gan-ket-fan-thap-.jpg |
+| `workshops/quat-tu-tam/products/concert/02.jpg` | sản phẩm quat-concert-gan-ket-fan-thap-.jpg |
+| `workshops/quat-tu-tam/products/concert/03.jpg` | sản phẩm quat-concert-gan-ket-fan-thap-.jpg |
+| `workshops/quat-tu-tam/products/cuoi/01.jpg` | sản phẩm quat-cuoi-loi-chuc-duyen-lanh-.jpg |
+| `workshops/quat-tu-tam/products/cuoi/02.jpg` | sản phẩm quat-cuoi-loi-chuc-duyen-lanh-.jpg |
+| `workshops/quat-tu-tam/products/tranh-su-kien/01.jpg` | sản phẩm quat-tranh-su-kien-dau-an-van-.jpg |
+| `workshops/quat-tu-tam/products/tranh-su-kien/02.jpg` | sản phẩm quat-tranh-su-kien-dau-an-van-.jpg |
+| `workshops/quat-tu-tam/products/tranh-su-kien/03.jpg` | sản phẩm quat-tranh-su-kien-dau-an-van-.png |
+| `workshops/quat-tu-tam/products/tranh-tet/01.jpg` | sản phẩm quat-tranh-tet-sac-xuan-trong-.jpg |
+| `workshops/quat-tu-tam/products/tranh-tet/02.jpg` | sản phẩm quat-tranh-tet-sac-xuan-trong-.jpg |
+| `workshops/quat-tu-tam/products/tranh-tet/03.jpg` | sản phẩm quat-tranh-tet-sac-xuan-trong-.jpg |
+| `workshops/quat-tu-tam/products/thu-phap/01.jpg` | sản phẩm quat-tranh-thu-phap-ve-dep-cua.jpg |
+| `workshops/quat-tu-tam/products/thu-phap/02.jpg` | sản phẩm quat-tranh-thu-phap-ve-dep-cua.jpg |
+| `workshops/quat-tu-tam/products/thu-phap/03.jpg` | sản phẩm quat-tranh-thu-phap-ve-dep-cua.jpg |
+| `workshops/quat-tu-tam/products/phong-thuy/01.jpg` | sản phẩm quat-tranh-phong-thuy-lan-gio-.jpg |
+| `workshops/quat-tu-tam/products/phong-thuy/02.jpg` | sản phẩm quat-tranh-phong-thuy-lan-gio-.jpg |
+| `workshops/quat-tu-tam/products/phong-thuy/03.jpg` | sản phẩm quat-tranh-phong-thuy-lan-gio-.jpg |
+| `workshops/quat-tu-tam/products/son-thuy/01.jpg` | sản phẩm quat-tranh-son-thuy-ve-dep-co-.jpg |
+| `workshops/quat-tu-tam/products/son-thuy/02.jpg` | sản phẩm quat-tranh-son-thuy-ve-dep-co-.jpg |
+| `workshops/quat-tu-tam/products/son-thuy/03.jpg` | sản phẩm quat-tranh-son-thuy-ve-dep-co-.jpg |
+| `workshops/quat-tu-tam/products/phong-cach-nhat/01.jpg` | sản phẩm quat-tranh-phong-cach-nhat-ban.jpg |
+| `workshops/quat-tu-tam/products/phong-cach-nhat/02.jpg` | sản phẩm quat-tranh-phong-cach-nhat-ban.jpg |
+| `workshops/quat-tu-tam/products/phong-cach-nhat/03.jpg` | sản phẩm quat-tranh-phong-cach-nhat-ban.jpg |
+| `workshops/quat-tu-tam/products/du-lich/01.jpg` | sản phẩm quat-du-lich-nguoi-ban-dong-ha.jpg |
+| `workshops/quat-tu-tam/products/du-lich/02.jpg` | sản phẩm quat-du-lich-nguoi-ban-dong-ha.jpg |
+| `workshops/quat-tu-tam/products/du-lich/03.jpg` | sản phẩm quat-du-lich-nguoi-ban-dong-ha.jpg |
+| `workshops/quat-tu-tam/products/qua-tang/01.jpg` | sản phẩm quat-qua-tang-mon-qua-nho-y-ng.jpg |
+| `workshops/quat-tu-tam/products/qua-tang/02.jpg` | sản phẩm quat-qua-tang-mon-qua-nho-y-ng.jpg |
+| `workshops/quat-tu-tam/products/thuong-hieu/01.jpg` | sản phẩm quat-thuong-hieu-khi-quat-tro-.jpg |
+| `workshops/quat-tu-tam/products/thuong-hieu/02.jpg` | sản phẩm quat-thuong-hieu-khi-quat-tro-.jpg |
+| `workshops/quat-tu-tam/products/thuong-hieu/03.jpg` | sản phẩm quat-thuong-hieu-khi-quat-tro-.jpg |
+| `workshops/quat-tu-tam/products/su-kien/01.jpg` | sản phẩm quat-su-kien-mon-qua-nho-dau-a.jpg |
+| `workshops/quat-tu-tam/products/su-kien/02.jpg` | sản phẩm quat-su-kien-mon-qua-nho-dau-a.jpg |
+| `workshops/quat-tu-tam/products/su-kien/03.jpg` | sản phẩm quat-su-kien-mon-qua-nho-dau-a.jpg |
+| `workshops/quat-tu-tam/products/le-hoi/01.jpg` | sản phẩm quat-le-hoi-sac-mau-van-hoa-ro.jpg |
+| `workshops/quat-tu-tam/products/le-hoi/02.jpg` | sản phẩm quat-le-hoi-sac-mau-van-hoa-ro.jpg |
+| `workshops/quat-tu-tam/products/le-hoi/03.jpg` | sản phẩm quat-le-hoi-sac-mau-van-hoa-ro.jpg |
+| `workshops/quat-tu-tam/products/nhat-ban/01.jpg` | sản phẩm quat-nhat-ban-bieu-tuong-van-h.jpg |
+| `workshops/quat-tu-tam/products/nhat-ban/02.jpg` | sản phẩm quat-nhat-ban-bieu-tuong-van-h.jpg |
+| `workshops/quat-tu-tam/products/nhat-ban/03.jpg` | sản phẩm quat-nhat-ban-bieu-tuong-van-h.jpg |
+| `workshops/quat-tu-tam/products/viet-nam/01.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-v.jpg |
+| `workshops/quat-tu-tam/products/viet-nam/02.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-v.jpg |
+| `workshops/quat-tu-tam/products/viet-nam-2/01.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-m.jpg |
+| `workshops/quat-tu-tam/products/viet-nam-2/02.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-m.jpg |
+| `workshops/quat-tu-tam/products/viet-nam-2/03.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-m.jpg |
+| `workshops/quat-tu-tam/products/fpt/01.jpg` | sản phẩm quat-su-kien-fpt.png |
+
+## Quạt Chàng Sơn – Cô Tuấn (`workshops/quat-chang-son/`)
+
+`workshop.json` dùng lại các ảnh ở `showroom/`, `product/`, `milestone/` (nguồn ở bảng đầu tệp). Tên sản phẩm do nhóm đặt theo nội dung từng ảnh; giá tham khảo là ước lượng của nhóm. Thông tin xưởng lấy từ quatchangson.vn và bài "Người đem làn gió mới đến quạt Chàng Sơn" (Báo Nhân Dân).

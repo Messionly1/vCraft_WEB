@@ -1,0 +1,80 @@
+{
+  "slug": "quat-tu-tam",
+  "source": "https://quattutam.vn",
+  "name": "Xưởng Quạt Từ Tâm",
+  "ownerName": "Nguyễn Thị Tuyết Nhung",
+  "address": "Số 102 chợ Chàng Sơn, xã Tây Phương, Hà Nội",
+  "offset": { "lat": -0.0016, "lng": 0.0012 },
+  "acceptsVisitors": false,
+  "story": "Xưởng Quạt Từ Tâm (trực thuộc Công ty TNHH Thiên Vân Hà Nội) được thành lập với mong muốn gìn giữ và phát huy tinh hoa của làng nghề Chàng Sơn, cái nôi của quạt thủ công truyền thống. Các nghệ nhân làng Chàng của xưởng có hơn 20 năm kinh nghiệm. Xưởng nhận tùy chỉnh 100% hình in, màu sắc đến kiểu dáng nan tre cho quà tặng, sự kiện và concert, nổi bật là đơn 14.000 chiếc quạt cho Viettel. Xưởng sản xuất đặt tại chợ Chàng Sơn, văn phòng tại Khu công nghiệp Chàng Sơn.",
+  "familyHistory": null,
+  "hours": [
+    { "weekday": 1, "openTime": "08:00", "closeTime": "22:00" },
+    { "weekday": 2, "openTime": "08:00", "closeTime": "22:00" },
+    { "weekday": 3, "openTime": "08:00", "closeTime": "22:00" },
+    { "weekday": 4, "openTime": "08:00", "closeTime": "22:00" },
+    { "weekday": 5, "openTime": "08:00", "closeTime": "22:00" },
+    { "weekday": 6, "openTime": "08:00", "closeTime": "22:00" },
+    { "weekday": 7, "openTime": "08:00", "closeTime": "22:00" }
+  ],
+  "artisans": [
+    { "name": "Nguyễn Thị Tuyết Nhung", "bio": "Phụ trách Xưởng Quạt Từ Tâm và các đơn hàng đặt làm theo yêu cầu." }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-tu-tam/gallery/01.jpg",
+    "workshops/quat-tu-tam/gallery/02.jpg",
+    "workshops/quat-tu-tam/gallery/03.jpg",
+    "workshops/quat-tu-tam/gallery/04.jpg",
+    "workshops/quat-tu-tam/gallery/05.jpg",
+    "workshops/quat-tu-tam/gallery/06.jpg"
+  ],
+  "products": [
+    { "key": "tranh-tet", "name": "Quạt tranh Tết hoa đào chim én", "category": "Quạt trang trí treo tường", "material": "Vải, nan tre bản lớn", "dimensions": "Khổ rộng khoảng 1 m", "referencePrice": 450000, "featured": true, "description": "Quạt tranh Tết vẽ hoa đào, cành chim én trên nền đỏ hoặc trắng, vừa trang trí vừa mang ý nghĩa cầu chúc may mắn, sung túc cho năm mới.", "images": ["workshops/quat-tu-tam/products/tranh-tet/01.jpg", "workshops/quat-tu-tam/products/tranh-tet/02.jpg", "workshops/quat-tu-tam/products/tranh-tet/03.jpg"] },
+    { "key": "phong-thuy", "name": "Quạt tranh phong thủy phượng hoàng, rồng", "category": "Quạt trang trí treo tường", "material": "Vải, nan tre bản lớn", "dimensions": "Khổ rộng khoảng 1 m", "referencePrice": 550000, "featured": true, "description": "Quạt tranh phong thủy vẽ chim phượng hoàng và hoa mẫu đơn, rồng, hoa đào: hình ảnh gần gũi thiên nhiên, mang ý nghĩa điều hòa, an yên cho không gian sống.", "images": ["workshops/quat-tu-tam/products/phong-thuy/01.jpg", "workshops/quat-tu-tam/products/phong-thuy/02.jpg", "workshops/quat-tu-tam/products/phong-thuy/03.jpg"] },
+    { "key": "son-thuy", "name": "Quạt tranh sơn thủy", "category": "Quạt trang trí treo tường", "material": "Vải, nan tre bản lớn", "dimensions": "Khổ rộng khoảng 1 m", "referencePrice": 500000, "featured": true, "description": "Quạt tranh sơn thủy vẽ núi non, sông nước và làng quê, mang vẻ đẹp cổ điển, hài hòa giữa con người và thiên nhiên.", "images": ["workshops/quat-tu-tam/products/son-thuy/01.jpg", "workshops/quat-tu-tam/products/son-thuy/02.jpg", "workshops/quat-tu-tam/products/son-thuy/03.jpg"] },
+    { "key": "thu-phap", "name": "Quạt tranh thư pháp chữ Cha Mẹ, chữ Nhẫn", "category": "Quạt trang trí treo tường", "material": "Vải, nan tre bản lớn", "dimensions": "Khổ rộng khoảng 1 m", "referencePrice": 450000, "description": "Quạt tranh thư pháp với chữ Cha Mẹ, chữ Nhẫn kèm hoa sen, trúc: mỗi nét bút gửi gắm tâm hồn người viết, vừa để treo vừa để tặng.", "images": ["workshops/quat-tu-tam/products/thu-phap/01.jpg", "workshops/quat-tu-tam/products/thu-phap/02.jpg", "workshops/quat-tu-tam/products/thu-phap/03.jpg"] },
+    { "key": "phong-cach-nhat", "name": "Quạt tranh phong cách Nhật Bản", "category": "Quạt trang trí treo tường", "material": "Vải, nan tre bản lớn", "dimensions": "Khổ rộng khoảng 1 m", "referencePrice": 500000, "description": "Quạt tranh phong cách Nhật Bản vẽ núi Phú Sĩ, sóng biển và thiếu nữ thưởng trà ngày xuân, mang vẻ đẹp thanh tao, an nhiên.", "images": ["workshops/quat-tu-tam/products/phong-cach-nhat/01.jpg", "workshops/quat-tu-tam/products/phong-cach-nhat/02.jpg", "workshops/quat-tu-tam/products/phong-cach-nhat/03.jpg"] },
+    { "key": "tranh-su-kien", "name": "Quạt tranh sự kiện khổ lớn in theo yêu cầu", "category": "Quạt trang trí treo tường", "material": "Vải, nan tre bản lớn", "dimensions": "Khổ lớn 1 m 10", "referencePrice": 600000, "description": "Quạt tranh khổ lớn in hình theo yêu cầu cho sự kiện, hội nghị, sinh nhật: kết hợp giá trị văn hóa truyền thống với công cụ truyền thông hiện đại.", "images": ["workshops/quat-tu-tam/products/tranh-su-kien/01.jpg", "workshops/quat-tu-tam/products/tranh-su-kien/02.jpg", "workshops/quat-tu-tam/products/tranh-su-kien/03.jpg"] },
+    { "key": "khang-hy", "name": "Quạt Khang Hy tre", "category": "Quạt nan tre", "material": "Tre tự nhiên, giấy in hoa văn chữ Hán", "dimensions": "Cỡ cầm tay", "referencePrice": 85000, "description": "Quạt Khang Hy chế tác hoàn toàn thủ công từ tre tự nhiên và giấy in hoa văn chữ Hán cổ, phong cách cổ điển, đậm chất Á Đông, phù hợp làm quà tặng.", "images": ["workshops/quat-tu-tam/products/khang-hy/01.jpg", "workshops/quat-tu-tam/products/khang-hy/02.jpg", "workshops/quat-tu-tam/products/khang-hy/03.jpg"] },
+    { "key": "hoa-van", "name": "Quạt nan hoa văn cao cấp", "category": "Quạt nan tre", "material": "Tre tự nhiên chạm hoa văn, vải hoặc giấy in", "dimensions": "Cỡ cầm tay", "referencePrice": 65000, "description": "Quạt cầm tay nan tre chạm hoa văn, mặt vải, lụa phi bóng hoặc giấy in hoa văn cao cấp; thiết kế tinh xảo, màu sắc trang nhã, hợp làm quà sự kiện.", "images": ["workshops/quat-tu-tam/products/hoa-van/01.jpg", "workshops/quat-tu-tam/products/hoa-van/02.jpg", "workshops/quat-tu-tam/products/hoa-van/03.jpg"] },
+    { "key": "nan-truyen-thong", "name": "Quạt nan truyền thống", "category": "Quạt vải / lụa", "material": "Tre tự nhiên, vải hoặc lụa phi bóng", "dimensions": "Cỡ cầm tay", "referencePrice": 25000, "description": "Quạt nan tre mặt vải bền đẹp, giá thành hợp lý, sản xuất linh hoạt: lựa chọn tối ưu cho đơn hàng số lượng lớn.", "images": ["workshops/quat-tu-tam/products/nan-truyen-thong/01.jpg", "workshops/quat-tu-tam/products/nan-truyen-thong/02.jpg", "workshops/quat-tu-tam/products/nan-truyen-thong/03.jpg"] },
+    { "key": "nan-nhua", "name": "Quạt vải phi bóng nan nhựa", "category": "Quạt vải / lụa", "material": "Vải phi bóng, nan nhựa đen", "dimensions": "Cỡ cầm tay", "referencePrice": 30000, "description": "Quạt vải phi bóng kết hợp nan nhựa đen bền nhẹ, in logo, slogan hoặc họa tiết theo yêu cầu, nổi bật trong mọi sự kiện.", "images": ["workshops/quat-tu-tam/products/nan-nhua/01.jpg", "workshops/quat-tu-tam/products/nan-nhua/02.jpg", "workshops/quat-tu-tam/products/nan-nhua/03.jpg"] },
+    { "key": "nan-go", "name": "Quạt nan gỗ cầm tay", "category": "Quạt vải / lụa", "material": "Gỗ tự nhiên, vải in hoa văn", "dimensions": "Cỡ cầm tay", "referencePrice": 55000, "description": "Quạt cầm tay nan gỗ tự nhiên kết hợp giấy hoặc vải in hoa văn tinh xảo, vẻ đẹp cổ điển, sang trọng.", "images": ["workshops/quat-tu-tam/products/nan-go/01.jpg", "workshops/quat-tu-tam/products/nan-go/02.jpg"] },
+    { "key": "chua-chien", "name": "Quạt chùa chiền in kinh văn", "category": "Quạt vải / lụa", "material": "Vải, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 30000, "description": "Quạt dùng trong không gian chùa chiền, in hình chùa, kinh văn hoặc lời Phật dạy; mang ý nghĩa thanh tịnh và lòng thành kính.", "images": ["workshops/quat-tu-tam/products/chua-chien/01.jpg", "workshops/quat-tu-tam/products/chua-chien/02.jpg", "workshops/quat-tu-tam/products/chua-chien/03.jpg"] },
+    { "key": "du-lich", "name": "Quạt du lịch Hội An, Đà Nẵng", "category": "Quạt vải / lụa", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt du lịch nhỏ gọn, dễ gấp, in cảnh Hội An, Đà Nẵng: món quà lưu niệm và người bạn đồng hành trên mỗi chuyến đi.", "images": ["workshops/quat-tu-tam/products/du-lich/01.jpg", "workshops/quat-tu-tam/products/du-lich/02.jpg", "workshops/quat-tu-tam/products/du-lich/03.jpg"] },
+    { "key": "le-hoi", "name": "Quạt lễ hội Hội An, Hà Nội", "category": "Quạt vải / lụa", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt lễ hội to bản, màu sắc rực rỡ: đèn lồng Hội An, phố Hà Nội, trái cây, em bé; vừa là đạo cụ vừa là phụ kiện trang trí.", "images": ["workshops/quat-tu-tam/products/le-hoi/01.jpg", "workshops/quat-tu-tam/products/le-hoi/02.jpg", "workshops/quat-tu-tam/products/le-hoi/03.jpg"] },
+    { "key": "nhat-ban", "name": "Quạt cầm tay phong cách Nhật Bản", "category": "Quạt vải / lụa", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt cầm tay họa tiết hoa anh đào, phong cảnh và thư pháp Nhật Bản, nét thẩm mỹ tinh tế của văn hóa Nhật.", "images": ["workshops/quat-tu-tam/products/nhat-ban/01.jpg", "workshops/quat-tu-tam/products/nhat-ban/02.jpg", "workshops/quat-tu-tam/products/nhat-ban/03.jpg"] },
+    { "key": "viet-nam", "name": "Quạt Việt Nam in phố Hà Nội", "category": "Quạt vải / lụa", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt in hình phố phường Hà Nội: gần gũi, bình dị, gợi ký ức làng quê và phiên chợ rộn ràng sắc màu.", "images": ["workshops/quat-tu-tam/products/viet-nam/01.jpg", "workshops/quat-tu-tam/products/viet-nam/02.jpg"] },
+    { "key": "viet-nam-2", "name": "Quạt Việt Nam cờ đỏ sao vàng", "category": "Quạt vải / lụa", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt giấy Việt Nam mộc mạc mà tinh tế, in hình cờ đỏ sao vàng, áo dài, hoa đào.", "images": ["workshops/quat-tu-tam/products/viet-nam-2/01.jpg", "workshops/quat-tu-tam/products/viet-nam-2/02.jpg", "workshops/quat-tu-tam/products/viet-nam-2/03.jpg"] },
+    { "key": "concert", "name": "Quạt concert in hình theo yêu cầu", "category": "Quạt quà tặng in logo", "material": "Vải in, nan tre hoặc nan nhựa", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt concert in hình idol, logo nhóm nhạc hoặc thông điệp của fan, giơ cao giữa biển người để cùng tạo nên bầu không khí cuồng nhiệt.", "images": ["workshops/quat-tu-tam/products/concert/01.jpg", "workshops/quat-tu-tam/products/concert/02.jpg", "workshops/quat-tu-tam/products/concert/03.jpg"] },
+    { "key": "cuoi", "name": "Quạt cưới in tên cô dâu chú rể", "category": "Quạt quà tặng in logo", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt cưới thiết kế thanh lịch, in tên cô dâu, chú rể, ngày cưới hoặc lời chúc hạnh phúc, làm quà cảm ơn khách mời.", "images": ["workshops/quat-tu-tam/products/cuoi/01.jpg", "workshops/quat-tu-tam/products/cuoi/02.jpg"] },
+    { "key": "qua-tang", "name": "Quạt quà tặng in tranh", "category": "Quạt quà tặng in logo", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 35000, "description": "Quạt quà tặng nhỏ mà ý nghĩa: dễ mang theo, gợi nhắc văn hóa truyền thống và gửi gắm thông điệp của người tặng.", "images": ["workshops/quat-tu-tam/products/qua-tang/01.jpg", "workshops/quat-tu-tam/products/qua-tang/02.jpg"] },
+    { "key": "thuong-hieu", "name": "Quạt thương hiệu in theo bộ nhận diện", "category": "Quạt quà tặng in logo", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 30000, "description": "Quạt in logo, slogan, thông điệp thương hiệu cho hội nghị, lễ hội, chiến dịch quảng bá: hữu ích và lan tỏa cao.", "images": ["workshops/quat-tu-tam/products/thuong-hieu/01.jpg", "workshops/quat-tu-tam/products/thuong-hieu/02.jpg", "workshops/quat-tu-tam/products/thuong-hieu/03.jpg"] },
+    { "key": "su-kien", "name": "Quạt sự kiện in theo yêu cầu", "category": "Quạt quà tặng in logo", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 30000, "description": "Quạt sự kiện thiết kế riêng với logo, màu sắc hoặc thông điệp nổi bật, giúp doanh nghiệp, tổ chức tạo dấu ấn với khách mời.", "images": ["workshops/quat-tu-tam/products/su-kien/01.jpg", "workshops/quat-tu-tam/products/su-kien/02.jpg", "workshops/quat-tu-tam/products/su-kien/03.jpg"] },
+    { "key": "fpt", "name": "Quạt sự kiện FPT (đơn đặt riêng)", "category": "Quạt quà tặng in logo", "material": "Vải in, nan tre", "dimensions": "Cỡ cầm tay", "referencePrice": 30000, "status": "HIDDEN", "description": "Quạt cầm tay thủ công làm riêng cho sự kiện của FPT: nan tre tự nhiên, vải in thiết kế của khách hàng. Đơn đặt riêng nên xưởng để ở chế độ Ẩn.", "images": ["workshops/quat-tu-tam/products/fpt/01.jpg"] }
+  ],
+  "batches": [
+    { "key": "tet-2027", "product": "tranh-tet", "status": "COMPLETED", "quantity": 300, "note": "Lô quạt tranh Tết treo tường cho mùa Xuân.", "milestones": [
+      { "stage": "Chọn tre / nứa", "description": "Tre được bó và tập kết trong ngõ xưởng trước khi chẻ.", "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"] },
+      { "stage": "Chẻ & vót nan", "description": "Thợ chẻ tre thành nan bản lớn và vót đều tay.", "images": ["workshops/quat-tu-tam/milestones/02-vot-nan.jpg", "workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"] },
+      { "stage": "Phơi / sấy nan", "description": "Nan được phơi khô tự nhiên để chống cong vênh, mối mọt.", "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"] },
+      { "stage": "Khoan lỗ, xâu chốt, ghép khung", "description": "Khoan lỗ chốt và ghép nan thành khung quạt.", "images": ["workshops/quat-tu-tam/milestones/04-ghep-khung.jpg"] },
+      { "stage": "Bồi giấy / vải", "description": "Bồi vải lên khung, căn từng nếp gấp.", "images": ["workshops/quat-tu-tam/milestones/05-boi-vai.jpg"] },
+      { "stage": "Vẽ / in hoa văn", "description": "Vẽ tay hoa đào, chim én lên mặt quạt.", "images": ["workshops/quat-tu-tam/milestones/06-ve.jpg"] },
+      { "stage": "Hoàn thiện", "description": "Treo hong khô, gắn tua và chốt đầu quạt.", "images": ["workshops/quat-tu-tam/milestones/07-hoan-thien.jpg"] },
+      { "stage": "Kiểm phẩm", "description": "Kiểm tra độ mở đều của nan và màu vẽ.", "images": ["workshops/quat-tu-tam/milestones/08-kiem-pham.jpg"] },
+      { "stage": "Thành phẩm", "description": "Lô quạt hoàn thành, đóng gói giao khách.", "images": ["workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"] }
+    ] },
+    { "key": "concert-2026", "product": "concert", "status": "IN_PRODUCTION", "quantity": 2000, "note": "Lô quạt concert in hình theo thiết kế của cộng đồng fan.", "milestones": [
+      { "stage": "Chọn tre / nứa", "description": "Chọn tre già, thẳng cho nan quạt cầm tay.", "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"] },
+      { "stage": "Chẻ & vót nan", "description": "Chẻ và vót nan cỡ cầm tay.", "images": ["workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"] },
+      { "stage": "Khoan lỗ, xâu chốt, ghép khung", "description": "Ghép khung theo mẫu concert.", "images": ["workshops/quat-tu-tam/milestones/04-ghep-khung.jpg"] },
+      { "stage": "Bồi giấy / vải", "description": "Bồi vải đã in thiết kế của fan.", "images": ["workshops/quat-tu-tam/milestones/05-boi-vai.jpg"] }
+    ] },
+    { "key": "fpt-2026", "product": "fpt", "status": "IN_PRODUCTION", "quantity": 1500, "note": "Lô quạt đặt riêng cho sự kiện của khách hàng doanh nghiệp.", "milestones": [
+      { "stage": "Chọn tre / nứa", "description": "Chọn tre cho lô quạt sự kiện.", "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"] },
+      { "stage": "Chẻ & vót nan", "description": "Chẻ, vót nan.", "images": ["workshops/quat-tu-tam/milestones/02-vot-nan.jpg"] }
+    ] }
+  ]
+}

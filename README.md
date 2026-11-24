@@ -14,7 +14,7 @@ npm install                          # cài cho cả apps/api và apps/web
 npm run db:up                        # docker compose: db (5432), redis (6379)
 cp apps/api/.env.example apps/api/.env
 npm run db:deploy -w apps/api        # áp migration (prisma/migrations)
-npm run seed -w apps/api             # dữ liệu demo: 10 hộ có ảnh thật (mỗi module tự thêm seed của mình)
+npm run seed -w apps/api             # dữ liệu demo: các xưởng thật trong prisma/seed/assets/workshops (mỗi module tự thêm seed của mình)
 npm run seed -w apps/api -- --perf   # đủ 50 hộ / 500 sản phẩm để đo NFR-01.1 (design §12.1)
 ```
 

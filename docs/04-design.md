@@ -37,7 +37,7 @@
 | 1.4 | 21/11/2026 | Trí | Hợp đồng 1.4.0 (cộng thêm, sau đóng băng, theo §13): thêm `MyShowroom.collectionProductIds` để màn hình Tùy biến (FR-SHOW-10) đọc được thứ tự bộ sưu tập đã lưu. Ghi ở §13.1 |
 | 1.6 | 22/11/2026 | Thắng | §9.1, §9.2, ADR-10: TTL Redis của cache công khai (`cache:*`) 60 → **30 giây**. Lý do: trình duyệt / proxy được giữ thêm `max-age=30` (§9.2 quy tắc 6), nên tổng độ trễ cũ là 90 giây, vượt NFR-01.4 và R5 (≤ 60 giây). `cache:categories`, `cache:stages` 300 → 30 giây cho khớp code. `auth:user:*` giữ 60 giây (không phải cache công khai). Không đổi hợp đồng |
 | 1.5 | 21/11/2026 | Trí | Theo review PR #18 (Thắng): §5.1 bổ sung `Showroom`, `Product`, `MediaAsset` vào thứ tự lấy khóa cố định, khớp với code đã có của SHOW, PROD, BATCH, MEDIA, ADM. Chỉ ghi lại cách đang làm, không đổi hợp đồng hay code |
-| 1.7 | 24/11/2026 | Trí | §12.1: seed tách 2 chế độ. `npm run seed` (demo) chỉ tạo 10 hộ công khai có ảnh bìa thật riêng, mỗi hộ ≤ 4 sản phẩm Công khai cộng sản phẩm có lô. `npm run seed -- --perf` giữ nguyên số lượng của bảng §12.1 để đo NFR-01.1. Ảnh demo là ảnh thật của làng (55 ảnh, nguồn ở `prisma/seed/assets/CREDITS.md`). Không đổi hợp đồng |
+| 1.7 | 24/11/2026 | Trí | §12.1: seed tách 2 chế độ. `npm run seed` (demo) chỉ hiện các xưởng thật của làng (dữ liệu và ảnh ở `prisma/seed/assets/workshops/`, hiện có Quạt Chàng Sơn – Cô Tuấn và Xưởng Quạt Từ Tâm), tên sản phẩm khớp với ảnh. `npm run seed -- --perf` giữ nguyên số lượng của bảng §12.1 để đo NFR-01.1. Ảnh demo là ảnh thật của làng (55 ảnh, nguồn ở `prisma/seed/assets/CREDITS.md`). Không đổi hợp đồng |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -602,7 +602,7 @@ Ba mã chỉ phát sinh ở **web**, không có trong phản hồi API: ERR-MAP-
 Lệnh `npm run seed` (trong `apps/api`) chạy được nhiều lần (xóa và tạo lại dữ liệu demo; audit log chỉ bị xóa khi thêm cờ `--reset-all`, NFR-15.5). Mỗi module có file seed riêng do người phụ trách viết; ảnh demo (55 ảnh thật của làng trong `prisma/seed/assets/`) được đưa qua đúng pipeline ở mục 7 để số liệu dung lượng là thật. Mọi số CCCD là số giả (NFR-08.3). Mật khẩu demo ghi trong `README` của `apps/api`.
 
 Hai chế độ (v1.7):
-- **Demo** (`npm run seed`, mặc định): dùng khi trình bày. Chỉ 10 hộ công khai, mỗi hộ một ảnh bìa thật riêng, mỗi hộ tối đa 4 sản phẩm Công khai cộng các sản phẩm có lô. Vẫn giữ hộ bị khóa, hộ Nháp, lô 9 mốc (K2) và lô của sản phẩm Ẩn. Nếu DB từng seed chế độ perf, các hộ thừa chuyển về Nháp và các sản phẩm seed thừa chuyển sang Ẩn.
+- **Demo** (`npm run seed`, mặc định): dùng khi trình bày. Chỉ hiện các xưởng thật trong `prisma/seed/assets/workshops/<slug>/workshop.json` (thông tin xưởng, sản phẩm kèm đúng ảnh, lô và mốc). Lô đầu tiên là lô 9 mốc × 2 ảnh của xưởng thật (K2); có lô chưa có mốc, lô Hoàn thành, lô của sản phẩm Ẩn. Giữ thêm 2 hộ sinh tự động không công khai: 1 hộ Nháp và 1 hộ bị khóa có lô (K7). Nếu DB từng seed chế độ perf, các hộ sinh tự động khác chuyển về Nháp và sản phẩm seed thừa chuyển sang Ẩn.
 - **Perf** (`npm run seed -- --perf` hoặc `SEED_PROFILE=perf`): đúng số lượng ở bảng dưới, dùng để đo NFR-01.1. Bảng dưới là số lượng của chế độ này.
 
 | Dữ liệu | Số lượng | Ghi chú |

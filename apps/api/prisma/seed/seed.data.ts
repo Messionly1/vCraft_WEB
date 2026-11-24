@@ -4,6 +4,7 @@ import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
+import { loadWorkshops } from './seed.workshops';
 
 export const DEMO_SEED = 3306;
 const DAY_MS = 86_400_000;
@@ -376,11 +377,128 @@ export function seedProfile(
   return argv.includes('--perf') || value === 'perf' ? 'perf' : 'demo';
 }
 
-// 10 hộ đầu có ảnh bìa riêng; giữ hộ bị khóa (50) và hộ Nháp (51) cho kịch bản K7.
-const DEMO_HOUSEHOLDS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 50, 51]);
+// Hộ sinh tự động còn giữ ở bộ demo, không hiện công khai: hộ 0 (chủ ảnh seed, để ở Nháp) và hộ 50
+// (bị khóa, có lô) cho kịch bản K7.
+const DEMO_GENERATED = new Set([0, 50]);
 const DEMO_PUBLIC_PER_SHOWROOM = 4;
 
-/** Bộ dữ liệu theo profile. Bộ demo là tập con của bộ perf nên ID giữ nguyên giữa hai chế độ. */
+export const workshopImageId = (file: string) => fixtureId(`image:v2:file:${file}`);
+
+type Showroom = ReturnType<typeof buildShowrooms>[number];
+type Catalog = ReturnType<typeof buildCatalog>;
+
+/** Showroom, sản phẩm, lô của các xưởng thật (assets/workshops). */
+export function buildWorkshops(asOf: Date, village: Village, workshops = loadWorkshops()) {
+  const showrooms: Showroom[] = [];
+  const products: Catalog['products'] = [];
+  const batches: Catalog['batches'] = [];
+  for (const [index, workshop] of workshops.entries()) {
+    const number = index + 1;
+    const ownerId = fixtureId(`artisan:workshop:${workshop.slug}`);
+    const showroomId = fixtureId(`showroom:workshop:${workshop.slug}`);
+    // Liên hệ và CCCD là số giả (NFR-08.3); tài khoản đăng nhập dùng email demo.
+    const email = `${workshop.slug}@demo.vcraft.vn`;
+    const phone = `09009900${String(number).padStart(2, '0')}`;
+    const nationalId = `000000${String(900000 + number)}`;
+    const gallery = workshop.gallery.map(workshopImageId);
+    showrooms.push({
+      user: {
+        id: ownerId,
+        email,
+        phone,
+        displayName: workshop.ownerName,
+        status: 'ACTIVE',
+        createdAt: atDay(asOf, -ACCOUNT_AGE_DAYS),
+        lockedAt: null,
+        lockReason: null,
+      },
+      profile: {
+        ownerName: workshop.ownerName,
+        nationalId,
+        activeNationalId: nationalId,
+        phone,
+        workshopAddress: workshop.address,
+        submittedAt: atDay(asOf, -205),
+        reviewedAt: atDay(asOf, -200),
+      },
+      showroom: {
+        id: showroomId,
+        ownerId,
+        status: 'PUBLISHED',
+        slug: slugify(workshop.name),
+        name: workshop.name,
+        coverImageId: gallery[0]!,
+        address: workshop.address,
+        contactPhone: phone,
+        contactEmail: email,
+        story: workshop.story,
+        familyHistory: workshop.familyHistory,
+        latitude: Number((village.lat + workshop.offset.lat).toFixed(6)),
+        longitude: Number((village.lng + workshop.offset.lng).toFixed(6)),
+        acceptsVisitors: workshop.acceptsVisitors,
+        publishedAt: atDay(asOf, -190 + index),
+      },
+      gallery,
+      categories: [...new Set(workshop.products.map(({ category }) => category))],
+      stages: [...STAGES],
+      hours: workshop.hours.map((hour) => ({ ...hour, isClosed: false })),
+      artisans: workshop.artisans.map((artisan, sortOrder) => ({ ...artisan, sortOrder })),
+      certificates: workshop.certificates,
+    });
+
+    const productIds = new Map<string, string>();
+    let featured = 0;
+    for (const [position, product] of workshop.products.entries()) {
+      const id = fixtureId(`product:workshop:${workshop.slug}:${product.key}`);
+      productIds.set(product.key, id);
+      products.push({
+        id,
+        showroomId,
+        category: product.category,
+        status: product.status ?? 'PUBLIC',
+        name: product.name,
+        nameNormalized: normalizeProductName(product.name),
+        material: product.material,
+        dimensions: product.dimensions,
+        description: product.description,
+        referencePrice: product.referencePrice,
+        publishedAt: atDay(asOf, -20 - position),
+        collectionOrder: position + 1,
+        featuredOrder: product.featured ? ++featured : null,
+        imageIds: product.images.map(workshopImageId),
+      });
+    }
+
+    for (const batch of workshop.batches) {
+      const id = fixtureId(`batch:workshop:${workshop.slug}:${batch.key}`);
+      const startDate = atDay(asOf, -60 + batches.length * 6);
+      batches.push({
+        id,
+        productId: productIds.get(batch.product)!,
+        showroomId,
+        status: batch.status,
+        startDate,
+        completedDate:
+          batch.status === 'COMPLETED' ? atDay(startDate, batch.milestones.length) : null,
+        quantity: batch.quantity,
+        note: batch.note,
+        milestones: batch.milestones.map((milestone, position) => ({
+          id: fixtureId(`milestone:${id}:${position}`),
+          stageName: milestone.stage,
+          performedDate: atDay(startDate, position),
+          description: milestone.description,
+          imageIds: milestone.images.map(workshopImageId),
+        })),
+      });
+    }
+  }
+  return { showrooms, products, batches };
+}
+
+/**
+ * Bộ dữ liệu theo profile. Perf: hộ sinh tự động (design §12.1). Demo: các xưởng thật cộng 2 hộ sinh
+ * tự động không công khai cho kịch bản K7; các hộ sinh tự động khác (nếu DB còn từ lần seed perf) về Nháp.
+ */
 export function buildFixtures(seed: number, asOf: Date, village: Village, profile: SeedProfile) {
   const all = buildShowrooms(seed, asOf, village);
   const catalog = buildCatalog(seed, asOf, all);
@@ -388,34 +506,53 @@ export function buildFixtures(seed: number, asOf: Date, village: Village, profil
     return { showrooms: all, ...catalog, hiddenShowroomIds: [], hiddenProductIds: [] };
   }
 
-  const showrooms = all.filter((_, index) => DEMO_HOUSEHOLDS.has(index));
-  const kept = new Set(showrooms.map(({ showroom }) => showroom.id));
-  const batches = catalog.batches.filter(({ showroomId }) => kept.has(showroomId));
-  const batchProducts = new Set(batches.map(({ productId }) => productId));
+  const generated: Showroom[] = all
+    .filter((_, index) => DEMO_GENERATED.has(index))
+    .map((fixture) =>
+      fixture.showroom.id === all[0]!.showroom.id
+        ? {
+            ...fixture,
+            showroom: { ...fixture.showroom, status: 'DRAFT', slug: null, publishedAt: null },
+          }
+        : fixture,
+    );
+  const locked = generated.find(({ user }) => user.status === 'LOCKED')!;
+  const kept = new Set(generated.map(({ showroom }) => showroom.id));
+  const generatedBatches = catalog.batches.filter(
+    ({ showroomId }) => showroomId === locked.showroom.id,
+  );
+  const batchProducts = new Set(generatedBatches.map(({ productId }) => productId));
   const publicShown = new Map<string, number>();
-  const products = catalog.products.filter(({ id, showroomId, status }) => {
-    if (!kept.has(showroomId)) return false;
-    if (status !== 'PUBLIC' || batchProducts.has(id)) return true;
-    const shown = publicShown.get(showroomId) ?? 0;
-    publicShown.set(showroomId, shown + 1);
-    return shown < DEMO_PUBLIC_PER_SHOWROOM;
-  });
+  const generatedProducts = catalog.products
+    .filter(({ id, showroomId, status }) => {
+      if (!kept.has(showroomId)) return false;
+      if (status !== 'PUBLIC' || batchProducts.has(id)) return true;
+      const shown = publicShown.get(showroomId) ?? 0;
+      publicShown.set(showroomId, shown + 1);
+      return shown < DEMO_PUBLIC_PER_SHOWROOM;
+    })
+    .map((product) => ({ ...product }));
   // Đánh lại thứ tự bộ sưu tập liền mạch 1..n sau khi lọc.
   for (const showroomId of kept) {
-    products
+    generatedProducts
       .filter((product) => product.showroomId === showroomId)
       .sort((a, b) => a.collectionOrder - b.collectionOrder)
       .forEach((product, index) => {
         product.collectionOrder = index + 1;
       });
   }
-  const hiddenShowroomIds = all
-    .filter(({ showroom }) => !kept.has(showroom.id))
-    .map(({ showroom }) => showroom.id);
-  // Sản phẩm seed của hộ còn giữ nhưng không thuộc bộ demo (có thể còn từ lần seed perf trước).
-  const keptProducts = new Set(products.map(({ id }) => id));
-  const hiddenProductIds = catalog.products
-    .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
-    .map(({ id }) => id);
-  return { showrooms, products, batches, hiddenShowroomIds, hiddenProductIds };
+  const keptProducts = new Set(generatedProducts.map(({ id }) => id));
+  const workshops = buildWorkshops(asOf, village);
+  return {
+    // Xưởng thật trước: lô đầu tiên (QR in ra ở log seed) là lô 9 mốc của xưởng thật.
+    showrooms: [...workshops.showrooms, ...generated],
+    products: [...workshops.products, ...generatedProducts],
+    batches: [...workshops.batches, ...generatedBatches],
+    hiddenShowroomIds: all
+      .filter(({ showroom }) => !kept.has(showroom.id))
+      .map(({ showroom }) => showroom.id),
+    hiddenProductIds: catalog.products
+      .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
+      .map(({ id }) => id),
+  };
 }

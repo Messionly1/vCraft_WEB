@@ -1,5 +1,13 @@
 # Ảnh demo cho seed
 
+## Xưởng thật (`workshops/<slug>/`, chế độ demo)
+
+Mỗi xưởng có một thư mục `workshops/<slug>/` chứa `workshop.json` (thông tin xưởng, sản phẩm, lô, mốc) và ảnh của xưởng. Đường dẫn ảnh trong `workshop.json` tính từ thư mục `assets/`. Ảnh đầu tiên của `gallery` là ảnh bìa. `npm run seed` chỉ hiện các xưởng này. Muốn thêm xưởng: tạo thư mục mới theo mẫu `quat-tu-tam/`, rồi ghi nguồn vào `CREDITS.md`. Test `seed.data.test.ts` kiểm tra danh mục, độ dài tên và việc tệp ảnh có tồn tại.
+
+## Bộ ảnh chung (`showroom/`, `product/`, `milestone/`)
+
+Bộ ảnh này dùng cho các hộ sinh tự động (chế độ `--perf` và 2 hộ ẩn của kịch bản K7).
+
 Seed (`seed.images.ts`) đọc ảnh trong ba thư mục sau, sắp theo tên tệp, rồi gán lần lượt (vòng lại nếu thiếu):
 
 | Thư mục | Số ảnh tối đa được dùng | Nên chụp |
