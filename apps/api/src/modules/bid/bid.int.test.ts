@@ -147,6 +147,15 @@ afterAll(async () => {
         select: { id: true, versions: { select: { id: true } } },
       });
       const versionIds = bids.flatMap((bid) => bid.versions.map((version) => version.id));
+      const messages = await prisma.message.findMany({
+        where: { bid: { quoteRequestId: { in: requestIds } } },
+        select: { id: true },
+      });
+      const messageIds = messages.map(({ id }) => id);
+      await prisma.mediaAttachment.deleteMany({
+        where: { ownerType: 'MESSAGE', ownerId: { in: messageIds } },
+      });
+      await prisma.message.deleteMany({ where: { id: { in: messageIds } } });
       await prisma.mediaAttachment.deleteMany({ where: { ownerId: { in: versionIds } } });
       await prisma.bidVersion.deleteMany({ where: { bidId: { in: bids.map(({ id }) => id) } } });
       await prisma.bid.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
@@ -594,5 +603,64 @@ describe('TASK-BID-01 sealed reads', () => {
       .set('Authorization', `Bearer ${missingVersionOwner.token}`);
     expect(mine.status).toBe(200);
     expect(mine.body.items).not.toContainEqual(expect.objectContaining({ id: missingVersion.id }));
+  });
+});
+
+describe('TASK-BID-06 bid discussion', () => {
+  it('sends and lists a private message, notifies the other party, enforces ownership and read-only state', async () => {
+    const quote = await createQuoteRequest();
+    const bid = await submit(quote.id);
+    const path = `/api/v1/bids/${bid.body.id}/messages`;
+    const sent = await request(app)
+      .post(path)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ content: 'Tôi muốn xác nhận loại giấy.' });
+    expect(sent.status).toBe(201);
+    expect(sent.body).toMatchObject({
+      content: 'Tôi muốn xác nhận loại giấy.',
+      sender: { id: buyerId, role: 'BUYER' },
+      images: [],
+    });
+    const page = await request(app)
+      .get(path)
+      .set('Authorization', `Bearer ${artisanAToken}`);
+    expect(page.status).toBe(200);
+    expect(page.body).toMatchObject({
+      hasMore: false,
+      channel: { isOpen: true },
+      items: [{ id: sent.body.id, content: 'Tôi muốn xác nhận loại giấy.' }],
+    });
+    expect(
+      (await prisma.notification.findMany({ where: { quoteRequestId: quote.id, type: 'NTF_05' } })),
+    ).toMatchObject([{ recipientId: artisanAId }]);
+
+    const denied = await request(app)
+      .get(path)
+      .set('Authorization', `Bearer ${artisanBToken}`);
+    expect(denied.body.code).toBe('ERR-BID-10');
+    const empty = await request(app)
+      .post(path)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ content: '   ' });
+    expect(empty.body.code).toBe('ERR-BID-12');
+    const tooLong = await request(app)
+      .post(path)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ content: 'x'.repeat(2_001) });
+    expect(tooLong.body.code).toBe('ERR-BID-12');
+    const tooManyImages = await request(app)
+      .post(path)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ images: [1, 2, 3, 4].map(() => ({ mediaId: randomUUID() })) });
+    expect(tooManyImages.body.code).toBe('ERR-BID-12');
+
+    await request(app)
+      .post(`/api/v1/bids/${bid.body.id}/withdraw`)
+      .set('Authorization', `Bearer ${artisanAToken}`);
+    const closed = await request(app)
+      .post(path)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ content: 'Tin sau khi rút.' });
+    expect(closed.body.code).toBe('ERR-BID-11');
   });
 });
