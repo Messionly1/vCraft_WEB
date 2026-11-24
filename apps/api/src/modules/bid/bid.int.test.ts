@@ -153,6 +153,7 @@ afterAll(async () => {
       const versionIds = bids.flatMap((bid) => bid.versions.map((version) => version.id));
       await prisma.mediaAttachment.deleteMany({ where: { ownerId: { in: versionIds } } });
       await prisma.bidVersion.deleteMany({ where: { bidId: { in: bids.map(({ id }) => id) } } });
+      await prisma.allotment.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
       await prisma.bid.deleteMany({ where: { quoteRequestId: { in: requestIds } } });
       await prisma.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
       await prisma.mediaAsset.deleteMany({ where: { id: { in: mediaIds } } });
@@ -642,6 +643,14 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
     const history = await prisma.statusHistory.findMany({ where: { entityId: { in: [firstBid.body.id, secondBid.body.id] }, transitionCode: 'ST-14' } });
     expect(history).toHaveLength(2);
     expect(history.every((event) => event.actorId === null && event.reason === 'Tài khoản hộ bị khóa')).toBe(true);
-    expect(await prisma.notification.count({ where: { type: 'NTF_04', quoteRequestId: { in: [firstRequest.id, secondRequest.id] } } })).toBe(2);
+    const lockNotifications = await prisma.notification.findMany({
+      where: { type: 'NTF_04', quoteRequestId: { in: [firstRequest.id, secondRequest.id] } },
+      select: { recipientId: true, quoteRequestId: true },
+    });
+    expect(lockNotifications).toHaveLength(2);
+    expect(lockNotifications).toEqual(expect.arrayContaining([
+      { recipientId: buyerId, quoteRequestId: firstRequest.id },
+      { recipientId: otherBuyerId, quoteRequestId: secondRequest.id },
+    ]));
   });
 });
