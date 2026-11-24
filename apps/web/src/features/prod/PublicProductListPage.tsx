@@ -34,7 +34,14 @@ const path = '/san-pham';
 const grid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4';
 const metadata = 'line-clamp-2 text-sm leading-5 text-ink-muted';
 
-export function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
+export function ProductCard({
+  product,
+  headingLevel: Heading = 'h2',
+}: {
+  product: Schemas['ProductCard'];
+  /** Card titles sit one level under the section title of the page that lists them. */
+  headingLevel?: 'h2' | 'h3';
+}) {
   return (
     <Card as="li" interactive className="min-w-0 overflow-visible">
       <Link
@@ -43,9 +50,9 @@ export function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
       >
         <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
         <CardBody className="break-words sm:!p-3">
-          <h2 className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
+          <Heading className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
             {product.name}
-          </h2>
+          </Heading>
           <p className="text-sm leading-5 text-ink-muted">
             Giá tham khảo <strong className="text-ink">{formatVnd(product.referencePrice)}</strong>
           </p>

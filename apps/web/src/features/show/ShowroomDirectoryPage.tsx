@@ -24,7 +24,14 @@ async function loadFilters(signal: AbortSignal) {
   return { categories: categories.items, stages: stages.items };
 }
 
-export function DirectoryCard({ showroom }: { showroom: Schemas['ShowroomCard'] }) {
+export function DirectoryCard({
+  showroom,
+  headingLevel: Heading = 'h2',
+}: {
+  showroom: Schemas['ShowroomCard'];
+  /** Card titles sit one level under the section title of the page that lists them. */
+  headingLevel?: 'h2' | 'h3';
+}) {
   return (
     <Card as="li" interactive className="overflow-visible">
       <Link
@@ -33,12 +40,12 @@ export function DirectoryCard({ showroom }: { showroom: Schemas['ShowroomCard'] 
       >
         <ImageFrame image={showroom.coverImage} alt={showroom.name} variant="thumb" ratio="1/1" />
         <CardBody>
-          <h2
+          <Heading
             className="line-clamp-2 break-words text-lg font-semibold leading-tight text-brand-dark group-hover:underline"
             title={showroom.name}
           >
             {showroom.name}
-          </h2>
+          </Heading>
           <ShowroomTags categories={showroom.categories} stages={showroom.stages} compact />
           <div>
             <StatusBadge
