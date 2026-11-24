@@ -39,3 +39,10 @@ export function withdrawBid(id: string) {
     method: 'POST',
   });
 }
+
+export function resubmitBid(id: string, body: Schemas['BidInput']) {
+  return apiFetch<Schemas['BidDetail']>(`/bids/${encodeURIComponent(id)}/resubmit`, {
+    method: 'POST',
+    body,
+  });
+}
