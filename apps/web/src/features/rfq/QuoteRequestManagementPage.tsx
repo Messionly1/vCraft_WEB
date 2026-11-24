@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { useParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
-import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
+import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
 import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge } from '../../shared/ui';
-import { acceptBids, getQuoteRequest, listRequestBids } from './api';
+import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, listRequestAllotments, listRequestBids } from './api';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
   bids: Schemas['BidCompareRow'][];
+  allotments: Schemas['Allotment'][];
 };
 
 export default function QuoteRequestManagementPage() {
@@ -19,11 +20,12 @@ export default function QuoteRequestManagementPage() {
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<unknown>();
   const load = useCallback(async (signal: AbortSignal): Promise<ManagementData> => {
-    const [request, result] = await Promise.all([
+    const [request, result, allotments] = await Promise.all([
       getQuoteRequest(requestId, signal),
       listRequestBids(requestId, signal, sort),
+      listRequestAllotments(requestId, signal),
     ]);
-    return { request, bids: result.items };
+    return { request, bids: result.items, allotments: allotments.items };
   }, [requestId, sort]);
   const { resource, reload } = useLoad(load);
   const selected = useMemo(() => {
@@ -49,6 +51,22 @@ export default function QuoteRequestManagementPage() {
         selections: selected.map(({ id, currentVersion }) => ({ bidId: id, seenVersion: currentVersion })),
       });
       setSelectedIds(new Set());
+      reload();
+    } catch (error) {
+      setActionError(error);
+      reload();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function confirmDelivery(allotment: Schemas['Allotment']) {
+    if (pending || allotment.status !== 'HANDED_OVER') return;
+    if (!window.confirm(`Xác nhận đã nhận ${formatThousands(allotment.quantity)} chiếc từ xưởng ${allotment.artisan?.name ?? ''}?`)) return;
+    setPending(true);
+    setActionError(undefined);
+    try {
+      await confirmAllotmentDelivery(allotment.id);
       reload();
     } catch (error) {
       setActionError(error);
@@ -93,6 +111,38 @@ export default function QuoteRequestManagementPage() {
               <div><dt className="text-ink-muted">Báo giá hiện có</dt><dd className="font-semibold">{resource.data.bids.length}</dd></div>
             </dl>
           </Card>
+
+          {resource.data.allotments.length > 0 && (
+            <Card padded className="grid gap-4">
+              <h2 className="font-display text-xl font-bold">Phần việc đã giao</h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {resource.data.allotments.map((allotment) => (
+                  <li key={allotment.id} className="grid gap-3 rounded-control border border-paper-edge p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div><p className="font-semibold">{allotment.artisan?.name}</p><p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · {formatVnd(allotment.unitPrice)}/chiếc</p></div>
+                      <StatusBadge kind="allotment" status={allotment.status} />
+                    </div>
+                    <p className="text-sm">Tiến độ: <strong>{allotment.progressPercent}%</strong> · Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
+                    {allotment.batches.length > 0 && <ul className="grid gap-1 text-sm">{allotment.batches.map((batch) => <li key={batch.id}><Link className="text-brand underline" to={batch.publicUrl}>Lô {batch.code} · {batch.productName}</Link></li>)}</ul>}
+                    {allotment.progressUpdates.length > 0 && (
+                      <div className="grid gap-1 text-sm text-ink-muted">
+                        <p className="font-semibold text-ink">Lịch sử tiến độ</p>
+                        <ol className="grid gap-1">
+                          {allotment.progressUpdates.map((update) => (
+                            <li key={update.id}>
+                              {formatDateTimeVN(update.createdAt)} · {update.percent}%
+                              {update.note ? ` · ${update.note}` : ''}
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                    {allotment.status === 'HANDED_OVER' && <Button loading={pending} onClick={() => void confirmDelivery(allotment)}>Xác nhận đã nhận hàng</Button>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card padded className="grid gap-4">
             <div>
