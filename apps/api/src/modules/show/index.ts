@@ -1,11 +1,26 @@
 // API công khai của module SHOW cho module khác (design §3.3). Phụ trách: Trí.
 import type { Schema } from '../../contract';
 import type { Tx } from '../../shared/db/prisma';
-import { toShowroomRef } from './show.mapper';
+import { diffDays, vnDate } from '../../shared/time/vn';
+import { toShowroomCard, toShowroomRef } from './show.mapper';
 import * as repository from './show.repository';
 import { idSchema } from './show.schemas';
 
 export type ShowroomRef = Schema<'ShowroomRef'>;
+
+export async function listFeaturedShowrooms(
+  n: number,
+  now = new Date(),
+): Promise<Schema<'ShowroomCard'>[]> {
+  if (!Number.isSafeInteger(n) || n <= 0) return [];
+  const rows = await repository.listPublicShowroomCards();
+  if (!rows.length) return [];
+  const day = diffDays('1970-01-01', vnDate(now));
+  const offset = (((day * n) % rows.length) + rows.length) % rows.length;
+  const size = Math.min(n, rows.length);
+  const selected = rows.slice(offset, offset + size);
+  return selected.concat(rows.slice(0, size - selected.length)).map(toShowroomCard);
+}
 
 export interface DraftShowroomInput {
   name: string;
