@@ -25,6 +25,8 @@ interface AuthContextValue {
   user: CurrentUser | null;
   /** Gọi sau login / registerBuyer thành công */
   setSession: (session: AuthSession) => void;
+  /** Gọi sau updateMe / changePassword: cập nhật hồ sơ, giữ access token hiện tại */
+  updateUser: (user: CurrentUser) => void;
   login: (input: Schemas['LoginInput']) => Promise<void>;
   registerBuyer: (input: Schemas['RegisterBuyerInput']) => Promise<void>;
   logout: () => Promise<void>;
@@ -46,6 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setSession = useCallback((session: AuthSession) => tokenStore.set(session), []);
 
+  const updateUser = useCallback((next: CurrentUser) => setUser(next), []);
+
   const login = useCallback(async (input: Schemas['LoginInput']) => {
     setSession(await authApi.login(input));
   }, [setSession]);
@@ -66,8 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, setSession, login, registerBuyer, logout }),
-    [status, user, setSession, login, registerBuyer, logout],
+    () => ({ status, user, setSession, updateUser, login, registerBuyer, logout }),
+    [status, user, setSession, updateUser, login, registerBuyer, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

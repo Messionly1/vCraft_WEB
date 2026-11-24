@@ -2,5 +2,16 @@
 // Mỗi route: authenticate / requireRole / validate → handler trùng operationId (design §3.1, §4.2).
 // Lớp: map.routes.ts → map.controller.ts → map.service.ts → map.repository.ts (xem modules/_template).
 import { Router } from 'express';
+import { validate } from '../../shared/http/validate';
+import * as controller from './map.controller';
+import { mapErrors } from './map.errors';
+import { mapQuery } from './map.schemas';
 
 export const mapRouter = Router();
+
+mapRouter.get('/map/config', controller.getMapConfig);
+mapRouter.get(
+  '/map/workshops',
+  validate({ query: mapQuery }, 'ERR-MAP-02', mapErrors.messages['ERR-MAP-02']),
+  controller.listMapWorkshops,
+);

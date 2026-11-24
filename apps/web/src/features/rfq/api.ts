@@ -1,6 +1,7 @@
 import { apiFetch, type Schemas } from '../../shared/api/client';
 
 type RequestStatus = Schemas['QuoteRequestStatus'];
+type AllotmentStatus = Schemas['AllotmentStatus'];
 type BoardState = 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'ALL';
 
 const requestUrl = (id: string) => `/quote-requests/${encodeURIComponent(id)}`;
@@ -35,6 +36,56 @@ export function acceptBids(id: string, body: Schemas['AcceptBidsInput']) {
     method: 'POST',
     body,
   });
+}
+
+const allotmentUrl = (id: string) => `/allotments/${encodeURIComponent(id)}`;
+
+export function listRequestAllotments(requestId: string, signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['Allotment'][] }>(
+    `${requestUrl(requestId)}/allotments`,
+    { signal },
+  );
+}
+
+export function listMyAllotments(
+  query: { status?: AllotmentStatus; page: number },
+  signal?: AbortSignal,
+) {
+  return apiFetch<{ items: Schemas['AllotmentListItem'][]; meta: Schemas['PageMeta'] }>(
+    '/me/allotments',
+    { query, signal },
+  );
+}
+
+export function getAllotment(id: string, signal?: AbortSignal) {
+  return apiFetch<Schemas['Allotment']>(allotmentUrl(id), { signal });
+}
+
+export function startAllotment(id: string) {
+  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(id)}/start`, { method: 'POST' });
+}
+
+export function addAllotmentProgress(id: string, body: Schemas['ProgressInput']) {
+  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(id)}/progress`, { method: 'POST', body });
+}
+
+export function linkAllotmentBatch(allotmentId: string, batchId: string) {
+  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(allotmentId)}/batches/${encodeURIComponent(batchId)}`, { method: 'PUT' });
+}
+
+export function unlinkAllotmentBatch(allotmentId: string, batchId: string) {
+  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(allotmentId)}/batches/${encodeURIComponent(batchId)}`, { method: 'DELETE' });
+}
+
+export function handOverAllotment(id: string, handoverNote?: string) {
+  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(id)}/hand-over`, {
+    method: 'POST',
+    body: handoverNote ? { handoverNote } : undefined,
+  });
+}
+
+export function confirmAllotmentDelivery(id: string) {
+  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(id)}/confirm-delivery`, { method: 'POST' });
 }
 
 export function listMyQuoteRequests(

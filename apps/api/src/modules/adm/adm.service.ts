@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { Schema } from '../../contract';
 import { lockRow, withTx } from '../../shared/db/tx';
 import { AppError } from '../../shared/http/errors';
@@ -9,17 +10,24 @@ import {
   hashPassword,
   invalidateUserSnapshot,
   isDuplicateEmail,
+  passwordPolicy,
   startSession,
   type ClientInfo,
   type StartedSession,
 } from '../auth';
-import { listFor, prepareProfileImages, type ProfileImageFiles } from '../media';
+import { attach, listFor, prepareProfileImages, type ProfileImageFiles } from '../media';
 import { notify, notifyMany } from '../ntf';
 import { createDraftShowroom } from '../show';
 import { admErrors } from './adm.errors';
-import { toAdminDetail, toListItem } from './adm.mapper';
+import { toAdminDetail, toListItem, toSelf, toCreateResult, toAuditItem } from './adm.mapper';
 import * as repo from './adm.repository';
-import type { ListQuery, RegisterArtisanInput } from './adm.schemas';
+import type {
+  AdminArtisanInput,
+  AuditQuery,
+  ListQuery,
+  ProfileInput,
+  RegisterArtisanInput,
+} from './adm.schemas';
 import { audit } from './index';
 
 export async function listArtisanProfiles(query: ListQuery) {
@@ -87,31 +95,24 @@ export async function reviewProfile(id: string, actorId: string, review: repo.Re
 
 export async function getMyArtisanProfile(userId: string): Promise<Schema<'ArtisanProfileSelf'>> {
   const profile = await repo.findOwnProfile(userId);
-  // An artisan without a review profile (e.g. created by an Admin) has nothing to show here;
-  // the contract only declares 401/403, so answer 403 instead of letting Prisma throw a 500.
   if (!profile) throw new AppError('ERR-AUTH-03', 'Bạn không có quyền thực hiện thao tác này.');
+  return loadSelfImages(profile);
+}
+
+async function loadSelfImages(
+  profile: NonNullable<Awaited<ReturnType<typeof repo.findOwnProfile>>>,
+) {
   const submissionIds = profile.submissions.map(({ id }) => id);
   const [workshops, certificates] = await Promise.all([
     listFor('PROFILE_WORKSHOP', submissionIds),
     listFor('PROFILE_CERTIFICATE', submissionIds),
   ]);
   const [latest] = profile.submissions;
-  return {
-    id: profile.id,
-    status: profile.status,
-    submittedAt: profile.submittedAt.toISOString(),
-    submissionCount: profile.submissionCount,
-    ownerName: profile.ownerName,
-    nationalIdMasked: '********' + profile.nationalId.slice(-4),
-    phone: profile.phone,
-    workshopAddress: profile.workshopAddress,
-    workshopImages: latest ? (workshops.get(latest.id) ?? []) : [],
-    certificateImages: latest ? (certificates.get(latest.id) ?? []) : [],
-    ...(profile.status === 'REJECTED' && {
-      rejectReason: profile.rejectReason ?? undefined,
-      reviewedAt: profile.reviewedAt?.toISOString(),
-    }),
-  };
+  return toSelf(
+    profile,
+    latest ? (workshops.get(latest.id) ?? []) : [],
+    latest ? (certificates.get(latest.id) ?? []) : [],
+  );
 }
 
 const conflictErrors = {
@@ -120,7 +121,10 @@ const conflictErrors = {
   ACTIVE_NATIONAL_ID: () => admErrors.create('ERR-ADM-03'),
 } as const;
 
-async function assertRegistrable(db: Tx | typeof prisma, input: RegisterArtisanInput) {
+async function assertRegistrable(
+  db: Tx | typeof prisma,
+  input: { email?: string; nationalId: string },
+) {
   const conflict = await repo.findRegistrationConflict(db, input.email, input.nationalId);
   if (conflict) throw conflictErrors[conflict]();
 }
@@ -148,24 +152,108 @@ export async function registerArtisan(
         passwordHash,
       });
       await images.attach(tx, userId, submissionId);
-      const admins = await repo.listAdminIds(tx);
-      await notifyMany(
-        tx,
-        admins.map((recipientId) => ({
-          recipientId,
-          type: 'NTF_18' as const,
-          targetType: 'ARTISAN_PROFILE' as const,
-          targetId: profileId,
-          summary: 'Có hồ sơ chờ duyệt: ' + input.ownerName,
-        })),
-      );
+      await notifyAdmins(tx, profileId, input.ownerName);
       return startSession(tx, userId, client);
     });
   } catch (error) {
     await images.discard();
-    if (isDuplicateEmail(error)) throw authErrors.create('ERR-AUTH-04');
-    if (repo.isDuplicateActiveNationalId(error)) throw admErrors.create('ERR-ADM-03');
-    throw error;
+    throwRegistrationError(error);
   }
   return started.finish();
+}
+
+async function notifyAdmins(tx: Tx, profileId: string, ownerName: string) {
+  const admins = await repo.listAdminIds(tx);
+  await notifyMany(
+    tx,
+    admins.map((recipientId) => ({
+      recipientId,
+      type: 'NTF_18' as const,
+      targetType: 'ARTISAN_PROFILE' as const,
+      targetId: profileId,
+      summary: 'Có hồ sơ chờ duyệt: ' + ownerName,
+    })),
+  );
+}
+
+function throwRegistrationError(error: unknown): never {
+  if (isDuplicateEmail(error)) throw authErrors.create('ERR-AUTH-04');
+  if (repo.isDuplicateActiveNationalId(error)) throw admErrors.create('ERR-ADM-03');
+  throw error;
+}
+
+async function attachSubmissionImages(
+  tx: Tx,
+  submissionId: string,
+  uploaderId: string,
+  input: ProfileInput,
+) {
+  const options = { context: 'PROFILE', uploaderId, max: 5 } as const;
+  await attach(tx, 'PROFILE_WORKSHOP', submissionId, input.workshopImages, options);
+  await attach(tx, 'PROFILE_CERTIFICATE', submissionId, input.certificateImages ?? [], options);
+}
+
+export async function resubmitArtisanProfile(userId: string, input: ProfileInput) {
+  const profile = await prisma
+    .$transaction(async (tx) => {
+      await lockRow(tx, 'User', userId);
+      const id = await repo.findProfileId(tx, userId);
+      if (!id || !(await lockRow(tx, 'ArtisanProfile', id))) throw admErrors.create('ERR-ADM-08');
+      const current = await repo.findForReview(tx, id);
+      if (current?.status !== 'REJECTED') throw admErrors.create('ERR-ADM-08');
+      await assertRegistrable(tx, input);
+      const submission = await repo.recordResubmission(tx, id, current.submissionCount + 1, input);
+      await attachSubmissionImages(tx, submission.id, userId, input);
+      await notifyAdmins(tx, id, input.ownerName);
+      return (await repo.findOwnProfile(userId, tx))!;
+    })
+    .catch(throwRegistrationError);
+  await invalidateUserSnapshot(userId);
+  return loadSelfImages(profile);
+}
+
+function initialPassword() {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  // Rejection sampling keeps each policy-compliant 12-character password equally likely.
+  for (;;) {
+    const candidate = Array.from({ length: 12 }, () => alphabet[randomInt(alphabet.length)]).join(
+      '',
+    );
+    if (passwordPolicy.safeParse(candidate).success) return candidate;
+  }
+}
+
+export async function createArtisanByAdmin(actorId: string, input: AdminArtisanInput) {
+  await assertRegistrable(prisma, input);
+  const password = initialPassword();
+  const passwordHash = await hashPassword(password);
+  return prisma
+    .$transaction(async (tx) => {
+      await assertRegistrable(tx, input);
+      const { user, submissionId } = await repo.createArtisanAccount(
+        tx,
+        { ...input, passwordHash },
+        actorId,
+      );
+      await createDraftShowroom(tx, user.id, {
+        name: input.ownerName,
+        contactPhone: input.phone,
+        address: input.workshopAddress,
+      });
+      await attachSubmissionImages(tx, submissionId, actorId, input);
+      await audit(tx, {
+        actorId,
+        action: 'ARTISAN_CREATE',
+        targetType: 'USER',
+        targetId: user.id,
+        targetLabel: user.email,
+      });
+      return toCreateResult(user, password);
+    })
+    .catch(throwRegistrationError);
+}
+
+export async function listAuditLogs(query: AuditQuery) {
+  const { rows, total } = await repo.listAuditRows(query);
+  return toPage(rows.map(toAuditItem), total, query.page, PAGE_SIZE.auditLogs);
 }

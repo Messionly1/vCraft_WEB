@@ -145,12 +145,14 @@ describeDb('AUTH endpoints and admin seed', () => {
       expect(header!.split('; ').slice(1)).toEqual(
         expect.arrayContaining([
           'HttpOnly',
-          'Secure',
+          ...(env.COOKIE_SECURE ? ['Secure'] : []),
           'SameSite=Strict',
           'Path=/api/v1/auth',
           'Max-Age=604800',
         ]),
       );
+      // Secure follows COOKIE_SECURE so a plain-HTTP LAN demo keeps its session.
+      expect(header!.split('; ').includes('Secure')).toBe(env.COOKIE_SECURE);
       const raw = cookie(res).slice('vc_rt='.length);
       expect(cookie(res)).toMatch(/^vc_rt=[\w-]{43}$/);
       const session = await prisma.session.findUniqueOrThrow({ where: { id: claims.sid } });

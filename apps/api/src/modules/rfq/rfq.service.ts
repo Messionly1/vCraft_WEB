@@ -1,14 +1,13 @@
 import type { QuoteRequest, QuoteRequestStatus } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { AuthUser } from '../../shared/auth/types';
+import * as batch from '../batch';
 import * as media from '../media';
 import * as ntf from '../ntf';
 import * as prod from '../prod';
 import * as show from '../show';
 import * as bidModule from '../bid';
 import * as adm from '../adm';
-import * as batchModule from '../batch';
-import { prisma } from '../../shared/db/prisma';
 import type { Tx } from '../../shared/db/prisma';
 import {
   REQUEST_STATUS_LABELS,
@@ -28,6 +27,7 @@ import {
   toQuoteRequestDetail,
   toQuoteRequestSummary,
   toMyQuoteRequestItem,
+  toDispatchItem,
   type ViewerClass,
 } from './rfq.mapper';
 import * as repo from './rfq.repository';
@@ -39,9 +39,13 @@ import type {
   AdminCancelBody,
   UpdateQuoteRequestBody,
   CancelQuoteRequestBody,
+  HandOverInput,
+  ListMyAllotmentsQuery,
+  ProgressInput,
 } from './rfq.schemas';
 import { transition } from './rfq.state';
 import { rfqNotificationSummaries } from './rfq.notifications';
+import { toAllotment, toAllotmentListItem } from './rfq.allotment.mapper';
 
 type Publishable = Pick<
   QuoteRequest,
@@ -53,6 +57,19 @@ type Publishable = Pick<
   | 'deliveryDeadline'
   | 'postedAt'
 >;
+
+/** Expire an eligible request under its row lock and clear Guest read caches after commit. */
+export async function expireIfDue(requestId: string): Promise<void> {
+  const result = await withRequestLock(
+    requestId,
+    async (tx) => {
+      const request = await repo.findForWrite(tx, requestId);
+      return request?.status === 'EXPIRED';
+    },
+    { skipLocked: true, continueAfterExpiry: true },
+  );
+  if (result.found && result.value) await invalidateGuestReads(requestId);
+}
 
 const hasOwn = <K extends PropertyKey>(value: object, key: K): value is Record<K, unknown> =>
   Object.prototype.hasOwnProperty.call(value, key);
@@ -620,7 +637,7 @@ export async function acceptBids(
         committedDate: dateOnly(allotment.committedDate),
         status: 'AWARDED' as const,
         progressPercent: 0,
-        isOverdue: dateOnly(now) > dateOnly(allotment.committedDate),
+        isOverdue: vnDate(now) > dateOnly(allotment.committedDate),
         progressUpdates: [],
         batches: [],
       })),
@@ -635,54 +652,14 @@ const ADMIN_CLOSED_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCEL
 
 export async function listDispatchBoard(query: DispatchBoardQuery) {
   const pageSize = PAGE_SIZE.admin;
-  const where = {
-    status: query.status && query.status !== 'DRAFT' ? query.status : { not: 'DRAFT' as const },
-    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-  };
-  const [rows, total] = await Promise.all([
-    prisma.quoteRequest.findMany({
-      where,
-      orderBy: [{ postedAt: 'desc' }, { id: 'desc' }],
-      ...skipTake(query.page, pageSize),
-      select: {
-        id: true, title: true, quantity: true, status: true, cancelledBy: true, bidCount: true,
-        bidDeadline: true, deliveryDeadline: true, postedAt: true, acceptedAt: true,
-        buyer: { select: { displayName: true } }, category: { select: { id: true, name: true } },
-        allotments: { select: {
-          artisan: { select: { displayName: true } }, quantity: true, status: true, progressPercent: true,
-          _count: { select: { batches: true } },
-        } },
-      },
-    }),
-    prisma.quoteRequest.count({ where }),
-  ]);
-  return toPage(rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    buyerName: row.buyer.displayName,
-    ...(row.category ? { category: row.category } : {}),
-    quantity: row.quantity!,
-    status: row.status,
-    ...(row.cancelledBy ? { cancelledBy: row.cancelledBy } : {}),
-    bidCount: row.bidCount,
-    bidDeadline: dateOnly(row.bidDeadline!),
-    deliveryDeadline: dateOnly(row.deliveryDeadline!),
-    ...(row.postedAt ? { postedAt: row.postedAt.toISOString() } : {}),
-    ...(row.acceptedAt ? { allotments: row.allotments.map((item) => ({
-      artisanName: item.artisan.displayName,
-      quantity: item.quantity,
-      status: item.status,
-      progressPercent: item.progressPercent,
-      batchCount: item._count.batches,
-    })) } : {}),
-  })), total, query.page, pageSize);
+  const [rows, total] = await repo.findDispatchBoard(query);
+  return toPage(rows.map(toDispatchItem), total, query.page, pageSize);
 }
 
 export async function adminCancelQuoteRequest(adminId: string, requestId: string, input: AdminCancelBody) {
   const recipients = async (tx: Tx) => {
-    const request = await tx.quoteRequest.findUnique({ where: { id: requestId }, select: { buyerId: true } });
-    const bids = await tx.bid.findMany({ where: { quoteRequestId: requestId }, select: { artisanId: true } });
-    return [...new Set([...(request ? [request.buyerId] : []), ...bids.map((bid) => bid.artisanId)])];
+    const request = await repo.findCancellationRecipients(tx, requestId);
+    return [...new Set([...(request ? [request.buyerId] : []), ...(request?.bids.map((bid) => bid.artisanId) ?? [])])];
   };
   const result = await withRequestAndUserLock(requestId, recipients, async (tx) => {
     const current = await repo.findForWrite(tx, requestId);
@@ -698,9 +675,7 @@ export async function adminCancelQuoteRequest(adminId: string, requestId: string
       code: 'ST-06', entityType: 'QUOTE_REQUEST', entityId: requestId, quoteRequestId: requestId,
       actorId: adminId, reason: input.reason,
     });
-    await tx.quoteRequest.update({ where: { id: requestId }, data: {
-      cancelledBy: 'ADMIN', cancelReason: input.reason, cancelledAt: new Date(),
-    } });
+    await repo.setAdminCancellation(tx, requestId, input.reason, new Date());
     const bids = await repo.findCancellationBids(tx, requestId);
     for (const bid of bids) await lockRow(tx, 'Bid', bid.id);
     for (const bid of bids) {
@@ -715,41 +690,25 @@ export async function adminCancelQuoteRequest(adminId: string, requestId: string
     const userIds = [...new Set([current.buyerId, ...bids.map((bid) => bid.artisanId)])];
     await ntf.notifyMany(tx, userIds.map((recipientId) => ({
       recipientId, type: 'NTF_09' as const,
-      summary: `Yêu cầu ${current.title} đã bị Admin hủy: ${input.reason}`,
+      summary: rfqNotificationSummaries.requestCancelledByAdmin(current.title, input.reason),
       targetType: 'QUOTE_REQUEST' as const, targetId: requestId, quoteRequestId: requestId,
     })), { actorId: adminId });
     return repo.findOwnerDetail(tx, requestId);
   }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   await invalidateGuestReads(requestId);
-  const item = await prisma.quoteRequest.findUnique({ where: { id: requestId }, select: {
-    id: true, title: true, quantity: true, status: true, cancelledBy: true, bidCount: true,
-    bidDeadline: true, deliveryDeadline: true, postedAt: true, acceptedAt: true,
-    buyer: { select: { displayName: true } }, category: { select: { id: true, name: true } },
-    allotments: { select: { artisan: { select: { displayName: true } }, quantity: true, status: true, progressPercent: true, _count: { select: { batches: true } } } },
-  } });
+  const item = await repo.findDispatchItem(requestId);
   if (!item) throw rfqErrors.create('ERR-RFQ-15');
-  return {
-    id: item.id, title: item.title, buyerName: item.buyer.displayName,
-    ...(item.category ? { category: item.category } : {}), quantity: item.quantity!, status: item.status,
-    ...(item.cancelledBy ? { cancelledBy: item.cancelledBy } : {}), bidCount: item.bidCount,
-    bidDeadline: dateOnly(item.bidDeadline!), deliveryDeadline: dateOnly(item.deliveryDeadline!),
-    ...(item.postedAt ? { postedAt: item.postedAt.toISOString() } : {}),
-    ...(item.acceptedAt ? { allotments: item.allotments.map((row) => ({ artisanName: row.artisan.displayName, quantity: row.quantity, status: row.status, progressPercent: row.progressPercent, batchCount: row._count.batches })) } : {}),
-  };
+  return toDispatchItem(item);
 }
 
 export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string) {
-  const request = await prisma.quoteRequest.findUnique({
-    where: { id: requestId },
-    select: { buyerId: true, status: true, cancelledBy: true, bids: { select: { id: true, artisanId: true, allotment: { select: { id: true } } } } },
-  });
+  const request = await repo.findHistoryContext(requestId);
   const isBuyerOwner = viewer.role === 'BUYER' && viewer.id === request?.buyerId;
   const isRelatedArtisan = viewer.role === 'ARTISAN' && request?.bids.some((bid) => bid.artisanId === viewer.id);
   if (!request || (request.status === 'DRAFT' && !isBuyerOwner) ||
       (viewer.role === 'BUYER' && !isBuyerOwner) ||
-      (viewer.role === 'ARTISAN' && !isRelatedArtisan) ||
-      (request.cancelledBy === 'ADMIN' && viewer.id !== request.buyerId && viewer.role !== 'ADMIN' && !request.bids.some((bid) => bid.artisanId === viewer.id))) {
+      (viewer.role === 'ARTISAN' && !isRelatedArtisan)) {
     throw rfqErrors.create('ERR-RFQ-15');
   }
   const closed = ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number]);
@@ -757,10 +716,7 @@ export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string
     ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id).map((bid) => bid.id));
   const allowedAllotmentIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
     ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id && bid.allotment).map((bid) => bid.allotment!.id));
-  const rows = await prisma.statusHistory.findMany({
-    where: { quoteRequestId: requestId }, include: { actor: { select: { displayName: true } } },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-  });
+  const rows = await repo.findRequestStatusHistory(requestId);
   const visible = rows.filter((row) => {
     if (row.entityType === 'QUOTE_REQUEST') return true;
     if (viewer.role === 'ADMIN') return closed;
@@ -783,7 +739,7 @@ export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string
 }
 
 export async function adminGetClosedRequestBids(adminId: string, requestId: string) {
-  const request = await prisma.quoteRequest.findUnique({ where: { id: requestId }, select: { id: true, status: true, title: true } });
+  const request = await repo.findAdminClosedRequest(requestId);
   if (!request) throw rfqErrors.create('ERR-RFQ-15');
   if (!ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
     throw rfqErrors.create('ERR-RFQ-24');
@@ -792,54 +748,323 @@ export async function adminGetClosedRequestBids(adminId: string, requestId: stri
     actorId: adminId, action: 'RFQ_VIEW_CLOSED_BIDS', targetType: 'QUOTE_REQUEST',
     targetId: requestId, targetLabel: request.title,
   }));
-  const admin: AuthUser = { id: adminId, sessionId: '', role: 'ADMIN', status: 'ACTIVE', mustChangePassword: false };
-  const [requestDetail, bidRows, allotments] = await Promise.all([
-    getQuoteRequest(admin, requestId),
-    prisma.bid.findMany({ where: { quoteRequestId: requestId }, select: { id: true }, orderBy: [{ firstSubmittedAt: 'asc' }, { id: 'asc' }] }),
-    prisma.allotment.findMany({ where: { quoteRequestId: requestId }, include: {
-      quoteRequest: { select: { id: true, title: true, status: true } },
-      artisan: { select: { status: true, showroom: { select: { id: true, name: true, slug: true, status: true } } } },
-      progressUpdates: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
-      batches: { include: { batch: { include: { product: { select: { name: true } } } } } },
-    } }),
+  const [requestDetail, bidIds, allotments] = await Promise.all([
+    loadAdminClosedRequestDetail(requestId),
+    bidModule.listBidIdsForRequest(requestId),
+    repo.findRequestAllotments(requestId),
   ]);
-  const bids = await Promise.all(bidRows.map(({ id }) => bidModule.getBid(admin, id)));
-  return { request: requestDetail, bids, allotments: allotments.map((row) => ({
-    id: row.id, quoteRequest: row.quoteRequest, bidId: row.bidId, bidVersionNo: row.bidVersionNo,
-    ...(row.artisan.showroom ? { artisan: { id: row.artisan.showroom.id, name: row.artisan.showroom.name,
-      ...(row.artisan.status === 'ACTIVE' && row.artisan.showroom.status === 'PUBLISHED' ? { slug: row.artisan.showroom.slug } : {}) } } : {}),
-    quantity: row.quantity, unitPrice: row.unitPrice, totalAmount: row.quantity * row.unitPrice,
-    committedDate: dateOnly(row.committedDate), status: row.status, progressPercent: row.progressPercent,
-    isOverdue: row.committedDate < new Date() && row.status !== 'HANDED_OVER' && row.status !== 'DELIVERED',
-    ...(row.startedAt ? { startedAt: row.startedAt.toISOString() } : {}),
-    ...(row.handedOverAt ? { handedOverAt: row.handedOverAt.toISOString() } : {}),
-    ...(row.handoverNote ? { handoverNote: row.handoverNote } : {}),
-    ...(row.deliveredAt ? { deliveredAt: row.deliveredAt.toISOString() } : {}),
-    progressUpdates: row.progressUpdates.map((item) => ({ id: item.id, percent: item.percent, ...(item.note ? { note: item.note } : {}), createdAt: item.createdAt.toISOString() })),
-    batches: row.batches.map(({ batch }) => ({ id: batch.id, code: batch.code, productName: batch.product.name, status: batch.status, publicUrl: batchModule.batchPublicUrl(batch.code) })),
-  })) };
+  const [bids, batchRefs] = await Promise.all([
+    Promise.all(bidIds.map((bidId) => bidModule.getBidForAdmin(bidId))),
+    batch.getBatchRefs(allotments.flatMap((row) => row.batches.map(({ batchId }) => batchId))),
+  ]);
+  return {
+    request: requestDetail,
+    bids,
+    allotments: allotments.map((row) => toAllotment(row, batchRefs, { id: adminId, role: 'ADMIN' })),
+  };
 }
 
 export async function adminListBidMessages(adminId: string, bidId: string, before?: string) {
-  const bid = await prisma.bid.findUnique({ where: { id: bidId }, select: { quoteRequestId: true, quoteRequest: { select: { status: true, title: true } } } });
-  if (!bid) throw bidModule.bidErrors.create('ERR-BID-10');
-  if (!ADMIN_CLOSED_STATUSES.includes(bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number])) throw rfqErrors.create('ERR-RFQ-24');
+  const bid = await bidModule.getAdminMessageContext(bidId);
+  if (!ADMIN_CLOSED_STATUSES.includes(bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
+    throw rfqErrors.create('ERR-RFQ-24');
+  }
   await withTx(async (tx) => adm.audit(tx, {
     actorId: adminId, action: 'RFQ_VIEW_CONVERSATION', targetType: 'BID', targetId: bidId,
     targetLabel: bid.quoteRequest.title,
   }));
-  const rows = await prisma.message.findMany({
-    where: { bidId, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
-    include: { sender: { select: { id: true, displayName: true, role: true } } },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: PAGE_SIZE.messages + 1,
+  return bidModule.listMessagesForAdmin(bidId, before);
+}
+
+const notFoundAllotment = () => rfqErrors.create('ERR-RFQ-15');
+
+function invalidAllotmentState(status: string) {
+  return rfqErrors.create('ERR-RFQ-17', { params: { status }, details: { status } });
+}
+
+function lockedAllotment<T>(allotmentId: string, operation: (tx: Tx, row: repo.AllotmentRow) => Promise<T>) {
+  return (async () => {
+    const identity = await repo.findAllotmentRequestId(allotmentId);
+    if (!identity) throw notFoundAllotment();
+    const getUserIds = async (tx: Tx): Promise<string[]> => {
+      const row = await repo.findAllotmentLockUserIds(tx, allotmentId);
+      return row ? [row.quoteRequest.buyerId, row.artisanId] : [];
+    };
+    const result = await withRequestAndUserLock(identity.quoteRequestId, getUserIds, async (tx) => {
+      if (!(await lockRow(tx, 'Allotment', allotmentId))) throw notFoundAllotment();
+      const row = await repo.findAllotmentForWrite(tx, allotmentId);
+      if (!row || row.quoteRequestId !== identity.quoteRequestId) throw notFoundAllotment();
+      return operation(tx, row);
+    }, { conflictCode: 'ERR-RFQ-13' });
+    if (!result.found) throw notFoundAllotment();
+    return result.value;
+  })();
+}
+
+async function allotmentResponse(
+  allotmentId: string,
+  viewer: { id: string; role: string },
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const row = await repo.findAllotment(allotmentId);
+  if (!row) throw notFoundAllotment();
+  const refs = await batch.getBatchRefs(row.batches.map(({ batchId }) => batchId));
+  return toAllotment(row, refs, viewer, now);
+}
+
+export async function listRequestAllotments(
+  buyerId: string,
+  requestId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>[]> {
+  const owner = await repo.findOwnerId(requestId);
+  if (!owner || owner.buyerId !== buyerId) throw notFoundAllotment();
+  const rows = await repo.findRequestAllotments(requestId);
+  const refs = await batch.getBatchRefs(rows.flatMap((row) => row.batches.map(({ batchId }) => batchId)));
+  return rows.map((row) => toAllotment(row, refs, { id: buyerId, role: 'BUYER' }, now));
+}
+
+export async function listMyAllotments(
+  artisanId: string,
+  query: ListMyAllotmentsQuery,
+  now: Date = new Date(),
+): Promise<Page<Schema<'AllotmentListItem'>>> {
+  const pageSize = PAGE_SIZE.quoteRequests;
+  const [rows, total] = await Promise.all([
+    repo.findMyAllotments(artisanId, query.status, query.page),
+    repo.countMyAllotments(artisanId, query.status),
+  ]);
+  return toPage(rows.map((row) => toAllotmentListItem(row, now)), total, query.page, pageSize);
+}
+
+export async function getAllotment(
+  viewer: AuthUser,
+  allotmentId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const row = await repo.findAllotment(allotmentId);
+  if (!row) throw notFoundAllotment();
+  if (viewer.role === 'BUYER' && row.quoteRequest.buyer.id !== viewer.id) throw notFoundAllotment();
+  if (viewer.role === 'ARTISAN' && row.artisanId !== viewer.id) throw notFoundAllotment();
+  return allotmentResponse(allotmentId, viewer, now);
+}
+
+export async function startAllotment(
+  artisanId: string,
+  allotmentId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const requestId = await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status !== 'AWARDED') throw invalidAllotmentState(row.status);
+    const firstStart = row.quoteRequest.status === 'ACCEPTED';
+    if (!firstStart && row.quoteRequest.status !== 'IN_PRODUCTION') {
+      throw invalidAllotmentState(row.quoteRequest.status);
+    }
+    await transition(tx, {
+      code: 'ST-20',
+      entityType: 'ALLOTMENT',
+      entityId: row.id,
+      quoteRequestId: row.quoteRequestId,
+      actorId: artisanId,
+    });
+    await repo.startAllotment(tx, row.id, now);
+    if (firstStart) {
+      await transition(tx, {
+        code: 'ST-10',
+        entityType: 'QUOTE_REQUEST',
+        entityId: row.quoteRequestId,
+        quoteRequestId: row.quoteRequestId,
+      });
+    }
+    await ntf.notify(tx, {
+      recipientId: row.quoteRequest.buyer.id,
+      type: 'NTF_11',
+      summary: rfqNotificationSummaries.allotmentStarted(
+        row.artisan.showroom?.name ?? '',
+        row.quoteRequest.title,
+        firstStart,
+      ),
+      targetType: 'ALLOTMENT',
+      targetId: row.id,
+      quoteRequestId: row.quoteRequestId,
+    }, { actorId: artisanId });
+    if (firstStart) {
+      const artisanIds = await repo.findAcceptedArtisanIds(tx, row.quoteRequestId);
+      await ntf.notifyMany(tx, [...new Set(artisanIds.map(({ artisanId: id }) => id))]
+        .filter((id) => id !== artisanId)
+        .map((recipientId) => ({
+          recipientId,
+          type: 'NTF_14' as const,
+          summary: rfqNotificationSummaries.requestInProduction(row.quoteRequest.title),
+          targetType: 'QUOTE_REQUEST' as const,
+          targetId: row.quoteRequestId,
+          quoteRequestId: row.quoteRequestId,
+        })), { actorId: artisanId });
+    }
+    return firstStart ? row.quoteRequestId : undefined;
   });
-  const hasMore = rows.length > PAGE_SIZE.messages;
-  const page = rows.slice(0, PAGE_SIZE.messages).reverse();
-  const images = await media.listFor('MESSAGE', page.map(({ id }) => id));
-  return {
-    items: page.map((row) => ({ id: row.id, sender: row.sender, ...(row.content ? { content: row.content } : {}), images: images.get(row.id) ?? [], createdAt: row.createdAt.toISOString() })),
-    hasMore, channel: { isOpen: false },
-  };
+  if (requestId) await invalidateGuestReads(requestId);
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function addAllotmentProgress(
+  artisanId: string,
+  allotmentId: string,
+  input: ProgressInput,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status === 'HANDED_OVER' || row.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-21');
+    }
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    await repo.createProgress(tx, row.id, input.percent, input.note);
+    await repo.setProgress(tx, row.id, input.percent);
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+async function lockOwnedBatchForAllotment(
+  tx: Tx,
+  batchId: string,
+  showroomId: string | undefined,
+) {
+  if (!showroomId) throw rfqErrors.create('ERR-RFQ-19');
+  const result = await batch.lockBatchForShowroom(tx, batchId, showroomId);
+  if (result.kind === 'owned') return;
+  if (result.kind === 'notFound') throw batch.batchNotFoundError();
+  throw rfqErrors.create('ERR-RFQ-19');
+}
+
+export async function linkAllotmentBatch(
+  artisanId: string,
+  showroomId: string | undefined,
+  allotmentId: string,
+  batchId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status === 'HANDED_OVER' || row.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-21');
+    }
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    await lockOwnedBatchForAllotment(tx, batchId, showroomId);
+    if (!(await repo.findAllotmentBatch(tx, allotmentId, batchId))) {
+      await repo.linkBatch(tx, allotmentId, batchId);
+    }
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function unlinkAllotmentBatch(
+  artisanId: string,
+  allotmentId: string,
+  batchId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status === 'HANDED_OVER' || row.status === 'DELIVERED') {
+      throw rfqErrors.create('ERR-RFQ-21');
+    }
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    await lockOwnedBatchForAllotment(tx, batchId, row.artisan.showroom?.id);
+    if (await repo.findAllotmentBatch(tx, allotmentId, batchId)) {
+      await repo.unlinkBatch(tx, allotmentId, batchId);
+    }
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function handOverAllotment(
+  artisanId: string,
+  allotmentId: string,
+  input: HandOverInput = {},
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.artisanId !== artisanId) throw notFoundAllotment();
+    if (row.status !== 'IN_PRODUCTION') throw invalidAllotmentState(row.status);
+    if ((await repo.countAllotmentBatches(tx, row.id)) < 1) throw rfqErrors.create('ERR-RFQ-18');
+    await transition(tx, {
+      code: 'ST-21',
+      entityType: 'ALLOTMENT',
+      entityId: row.id,
+      quoteRequestId: row.quoteRequestId,
+      actorId: artisanId,
+    });
+    await repo.handOverAllotment(tx, row.id, now, input.handoverNote);
+    await repo.createProgress(tx, row.id, 100, input.handoverNote);
+    await ntf.notify(tx, {
+      recipientId: row.quoteRequest.buyer.id,
+      type: 'NTF_12',
+      summary: rfqNotificationSummaries.allotmentHandedOver(
+        row.artisan.showroom?.name ?? '',
+        row.quantity,
+        row.quoteRequest.title,
+      ),
+      targetType: 'ALLOTMENT',
+      targetId: row.id,
+      quoteRequestId: row.quoteRequestId,
+    }, { actorId: artisanId });
+  });
+  return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
+}
+
+export async function confirmAllotmentDelivery(
+  buyerId: string,
+  allotmentId: string,
+  now: Date = new Date(),
+): Promise<Schema<'Allotment'>> {
+  const requestId = await lockedAllotment(allotmentId, async (tx, row) => {
+    if (row.quoteRequest.buyer.id !== buyerId) throw notFoundAllotment();
+    if (row.status === 'DELIVERED') throw invalidAllotmentState(row.status);
+    if (row.status !== 'HANDED_OVER') throw rfqErrors.create('ERR-RFQ-22');
+    await transition(tx, {
+      code: 'ST-22',
+      entityType: 'ALLOTMENT',
+      entityId: row.id,
+      quoteRequestId: row.quoteRequestId,
+      actorId: buyerId,
+    });
+    await repo.confirmAllotment(tx, row.id, now);
+    const lastRemaining = (await repo.countAllotmentsNotDelivered(tx, row.quoteRequestId, row.id)) === 0;
+    if (lastRemaining) {
+      await transition(tx, {
+        code: 'ST-11',
+        entityType: 'QUOTE_REQUEST',
+        entityId: row.quoteRequestId,
+        quoteRequestId: row.quoteRequestId,
+      });
+    }
+    await ntf.notify(tx, {
+      recipientId: row.artisanId,
+      type: 'NTF_13',
+      summary: rfqNotificationSummaries.deliveryConfirmed(row.quoteRequest.title, lastRemaining),
+      targetType: 'ALLOTMENT',
+      targetId: row.id,
+      quoteRequestId: row.quoteRequestId,
+    }, { actorId: buyerId });
+    if (lastRemaining) {
+      const artisanIds = await repo.findAcceptedArtisanIds(tx, row.quoteRequestId);
+      await ntf.notifyMany(tx, [...new Set(artisanIds.map(({ artisanId: id }) => id))]
+        .filter((id) => id !== row.artisanId)
+        .map((recipientId) => ({
+          recipientId,
+          type: 'NTF_15' as const,
+          summary: rfqNotificationSummaries.requestDelivered(row.quoteRequest.title),
+          targetType: 'QUOTE_REQUEST' as const,
+          targetId: row.quoteRequestId,
+          quoteRequestId: row.quoteRequestId,
+        })), { actorId: buyerId });
+    }
+    return lastRemaining ? row.quoteRequestId : undefined;
+  });
+  if (requestId) await invalidateGuestReads(requestId);
+  return allotmentResponse(allotmentId, { id: buyerId, role: 'BUYER' }, now);
 }
 
 const guestDetailKey = (requestId: string) => `cache:rfq:guest:${requestId}`;
@@ -1032,6 +1257,19 @@ async function loadDetail(
     { isMatch, referenceProductIsPublic, attachments },
     now,
   );
+}
+
+async function loadAdminClosedRequestDetail(
+  requestId: string,
+  now: Date = new Date(),
+): Promise<Schema<'QuoteRequestDetail'>> {
+  const request = await repo.findDetail(requestId);
+  if (!request) throw rfqErrors.create('ERR-RFQ-15');
+  const referenceProductIsPublic = request.referenceProductId
+    ? (await prod.getPublicProductRef(request.referenceProductId)) != null
+    : false;
+  const attachments = toFileRefs(await repo.findDetailAttachments(requestId));
+  return toQuoteRequestDetail(request, 'V6', { referenceProductIsPublic, attachments }, now);
 }
 
 export async function getQuoteRequest(

@@ -12,6 +12,11 @@ import type {
   AdminCancelBody,
   BidMessageParams,
   AdminMessagesQuery,
+  AllotmentParams,
+  AllotmentBatchParams,
+  HandOverInput,
+  ListMyAllotmentsQuery,
+  ProgressInput,
 } from './rfq.schemas';
 
 function setReadCachePolicy(req: Request, res: Response): void {
@@ -106,4 +111,60 @@ export async function adminListBidMessages(req: Request, res: Response): Promise
 export async function getQuoteRequestHistory(req: Request, res: Response): Promise<void> {
   const { params } = res.locals.input as { params: QuoteRequestParams };
   res.json(await service.getQuoteRequestHistory(req.user!, params.requestId));
+}
+
+export async function listRequestAllotments(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: QuoteRequestParams };
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ items: await service.listRequestAllotments(req.user!.id, params.requestId) });
+}
+
+export async function listMyAllotments(req: Request, res: Response): Promise<void> {
+  const { query } = res.locals.input as { query: ListMyAllotmentsQuery };
+  res.set('Cache-Control', 'private, no-store');
+  res.json(await service.listMyAllotments(req.user!.id, query));
+}
+
+export async function getAllotment(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: AllotmentParams };
+  res.set('Cache-Control', 'private, no-store');
+  res.json(await service.getAllotment(req.user!, params.allotmentId));
+}
+
+export async function startAllotment(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: AllotmentParams };
+  res.json(await service.startAllotment(req.user!.id, params.allotmentId));
+}
+
+export async function addAllotmentProgress(req: Request, res: Response): Promise<void> {
+  const { params, body } = res.locals.input as { params: AllotmentParams; body: ProgressInput };
+  res.json(await service.addAllotmentProgress(req.user!.id, params.allotmentId, body));
+}
+
+export async function linkAllotmentBatch(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: AllotmentBatchParams };
+  res.json(await service.linkAllotmentBatch(
+    req.user!.id,
+    req.user!.showroomId,
+    params.allotmentId,
+    params.batchId,
+  ));
+}
+
+export async function unlinkAllotmentBatch(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: AllotmentBatchParams };
+  res.json(await service.unlinkAllotmentBatch(req.user!.id, params.allotmentId, params.batchId));
+}
+
+export async function handOverAllotment(req: Request, res: Response): Promise<void> {
+  const { params, body } = res.locals.input as {
+    params: AllotmentParams;
+    body: HandOverInput | undefined;
+  };
+  res.json(await service.handOverAllotment(req.user!.id, params.allotmentId, body));
+}
+
+export async function confirmAllotmentDelivery(req: Request, res: Response): Promise<void> {
+  const { params } = res.locals.input as { params: AllotmentParams };
+  res.json(await service.confirmAllotmentDelivery(req.user!.id, params.allotmentId));
 }

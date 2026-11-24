@@ -2,7 +2,7 @@
 // Mỗi route: authenticate / requireRole / validate → handler trùng operationId (design §3.1, §4.2).
 // Lớp: rfq.routes.ts → rfq.controller.ts → rfq.service.ts → rfq.repository.ts (xem modules/_template).
 import { Router, type RequestHandler } from 'express';
-import { authenticate, optionalAuth, requireRole } from '../../shared/auth/authenticate';
+import { authenticate, optionalAuth, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
 import { validate } from '../../shared/http/validate';
 import * as media from '../media';
 import * as controller from './rfq.controller';
@@ -10,9 +10,14 @@ import { rfqErrors } from './rfq.errors';
 import {
   createQuoteRequestBody,
   acceptBidsBody,
+  allotmentBatchParams,
+  allotmentParams,
   cancelQuoteRequestBody,
+  handOverInput,
+  listMyAllotmentsQuery,
   listQuoteRequestsQuery,
   listMyQuoteRequestsQuery,
+  progressInput,
   quoteRequestParams,
   updateQuoteRequestBody,
   dispatchBoardQuery,
@@ -20,6 +25,19 @@ import {
   bidMessageParams,
   adminMessagesQuery,
 } from './rfq.schemas';
+
+const preserveValidatedParams: RequestHandler = (_req, res, next) => {
+  res.locals.validatedParams = (res.locals.input as { params?: unknown }).params;
+  next();
+};
+
+const restoreValidatedParams: RequestHandler = (_req, res, next) => {
+  res.locals.input = {
+    ...res.locals.input,
+    params: res.locals.validatedParams,
+  };
+  next();
+};
 import * as service from './rfq.service';
 
 export const rfqRouter = Router();
@@ -159,4 +177,96 @@ rfqRouter.get(
     rfqErrors.messages['ERR-RFQ-01'],
   ),
   controller.listMyQuoteRequests,
+);
+
+rfqRouter.get(
+  '/quote-requests/:requestId/allotments',
+  authenticate('listRequestAllotments'),
+  requireRole('BUYER'),
+  validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.listRequestAllotments,
+);
+
+rfqRouter.get(
+  '/me/allotments',
+  authenticate('listMyAllotments'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  validate({ query: listMyAllotmentsQuery }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
+  controller.listMyAllotments,
+);
+
+rfqRouter.get(
+  '/allotments/:allotmentId',
+  authenticate('getAllotment'),
+  requireRole('BUYER', 'ARTISAN'),
+  validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.getAllotment,
+);
+
+rfqRouter.post(
+  '/allotments/:allotmentId/start',
+  authenticate('startAllotment'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.startAllotment,
+);
+
+rfqRouter.post(
+  '/allotments/:allotmentId/progress',
+  authenticate('addAllotmentProgress'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  preserveValidatedParams,
+  validate(
+    { body: progressInput },
+    'ERR-RFQ-20',
+    rfqErrors.messages['ERR-RFQ-20'],
+  ),
+  restoreValidatedParams,
+  controller.addAllotmentProgress,
+);
+
+rfqRouter.put(
+  '/allotments/:allotmentId/batches/:batchId',
+  authenticate('linkAllotmentBatch'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  validate({ params: allotmentBatchParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.linkAllotmentBatch,
+);
+
+rfqRouter.delete(
+  '/allotments/:allotmentId/batches/:batchId',
+  authenticate('unlinkAllotmentBatch'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  validate({ params: allotmentBatchParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.unlinkAllotmentBatch,
+);
+
+rfqRouter.post(
+  '/allotments/:allotmentId/hand-over',
+  authenticate('handOverAllotment'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  preserveValidatedParams,
+  validate(
+    { body: handOverInput.optional() },
+    'ERR-RFQ-20',
+    rfqErrors.messages['ERR-RFQ-20'],
+  ),
+  restoreValidatedParams,
+  controller.handOverAllotment,
+);
+
+rfqRouter.post(
+  '/allotments/:allotmentId/confirm-delivery',
+  authenticate('confirmAllotmentDelivery'),
+  requireRole('BUYER'),
+  validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
+  controller.confirmAllotmentDelivery,
 );

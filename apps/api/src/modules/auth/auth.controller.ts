@@ -1,13 +1,20 @@
 import type { Request, Response } from 'express';
+import { env } from '../../config/env';
 import { toFieldErrors } from '../../shared/http/validate';
 import { authErrors } from './auth.errors';
-import { registerBuyerInput, loginInput } from './auth.schemas';
+import {
+  changePasswordInput,
+  loginInput,
+  registerBuyerInput,
+  updateMeInput,
+} from './auth.schemas';
 import * as service from './auth.service';
 import { REFRESH_LIFETIME_MS } from './auth.tokens';
 
 const cookieOptions = {
   httpOnly: true,
-  secure: true,
+  // COOKIE_SECURE=true behind HTTPS; false for plain-HTTP demos over LAN (design §2).
+  secure: env.COOKIE_SECURE,
   sameSite: 'strict',
   path: '/api/v1/auth',
 } as const;
@@ -56,4 +63,24 @@ export async function logout(req: Request, res: Response) {
 
 export async function getMe(req: Request, res: Response) {
   res.json(await service.getMe(req.user!.id));
+}
+
+export async function updateMe(req: Request, res: Response) {
+  const input = updateMeInput.safeParse(req.body);
+  if (!input.success) {
+    throw authErrors.create('ERR-AUTH-11', { details: { fields: toFieldErrors(input.error) } });
+  }
+  res.json(await service.updateMe(req.user!.id, input.data));
+}
+
+export async function changePassword(req: Request, res: Response) {
+  const input = changePasswordInput.safeParse(req.body);
+  if (!input.success) {
+    const fields = toFieldErrors(input.error);
+    // A missing or over-long current password can never match.
+    const code = fields.some(({ field }) => field === 'newPassword') ? 'ERR-AUTH-05' : 'ERR-AUTH-09';
+    throw authErrors.create(code, { details: { fields } });
+  }
+  await service.changePassword(req.user!, input.data);
+  res.sendStatus(204);
 }
