@@ -79,7 +79,7 @@ export const dispatchBoardQuery = z.object({
 
 export const adminCancelBody = z.object({ reason: z.string().trim().min(10).max(500) }).strict();
 export const bidMessageParams = z.object({ bidId: z.uuid() }).strict();
-export const adminMessagesQuery = z.object({ before: z.iso.datetime({ offset: true }).optional().catch(undefined) });
+export const adminMessagesQuery = z.object({ before: z.uuid().optional().catch(undefined) });
 
 export const cancelQuoteRequestBody = z
   .object({

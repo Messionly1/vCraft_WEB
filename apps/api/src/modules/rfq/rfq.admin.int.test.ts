@@ -24,6 +24,17 @@ async function identity(role: Role) {
     email: `${randomUUID()}@example.test`, passwordHash: 'unused', role, displayName: `RFQ10 ${role}`,
   } });
   userIds.push(user.id);
+  if (role === 'ARTISAN') {
+    const nationalId = randomUUID().replace(/\D/g, '').padEnd(12, '0').slice(0, 12);
+    await prisma.artisanProfile.create({ data: {
+      userId: user.id, status: 'APPROVED', ownerName: 'RFQ10 owner', nationalId,
+      activeNationalId: nationalId, phone: '0912345678', workshopAddress: 'Chàng Sơn',
+    } });
+    await prisma.showroom.create({ data: {
+      ownerId: user.id, status: 'PUBLISHED', slug: `rfq10-${randomUUID().slice(0, 8)}`,
+      name: 'RFQ10 Workshop', contactPhone: '0912345678',
+    } });
+  }
   const session = await prisma.session.create({ data: {
     userId: user.id, tokenHash: randomBytes(32).toString('hex'), expiresAt: new Date(Date.now() + 3_600_000),
   } });
@@ -79,6 +90,8 @@ describe('TASK-RFQ-10 admin RFQ operations', () => {
     });
     expect(await prisma.auditLog.count({ where: { actorId: adminId, targetId: id, action: 'RFQ_CANCEL_VIOLATION' } })).toBe(1);
     expect(await prisma.notification.count({ where: { recipientId: buyerId, quoteRequestId: id, type: 'NTF_09' } })).toBe(1);
+    expect((await prisma.notification.findFirstOrThrow({ where: { recipientId: buyerId, quoteRequestId: id, type: 'NTF_09' } })).summary)
+      .toBe(`Yêu cầu ${(await prisma.quoteRequest.findUniqueOrThrow({ where: { id } })).title} đã bị Ban quản lý hủy. Lý do: Nội dung yêu cầu vi phạm quy định sàn.`);
     const publicBoard = await request(app).get('/api/v1/quote-requests?state=CLOSED').auth(buyerToken, { type: 'bearer' }).expect(200);
     expect(publicBoard.body.items.some((row: { id: string }) => row.id === id)).toBe(false);
     await request(app).get(`/api/v1/admin/quote-requests/${id}/bids`).auth(adminToken, { type: 'bearer' }).expect(200);
@@ -96,5 +109,63 @@ describe('TASK-RFQ-10 admin RFQ operations', () => {
     const id = await createPublished();
     const response = await request(app).get(`/api/v1/quote-requests/${id}/history`).auth(buyerToken, { type: 'bearer' }).expect(200);
     expect(response.body.items.map((row: { transitionCode: string }) => row.transitionCode)).toEqual(['ST-01', 'ST-02']);
+  });
+
+  it('uses showroom names and the shared Vietnam-day allotment mapper for closed Admin details', async () => {
+    const requestId = await createPublished();
+    const artisan = await identity('ARTISAN');
+    const bid = await request(app).post(`/api/v1/quote-requests/${requestId}/bids`)
+      .auth(artisan.token, { type: 'bearer' })
+      .send({ unitPrice: 12000, quantity: 100, completionDate: vnDate() })
+      .expect(201);
+    await request(app).post(`/api/v1/quote-requests/${requestId}/accept`)
+      .auth(buyerToken, { type: 'bearer' })
+      .send({ selections: [{ bidId: bid.body.id, seenVersion: 1 }] })
+      .expect(200);
+
+    const board = await request(app).get('/api/v1/admin/quote-requests')
+      .auth(adminToken, { type: 'bearer' }).expect(200);
+    const item = board.body.items.find((row: { id: string }) => row.id === requestId);
+    expect(item.allotments[0].artisanName).toBe('RFQ10 Workshop');
+
+    const details = await request(app).get(`/api/v1/admin/quote-requests/${requestId}/bids`)
+      .auth(adminToken, { type: 'bearer' }).expect(200);
+    expect(details.body.allotments[0]).toMatchObject({
+      isOverdue: false,
+      buyerContact: { email: expect.any(String) },
+    });
+    expect(details.body.bids[0]).toHaveProperty('buyerContact');
+  });
+
+  it('paginates Admin message history by message ID when message timestamps tie', async () => {
+    const requestId = await createPublished();
+    const artisan = await identity('ARTISAN');
+    const bid = await request(app).post(`/api/v1/quote-requests/${requestId}/bids`)
+      .auth(artisan.token, { type: 'bearer' })
+      .send({ unitPrice: 12000, quantity: 100, completionDate: addDays(vnDate(), 1) })
+      .expect(201);
+    await request(app).post(`/api/v1/admin/quote-requests/${requestId}/cancel`)
+      .auth(adminToken, { type: 'bearer' })
+      .send({ reason: 'Violation reason for pagination coverage.' })
+      .expect(200);
+    const createdAt = new Date();
+    await prisma.message.createMany({ data: Array.from({ length: 52 }, (_, index) => ({
+      bidId: bid.body.id as string,
+      senderId: buyerId,
+      content: `message-${index}`,
+      createdAt,
+    })) });
+
+    const first = await request(app).get(`/api/v1/admin/bids/${bid.body.id}/messages`)
+      .auth(adminToken, { type: 'bearer' }).expect(200);
+    expect(first.body.items).toHaveLength(50);
+    expect(first.body.channel).toEqual({ isOpen: false });
+    const cursor = first.body.items[0].id as string;
+    const second = await request(app).get(`/api/v1/admin/bids/${bid.body.id}/messages`)
+      .query({ before: cursor }).auth(adminToken, { type: 'bearer' }).expect(200);
+    expect(second.body.items).toHaveLength(2);
+    expect(new Set([...first.body.items, ...second.body.items].map((message: { id: string }) => message.id)).size)
+      .toBe(52);
+    expect(await prisma.auditLog.count({ where: { actorId: adminId, targetId: bid.body.id, action: 'RFQ_VIEW_CONVERSATION' } })).toBe(2);
   });
 });

@@ -3,7 +3,6 @@
 //   { path: '/x', lazy: () => import('./pages/XPage').then((m) => ({ Component: m.default })) }
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const rfqRoutes: RouteObject[] = [
   {

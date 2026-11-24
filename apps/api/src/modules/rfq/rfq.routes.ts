@@ -5,6 +5,7 @@ import { Router, type RequestHandler } from 'express';
 import { authenticate, optionalAuth, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
 import { validate } from '../../shared/http/validate';
 import * as media from '../media';
+import { bidErrors } from '../bid';
 import * as controller from './rfq.controller';
 import { rfqErrors } from './rfq.errors';
 import {
@@ -70,7 +71,7 @@ rfqRouter.get(
   '/admin/bids/:bidId/messages',
   authenticate('adminListBidMessages'),
   requireRole('ADMIN'),
-  validate({ params: bidMessageParams, query: adminMessagesQuery }, 'ERR-BID-10', rfqErrors.messages['ERR-RFQ-15']),
+  validate({ params: bidMessageParams, query: adminMessagesQuery }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
   controller.adminListBidMessages,
 );
 

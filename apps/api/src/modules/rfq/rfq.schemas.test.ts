@@ -4,6 +4,7 @@ import {
   cancelQuoteRequestBody,
   listQuoteRequestsQuery,
   listMyQuoteRequestsQuery,
+  adminMessagesQuery,
   updateQuoteRequestBody,
 } from './rfq.schemas';
 
@@ -80,5 +81,13 @@ describe('RFQ-05 cancellation and owner list schemas', () => {
     expect(listMyQuoteRequestsQuery.parse({ status: 'INVALID', page: '0', ignored: 'value' })).toEqual({
       page: 1,
     });
+  });
+});
+
+describe('TASK-RFQ-10 admin message cursor schema', () => {
+  it('accepts the message ID cursor defined by the contract and leniently defaults invalid cursors', () => {
+    const messageId = '00000000-0000-4000-8000-000000000001';
+    expect(adminMessagesQuery.parse({ before: messageId })).toEqual({ before: messageId });
+    expect(adminMessagesQuery.parse({ before: '2026-11-24T10:00:00.000Z' })).toEqual({});
   });
 });

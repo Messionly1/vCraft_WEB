@@ -380,6 +380,41 @@ export function getBid(viewer: AuthUser, bidId: string): Promise<Schema<'BidDeta
   return visibleDetail(viewer, bidId);
 }
 
+export async function getBidForAdmin(bidId: string): Promise<Schema<'BidDetail'>> {
+  const row = await repo.findBidDetail(bidId);
+  if (!row) throw bidErrors.create('ERR-BID-10');
+  return toBidDetail(row, '', true);
+}
+
+export async function getAdminMessageContext(bidId: string) {
+  const row = await repo.findAdminMessageContext(bidId);
+  if (!row) throw bidErrors.create('ERR-BID-10');
+  return row;
+}
+
+export async function listBidIdsForRequest(requestId: string): Promise<string[]> {
+  const rows = await repo.findBidIdsForRequest(requestId);
+  return rows.map(({ id }) => id);
+}
+
+export async function listMessagesForAdmin(
+  bidId: string,
+  before?: string,
+): Promise<Schema<'MessagePage'>> {
+  const identity = await repo.findBidMessageIdentity(bidId);
+  if (!identity) throw bidErrors.create('ERR-BID-10');
+  const cursor = before ? await repo.findMessageCursor(bidId, before) : null;
+  const rows = await repo.findBidMessages(bidId, cursor ?? undefined);
+  const hasMore = rows.length > MESSAGE_PAGE_SIZE;
+  const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
+  const imageMap = await media.listFor('MESSAGE', page.map(({ id }) => id));
+  return {
+    items: page.map((row) => messageOutput(row, imageMap.get(row.id) ?? [])),
+    hasMore,
+    channel: { isOpen: false },
+  };
+}
+
 export async function listMyBids(
   artisanId: string,
   query: MyBidListQuery,
