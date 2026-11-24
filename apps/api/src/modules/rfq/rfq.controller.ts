@@ -7,6 +7,7 @@ import type {
   UpdateQuoteRequestBody,
   ListMyQuoteRequestsQuery,
   CancelQuoteRequestBody,
+  AcceptBidsBody,
 } from './rfq.schemas';
 
 function setReadCachePolicy(req: Request, res: Response): void {
@@ -68,4 +69,12 @@ export async function listMyQuoteRequests(req: Request, res: Response): Promise<
   const result = await service.listMyQuoteRequests(req.user!.id, query);
   res.set('Cache-Control', 'private, no-store');
   res.json(result);
+}
+
+export async function acceptBids(req: Request, res: Response): Promise<void> {
+  const { params, body } = res.locals.input as {
+    params: QuoteRequestParams;
+    body: AcceptBidsBody;
+  };
+  res.json(await service.acceptBids(req.user!.id, params.requestId, body));
 }

@@ -9,6 +9,7 @@ import * as controller from './rfq.controller';
 import { rfqErrors } from './rfq.errors';
 import {
   createQuoteRequestBody,
+  acceptBidsBody,
   cancelQuoteRequestBody,
   listQuoteRequestsQuery,
   listMyQuoteRequestsQuery,
@@ -70,6 +71,18 @@ rfqRouter.delete(
   requireRole('BUYER'),
   validate({ params: quoteRequestParams }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
   controller.deleteQuoteRequest,
+);
+
+rfqRouter.post(
+  '/quote-requests/:requestId/accept',
+  authenticate('acceptBids'),
+  requireRole('BUYER'),
+  validate(
+    { params: quoteRequestParams, body: acceptBidsBody },
+    'ERR-RFQ-01',
+    rfqErrors.messages['ERR-RFQ-01'],
+  ),
+  controller.acceptBids,
 );
 
 rfqRouter.post(

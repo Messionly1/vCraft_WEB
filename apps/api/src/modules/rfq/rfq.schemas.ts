@@ -75,9 +75,18 @@ export const cancelQuoteRequestBody = z
   })
   .strict();
 
+export const acceptBidsBody = z
+  .object({
+    selections: z.array(
+      z.object({ bidId: z.uuid(), seenVersion: z.number().int().min(1) }).strict(),
+    ),
+  })
+  .strict();
+
 export type CreateQuoteRequestBody = z.infer<typeof createQuoteRequestBody>;
 export type UpdateQuoteRequestBody = z.infer<typeof updateQuoteRequestBody>;
 export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
 export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuery>;
 export type ListMyQuoteRequestsQuery = z.infer<typeof listMyQuoteRequestsQuery>;
 export type CancelQuoteRequestBody = z.infer<typeof cancelQuoteRequestBody>;
+export type AcceptBidsBody = z.infer<typeof acceptBidsBody>;

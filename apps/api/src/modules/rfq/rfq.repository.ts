@@ -62,6 +62,42 @@ export function findForWrite(tx: Tx, requestId: string) {
   });
 }
 
+export function findBidsForAcceptance(tx: Tx, requestId: string) {
+  return tx.bid.findMany({
+    where: { quoteRequestId: requestId },
+    orderBy: { id: 'asc' },
+    include: {
+      versions: { orderBy: { versionNo: 'desc' }, take: 1 },
+      artisan: {
+        select: {
+          status: true,
+          showroom: { select: { id: true, name: true, slug: true, status: true } },
+        },
+      },
+    },
+  });
+}
+
+export function findAcceptanceUserIds(tx: Tx, requestId: string) {
+  return tx.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: {
+      buyerId: true,
+      bids: {
+        where: { status: 'SUBMITTED' },
+        select: { artisanId: true },
+      },
+    },
+  });
+}
+
+export function markAccepted(tx: Tx, requestId: string, acceptedAt: Date, bidCount: number) {
+  return tx.quoteRequest.update({
+    where: { id: requestId },
+    data: { acceptedAt, bidCount },
+  });
+}
+
 export function findOwnerDetail(tx: Tx, requestId: string) {
   return tx.quoteRequest.findUniqueOrThrow({
     where: { id: requestId },
