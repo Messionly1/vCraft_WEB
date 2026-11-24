@@ -58,6 +58,7 @@ export async function listBidMessages(req: Request, res: Response): Promise<void
 }
 
 export async function sendBidMessage(req: Request, res: Response): Promise<void> {
-  const { params, body } = res.locals.input as { params: BidParams; body: MessageInput };
-  res.status(201).json(await service.sendBidMessage(req.user!, params.bidId, body));
+  const { body } = res.locals.input as { body: MessageInput };
+  const { bidId } = req.params as BidParams;
+  res.status(201).json(await service.sendBidMessage(req.user!, bidId, body));
 }
