@@ -93,3 +93,7 @@ export async function findMatchingRequestIds(
     }),
   );
 }
+
+// Used by MAP (TASK-MAP-01): same open-now rule and category filter check as the showroom pages.
+export { isShowroomOpen } from './show.mapper';
+export { arePublicFiltersValid } from './show.repository';
