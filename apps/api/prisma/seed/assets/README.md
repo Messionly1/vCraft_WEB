@@ -25,9 +25,9 @@ Số ảnh dùng tối đa là `IMAGE_POOLS` trong `seed.data.ts`. Thêm ảnh t
 
 ## Bản quyền (bắt buộc)
 
-Repo công khai, nên chỉ đưa vào đây:
+Repo hiện để private nhưng có thể công khai khi nộp bài, nên ngay từ bây giờ chỉ đưa vào đây:
 1. Ảnh nhóm tự chụp.
 2. Ảnh có giấy phép CC0 / CC-BY / CC-BY-SA, Unsplash, Pexels. Ghi nguồn vào `CREDITS.md`.
 3. Ảnh được chủ sở hữu cho phép bằng văn bản (tin nhắn Zalo hoặc email). Ghi vào `CREDITS.md`.
 
-Ảnh hiện có lấy từ quatchangson.vn và đã được chủ cơ sở cho phép (xem `CREDITS.md`). **Không** tải ảnh từ trang khác (vinpearl.com, báo chí…) nếu chưa được phép.
+Ảnh hiện có của 4 xưởng đã được chủ xưởng cho phép (xem `XIN-PHEP.md`, nguồn ảnh ở `CREDITS.md`). **Không** tải ảnh từ trang khác (vinpearl.com, báo chí…) nếu chưa được phép.
