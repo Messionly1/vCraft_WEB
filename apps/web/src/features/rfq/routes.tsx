@@ -3,7 +3,6 @@
 //   { path: '/x', lazy: () => import('./pages/XPage').then((m) => ({ Component: m.default })) }
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const rfqRoutes: RouteObject[] = [
   {
@@ -96,23 +95,16 @@ export const rfqRoutes: RouteObject[] = [
   },
   {
     path: '/quan-tri/dieu-phoi',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage scr="SCR-43" title="Bảng điều phối đơn" owner="Huy" task="TASK-RFQ-10" />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./AdminDispatchPage')).default;
+      return { Component: () => <RequireRole roles={['ADMIN']}><Page /></RequireRole> };
+    },
   },
   {
     path: '/quan-tri/dieu-phoi/:requestId',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <PlaceholderPage
-          scr="SCR-44"
-          title="Chi tiết yêu cầu (Admin)"
-          owner="Huy"
-          task="TASK-RFQ-10"
-        />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./AdminRequestDetailPage')).default;
+      return { Component: () => <RequireRole roles={['ADMIN']}><Page /></RequireRole> };
+    },
   },
 ];

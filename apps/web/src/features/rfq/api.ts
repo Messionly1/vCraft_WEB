@@ -142,6 +142,26 @@ export function getProduct(id: string, signal?: AbortSignal) {
   return apiFetch<Schemas['ProductPublic']>(`/products/${encodeURIComponent(id)}`, { signal });
 }
 
+export function listDispatchBoard(query: { status?: RequestStatus; categoryId?: string; page: number }, signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['DispatchItem'][]; meta: Schemas['PageMeta'] }>('/admin/quote-requests', { query, signal });
+}
+
+export function adminCancelQuoteRequest(id: string, reason: string) {
+  return apiFetch<Schemas['DispatchItem']>(`/admin/quote-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { reason } });
+}
+
+export function adminGetClosedRequestBids(id: string, signal?: AbortSignal) {
+  return apiFetch<Schemas['AdminClosedRequest']>(`/admin/quote-requests/${encodeURIComponent(id)}/bids`, { signal });
+}
+
+export function adminListBidMessages(id: string, before?: string, signal?: AbortSignal) {
+  return apiFetch<Schemas['MessagePage']>(`/admin/bids/${encodeURIComponent(id)}/messages`, { query: { before }, signal });
+}
+
+export function getQuoteRequestHistory(id: string, signal?: AbortSignal) {
+  return apiFetch<{ items: Schemas['StatusHistoryItem'][] }>(`/quote-requests/${encodeURIComponent(id)}/history`, { signal });
+}
+
 export function getMyShowroom(signal?: AbortSignal) {
   return apiFetch<Schemas['MyShowroom']>('/me/showroom', { signal });
 }

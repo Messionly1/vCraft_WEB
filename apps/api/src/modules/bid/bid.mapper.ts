@@ -35,6 +35,7 @@ function channel(row: BidDetailRow): Schema<'ChannelState'> {
 export async function toBidDetail(
   row: BidDetailRow,
   viewerId: string,
+  includeBuyerContact = false,
 ): Promise<Schema<'BidDetail'>> {
   const images = await media.listFor(
     'BID_VERSION',
@@ -75,7 +76,7 @@ export async function toBidDetail(
     })),
     channel: channel(row),
     ...(row.allotment ? { allotmentId: row.allotment.id } : {}),
-    ...(viewerId === row.artisanId && row.status === 'ACCEPTED'
+    ...((includeBuyerContact || viewerId === row.artisanId) && row.status === 'ACCEPTED'
       ? {
           buyerContact: {
             email: row.quoteRequest.buyer.email,

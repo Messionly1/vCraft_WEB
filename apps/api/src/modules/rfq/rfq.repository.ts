@@ -1,6 +1,7 @@
 import { Prisma, type AllotmentStatus, type QuoteRequestStatus } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
 import { PAGE_SIZE, skipTake } from '../../shared/http/pagination';
+import type { DispatchBoardQuery } from './rfq.schemas';
 
 export const ownerDetailInclude = {
   buyer: { select: { displayName: true, email: true, phone: true } },
@@ -296,6 +297,7 @@ export function findCancellationBids(tx: Tx, requestId: string) {
       quoteRequestId: requestId,
       status: { in: ['SUBMITTED', 'WITHDRAWN'] },
     },
+    orderBy: { id: 'asc' },
     select: { id: true, artisanId: true, status: true },
   });
 }
@@ -364,6 +366,100 @@ export const boardSelect = {
 } satisfies Prisma.QuoteRequestSelect;
 
 export type BoardRow = Prisma.QuoteRequestGetPayload<{ select: typeof boardSelect }>;
+
+const dispatchBoardSelect = {
+  id: true,
+  title: true,
+  quantity: true,
+  status: true,
+  cancelledBy: true,
+  bidCount: true,
+  bidDeadline: true,
+  deliveryDeadline: true,
+  postedAt: true,
+  acceptedAt: true,
+  buyer: { select: { displayName: true } },
+  category: { select: { id: true, name: true } },
+  allotments: {
+    select: {
+      artisan: { select: { showroom: { select: { name: true } } } },
+      quantity: true,
+      status: true,
+      progressPercent: true,
+      _count: { select: { batches: true } },
+    },
+  },
+} satisfies Prisma.QuoteRequestSelect;
+
+export type DispatchBoardRow = Prisma.QuoteRequestGetPayload<{
+  select: typeof dispatchBoardSelect;
+}>;
+
+export function findDispatchBoard(query: DispatchBoardQuery) {
+  const where: Prisma.QuoteRequestWhereInput = {
+    status: query.status && query.status !== 'DRAFT' ? query.status : { not: 'DRAFT' },
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+  };
+  return Promise.all([
+    prisma.quoteRequest.findMany({
+      where,
+      select: dispatchBoardSelect,
+      orderBy: [{ postedAt: 'desc' }, { id: 'desc' }],
+      ...skipTake(query.page, PAGE_SIZE.admin),
+    }),
+    prisma.quoteRequest.count({ where }),
+  ]);
+}
+
+export function findDispatchItem(requestId: string) {
+  return prisma.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: dispatchBoardSelect,
+  });
+}
+
+export function findCancellationRecipients(tx: Tx, requestId: string) {
+  return tx.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: {
+      buyerId: true,
+      bids: { select: { artisanId: true } },
+    },
+  });
+}
+
+export function setAdminCancellation(tx: Tx, requestId: string, reason: string, now: Date) {
+  return tx.quoteRequest.update({
+    where: { id: requestId },
+    data: { cancelledBy: 'ADMIN', cancelReason: reason, cancelledAt: now },
+  });
+}
+
+export function findAdminClosedRequest(requestId: string) {
+  return prisma.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: { id: true, status: true, title: true },
+  });
+}
+
+export function findHistoryContext(requestId: string) {
+  return prisma.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: {
+      buyerId: true,
+      status: true,
+      bids: { select: { id: true, artisanId: true, allotment: { select: { id: true } } } },
+    },
+  });
+}
+
+export function findRequestStatusHistory(requestId: string) {
+  return prisma.statusHistory.findMany({
+    where: { quoteRequestId: requestId },
+    include: { actor: { select: { displayName: true } } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+}
 
 const publiclyListed = {
   // BRULE-19 makes these fields mandatory before publish. Keep legacy/corrupt rows off the
