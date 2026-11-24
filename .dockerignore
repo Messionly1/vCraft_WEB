@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/coverage
+apps/api/uploads*
+.git
+**/*.docx
+**/*.log
+**/.env
+**/.env.*
+deploy/.env.prod

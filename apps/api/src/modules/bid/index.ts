@@ -2,4 +2,11 @@
 // STUB chạy được (TASK-SYS-02). Bản thật: TASK-BID-04, hạn 01/12. Không đổi chữ ký.
 export { bidErrors } from './bid.errors';
 export { toCompareRow } from './bid.mapper';
-export { withdrawAllForLockedArtisan } from './bid.service';
+export {
+  getBid,
+  getBidForAdmin,
+  getAdminMessageContext,
+  listBidIdsForRequest,
+  listMessagesForAdmin,
+  withdrawAllForLockedArtisan,
+} from './bid.service';

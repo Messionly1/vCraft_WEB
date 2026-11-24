@@ -162,6 +162,10 @@ describe('MEDIA API and attachments', () => {
         'thumb.webp',
       ]);
       await expect(access(original!)).resolves.toBeUndefined();
+      // nginx runs as another user and serves public/ directly (design §7.4).
+      if (process.platform !== 'win32') {
+        expect((await stat(directory)).mode & 0o777).toBe(0o755);
+      }
     }
     expect(await readdir(tempDirectory())).toEqual([]);
   });

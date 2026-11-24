@@ -24,7 +24,7 @@ async function loadFilters(signal: AbortSignal) {
   return { categories: categories.items, stages: stages.items };
 }
 
-function DirectoryCard({ showroom }: { showroom: Schemas['ShowroomCard'] }) {
+export function DirectoryCard({ showroom }: { showroom: Schemas['ShowroomCard'] }) {
   return (
     <Card as="li" interactive className="overflow-visible">
       <Link

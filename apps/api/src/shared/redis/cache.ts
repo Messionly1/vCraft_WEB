@@ -17,11 +17,13 @@ export function hashQuery(query: unknown): string {
 /**
  * Đọc cache; nếu không có (hoặc Redis lỗi) thì gọi load() và ghi lại.
  * Chỉ cache DTO đã qua mapper (chuỗi ISO, không Date / BigInt): giá trị đọc từ cache là JSON.parse.
+ * `shouldStore` trả false thì trả giá trị nhưng không ghi cache (vd. kết quả thiếu một phần do lỗi).
  */
 export async function cached<T>(
   key: string,
   load: () => Promise<T>,
   ttlSeconds = PUBLIC_TTL_SECONDS,
+  shouldStore: (value: T) => boolean = () => true,
 ): Promise<T> {
   try {
     const hit = await redis.get(key);
@@ -30,6 +32,7 @@ export async function cached<T>(
     /* Redis lỗi → bỏ qua cache */
   }
   const value = await load();
+  if (!shouldStore(value)) return value;
   try {
     await redis.set(key, JSON.stringify(value), 'EX', Math.min(ttlSeconds, PUBLIC_TTL_SECONDS));
   } catch {

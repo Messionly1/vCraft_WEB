@@ -27,6 +27,9 @@ export const rfqNotificationSummaries = {
       ? `Người mua đã xác nhận nhận hàng phần việc của ${title}; yêu cầu đã hoàn tất giao hàng`
       : `Người mua đã xác nhận nhận hàng phần việc của ${title}`;
   },
+  requestCancelledByAdmin(title: string, reason: string): string {
+    return `Yêu cầu ${title} đã bị Ban quản lý hủy. Lý do: ${reason}`;
+  },
   requestDelivered(title: string): string {
     return `Yêu cầu ${title} đã hoàn tất giao hàng`;
   },

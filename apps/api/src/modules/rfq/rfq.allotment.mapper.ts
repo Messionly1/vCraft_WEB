@@ -1,4 +1,5 @@
 import type { Schema } from '../../contract';
+import { vnDate } from '../../shared/time/vn';
 import type { BatchRef } from '../batch';
 import type { AllotmentRow } from './rfq.repository';
 
@@ -17,7 +18,7 @@ function artisanRef(row: AllotmentRow): Schema<'ShowroomRef'> {
 }
 
 function overdue(row: Pick<AllotmentRow, 'status' | 'committedDate'>, now: Date): boolean {
-  return !['HANDED_OVER', 'DELIVERED'].includes(row.status) && dateOnly(now) > dateOnly(row.committedDate);
+  return !['HANDED_OVER', 'DELIVERED'].includes(row.status) && vnDate(now) > dateOnly(row.committedDate);
 }
 
 export function toAllotment(
@@ -57,7 +58,7 @@ export function toAllotment(
       const ref = batchRefs.get(batchId);
       return ref ? [{ ...ref }] : [];
     }),
-    ...(viewer.role === 'ARTISAN' && viewer.id === row.artisanId
+    ...((viewer.role === 'ADMIN' || (viewer.role === 'ARTISAN' && viewer.id === row.artisanId))
       ? {
           buyerContact: {
             email: row.quoteRequest.buyer.email,

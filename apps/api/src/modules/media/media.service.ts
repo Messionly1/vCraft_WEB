@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type AttachmentOwnerType, type MediaContext, type Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -117,6 +117,9 @@ async function storeFile(context: MediaContext, file: Express.Multer.File): Prom
       dimensions = await withImageGate(pixels, () => makeVariants(source, outDir));
       await ensureDir(path.dirname(locations.original));
       await saveOriginal(locations.original);
+      // mkdtemp creates the folder as 0700. In the demo nginx (another user) serves public/
+      // directly (design §7.4), so public variants must be world-readable before they appear.
+      if (visibility === 'PUBLIC') await chmod(outDir, 0o755);
       await ensureDir(path.dirname(locations.directory));
       await rename(staging, locations.directory);
       staging = undefined;

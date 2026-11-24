@@ -75,6 +75,22 @@ Chuỗi nối tiếp HTML → bundle → chunk trang → API → ảnh có 5 bư
 
 Ghi lại để biết khoảng dư khi mạng thật chậm hơn 4G.
 
+### 2d. Đo lại 24/11 với seed xưởng thật (#81)
+
+Mã nguồn `main` cc77b13: gồm seed ảnh thật (#81) và sàn yêu cầu của Huy. Cách đo giống §1 (4G Lighthouse, CPU 4×, 360 × 740, bản build production). Đo 2 lượt × 3 lần, mỗi ô ghi giá trị giữa lượt 1 / lượt 2. Chạy `page-load.mjs` qua trình duyệt Chromium có sẵn thay cho `run.mjs`, dùng cùng thông số mạng. Dữ liệu: `PERF_TRACE_CODE=CS-ETCJM-DZMT5` (lô K2 9 mốc × 2 ảnh), `PERF_SHOWROOM_SLUG=quat-chang-son-co-tuan`.
+
+| Trang | Nội dung chính | Ảnh đầu tiên | LCP | Ảnh màn đầu | Chỉ tiêu | Kết quả |
+|---|---|---|---|---|---|---|
+| SCR-02 danh bạ hộ | 1,67 / 1,85 s | 2,32 / 2,34 s | 2,58 / 2,56 s | 2 thumb, 25 KB | NFR-01.1 ≤ 3 s | Đạt |
+| SCR-04 sản phẩm | 2,19 / 2,41 s | 2,74 / 2,79 s | 3,00 / 3,02 s | 1 thumb, 17 KB | NFR-01.1 ≤ 3 s | Đạt |
+| SCR-06 trang QR (lô K2) | 1,80 / 1,91 s | 2,30 / 2,39 s | 2,91 / 2,92 s | 1 thumb + 1 medium, 42 KB | NFR-01.2 ≤ 3 s; ảnh bìa ≤ 3 s | Đạt |
+| SCR-03 showroom Cô Tuấn | 1,31 / 1,34 s | 2,59 / 2,58 s | 2,85 / 2,82 s | 1 medium, 37 KB | NFR-02.5 ảnh bìa ≤ 3 s | **Đạt** (22/11 vượt nhẹ, 3,01 s) |
+| SCR-10 sàn yêu cầu (lần đầu) | 1,88 / 1,91 s | – (không có ảnh) | 1,48 / 1,47 s | 0 | NFR-01.1 ≤ 3 s | Đạt |
+
+- Ảnh thật (JPEG gốc ≤ 2.000 px) vẫn qua pipeline Sharp, nên ảnh trên trang chỉ là WebP thumb / medium. Ảnh màn đầu nhẹ hơn lần 22/11 (SCR-03: 71 → 37 KB). NFR-03.2: 0 yêu cầu ảnh gốc trên cả 5 trang.
+- SCR-04 vẫn là trang sát ngưỡng nhất: LCP khoảng 3,0 s, nhưng nội dung chính 2,2–2,4 s. Chỉ tiêu NFR-01.1 xét nội dung chính (§1), nên đạt.
+- SCR-01 trang chủ: chưa đo, vì #74 chưa merge. Khi đo, thêm `{ path: '/', main: 'a[href^="/showroom/"]' }` vào `page-load.mjs`.
+
 ## 3. Ảnh và xử lý ảnh
 
 | Chỉ tiêu | Đo | Kết quả |
@@ -116,7 +132,7 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 
 ## 5. Còn lại
 
-- SCR-10 (sàn yêu cầu), NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s) và thao tác ghi: đo khi API của Huy merge.
+- ~~SCR-10 (sàn yêu cầu)~~ đã đo 24/11 (§2d). Còn NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s), thao tác ghi, và SCR-01 (sau #74).
 - NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS.
 - Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
 - Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).

@@ -34,7 +34,7 @@ const path = '/san-pham';
 const grid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4';
 const metadata = 'line-clamp-2 text-sm leading-5 text-ink-muted';
 
-function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
+export function ProductCard({ product }: { product: Schemas['ProductCard'] }) {
   return (
     <Card as="li" interactive className="min-w-0 overflow-visible">
       <Link

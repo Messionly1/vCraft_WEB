@@ -36,6 +36,24 @@ export function findBidMessageIdentity(bidId: string) {
   });
 }
 
+export function findAdminMessageContext(bidId: string) {
+  return prisma.bid.findUnique({
+    where: { id: bidId },
+    select: {
+      id: true,
+      quoteRequest: { select: { status: true, title: true } },
+    },
+  });
+}
+
+export function findBidIdsForRequest(requestId: string) {
+  return prisma.bid.findMany({
+    where: { quoteRequestId: requestId },
+    select: { id: true },
+    orderBy: [{ firstSubmittedAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
 export function findMessageParticipants(tx: Tx, bidId: string) {
   return tx.bid.findUnique({
     where: { id: bidId },
