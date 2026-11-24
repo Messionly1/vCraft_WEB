@@ -605,15 +605,16 @@ describe('TASK-BID-01 sealed reads', () => {
 
 describe('TASK-BID-04 withdrawals on account lock', () => {
   it('withdraws all Submitted bids, updates counts and notifies Buyers while preserving an Accepted allotment', async () => {
+    const lockTargetArtisan = await identity('ARTISAN', 'BID04 lock target');
     const firstRequest = await createQuoteRequest();
     const secondRequest = await createQuoteRequest('SENT', { buyerId: otherBuyerId });
     const acceptedRequest = await createQuoteRequest();
     expect(firstRequest.buyerId).toBe(buyerId);
     expect(secondRequest.buyerId).toBe(otherBuyerId);
     expect(secondRequest.buyerId).not.toBe(firstRequest.buyerId);
-    const firstBid = await submit(firstRequest.id);
-    const secondBid = await submit(secondRequest.id);
-    const acceptedBid = await submit(acceptedRequest.id, artisanAToken, validBid({ quantity: 500 }));
+    const firstBid = await submit(firstRequest.id, lockTargetArtisan.token);
+    const secondBid = await submit(secondRequest.id, lockTargetArtisan.token);
+    const acceptedBid = await submit(acceptedRequest.id, lockTargetArtisan.token, validBid({ quantity: 500 }));
     expect(firstBid.status).toBe(201);
     expect(secondBid.status).toBe(201);
     expect(acceptedBid.status).toBe(201);
@@ -631,7 +632,7 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
       .expect(200);
     const acceptedAllotment = await prisma.allotment.findUniqueOrThrow({ where: { bidId: acceptedBid.body.id } });
 
-    await request(app).post(`/api/v1/admin/users/${artisanAId}/lock`)
+    await request(app).post(`/api/v1/admin/users/${lockTargetArtisan.id}/lock`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ reason: 'Vi phạm quy định của sàn.' })
       .expect(200);
@@ -663,5 +664,45 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
         `${buyerId}:${firstRequest.id}`,
         `${otherBuyerId}:${secondRequest.id}`,
       ].sort());
+  });
+
+  it('serializes a concurrent accept and account lock so exactly one bid transition commits', async () => {
+    const lockTargetArtisan = await identity('ARTISAN', 'BID04 accept race');
+    const quoteRequest = await createQuoteRequest();
+    const bid = await submit(
+      quoteRequest.id,
+      lockTargetArtisan.token,
+      validBid({ quantity: 500 }),
+    );
+    expect(bid.status).toBe(201);
+
+    const [acceptResponse, lockResponse] = await Promise.all([
+      request(app).post(`/api/v1/quote-requests/${quoteRequest.id}/accept`)
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .send({ selections: [{ bidId: bid.body.id, seenVersion: 1 }] }),
+      request(app).post(`/api/v1/admin/users/${lockTargetArtisan.id}/lock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: 'Vi phạm quy định của sàn.' }),
+    ]);
+
+    expect(lockResponse.status).toBe(200);
+    const storedBid = await prisma.bid.findUniqueOrThrow({
+      where: { id: bid.body.id },
+      include: { allotment: true },
+    });
+    const outcomeHistory = await prisma.statusHistory.findMany({
+      where: { entityType: 'BID', entityId: bid.body.id, transitionCode: { in: ['ST-14', 'ST-16'] } },
+    });
+    expect(outcomeHistory).toHaveLength(1);
+    if (acceptResponse.status === 200) {
+      expect(storedBid.status).toBe('ACCEPTED');
+      expect(storedBid.allotment).toMatchObject({ status: 'AWARDED' });
+      expect(outcomeHistory[0]?.transitionCode).toBe('ST-16');
+    } else {
+      expect(acceptResponse.body.code).toBe('ERR-RFQ-12');
+      expect(storedBid.status).toBe('WITHDRAWN');
+      expect(storedBid.allotment).toBeNull();
+      expect(outcomeHistory[0]?.transitionCode).toBe('ST-14');
+    }
   });
 });
