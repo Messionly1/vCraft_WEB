@@ -1,5 +1,5 @@
 // Trạng thái đăng nhập toàn app (design §3.2: AuthProvider + state cục bộ, không dùng thư viện state).
-// Khởi động: gọi refreshSession để lấy lại phiên từ cookie (F5 không mất phiên).
+// Khởi động: nếu trình duyệt từng có phiên thì gọi refreshSession để lấy lại phiên từ cookie (F5 không mất phiên).
 import {
   createContext,
   useCallback,
@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  hasSessionHint,
   refreshSession,
   tokenStore,
   type AuthSession,
@@ -43,20 +44,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(s?.user ?? null);
       setStatus(s ? 'authenticated' : 'guest');
     });
-    void refreshSession();
+    // Chưa từng đăng nhập trên trình duyệt này: là Guest ngay, không gọi refresh.
+    if (hasSessionHint()) void refreshSession();
+    else tokenStore.set(null);
   }, []);
 
   const setSession = useCallback((session: AuthSession) => tokenStore.set(session), []);
 
   const updateUser = useCallback((next: CurrentUser) => setUser(next), []);
 
-  const login = useCallback(async (input: Schemas['LoginInput']) => {
-    setSession(await authApi.login(input));
-  }, [setSession]);
+  const login = useCallback(
+    async (input: Schemas['LoginInput']) => {
+      setSession(await authApi.login(input));
+    },
+    [setSession],
+  );
 
-  const registerBuyer = useCallback(async (input: Schemas['RegisterBuyerInput']) => {
-    setSession(await authApi.registerBuyer(input));
-  }, [setSession]);
+  const registerBuyer = useCallback(
+    async (input: Schemas['RegisterBuyerInput']) => {
+      setSession(await authApi.registerBuyer(input));
+    },
+    [setSession],
+  );
 
   const logout = useCallback(async () => {
     try {

@@ -102,7 +102,7 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | `workshops/quat-tu-tam/products/chua-chien/03.jpg` | sản phẩm quat-chua-chien-bieu-tuong-cua.jpg |
 | `workshops/quat-tu-tam/products/concert/01.jpg` | sản phẩm quat-concert-gan-ket-fan-thap-.jpg |
 | `workshops/quat-tu-tam/products/concert/02.jpg` | sản phẩm quat-concert-gan-ket-fan-thap-.jpg |
-| `workshops/quat-tu-tam/products/concert/03.jpg` | sản phẩm quat-concert-gan-ket-fan-thap-.jpg |
+
 | `workshops/quat-tu-tam/products/cuoi/01.jpg` | sản phẩm quat-cuoi-loi-chuc-duyen-lanh-.jpg |
 | `workshops/quat-tu-tam/products/cuoi/02.jpg` | sản phẩm quat-cuoi-loi-chuc-duyen-lanh-.jpg |
 | `workshops/quat-tu-tam/products/tranh-su-kien/01.jpg` | sản phẩm quat-tranh-su-kien-dau-an-van-.jpg |
@@ -209,3 +209,5 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
 - Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
+- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `products/thuy-mac.jpg`.
+- Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).

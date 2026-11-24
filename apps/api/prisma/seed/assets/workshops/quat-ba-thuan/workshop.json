@@ -42,22 +42,22 @@
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 30000,
       "featured": true,
-      "description": "Quạt vải in hoa văn rực rỡ (xanh, tím, đỏ, hồng), làm quà tặng du lịch và quà tặng doanh nghiệp.",
+      "description": "Quạt vải in thư pháp và hoa văn nhiều màu (xanh, tím, đỏ, vàng), làm quà tặng du lịch và quà tặng doanh nghiệp.",
       "images": [
-        "workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg",
-        "workshops/quat-ba-thuan/gallery/02-xuong.jpg"
+        "workshops/quat-ba-thuan/products/vai-hoa-van-1.jpg",
+        "workshops/quat-ba-thuan/products/vai-hoa-van-2.jpg"
       ]
     },
     {
       "key": "vai-do",
-      "name": "Quạt vải đỏ cầm tay",
+      "name": "Quạt vải đỏ in chữ làm quà sự kiện",
       "category": "Quạt vải / lụa",
       "material": "Vải, nan tre",
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 25000,
-      "description": "Quạt vải đỏ dán tay tại xưởng, nhận làm số lượng lớn cho lễ hội và sự kiện.",
+      "description": "Quạt vải đỏ in chữ, dán tay tại xưởng, đóng bó theo đơn số lượng lớn cho lễ hội và sự kiện.",
       "images": [
-        "workshops/quat-ba-thuan/gallery/03-lam-quat.jpg"
+        "workshops/quat-ba-thuan/products/vai-do.jpg"
       ]
     },
     {

@@ -25,10 +25,32 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let onSessionChange: ((s: AuthSession | null) => void) | null = null;
 
+// Cờ "từng có phiên" để Guest mở trang không gọi /auth/refresh (401 vô ích trong console).
+// Chỉ là gợi ý: mất cờ thì người dùng vẫn được refresh khi gặp 401 ở apiFetch.
+const SESSION_HINT = 'vc_has_session';
+
+export function hasSessionHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function setSessionHint(on: boolean) {
+  try {
+    if (on) localStorage.setItem(SESSION_HINT, '1');
+    else localStorage.removeItem(SESSION_HINT);
+  } catch {
+    // Trình duyệt chặn storage: bỏ qua, AuthProvider coi như có thể có phiên.
+  }
+}
+
 export const tokenStore = {
   get: () => accessToken,
   set: (session: AuthSession | null) => {
     accessToken = session?.accessToken ?? null;
+    setSessionHint(session !== null);
     onSessionChange?.(session);
   },
   /** AuthProvider đăng ký để biết khi phiên đổi (refresh thất bại → về Guest) */
