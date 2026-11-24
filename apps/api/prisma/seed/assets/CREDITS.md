@@ -150,3 +150,48 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 ## Quạt Chàng Sơn – Cô Tuấn (`workshops/quat-chang-son/`)
 
 `workshop.json` dùng lại các ảnh ở `showroom/`, `product/`, `milestone/` (nguồn ở bảng đầu tệp). Tên sản phẩm do nhóm đặt theo nội dung từng ảnh; giá tham khảo là ước lượng của nhóm. Thông tin xưởng lấy từ quatchangson.vn và bài "Người đem làn gió mới đến quạt Chàng Sơn" (Báo Nhân Dân).
+
+## Ảnh và thông tin từ báo chí (24/11/2026)
+
+Dùng cho đồ án theo quyết định của nhóm; ảnh có thể còn dấu (watermark) của tòa soạn. Bài nguồn:
+- Hà Nội Online, "Nghệ nhân Hà Nội: Quạt Chàng Sơn - Nếp gấp thời gian" (ảnh `quat-chang-son/press/`): https://hanoionline.vn/nghe-nhan-ha-noi-quat-chang-son-nep-gap-thoi-gian-246304503.htm
+- Báo Dân trí, "Truyền nhân Gen Z dùng công nghệ, đu concert giữ nghề quạt trăm năm" (ảnh `quat-tu-tam/press/` 01, 10–19): https://dantri.com.vn/khoa-hoc/truyen-nhan-gen-z-dung-cong-nghe-du-concert-giu-nghe-quat-tram-nam-20250714100015839.htm
+- Báo Hà Nội Mới, "Giới trẻ đưa làng nghề truyền thống lên không gian số" (ảnh `quat-tu-tam/press/` 02–05): https://hanoimoi.vn/gioi-tre-dua-lang-nghe-truyen-thong-len-khong-gian-so-743789.html
+- Làng nghề Việt, "Giữ lửa nghề làm quạt Chàng Sơn" và Báo Quốc tế, "Quạt nghệ thuật - còn đó một nghệ nhân" (ảnh `quat-nghe-thuat-duong-van-doan/`): https://langngheviet.com.vn/giu-lua-nghe-lam-quat-chang-son-28362.html, https://baoquocte.vn/quat-nghe-thuat-con-do-mot-nghe-nhan-7043.html
+- Báo Xây dựng, "Người xuất khẩu quạt trang trí truyền thống ra thế giới": https://baoxaydung.vn/nguoi-xuat-khau-quat-trang-tri-truyen-thong-ra-the-gioi-192249759.htm
+- Báo Dân Việt, "Giữa thời quạt máy, làng quạt Chàng Sơn vẫn bền bỉ giữ hồn nghề xuyên thế kỷ" (ảnh `quat-ba-thuan/`, ảnh NVCC): https://danviet.vn/giua-thoi-quat-may-lang-quat-chang-son-van-ben-bi-giu-hon-nghe-xuyen-the-ky-d1442311.html
+
+| Tệp | Tệp tải về (thứ tự trong bộ ảnh báo chí) |
+|---|---|
+| `workshops/quat-chang-son/press/01-co-tuan.jpg` | 02-tuan.png |
+| `workshops/quat-chang-son/press/02-nha-go.jpg` | 01-tuan.png |
+| `workshops/quat-chang-son/press/03-quat-ho-guom.jpg` | 03-tuan.png |
+| `workshops/quat-chang-son/press/04-quat-trang-tri.jpg` | 04-tuan.png |
+| `workshops/quat-chang-son/press/05-quat-tranh-tre.jpg` | 05-tuan.png |
+| `workshops/quat-chang-son/press/06-trai-nghiem.jpg` | 06-tuan.png |
+| `workshops/quat-tu-tam/press/01-ong-hong.jpg` | 41-tutam.jpg |
+| `workshops/quat-tu-tam/press/02-ong-hong-nan.jpg` | 22-hong.jpg |
+| `workshops/quat-tu-tam/press/03-anh-long.jpg` | 23-hong.jpg |
+| `workshops/quat-tu-tam/press/04-livestream.jpg` | 53-tutam.jpg |
+| `workshops/quat-tu-tam/press/05-khach.jpg` | 25-hong.jpg |
+| `workshops/quat-tu-tam/press/10-cat-nan.jpg` | 42-tutam.jpg |
+| `workshops/quat-tu-tam/press/11-khung-nan.jpg` | 43-tutam.jpg |
+| `workshops/quat-tu-tam/press/12-quet-ho.jpg` | 45-tutam.jpg |
+| `workshops/quat-tu-tam/press/13-trai-vai.jpg` | 46-tutam.jpg |
+| `workshops/quat-tu-tam/press/14-may-in.jpg` | 48-tutam.jpg |
+| `workshops/quat-tu-tam/press/15-ep-nhiet.jpg` | 49-tutam.jpg |
+| `workshops/quat-tu-tam/press/16-vai-in.jpg` | 44-tutam.jpg |
+| `workshops/quat-tu-tam/press/17-concert-1.jpg` | 50-tutam.jpg |
+| `workshops/quat-tu-tam/press/18-concert-2.jpg` | 51-tutam.jpg |
+| `workshops/quat-tu-tam/press/19-phu-quoc.jpg` | 55-tutam.jpg |
+| `workshops/quat-nghe-thuat-duong-van-doan/gallery/01-ve-quat.jpg` | 31-doan.jpg |
+| `workshops/quat-nghe-thuat-duong-van-doan/gallery/02-hai-quat.jpg` | 30-doan.jpg |
+| `workshops/quat-nghe-thuat-duong-van-doan/gallery/03-quat-ky-luc.jpg` | 70-doan.jpg |
+| `workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg` | 30-doan.jpg |
+| `workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg` | 30-doan.jpg |
+| `workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac.jpg` | 31-doan.jpg |
+| `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` | 64-thuan.jpg |
+| `workshops/quat-ba-thuan/gallery/02-xuong.jpg` | 61-thuan.jpg |
+| `workshops/quat-ba-thuan/gallery/03-lam-quat.jpg` | 63-thuan.jpg |
+| `workshops/quat-ba-thuan/gallery/04-tre-em.jpg` | 65-thuan.jpg |
+| `workshops/quat-ba-thuan/gallery/05-chung-nhan.jpg` | 62-thuan.jpg |

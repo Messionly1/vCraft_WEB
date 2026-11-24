@@ -393,13 +393,14 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
   const products: Catalog['products'] = [];
   const batches: Catalog['batches'] = [];
   for (const [index, workshop] of workshops.entries()) {
-    const number = index + 1;
+    // Số giả cố định theo slug, không theo thứ tự, để thêm xưởng mới không làm trùng dữ liệu cũ.
+    const number = parseInt(fixtureId(`workshop:${workshop.slug}`).slice(0, 8), 16) % 100_000;
     const ownerId = fixtureId(`artisan:workshop:${workshop.slug}`);
     const showroomId = fixtureId(`showroom:workshop:${workshop.slug}`);
     // Liên hệ và CCCD là số giả (NFR-08.3); tài khoản đăng nhập dùng email demo.
     const email = `${workshop.slug}@demo.vcraft.vn`;
-    const phone = `09009900${String(number).padStart(2, '0')}`;
-    const nationalId = `000000${String(900000 + number)}`;
+    const phone = `09009${String(number).padStart(5, '0')}`;
+    const nationalId = `0000009${String(number).padStart(5, '0')}`;
     const gallery = workshop.gallery.map(workshopImageId);
     showrooms.push({
       user: {
