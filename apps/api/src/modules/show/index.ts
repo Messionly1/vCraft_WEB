@@ -55,6 +55,10 @@ export interface MatchCriteria {
   referenceProductId?: string | null;
 }
 
+export interface MatchCandidate extends MatchCriteria {
+  id: string;
+}
+
 /** userId của các Artisan đã duyệt và phù hợp theo danh mục, công đoạn hoặc sản phẩm mẫu. */
 export async function findMatchingArtisanIds(tx: Tx, criteria: MatchCriteria): Promise<string[]> {
   const rows = await repository.findMatchingOwners(tx, criteria);
@@ -65,4 +69,27 @@ export async function findMatchingArtisanIds(tx: Tx, criteria: MatchCriteria): P
 export async function isMatch(artisanId: string, request: MatchCriteria): Promise<boolean> {
   if (!idSchema.safeParse(artisanId).success) return false;
   return Boolean(await repository.findMatchingShowroom(artisanId, request));
+}
+
+/** Batch equivalent of isMatch for request boards; avoids one SHOW query per RFQ. */
+export async function findMatchingRequestIds(
+  artisanId: string,
+  requests: MatchCandidate[],
+): Promise<Set<string>> {
+  if (!idSchema.safeParse(artisanId).success || requests.length === 0) return new Set();
+  const profile = await repository.findMatchProfile(artisanId);
+  if (!profile) return new Set();
+
+  const categoryIds = new Set(profile.categories.map(({ id }) => id));
+  const stageIds = new Set(profile.stages.map(({ id }) => id));
+  const productIds = new Set(profile.products.map(({ id }) => id));
+  return new Set(
+    requests.flatMap((request) => {
+      const matches =
+        categoryIds.has(request.categoryId) ||
+        request.stageIds.some((id) => stageIds.has(id)) ||
+        (request.referenceProductId != null && productIds.has(request.referenceProductId));
+      return matches ? [request.id] : [];
+    }),
+  );
 }

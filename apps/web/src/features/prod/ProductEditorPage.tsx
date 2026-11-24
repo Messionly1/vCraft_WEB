@@ -160,6 +160,7 @@ function ProductForm({
                       onChange={(event) => update('categoryId', event.target.value)}
                     >
                       <option value="">Chọn danh mục</option>
+                      {categories.length === 0 && <option disabled>Chưa có danh mục</option>}
                       {product && !categories.some(({ id }) => id === product.category.id) && (
                         <option value={product.category.id}>{product.category.name} (đã ẩn)</option>
                       )}
@@ -291,7 +292,16 @@ function ProductEditor() {
               <Skeleton className="h-32" />
               <Skeleton className="h-16" />
             </div>
-            <Skeleton className="h-24" />
+            <div className="grid content-start gap-4">
+              <Skeleton className="h-24" />
+              {productId && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {[0, 1, 2, 3].map((item) => (
+                    <Skeleton key={item} className="aspect-square" />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           <Skeleton className="min-h-touch w-32" />
         </Card>

@@ -191,16 +191,13 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
             key={certificate.id}
             className="grid min-w-0 gap-2 rounded-card border border-paper-edge p-3 sm:grid-cols-[auto_1fr]"
           >
-            {certificate.image && (
-              <div className="w-28">
-                <ImageFrame
-                  image={certificate.image}
-                  alt={certificate.name}
-                  variant="thumb"
-                  ratio="1/1"
-                />
-              </div>
-            )}
+            <ImageFrame
+              image={certificate.image}
+              alt={certificate.name}
+              variant="thumb"
+              ratio="1/1"
+              className="w-28"
+            />
             <div className="grid min-w-0 content-start gap-2">
               <h3 className="break-words font-semibold">{certificate.name}</h3>
               {(certificate.issuer || certificate.issuedYear) && (

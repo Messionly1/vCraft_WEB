@@ -44,33 +44,34 @@ export function MilestoneTimeline({
                 <h3 className="break-words text-lg font-semibold">{milestone.stageName}</h3>
               </header>
               <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
-              {milestone.images.length > 0 && (
-                <div className={evidenceGrid}>
-                  {milestone.images.map((image, index) => {
-                    const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
-                    return image.isPrivate ? (
-                      <ImageFrame
-                        key={image.id}
-                        image={image}
-                        variant="medium"
-                        alt={alt}
-                        ratio="1/1"
-                      />
-                    ) : (
-                      <a
-                        key={image.id}
-                        href={image.urls.large}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Xem ảnh lớn: ${alt}`}
-                        className="block min-h-touch min-w-touch overflow-hidden rounded-control"
-                      >
-                        <ImageFrame image={image} variant="medium" ratio="1/1" alt={alt} />
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
+              <div className={evidenceGrid}>
+                {milestone.images.length === 0 && (
+                  <ImageFrame image={null} variant="medium" ratio="1/1" alt={milestone.stageName} />
+                )}
+                {milestone.images.map((image, index) => {
+                  const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
+                  return image.isPrivate ? (
+                    <ImageFrame
+                      key={image.id}
+                      image={image}
+                      variant="medium"
+                      alt={alt}
+                      ratio="1/1"
+                    />
+                  ) : (
+                    <a
+                      key={image.id}
+                      href={image.urls.large}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Xem ảnh lớn: ${alt}`}
+                      className="block min-h-touch min-w-touch overflow-hidden rounded-control"
+                    >
+                      <ImageFrame image={image} variant="medium" ratio="1/1" alt={alt} />
+                    </a>
+                  );
+                })}
+              </div>
               {actions && <div className="flex flex-wrap gap-2">{actions(milestone)}</div>}
             </CardBody>
           </Card>

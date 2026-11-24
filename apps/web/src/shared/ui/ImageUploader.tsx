@@ -9,6 +9,9 @@ import { cn } from './cn';
 import {
   chunk,
   DEFAULT_ACCEPT,
+  isDocumentItem,
+  isImageFile,
+  itemNoun,
   move,
   splitProgress,
   toMediaInputs,
@@ -127,6 +130,30 @@ function ActionIcon({ d }: { d: string }) {
 }
 
 function ItemPreview({ item, fallbackAlt }: { item: UploaderItem; fallbackAlt?: string }) {
+  if (isDocumentItem(item)) {
+    return (
+      <div
+        className="flex aspect-square flex-col items-center justify-center gap-2 bg-paper-dark text-ink-muted"
+        role="img"
+        aria-label={`Tệp ${item.fileName}`}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-10 w-10"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+        </svg>
+        <span className="text-xs font-semibold uppercase tracking-wide">PDF</span>
+      </div>
+    );
+  }
   const preview = item.previewUrl;
   const image: Schemas['ImageRef'] | undefined = preview
     ? { id: item.key, isPrivate: false, urls: { thumb: preview, medium: preview, large: preview } }
@@ -155,6 +182,7 @@ export function ImageUploader({
   accept = DEFAULT_ACCEPT,
   upload = uploadMedia,
 }: ImageUploaderProps) {
+  const noun = itemNoun(accept);
   const labelId = useId();
   const hintId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -302,20 +330,24 @@ export function ImageUploader({
     if (files.length === 0) return;
     const occupied = currentItems.current.filter(({ status }) => status !== 'error').length;
     const space = Math.max(0, max - occupied);
-    setLimitMessage(files.length > space ? `Mỗi mục tối đa ${max} ảnh` : undefined);
+    setLimitMessage(files.length > space ? `Mỗi mục tối đa ${max} ${noun}` : undefined);
     const selected: SelectedFile[] = [];
     const added = files.slice(0, space).map((file): UploaderItem => {
       const key = `local-${nextKey.current++}`;
       const error = validateFile(file, accept);
+      const isDocument = !isImageFile(file);
       let previewUrl: string | undefined;
       if (!error) {
-        previewUrl = URL.createObjectURL(file);
-        objectUrls.current.add(previewUrl);
+        if (!isDocument) {
+          previewUrl = URL.createObjectURL(file);
+          objectUrls.current.add(previewUrl);
+        }
         selected.push({ file, key });
       }
       return {
         key,
         fileName: file.name,
+        document: isDocument,
         progress: 0,
         alt: '',
         status: error ? 'error' : 'uploading',
@@ -410,7 +442,7 @@ export function ImageUploader({
           }}
         />
         <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-          Thêm ảnh
+          Thêm {noun}
         </Button>
         <p className="text-xs text-ink-muted">Hoặc kéo và thả tệp vào đây.</p>
       </div>
@@ -457,7 +489,7 @@ export function ImageUploader({
                 }}
               >
                 <ItemPreview item={item} fallbackAlt={fallbackAlt} />
-                {index === 0 && (
+                {index === 0 && !isDocumentItem(item) && (
                   <span className="absolute left-2 top-2 rounded-pill bg-paper-light px-2 py-1 text-xs font-semibold text-brand">
                     Ảnh đại diện
                   </span>
@@ -493,7 +525,7 @@ export function ImageUploader({
                 <Button
                   variant="secondary"
                   className="min-w-touch px-0"
-                  aria-label={`Đưa ảnh ${index + 1} lên`}
+                  aria-label={`Đưa ${noun} ${index + 1} lên`}
                   title="Đưa lên"
                   disabled={index === 0}
                   onClick={() => moveItem(item.key, index - 1)}
@@ -503,7 +535,7 @@ export function ImageUploader({
                 <Button
                   variant="secondary"
                   className="min-w-touch px-0"
-                  aria-label={`Đưa ảnh ${index + 1} xuống`}
+                  aria-label={`Đưa ${noun} ${index + 1} xuống`}
                   title="Đưa xuống"
                   disabled={index === items.length - 1}
                   onClick={() => moveItem(item.key, index + 1)}
@@ -513,28 +545,30 @@ export function ImageUploader({
                 <Button
                   variant="ghost"
                   className="min-w-touch px-0 !text-danger hover:!bg-danger-soft"
-                  aria-label={`Xóa ảnh ${index + 1}`}
-                  title="Xóa ảnh"
+                  aria-label={`Xóa ${noun} ${index + 1}`}
+                  title={`Xóa ${noun}`}
                   onClick={() => removeItem(item)}
                 >
                   <ActionIcon d="M6 6l12 12M18 6L6 18" />
                 </Button>
               </div>
-              <FormField label={`Mô tả ảnh ${index + 1}`}>
-                <Input
-                  maxLength={150}
-                  placeholder="Để trống sẽ dùng tên đối tượng"
-                  value={item.alt}
-                  onChange={(event) => {
-                    const alt = event.currentTarget.value;
-                    changeItems(
-                      currentItems.current.map((other) =>
-                        other.key === item.key ? { ...other, alt } : other,
-                      ),
-                    );
-                  }}
-                />
-              </FormField>
+              {!isDocumentItem(item) && (
+                <FormField label={`Mô tả ảnh ${index + 1}`}>
+                  <Input
+                    maxLength={150}
+                    placeholder="Để trống sẽ dùng tên đối tượng"
+                    value={item.alt}
+                    onChange={(event) => {
+                      const alt = event.currentTarget.value;
+                      changeItems(
+                        currentItems.current.map((other) =>
+                          other.key === item.key ? { ...other, alt } : other,
+                        ),
+                      );
+                    }}
+                  />
+                </FormField>
+              )}
             </li>
           ))}
         </ul>

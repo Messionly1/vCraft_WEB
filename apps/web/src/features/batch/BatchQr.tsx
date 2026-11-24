@@ -45,6 +45,7 @@ export function BatchQr({ code, publicUrl }: Pick<Schemas['MyBatchDetail'], 'cod
             src={resource.data}
             width={1100}
             height={1182}
+            loading="lazy"
             alt={`Mã QR của lô ${code}`}
             className="h-auto w-full max-w-60 rounded-control border border-paper-edge"
           />

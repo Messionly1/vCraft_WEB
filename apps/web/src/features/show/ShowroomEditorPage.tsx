@@ -202,6 +202,8 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
 }
 
 function ShowroomPage() {
+  const [params] = useSearchParams();
+  const tabId = params.get('tab');
   const { resource, reload } = useLoad(getMyShowroom);
   return (
     <section className="mx-auto grid w-full min-w-0 max-w-4xl gap-4 px-4 py-6 sm:px-6 sm:py-8">
@@ -212,15 +214,37 @@ function ShowroomPage() {
             <SkeletonText lines={2} />
             <Skeleton className="min-h-touch w-32" />
           </Card>
-          <div className="grid gap-1 px-1 sm:grid-cols-5">
+          <div className="grid gap-1 px-1 sm:grid-cols-6">
             {tabs.map(({ id }) => (
               <Skeleton key={id} className="min-h-touch" />
             ))}
           </div>
           <Card padded className="grid gap-4">
             <SkeletonText lines={2} />
-            <Skeleton className="min-h-touch" />
-            <Skeleton className="h-28" />
+            {tabId === 'gallery' ? (
+              <>
+                <Skeleton className="h-24" />
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {[0, 1, 2, 3].map((item) => (
+                    <Skeleton key={item} className="aspect-square" />
+                  ))}
+                </div>
+                <Skeleton className="min-h-touch w-36" />
+              </>
+            ) : tabId === 'certificates' ? (
+              <>
+                <Skeleton className="min-h-touch w-36" />
+                <div className="grid gap-2 rounded-card border border-paper-edge p-3 sm:grid-cols-[auto_1fr]">
+                  <Skeleton className="aspect-square w-28" />
+                  <SkeletonText lines={3} />
+                </div>
+              </>
+            ) : (
+              <>
+                <Skeleton className="min-h-touch" />
+                <Skeleton className="h-28" />
+              </>
+            )}
           </Card>
         </div>
       )}

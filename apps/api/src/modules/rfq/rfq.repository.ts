@@ -1,0 +1,343 @@
+import { Prisma, type QuoteRequestStatus } from '@prisma/client';
+import { prisma, type Tx } from '../../shared/db/prisma';
+
+export const ownerDetailInclude = {
+  buyer: { select: { displayName: true, email: true, phone: true } },
+  category: { select: { id: true, name: true } },
+  stages: { select: { id: true, name: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } },
+} satisfies Prisma.QuoteRequestInclude;
+
+export type OwnerDetailRow = Prisma.QuoteRequestGetPayload<{
+  include: typeof ownerDetailInclude;
+}>;
+
+export interface DraftValues {
+  title: string;
+  categoryId?: string | null;
+  referenceProductId?: string | null;
+  referenceProductName?: string | null;
+  stageIds?: string[];
+  quantity?: number | null;
+  description?: string | null;
+  budget?: bigint | null;
+  bidDeadline?: Date | null;
+  deliveryDeadline?: Date | null;
+}
+
+export interface ContentPatch extends Partial<Omit<DraftValues, 'stageIds'>> {
+  bidClosesAt?: Date | null;
+  stageIds?: string[];
+}
+
+export function createDraft(tx: Tx, buyerId: string, values: DraftValues) {
+  return tx.quoteRequest.create({
+    data: {
+      buyer: { connect: { id: buyerId } },
+      title: values.title,
+      ...(values.categoryId ? { category: { connect: { id: values.categoryId } } } : {}),
+      ...(values.referenceProductId
+        ? { referenceProduct: { connect: { id: values.referenceProductId } } }
+        : {}),
+      referenceProductName: values.referenceProductName,
+      quantity: values.quantity,
+      description: values.description,
+      budget: values.budget,
+      bidDeadline: values.bidDeadline,
+      deliveryDeadline: values.deliveryDeadline,
+      ...(values.stageIds?.length
+        ? { stages: { connect: values.stageIds.map((id) => ({ id })) } }
+        : {}),
+    },
+  });
+}
+
+export function findOwnerId(requestId: string) {
+  return prisma.quoteRequest.findUnique({ where: { id: requestId }, select: { buyerId: true } });
+}
+
+export function findForWrite(tx: Tx, requestId: string) {
+  return tx.quoteRequest.findUnique({
+    where: { id: requestId },
+    include: ownerDetailInclude,
+  });
+}
+
+export function findOwnerDetail(tx: Tx, requestId: string) {
+  return tx.quoteRequest.findUniqueOrThrow({
+    where: { id: requestId },
+    include: ownerDetailInclude,
+  });
+}
+
+export async function findOwnerAttachments(tx: Tx, requestId: string) {
+  const rows = await tx.mediaAttachment.findMany({
+    where: { ownerType: 'QUOTE_REQUEST', ownerId: requestId },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { media: true },
+  });
+  return rows.map(({ media }) => media);
+}
+
+export function isActiveCategory(tx: Tx, categoryId: string) {
+  return tx.category.count({ where: { id: categoryId, status: 'ACTIVE' } }).then((n) => n === 1);
+}
+
+export function countStages(tx: Tx, stageIds: string[]) {
+  return tx.processStage.count({ where: { id: { in: stageIds } } });
+}
+
+export async function updateContentWithVersion(
+  tx: Tx,
+  requestId: string,
+  version: number,
+  patch: ContentPatch,
+): Promise<boolean> {
+  const { stageIds, ...scalars } = patch;
+  const updated = await tx.quoteRequest.updateMany({
+    where: { id: requestId, version },
+    data: { ...scalars, version: { increment: 1 } },
+  });
+  if (updated.count !== 1) return false;
+  if (stageIds) {
+    await tx.quoteRequest.update({
+      where: { id: requestId },
+      data: { stages: { set: stageIds.map((id) => ({ id })) } },
+    });
+  }
+  return true;
+}
+
+export function markPublished(tx: Tx, requestId: string, postedAt: Date, bidClosesAt: Date) {
+  return tx.quoteRequest.update({
+    where: { id: requestId },
+    data: { postedAt, bidClosesAt },
+  });
+}
+
+export function deleteDraft(tx: Tx, requestId: string) {
+  return tx.quoteRequest.delete({ where: { id: requestId } });
+}
+
+export function cancelRequest(
+  tx: Tx,
+  requestId: string,
+  reason: string | undefined,
+  now: Date,
+) {
+  return tx.quoteRequest.update({
+    where: { id: requestId },
+    data: {
+      cancelledBy: 'BUYER',
+      cancelReason: reason,
+      cancelledAt: now,
+    },
+  });
+}
+
+export function findCancellationBids(tx: Tx, requestId: string) {
+  return tx.bid.findMany({
+    where: {
+      quoteRequestId: requestId,
+      status: { in: ['SUBMITTED', 'WITHDRAWN'] },
+    },
+    select: { id: true, artisanId: true, status: true },
+  });
+}
+
+export const myQuoteRequestSelect = {
+  id: true,
+  title: true,
+  category: { select: { id: true, name: true } },
+  quantity: true,
+  bidDeadline: true,
+  status: true,
+  bidCount: true,
+  cancelledBy: true,
+  cancelReason: true,
+  updatedAt: true,
+} satisfies Prisma.QuoteRequestSelect;
+
+export type MyQuoteRequestRow = Prisma.QuoteRequestGetPayload<{
+  select: typeof myQuoteRequestSelect;
+}>;
+
+export function findMyQuoteRequests(
+  buyerId: string,
+  status: QuoteRequestStatus | undefined,
+  paging: { skip: number; take: number },
+) {
+  return prisma.quoteRequest.findMany({
+    where: {
+      buyerId,
+      ...(status ? { status } : {}),
+    },
+    select: myQuoteRequestSelect,
+    orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    ...paging,
+  });
+}
+
+export function countMyQuoteRequests(buyerId: string, status: QuoteRequestStatus | undefined) {
+  return prisma.quoteRequest.count({
+    where: {
+      buyerId,
+      ...(status ? { status } : {}),
+    },
+  });
+}
+
+export function statusDetails(status: QuoteRequestStatus, version: number) {
+  return { currentStatus: status, currentVersion: version };
+}
+
+export type BoardState = 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'ALL';
+
+export const boardSelect = {
+  id: true,
+  title: true,
+  categoryId: true,
+  referenceProductId: true,
+  category: { select: { id: true, name: true } },
+  stages: { select: { id: true } },
+  quantity: true,
+  bidDeadline: true,
+  bidClosesAt: true,
+  status: true,
+  bidCount: true,
+  postedAt: true,
+} satisfies Prisma.QuoteRequestSelect;
+
+export type BoardRow = Prisma.QuoteRequestGetPayload<{ select: typeof boardSelect }>;
+
+const publiclyListed = {
+  // BRULE-19 makes these fields mandatory before publish. Keep legacy/corrupt rows off the
+  // public board instead of failing the whole response when the non-null API contract is mapped.
+  quantity: { not: null },
+  bidDeadline: { not: null },
+  OR: [
+    { status: { in: ['SENT', 'BIDDING', 'ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'EXPIRED'] } },
+    { status: 'CANCELLED', cancelledBy: 'BUYER' },
+  ],
+} satisfies Prisma.QuoteRequestWhereInput;
+
+export function boardWhere(
+  state: BoardState,
+  categoryId: string | undefined,
+  now: Date,
+): Prisma.QuoteRequestWhereInput {
+  const stateWhere: Prisma.QuoteRequestWhereInput =
+    state === 'OPEN'
+      ? { status: { in: ['SENT', 'BIDDING'] }, bidClosesAt: { gt: now } }
+      : state === 'IN_PROGRESS'
+        ? { status: { in: ['ACCEPTED', 'IN_PRODUCTION'] } }
+        : state === 'CLOSED'
+          ? {
+              OR: [
+                { status: { in: ['DELIVERED', 'EXPIRED'] } },
+                { status: 'CANCELLED', cancelledBy: 'BUYER' },
+              ],
+            }
+          : {};
+  return { AND: [publiclyListed, stateWhere, ...(categoryId ? [{ categoryId }] : [])] };
+}
+
+export function findBoardRows(
+  state: BoardState,
+  categoryId: string | undefined,
+  now: Date,
+  paging?: { skip: number; take: number },
+) {
+  return prisma.quoteRequest.findMany({
+    where: boardWhere(state, categoryId, now),
+    select: boardSelect,
+    orderBy: [{ postedAt: 'desc' }, { id: 'desc' }],
+    ...paging,
+  });
+}
+
+export function countBoardRows(state: BoardState, categoryId: string | undefined, now: Date) {
+  return prisma.quoteRequest.count({ where: boardWhere(state, categoryId, now) });
+}
+
+export async function findBidRequestIds(artisanId: string, requestIds: string[]) {
+  if (requestIds.length === 0) return new Set<string>();
+  const rows = await prisma.bid.findMany({
+    where: { artisanId, quoteRequestId: { in: requestIds } },
+    select: { quoteRequestId: true },
+  });
+  return new Set(rows.map(({ quoteRequestId }) => quoteRequestId));
+}
+
+export const detailInclude = {
+  buyer: { select: { displayName: true, email: true, phone: true } },
+  category: { select: { id: true, name: true } },
+  stages: { select: { id: true, name: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } },
+  bids: {
+    select: {
+      id: true,
+      status: true,
+      currentVersion: true,
+      acceptedVersion: true,
+      versions: {
+        select: { versionNo: true, unitPrice: true, quantity: true, completionDate: true },
+        orderBy: { versionNo: 'desc' },
+        take: 1,
+      },
+      allotment: { select: { id: true } },
+    },
+    take: 1,
+  },
+} satisfies Prisma.QuoteRequestInclude;
+
+export type DetailRow = Prisma.QuoteRequestGetPayload<{ include: typeof detailInclude }>;
+
+export function findDetail(requestId: string, viewerArtisanId?: string) {
+  return prisma.quoteRequest.findUnique({
+    where: { id: requestId },
+    include: {
+      ...detailInclude,
+      bids: {
+        ...detailInclude.bids,
+        where: viewerArtisanId ? { artisanId: viewerArtisanId } : { id: { in: [] } },
+      },
+    },
+  });
+}
+
+export async function findDetailAttachments(requestId: string) {
+  const rows = await prisma.mediaAttachment.findMany({
+    where: { ownerType: 'QUOTE_REQUEST', ownerId: requestId },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { media: true },
+  });
+  return rows.map(({ media }) => media);
+}
+
+export function findExpirySnapshot(requestId: string) {
+  return prisma.quoteRequest.findUnique({
+    where: { id: requestId },
+    select: { status: true, bidClosesAt: true },
+  });
+}
+
+export function findAuthViewer(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      role: true,
+      status: true,
+      mustChangePassword: true,
+      artisanProfile: { select: { status: true } },
+      showroom: { select: { id: true } },
+    },
+  });
+}
+
+export function listOpenRows(n: number, now: Date) {
+  return findBoardRows('OPEN', undefined, now, { skip: 0, take: n });
+}
+
+export function groupRequestStatusCounts() {
+  return prisma.quoteRequest.groupBy({ by: ['status'], _count: { _all: true } });
+}

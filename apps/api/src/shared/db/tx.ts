@@ -1,9 +1,11 @@
 // Transaction và khóa bản ghi (ADR-03, design §5.1).
 // Người phụ trách: Huy (TASK-RFQ-01): hoàn thiện retry deadlock, đổi mã lỗi khi hết thời gian chờ khóa,
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
-import { Prisma, type QuoteRequestStatus } from '@prisma/client';
+import { Prisma, type BidStatus, type QuoteRequestStatus } from '@prisma/client';
 import { bidErrors } from '../../modules/bid';
-import { applyExpiryIfDue, rfqErrors } from '../../modules/rfq';
+// Import RFQ internals directly to avoid the public barrel cycling through rfq.service back to this file.
+import { rfqErrors } from '../../modules/rfq/rfq.errors';
+import { applyExpiryIfDue } from '../../modules/rfq/rfq.expiry';
 import type { AppError } from '../http/errors';
 import { sysErrors } from '../http/sys.errors';
 import { prisma, type Tx } from './prisma';
@@ -84,17 +86,17 @@ export type LockableTable =
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface LockOptions {
-  /** Thêm SKIP LOCKED: dòng đang bị khóa thì coi như không lấy được, không chờ (chỉ job hết hạn dùng, design §6) */
+  /** Skip a locked row without waiting for expiry jobs and read-side expiry checks (design §6). */
   skipLocked?: boolean;
   /** Mã trả về khi quá 3 giây chờ khóa; mặc định là thao tác RFQ. */
   conflictCode?: 'ERR-RFQ-13' | 'ERR-BID-15';
   /** Domain error returned after an expiry transition has committed. */
-  expiryErrorCode?: 'ERR-RFQ-08' | 'ERR-BID-08';
+  expiryErrorCode?: 'ERR-RFQ-08' | 'ERR-BID-06' | 'ERR-BID-08';
   /** Job hết hạn dùng để tiếp tục callback sau khi vừa chuyển request sang EXPIRED. */
   continueAfterExpiry?: boolean;
 }
 
-const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
+export const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
   DRAFT: 'Nháp',
   SENT: 'Đã gửi',
   BIDDING: 'Đang nhận báo giá',
@@ -103,6 +105,14 @@ const REQUEST_STATUS_LABELS: Record<QuoteRequestStatus, string> = {
   DELIVERED: 'Đã giao',
   CANCELLED: 'Đã hủy',
   EXPIRED: 'Đã hết hạn',
+};
+
+export const BID_STATUS_LABELS: Record<BidStatus, string> = {
+  SUBMITTED: 'Đang hiệu lực',
+  WITHDRAWN: 'Đã rút',
+  ACCEPTED: 'Được chọn',
+  REJECTED: 'Không được chọn',
+  VOID: 'Vô hiệu',
 };
 
 async function lockConflictError(
@@ -141,10 +151,87 @@ export async function lockRow(
   return rows.length > 0;
 }
 
+/** Lock existing User rows in ascending UUID order so bid/cancel flows share one global order. */
+export async function lockUserRowsShare(tx: Tx, userIds: readonly string[]): Promise<void> {
+  const uniqueIds = [...new Set(userIds)].filter((id) => UUID_RE.test(id)).sort();
+  for (const id of uniqueIds) {
+    await tx.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM "User" WHERE id = $1::uuid FOR SHARE`,
+      id,
+    );
+  }
+}
+
+class RecipientSetChangedError extends Error {}
+
+const MAX_RECIPIENT_SET_RETRIES = 2;
+
+export async function withRequestAndUserLock<T>(
+  requestId: string,
+  getUserIds: (tx: Tx) => Promise<readonly string[]>,
+  fn: (tx: Tx) => Promise<T>,
+  opts: LockOptions = {},
+): Promise<{ found: false } | { found: true; value: T }> {
+  for (let recipientRetry = 0; ; recipientRetry++) {
+    try {
+      const result = await withTx(
+        async (tx) => {
+          const initialUserIds = await getUserIds(tx);
+          await lockUserRowsShare(tx, initialUserIds);
+
+          const found = await lockRow(tx, 'QuoteRequest', requestId, opts);
+          if (!found) return { found: false } as const;
+
+          const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
+          const revalidatedUserIds = await getUserIds(tx);
+          const initialSet = [...new Set(initialUserIds)].sort();
+          const revalidatedSet = [...new Set(revalidatedUserIds)].sort();
+          if (
+            initialSet.length !== revalidatedSet.length ||
+            initialSet.some((id, index) => id !== revalidatedSet[index])
+          ) {
+            throw new RecipientSetChangedError();
+          }
+
+          const expiredNow = await applyExpiryIfDue(tx, request);
+          if (expiredNow && !opts.continueAfterExpiry) {
+            return { found: true, expired: true } as const;
+          }
+          return { found: true, value: await fn(tx) } as const;
+        },
+        { conflictCode: null },
+      );
+
+      if (result.found && 'expired' in result) {
+        const expiryCode =
+          opts.expiryErrorCode ??
+          (opts.conflictCode === 'ERR-BID-15' ? 'ERR-BID-08' : 'ERR-RFQ-08');
+        if (expiryCode === 'ERR-BID-06' || expiryCode === 'ERR-BID-08') {
+          throw bidErrors.create(expiryCode);
+        }
+        throw rfqErrors.create(expiryCode);
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof RecipientSetChangedError) {
+        if (recipientRetry < MAX_RECIPIENT_SET_RETRIES) continue;
+        throw await lockConflictError(requestId, 'ERR-RFQ-13');
+      }
+      if (hasDatabaseCode(error, POSTGRES_LOCK_TIMEOUT)) {
+        if (opts.conflictCode === 'ERR-BID-15') {
+          throw await lockConflictError(requestId, opts.conflictCode);
+        }
+        throw await lockConflictError(requestId, opts.conflictCode ?? 'ERR-RFQ-13');
+      }
+      throw error;
+    }
+  }
+}
+
 /**
  * Tuần tự hóa mọi thao tác ghi của một yêu cầu báo giá (FR-RFQ-14 Q1): khóa dòng QuoteRequest rồi chạy fn.
- * `{ skipLocked: true }` chỉ dành cho job expireQuoteRequests (design §5.1, §6): dòng đang bị khóa
- * (hoặc không tồn tại) thì trả `found: false` ngay, lượt chạy sau xử lý.
+ * `{ skipLocked: true }` lets expiry jobs defer a locked row and lets read-side expiry checks continue
+ * without turning lock contention into a request conflict. A locked or missing row returns `found: false`.
  * Expiry is checked immediately after locking. A newly expired request commits before the caller
  * receives `expiryErrorCode`; `{ continueAfterExpiry: true }` lets the expiry job continue `fn`.
  * A request that was already EXPIRED is left to `fn` so each operation returns its specific error.
@@ -172,7 +259,9 @@ export async function withRequestLock<T>(
     if (result.found && 'expired' in result) {
       const expiryCode =
         opts.expiryErrorCode ?? (opts.conflictCode === 'ERR-BID-15' ? 'ERR-BID-08' : 'ERR-RFQ-08');
-      if (expiryCode === 'ERR-BID-08') throw bidErrors.create(expiryCode);
+      if (expiryCode === 'ERR-BID-06' || expiryCode === 'ERR-BID-08') {
+        throw bidErrors.create(expiryCode);
+      }
       throw rfqErrors.create(expiryCode);
     }
     return result;

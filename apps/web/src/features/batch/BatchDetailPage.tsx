@@ -13,7 +13,6 @@ import {
   ErrorBanner,
   PageHeader,
   Skeleton,
-  SkeletonGrid,
   SkeletonText,
   StatusBadge,
 } from '../../shared/ui';
@@ -171,7 +170,9 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
           <h2 id="batch-timeline" className="font-display text-2xl font-semibold">
             Nhật ký sản xuất
           </h2>
-          {inProduction && !pending && <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>}
+          {batch.milestones.length > 0 && inProduction && !pending && (
+            <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>
+          )}
         </div>
         {batch.milestones.length ? (
           <MilestoneTimeline
@@ -202,7 +203,12 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
             }
           />
         ) : (
-          <EmptyState title="Chưa có mốc nhật ký" />
+          <EmptyState
+            title="Chưa có mốc nhật ký"
+            action={
+              inProduction && !pending && <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>
+            }
+          />
         )}
       </section>
     </div>
@@ -231,8 +237,17 @@ function BatchDetailLoader() {
               <SkeletonText lines={1} />
             </Card>
           </div>
-          <SkeletonGrid count={1} mediaClassName={null} />
-          <MilestoneTimelineSkeleton />
+          <div className="grid justify-items-start gap-2">
+            <Skeleton className="h-7 w-36" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="min-h-touch w-32" />
+              <Skeleton className="h-6 w-24" />
+            </div>
+          </div>
+          <div className="grid gap-4">
+            <Skeleton className="h-8 w-44" />
+            <MilestoneTimelineSkeleton />
+          </div>
         </div>
       ) : (
         <ErrorBanner error={resource.error} onRetry={reload} />

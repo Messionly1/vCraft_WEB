@@ -43,4 +43,15 @@ describe('shared/http/errors', () => {
     expect(e.status).toBe(429);
     expect(httpStatusOf('ERR-UNKNOWN-99')).toBe(500);
   });
+
+  it('defineErrors thay tham số có dấu / khoảng trắng và giữ nguyên ký tự $ trong giá trị', () => {
+    const errors = defineErrors({
+      'ERR-PROD-09': 'Không thể chuyển từ {trạng thái hiện tại} sang {mới}.',
+    });
+    const e = errors.create('ERR-PROD-09', {
+      params: { 'trạng thái hiện tại': 'Nháp', mới: '$& Ẩn' },
+    });
+    expect(e.message).toBe('Không thể chuyển từ Nháp sang $& Ẩn.');
+    expect(errors.create('ERR-PROD-09', { params: {} }).message).toContain('{trạng thái hiện tại}');
+  });
 });

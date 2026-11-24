@@ -53,10 +53,10 @@ export function httpStatusOf(code: string): number {
 
 type Params = Record<string, string | number>;
 
-/** Thay {tham số} trong thông điệp tiếng Việt */
+/** Thay {tham số} trong thông điệp tiếng Việt; tên tham số có thể có dấu và khoảng trắng, vd. {tên tệp} */
 function fill(template: string, params?: Params): string {
   if (!params) return template;
-  return template.replace(/\{(\w+)\}/g, (m, key: string) =>
+  return template.replace(/\{([^{}]+)\}/g, (m, key: string) =>
     params[key] === undefined ? m : String(params[key]),
   );
 }
