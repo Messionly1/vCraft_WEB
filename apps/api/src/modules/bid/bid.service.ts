@@ -1,6 +1,7 @@
 import { Prisma, type AllotmentStatus, type BidStatus, type QuoteRequestStatus } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { AuthUser } from '../../shared/auth/types';
+import type { Tx } from '../../shared/db/prisma';
 import { BID_STATUS_LABELS, lockRow, withRequestAndUserLock } from '../../shared/db/tx';
 import { skipTake, toPage, type Page } from '../../shared/http/pagination';
 import { prisma } from '../../shared/db/prisma';
@@ -26,6 +27,64 @@ import type {
 
 const BID_PAGE_SIZE = 20;
 const MESSAGE_PAGE_SIZE = 50;
+
+/** FR-BID-12: withdraw every still-Submitted bid inside ADM's account-lock transaction. */
+export async function withdrawAllForLockedArtisan(tx: Tx, artisanId: string): Promise<number> {
+  const initial = await tx.bid.findMany({
+    where: { artisanId, status: 'SUBMITTED' },
+    select: { id: true, quoteRequestId: true },
+    orderBy: [{ quoteRequestId: 'asc' }, { id: 'asc' }],
+  });
+  const requestIds = [...new Set(initial.map(({ quoteRequestId }) => quoteRequestId))].sort();
+  if (requestIds.length === 0) return 0;
+
+  // lockUser already owns the User row. Preserve global order: User → QuoteRequest → Bid.
+  for (const requestId of requestIds) await lockRow(tx, 'QuoteRequest', requestId);
+  const candidates = await tx.bid.findMany({
+    where: { artisanId, status: 'SUBMITTED', quoteRequestId: { in: requestIds } },
+    select: {
+      id: true,
+      quoteRequestId: true,
+      quoteRequest: { select: { buyerId: true, title: true } },
+      artisan: { select: { showroom: { select: { name: true } } } },
+    },
+    orderBy: { id: 'asc' },
+  });
+  for (const bid of candidates) await lockRow(tx, 'Bid', bid.id);
+
+  // Requests are locked, so their bid states cannot change while this final snapshot is applied.
+  const submitted = candidates;
+  for (const bid of submitted) {
+    await transition(tx, {
+      code: 'ST-14',
+      entityType: 'BID',
+      entityId: bid.id,
+      quoteRequestId: bid.quoteRequestId,
+      reason: 'Tài khoản hộ bị khóa',
+    });
+  }
+
+  const byRequest = new Map<string, number>();
+  for (const bid of submitted) byRequest.set(bid.quoteRequestId, (byRequest.get(bid.quoteRequestId) ?? 0) + 1);
+  for (const [requestId, count] of byRequest) {
+    await repo.incrementBidCount(tx, requestId, -count);
+  }
+
+  const byBuyer = new Map<string, (typeof submitted)[number]>();
+  for (const bid of submitted) if (!byBuyer.has(bid.quoteRequest.buyerId)) byBuyer.set(bid.quoteRequest.buyerId, bid);
+  await ntf.notifyMany(tx, [...byBuyer].map(([recipientId, bid]) => ({
+    recipientId,
+    type: 'NTF_04' as const,
+    summary: bidNotificationSummaries.withdrawn(
+      bid.artisan.showroom?.name ?? 'Một hộ',
+      bid.quoteRequest.title,
+    ),
+    targetType: 'BID' as const,
+    targetId: bid.id,
+    quoteRequestId: bid.quoteRequestId,
+  })));
+  return submitted.length;
+}
 
 function dbDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
