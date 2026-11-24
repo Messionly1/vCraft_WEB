@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { AccountStatus, BatchStatus, ProductStatus, ShowroomStatus } from '@prisma/client';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
+import { ASSET_DIR, loadWorkshops } from './seed.workshops';
 
 export const DEMO_SEED = 3306;
 const DAY_MS = 86_400_000;
@@ -34,10 +37,12 @@ export function createRandom(seed: number) {
   };
 }
 
-export const IMAGE_POOLS = { SHOWROOM: 12, PRODUCT: 14, MILESTONE: 14 } as const;
+// Khớp số ảnh thật trong prisma/seed/assets/<context>/.
+export const IMAGE_POOLS = { SHOWROOM: 24, PRODUCT: 16, MILESTONE: 15 } as const;
 export type ImageContext = keyof typeof IMAGE_POOLS;
+// "v2": ảnh thật thay ảnh SVG. Đổi ID để URL đổi, vì /media trả `immutable` nên trình duyệt giữ ảnh cũ.
 export const imageId = (context: ImageContext, index: number) =>
-  fixtureId(`image:${context}:${index}`);
+  fixtureId(`image:v2:${context}:${index}`);
 
 const families = ['Nguyễn', 'Trần', 'Đỗ', 'Phạm', 'Lê', 'Vũ', 'Hoàng', 'Bùi', 'Đặng', 'Đinh'];
 const households = [
@@ -359,4 +364,210 @@ export function buildCatalog(
     };
   });
   return { products, batches };
+}
+
+/**
+ * `demo` (mặc định): ít hộ, mỗi hộ có ảnh bìa thật riêng, dùng khi trình bày.
+ * `perf` (`npm run seed -- --perf`): 50 hộ, 500 sản phẩm, 60 lô cho NFR-01.1 (design §12.1).
+ */
+export type SeedProfile = 'demo' | 'perf';
+
+export function seedProfile(
+  argv: readonly string[] = process.argv,
+  value = process.env.SEED_PROFILE,
+): SeedProfile {
+  return argv.includes('--perf') || value === 'perf' ? 'perf' : 'demo';
+}
+
+// Hộ sinh tự động còn giữ ở bộ demo, không hiện công khai: hộ 0 (chủ ảnh seed, để ở Nháp) và hộ 50
+// (bị khóa, có lô) cho kịch bản K7.
+const DEMO_GENERATED = new Set([0, 50]);
+const DEMO_PUBLIC_PER_SHOWROOM = 4;
+
+const contentHashes = new Map<string, string>();
+// ID gồm mã băm nội dung: thay ảnh trong assets/ thì URL đổi theo (/media trả `immutable`).
+export const workshopImageId = (file: string) => {
+  let hash = contentHashes.get(file);
+  if (!hash) {
+    hash = createHash('sha1')
+      .update(readFileSync(path.join(ASSET_DIR, file)))
+      .digest('hex')
+      .slice(0, 12);
+    contentHashes.set(file, hash);
+  }
+  return fixtureId(`image:v2:file:${file}:${hash}`);
+};
+
+type Showroom = ReturnType<typeof buildShowrooms>[number];
+type Catalog = ReturnType<typeof buildCatalog>;
+
+/** Showroom, sản phẩm, lô của các xưởng thật (assets/workshops). */
+export function buildWorkshops(asOf: Date, village: Village, workshops = loadWorkshops()) {
+  const showrooms: Showroom[] = [];
+  const products: Catalog['products'] = [];
+  const batches: Catalog['batches'] = [];
+  for (const [index, workshop] of workshops.entries()) {
+    // Số giả cố định theo slug, không theo thứ tự, để thêm xưởng mới không làm trùng dữ liệu cũ.
+    const number = parseInt(fixtureId(`workshop:${workshop.slug}`).slice(0, 8), 16) % 100_000;
+    const ownerId = fixtureId(`artisan:workshop:${workshop.slug}`);
+    const showroomId = fixtureId(`showroom:workshop:${workshop.slug}`);
+    // Liên hệ và CCCD là số giả (NFR-08.3); tài khoản đăng nhập dùng email demo.
+    const email = `${workshop.slug}@demo.vcraft.vn`;
+    const phone = `09009${String(number).padStart(5, '0')}`;
+    const nationalId = `0000009${String(number).padStart(5, '0')}`;
+    const gallery = workshop.gallery.map(workshopImageId);
+    showrooms.push({
+      user: {
+        id: ownerId,
+        email,
+        phone,
+        displayName: workshop.ownerName,
+        status: 'ACTIVE',
+        createdAt: atDay(asOf, -ACCOUNT_AGE_DAYS),
+        lockedAt: null,
+        lockReason: null,
+      },
+      profile: {
+        ownerName: workshop.ownerName,
+        nationalId,
+        activeNationalId: nationalId,
+        phone,
+        workshopAddress: workshop.address,
+        submittedAt: atDay(asOf, -205),
+        reviewedAt: atDay(asOf, -200),
+      },
+      showroom: {
+        id: showroomId,
+        ownerId,
+        status: 'PUBLISHED',
+        slug: slugify(workshop.name),
+        name: workshop.name,
+        coverImageId: gallery[0]!,
+        address: workshop.address,
+        contactPhone: phone,
+        contactEmail: email,
+        story: workshop.story,
+        familyHistory: workshop.familyHistory,
+        latitude: workshop.location.lat,
+        longitude: workshop.location.lng,
+        acceptsVisitors: workshop.acceptsVisitors,
+        publishedAt: atDay(asOf, -190 + index),
+      },
+      gallery,
+      categories: [...new Set(workshop.products.map(({ category }) => category))],
+      stages: [...STAGES],
+      hours: workshop.hours.map((hour) => ({ ...hour, isClosed: false })),
+      artisans: workshop.artisans.map((artisan, sortOrder) => ({ ...artisan, sortOrder })),
+      certificates: workshop.certificates,
+    });
+
+    const productIds = new Map<string, string>();
+    let featured = 0;
+    for (const [position, product] of workshop.products.entries()) {
+      const id = fixtureId(`product:workshop:${workshop.slug}:${product.key}`);
+      productIds.set(product.key, id);
+      products.push({
+        id,
+        showroomId,
+        category: product.category,
+        status: product.status ?? 'PUBLIC',
+        name: product.name,
+        nameNormalized: normalizeProductName(product.name),
+        material: product.material,
+        dimensions: product.dimensions,
+        description: product.description,
+        referencePrice: product.referencePrice,
+        publishedAt: atDay(asOf, -20 - position),
+        collectionOrder: position + 1,
+        featuredOrder: product.featured ? ++featured : null,
+        imageIds: product.images.map(workshopImageId),
+      });
+    }
+
+    for (const batch of workshop.batches) {
+      const id = fixtureId(`batch:workshop:${workshop.slug}:${batch.key}`);
+      const startDate = atDay(asOf, -60 + batches.length * 6);
+      batches.push({
+        id,
+        productId: productIds.get(batch.product)!,
+        showroomId,
+        status: batch.status,
+        startDate,
+        completedDate:
+          batch.status === 'COMPLETED' ? atDay(startDate, batch.milestones.length) : null,
+        quantity: batch.quantity,
+        note: batch.note,
+        milestones: batch.milestones.map((milestone, position) => ({
+          id: fixtureId(`milestone:${id}:${position}`),
+          stageName: milestone.stage,
+          performedDate: atDay(startDate, position),
+          description: milestone.description,
+          imageIds: milestone.images.map(workshopImageId),
+        })),
+      });
+    }
+  }
+  return { showrooms, products, batches };
+}
+
+/**
+ * Bộ dữ liệu theo profile. Perf: hộ sinh tự động (design §12.1). Demo: các xưởng thật cộng 2 hộ sinh
+ * tự động không công khai cho kịch bản K7; các hộ sinh tự động khác (nếu DB còn từ lần seed perf) về Nháp.
+ */
+export function buildFixtures(seed: number, asOf: Date, village: Village, profile: SeedProfile) {
+  const all = buildShowrooms(seed, asOf, village);
+  const catalog = buildCatalog(seed, asOf, all);
+  if (profile === 'perf') {
+    return { showrooms: all, ...catalog, hiddenShowroomIds: [], hiddenProductIds: [] };
+  }
+
+  const generated: Showroom[] = all
+    .filter((_, index) => DEMO_GENERATED.has(index))
+    .map((fixture) =>
+      fixture.showroom.id === all[0]!.showroom.id
+        ? {
+            ...fixture,
+            showroom: { ...fixture.showroom, status: 'DRAFT', slug: null, publishedAt: null },
+          }
+        : fixture,
+    );
+  const locked = generated.find(({ user }) => user.status === 'LOCKED')!;
+  const kept = new Set(generated.map(({ showroom }) => showroom.id));
+  const generatedBatches = catalog.batches.filter(
+    ({ showroomId }) => showroomId === locked.showroom.id,
+  );
+  const batchProducts = new Set(generatedBatches.map(({ productId }) => productId));
+  const publicShown = new Map<string, number>();
+  const generatedProducts = catalog.products
+    .filter(({ id, showroomId, status }) => {
+      if (!kept.has(showroomId)) return false;
+      if (status !== 'PUBLIC' || batchProducts.has(id)) return true;
+      const shown = publicShown.get(showroomId) ?? 0;
+      publicShown.set(showroomId, shown + 1);
+      return shown < DEMO_PUBLIC_PER_SHOWROOM;
+    })
+    .map((product) => ({ ...product }));
+  // Đánh lại thứ tự bộ sưu tập liền mạch 1..n sau khi lọc.
+  for (const showroomId of kept) {
+    generatedProducts
+      .filter((product) => product.showroomId === showroomId)
+      .sort((a, b) => a.collectionOrder - b.collectionOrder)
+      .forEach((product, index) => {
+        product.collectionOrder = index + 1;
+      });
+  }
+  const keptProducts = new Set(generatedProducts.map(({ id }) => id));
+  const workshops = buildWorkshops(asOf, village);
+  return {
+    // Xưởng thật trước: lô đầu tiên (QR in ra ở log seed) là lô 9 mốc của xưởng thật.
+    showrooms: [...workshops.showrooms, ...generated],
+    products: [...workshops.products, ...generatedProducts],
+    batches: [...workshops.batches, ...generatedBatches],
+    hiddenShowroomIds: all
+      .filter(({ showroom }) => !kept.has(showroom.id))
+      .map(({ showroom }) => showroom.id),
+    hiddenProductIds: catalog.products
+      .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
+      .map(({ id }) => id),
+  };
 }

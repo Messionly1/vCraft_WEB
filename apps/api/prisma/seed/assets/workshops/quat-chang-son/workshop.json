@@ -1,0 +1,415 @@
+{
+  "slug": "quat-chang-son",
+  "source": "https://quatchangson.vn; Hà Nội Online (\"Nghệ nhân Hà Nội: Quạt Chàng Sơn - Nếp gấp thời gian\"); Báo Nhân Dân",
+  "name": "Quạt Chàng Sơn – Cô Tuấn",
+  "ownerName": "Nguyễn Thị Tuấn",
+  "address": "Số 37 Xóm Đình, thôn Chàng Sơn, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0349127,
+    "lng": 105.6066738,
+    "note": "Google Maps: Quạt Chàng Sơn, Số 37, Xóm Đình"
+  },
+  "acceptsVisitors": true,
+  "story": "Cơ sở quạt giấy của nghệ nhân Nguyễn Thị Tuấn (sinh năm 1960) ở Xóm Đình, thôn 3, làng Chàng Sơn. Gắn bó với quạt giấy từ nhỏ, đến năm 50 tuổi cô mới thực sự khởi nghiệp với nghề. Khoảng năm 2010, khi làng nghề chạy theo số lượng khiến chất lượng giảm sút, cô cùng con trai tìm tòi, cải tiến từ khung, vải, chốt quạt đến màu nan để nâng giá trị chiếc quạt Chàng Sơn. Xưởng đưa danh lam thắng cảnh Hà Nội lên mặt quạt, nhận làm quạt đặt riêng (quạt gỗ ngọc am, quạt khổ lớn phối mây tre đan và vẽ tay), thiết kế lại không gian trưng bày ngay tại làng và đón học sinh, du khách trong và ngoài nước đến trải nghiệm làm quạt.",
+  "familyHistory": "Cô Tuấn xuất thân từ gia đình nhiều đời làm quạt giấy ở Chàng Sơn. Sau nhiều năm làm việc khác, cô quay về giữ nghề của gia đình và đưa quạt Chàng Sơn đến với du khách qua các buổi trải nghiệm tại xưởng.",
+  "hours": [],
+  "artisans": [
+    {
+      "name": "Nguyễn Thị Tuấn",
+      "bio": "Nghệ nhân, chủ cơ sở; hơn 6 thập kỷ gắn bó với quạt giấy, sáng tạo hàng trăm mẫu quạt."
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-chang-son/press/01-co-tuan.jpg",
+    "showroom/02-qcs-49.jpg",
+    "workshops/quat-chang-son/press/02-nha-go.jpg",
+    "workshops/quat-chang-son/press/03-quat-ho-guom.jpg",
+    "workshops/quat-chang-son/press/05-quat-tranh-tre.jpg",
+    "showroom/07-qcs-40.jpg",
+    "showroom/01-qcs-48.jpg",
+    "workshops/quat-chang-son/press/06-trai-nghiem.jpg",
+    "showroom/03-qcs-50.jpg",
+    "showroom/08-qcs-47.jpg",
+    "workshops/quat-chang-son/press/04-quat-trang-tri.jpg",
+    "showroom/22-qcs-42.jpg"
+  ],
+  "products": [
+    {
+      "key": "thu-phap-tam",
+      "name": "Quạt thư pháp chữ Tâm, sen và trúc",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "featured": true,
+      "description": "Quạt giấy nền xanh cốm, viết chữ Tâm bằng mực đỏ, vẽ tay hoa sen và khóm trúc.",
+      "images": [
+        "product/07-qcs-19.jpg"
+      ]
+    },
+    {
+      "key": "cha-me",
+      "name": "Quạt thư pháp chữ Cha Mẹ nền hồng",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "featured": true,
+      "description": "Quạt giấy nền hồng viết thư pháp chữ Cha Mẹ kèm câu thơ về công ơn sinh thành, hợp làm quà tặng.",
+      "images": [
+        "product/09-qcs-21.jpg"
+      ]
+    },
+    {
+      "key": "cam-on-doi",
+      "name": "Quạt thư pháp Cảm ơn đời nền xanh lá",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "featured": true,
+      "description": "Quạt giấy nền xanh lá viết thư pháp “Cảm ơn đời” bằng mực vàng.",
+      "images": [
+        "product/04-qcs-16.jpg"
+      ]
+    },
+    {
+      "key": "thu-phap-xanh",
+      "name": "Quạt thư pháp nền xanh lam",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Quạt giấy nền xanh lam, thư pháp chữ trắng viết tay.",
+      "images": [
+        "product/02-qcs-14.jpg"
+      ]
+    },
+    {
+      "key": "thu-phap-do",
+      "name": "Quạt thư pháp nền đỏ đô",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Quạt giấy nền đỏ đô, thư pháp vàng kim, hợp dịp Tết và lễ hội.",
+      "images": [
+        "product/08-qcs-20.jpg"
+      ]
+    },
+    {
+      "key": "song-hy",
+      "name": "Quạt chữ Song Hỷ nền đỏ",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 40000,
+      "description": "Quạt giấy đỏ in chữ Song Hỷ, dùng trong đám cưới và làm quà cảm ơn khách mời.",
+      "images": [
+        "product/06-qcs-18.jpg"
+      ]
+    },
+    {
+      "key": "hoa-sen-cam",
+      "name": "Quạt vẽ hoa nền cam vàng",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Quạt giấy nền chuyển cam sang vàng, vẽ tay cành hoa.",
+      "images": [
+        "product/01-qcs-13.jpg"
+      ]
+    },
+    {
+      "key": "lang-que-sen",
+      "name": "Quạt giấy trắng vẽ cảnh làng quê và hoa sen",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 50000,
+      "description": "Quạt giấy trắng, giữa là ô tranh cảnh làng quê, hai bên vẽ hoa sen.",
+      "images": [
+        "product/03-qcs-15.jpg"
+      ]
+    },
+    {
+      "key": "song-nuoc",
+      "name": "Quạt vẽ phong cảnh sông nước",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 50000,
+      "description": "Quạt giấy vẽ phong cảnh sông nước, thuyền và núi xa tông xanh trắng.",
+      "images": [
+        "product/05-qcs-17.jpg"
+      ]
+    },
+    {
+      "key": "cay-xanh",
+      "name": "Quạt vẽ cây cổ thụ nền xanh lục",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 50000,
+      "description": "Quạt giấy nền xanh lục vẽ cây cổ thụ và cảnh đồng quê.",
+      "images": [
+        "product/12-qcs-26.jpg"
+      ]
+    },
+    {
+      "key": "sen-hong-xam",
+      "name": "Quạt vẽ hoa sen hồng nền xám",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 50000,
+      "description": "Quạt giấy nền xám khói, hoa sen hồng nở to trên mặt quạt.",
+      "images": [
+        "product/11-qcs-23.jpg"
+      ]
+    },
+    {
+      "key": "sen-den-trang",
+      "name": "Quạt vẽ hoa sen nền trắng đen, nan sẫm",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre nhuộm sẫm",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 50000,
+      "description": "Quạt giấy vẽ hoa sen hồng trên nền trắng đen, nan tre nhuộm màu sẫm.",
+      "images": [
+        "product/13-qcs-27.jpg"
+      ]
+    },
+    {
+      "key": "minh-hoa",
+      "name": "Quạt giấy trắng in hình minh họa",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 40000,
+      "description": "Quạt giấy trắng in các hình minh họa nhỏ, phong cách trẻ trung.",
+      "images": [
+        "product/10-qcs-22.jpg"
+      ]
+    },
+    {
+      "key": "bo-thu-phap",
+      "name": "Bộ quạt thư pháp nhiều màu",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 240000,
+      "description": "Bộ 6 quạt giấy nhiều màu (vàng, đỏ, xanh, tím, hồng…), mỗi chiếc viết một câu thư pháp.",
+      "images": [
+        "product/14-qcs-0.jpg"
+      ]
+    },
+    {
+      "key": "in-logo",
+      "name": "Quạt in logo theo yêu cầu",
+      "category": "Quạt quà tặng in logo",
+      "material": "Giấy hoặc vải, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 15000,
+      "description": "Quạt giấy in logo thương hiệu theo yêu cầu, nhận đơn số lượng lớn cho sự kiện và quà tặng doanh nghiệp.",
+      "images": [
+        "product/16-qcs-25.jpg"
+      ]
+    },
+    {
+      "key": "ho-guom",
+      "name": "Quạt vẽ Hồ Gươm, Tháp Rùa",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 50000,
+      "featured": true,
+      "description": "Quạt vẽ danh thắng Hà Nội: Hồ Gươm, Tháp Rùa, phố cổ; quà lưu niệm được du khách ưa chuộng.",
+      "images": [
+        "workshops/quat-chang-son/press/03-quat-ho-guom.jpg"
+      ]
+    },
+    {
+      "key": "tranh-tre",
+      "name": "Quạt tranh trúc và sông nước khổ lớn",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre bản lớn",
+      "dimensions": "Khổ lớn",
+      "referencePrice": 450000,
+      "description": "Quạt khổ lớn vẽ tay khóm trúc, sông nước và thuyền, viền nan tre đan.",
+      "images": [
+        "workshops/quat-chang-son/press/05-quat-tranh-tre.jpg"
+      ]
+    },
+    {
+      "key": "trang-tri-lon",
+      "name": "Quạt trang trí khổ lớn tông nâu",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre",
+      "dimensions": "Khổ lớn",
+      "referencePrice": 400000,
+      "description": "Quạt trang trí khổ lớn tông nâu đất, bày trong gian nhà gỗ của xưởng.",
+      "images": [
+        "workshops/quat-chang-son/press/04-quat-trang-tri.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "k2-thu-phap",
+      "product": "thu-phap-tam",
+      "status": "IN_PRODUCTION",
+      "quantity": 500,
+      "note": "Lô quạt thư pháp chữ Tâm đặt làm quà cho đoàn khách trải nghiệm tại xưởng.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn cây tre già 3–4 năm tuổi, cưa thành từng khúc theo chiều dài nan quạt cầm tay.",
+          "images": [
+            "milestone/01-qcs-4.jpg",
+            "milestone/03-qcs-7.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Chẻ khúc tre thành nan, vót mỏng và đều tay để quạt gấp gọn, xòe tròn.",
+          "images": [
+            "milestone/02-qcs-8.jpg",
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan trên nong ngoài sân 2–3 nắng cho khô hẳn, tránh mối mọt và cong vênh.",
+          "images": [
+            "milestone/10-qcs-46.jpg",
+            "milestone/08-qcs-12.jpg"
+          ]
+        },
+        {
+          "stage": "Khoan lỗ, xâu chốt, ghép khung",
+          "description": "Khoan lỗ đầu nan, xâu chốt và đóng chặt để các nan mở đều quanh trục.",
+          "images": [
+            "workshops/quat-chang-son/press/01-co-tuan.jpg",
+            "workshops/quat-chang-son/press/02-nha-go.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Phết hồ, bồi giấy lên khung và miết từng nếp gấp; chỉ lệch một chút là giấy nhăn, nan kênh.",
+          "images": [
+            "milestone/04-qcs-3.jpg",
+            "milestone/05-qcs-9.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "Viết thư pháp chữ Tâm bằng mực đỏ, vẽ tay hoa sen và khóm trúc lên mặt quạt.",
+          "images": [
+            "milestone/14-qcs-tv1.jpg",
+            "milestone/07-qcs-6.jpg"
+          ]
+        },
+        {
+          "stage": "Hoàn thiện",
+          "description": "Cắt mép giấy, dán nan cái hai bên, gắn chốt và tua trang trí.",
+          "images": [
+            "milestone/06-qcs-11.jpg",
+            "milestone/15-qcs-tv3.jpg"
+          ]
+        },
+        {
+          "stage": "Kiểm phẩm",
+          "description": "Mở thử từng chiếc: nan xòe đều, giấy không rách, chữ không lem; chiếc lỗi được làm lại.",
+          "images": [
+            "milestone/11-qcs-5.jpg",
+            "milestone/09-qcs-10.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "500 chiếc quạt thư pháp được xếp bó, giao cho đoàn khách trải nghiệm.",
+          "images": [
+            "milestone/13-qcs-1.jpg",
+            "product/14-qcs-0.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "logo-moi",
+      "product": "in-logo",
+      "status": "IN_PRODUCTION",
+      "quantity": 1000,
+      "note": "Lô quạt in logo vừa nhận đơn, chưa có mốc sản xuất.",
+      "milestones": []
+    },
+    {
+      "key": "song-hy-cuoi",
+      "product": "song-hy",
+      "status": "COMPLETED",
+      "quantity": 400,
+      "note": "Lô quạt Song Hỷ cho tiệc cưới.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre cho lô quạt cưới.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Chẻ, vót nan.",
+          "images": [
+            "milestone/02-qcs-8.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan trên sân.",
+          "images": [
+            "milestone/10-qcs-46.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi giấy đỏ lên khung.",
+          "images": [
+            "milestone/04-qcs-3.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "In chữ Song Hỷ.",
+          "images": [
+            "milestone/07-qcs-6.jpg"
+          ]
+        },
+        {
+          "stage": "Hoàn thiện",
+          "description": "Hoàn thiện, gắn chốt.",
+          "images": [
+            "milestone/06-qcs-11.jpg"
+          ]
+        },
+        {
+          "stage": "Kiểm phẩm",
+          "description": "Kiểm tra màu và độ mở.",
+          "images": [
+            "milestone/11-qcs-5.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Giao lô quạt cưới.",
+          "images": [
+            "milestone/13-qcs-1.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

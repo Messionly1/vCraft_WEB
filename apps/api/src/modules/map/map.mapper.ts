@@ -1,13 +1,11 @@
 import type { Schema } from '../../contract';
 import { toImageRef } from '../media';
-import type { listMapPinRows } from './map.repository';
-
-type PinRow = Awaited<ReturnType<typeof listMapPinRows>>[number];
+import type { MapPinRow } from '../show';
 
 export type Pin = Omit<Schema<'MapWorkshop'>, 'isOpenNow'>;
 
 /** null for a row without slug / coordinates (already excluded by the query). */
-export function toPin(row: PinRow): Pin | null {
+export function toPin(row: MapPinRow): Pin | null {
   if (row.slug === null || row.latitude === null || row.longitude === null) return null;
   return {
     showroomId: row.id,

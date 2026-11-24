@@ -109,7 +109,10 @@ export default function BatchTracePage() {
           )}
           {showroom.storyExcerpt && (
             <p className="whitespace-pre-wrap break-words text-ink-muted">
-              {showroom.storyExcerpt}
+              {/* API cắt đúng 300 ký tự (maxLength của storyExcerpt): thêm "…" để không trông như lỗi. */}
+              {Array.from(showroom.storyExcerpt).length >= 300
+                ? `${showroom.storyExcerpt.trimEnd()}…`
+                : showroom.storyExcerpt}
             </p>
           )}
           {showroom.certificates.length > 0 && (

@@ -1,5 +1,6 @@
-import { Prisma, type QuoteRequestStatus } from '@prisma/client';
+import { Prisma, type AllotmentStatus, type QuoteRequestStatus } from '@prisma/client';
 import { prisma, type Tx } from '../../shared/db/prisma';
+import { PAGE_SIZE, skipTake } from '../../shared/http/pagination';
 
 export const ownerDetailInclude = {
   buyer: { select: { displayName: true, email: true, phone: true } },
@@ -96,6 +97,125 @@ export function markAccepted(tx: Tx, requestId: string, acceptedAt: Date, bidCou
     where: { id: requestId },
     data: { acceptedAt, bidCount },
   });
+}
+
+export const allotmentInclude = {
+  quoteRequest: {
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      buyer: { select: { id: true, email: true, phone: true } },
+    },
+  },
+  artisan: {
+    select: {
+      status: true,
+      showroom: { select: { id: true, name: true, slug: true, status: true } },
+    },
+  },
+  progressUpdates: { orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }] },
+  batches: { orderBy: [{ linkedAt: 'asc' as const }, { batchId: 'asc' as const }], select: { batchId: true } },
+} satisfies Prisma.AllotmentInclude;
+
+export type AllotmentRow = Prisma.AllotmentGetPayload<{ include: typeof allotmentInclude }>;
+
+export function findAllotmentRequestId(allotmentId: string) {
+  return prisma.allotment.findUnique({ where: { id: allotmentId }, select: { quoteRequestId: true } });
+}
+
+export function findAllotmentLockUserIds(tx: Tx, allotmentId: string) {
+  return tx.allotment.findUnique({
+    where: { id: allotmentId },
+    select: { artisanId: true, quoteRequest: { select: { buyerId: true } } },
+  });
+}
+
+export function findAllotmentForWrite(tx: Tx, allotmentId: string) {
+  return tx.allotment.findUnique({ where: { id: allotmentId }, include: allotmentInclude });
+}
+
+export function findAllotment(allotmentId: string) {
+  return prisma.allotment.findUnique({ where: { id: allotmentId }, include: allotmentInclude });
+}
+
+export function findRequestAllotments(requestId: string) {
+  return prisma.allotment.findMany({
+    where: { quoteRequestId: requestId },
+    include: allotmentInclude,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
+export function findMyAllotments(
+  artisanId: string,
+  status: AllotmentStatus | undefined,
+  page: number,
+) {
+  return prisma.allotment.findMany({
+    where: { artisanId, ...(status ? { status } : {}) },
+    include: { quoteRequest: { select: { id: true, title: true, status: true } } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    ...skipTake(page, PAGE_SIZE.quoteRequests),
+  });
+}
+
+export function countMyAllotments(artisanId: string, status: AllotmentStatus | undefined) {
+  return prisma.allotment.count({ where: { artisanId, ...(status ? { status } : {}) } });
+}
+
+export function findAcceptedArtisanIds(tx: Tx, requestId: string) {
+  return tx.bid.findMany({ where: { quoteRequestId: requestId, status: 'ACCEPTED' }, select: { artisanId: true } });
+}
+
+export function countAllotmentsNotDelivered(tx: Tx, requestId: string, excludingId: string) {
+  return tx.allotment.count({
+    where: { quoteRequestId: requestId, id: { not: excludingId }, status: { not: 'DELIVERED' } },
+  });
+}
+
+export function countAllotmentBatches(tx: Tx, allotmentId: string) {
+  return tx.allotmentBatch.count({ where: { allotmentId } });
+}
+
+export function findAllotmentBatch(tx: Tx, allotmentId: string, batchId: string) {
+  return tx.allotmentBatch.findUnique({ where: { allotmentId_batchId: { allotmentId, batchId } } });
+}
+
+export function linkBatch(tx: Tx, allotmentId: string, batchId: string) {
+  return tx.allotmentBatch.create({ data: { allotmentId, batchId } });
+}
+
+export function unlinkBatch(tx: Tx, allotmentId: string, batchId: string) {
+  return tx.allotmentBatch.delete({ where: { allotmentId_batchId: { allotmentId, batchId } } });
+}
+
+export function createProgress(tx: Tx, allotmentId: string, percent: number, note?: string) {
+  return tx.allotmentProgress.create({ data: { allotmentId, percent, note } });
+}
+
+export function setProgress(tx: Tx, allotmentId: string, progressPercent: number) {
+  return tx.allotment.update({ where: { id: allotmentId }, data: { progressPercent } });
+}
+
+export function startAllotment(tx: Tx, allotmentId: string, startedAt: Date) {
+  return tx.allotment.update({ where: { id: allotmentId }, data: { startedAt } });
+}
+
+export function handOverAllotment(
+  tx: Tx,
+  allotmentId: string,
+  handedOverAt: Date,
+  handoverNote?: string,
+) {
+  return tx.allotment.update({
+    where: { id: allotmentId },
+    data: { handedOverAt, handoverNote, progressPercent: 100 },
+  });
+}
+
+export function confirmAllotment(tx: Tx, allotmentId: string, deliveredAt: Date) {
+  return tx.allotment.update({ where: { id: allotmentId }, data: { deliveredAt } });
 }
 
 export function findOwnerDetail(tx: Tx, requestId: string) {

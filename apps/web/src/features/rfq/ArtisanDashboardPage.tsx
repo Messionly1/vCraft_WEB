@@ -12,19 +12,33 @@ import {
   SkeletonGrid,
   StatusBadge,
 } from '../../shared/ui';
-import { getMyShowroom, listMySubmittedBids, listQuoteRequests } from './api';
+import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
+
+async function firstActiveAllotments(signal: AbortSignal) {
+  const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
+  let page = 1;
+  while (active.length < 4) {
+    const result = await listMyAllotments({ page }, signal);
+    active.push(...result.items.filter(({ status }) => status !== 'DELIVERED'));
+    if (page * result.meta.pageSize >= result.meta.total || result.items.length === 0) break;
+    page += 1;
+  }
+  return active.slice(0, 4);
+}
 
 export default function ArtisanDashboardPage() {
   const load = useCallback(async (signal: AbortSignal) => {
-    const [showroom, requests, bids] = await Promise.all([
+    const [showroom, requests, bids, allotments] = await Promise.all([
       getMyShowroom(signal),
       listQuoteRequests({ state: 'OPEN', page: 1 }, signal),
       listMySubmittedBids(signal),
+      firstActiveAllotments(signal),
     ]);
     return {
       showroom,
       requests: requests.items.filter(({ isMatch }) => isMatch).slice(0, 4),
       bids: bids.items.slice(0, 4),
+      allotments,
     };
   }, []);
   const { resource, reload } = useLoad(load);
@@ -119,6 +133,26 @@ export default function ArtisanDashboardPage() {
               )}
             </section>
           </div>
+          <section className="grid content-start gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-xl font-semibold">Phần việc đang làm</h2>
+              <Link to="/xuong/phan-viec" className="text-sm font-semibold text-brand">Xem tất cả</Link>
+            </div>
+            {resource.data.allotments.length ? (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {resource.data.allotments.map((allotment) => (
+                  <Card as="li" key={allotment.id}>
+                    <CardBody>
+                      <Link className="font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
+                      <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>
+                      <p className="text-sm">Tiến độ {allotment.progressPercent}%{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</p>
+                      <StatusBadge kind="allotment" status={allotment.status} />
+                    </CardBody>
+                  </Card>
+                ))}
+              </ul>
+            ) : <EmptyState title="Chưa có phần việc được giao" />}
+          </section>
         </>
       )}
     </section>
