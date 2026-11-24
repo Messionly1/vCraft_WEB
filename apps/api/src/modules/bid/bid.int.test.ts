@@ -608,6 +608,9 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
     const firstRequest = await createQuoteRequest();
     const secondRequest = await createQuoteRequest('SENT', { buyerId: otherBuyerId });
     const acceptedRequest = await createQuoteRequest();
+    expect(firstRequest.buyerId).toBe(buyerId);
+    expect(secondRequest.buyerId).toBe(otherBuyerId);
+    expect(secondRequest.buyerId).not.toBe(firstRequest.buyerId);
     const firstBid = await submit(firstRequest.id);
     const secondBid = await submit(secondRequest.id);
     const acceptedBid = await submit(acceptedRequest.id, artisanAToken, validBid({ quantity: 500 }));
