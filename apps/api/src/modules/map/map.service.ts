@@ -1,10 +1,9 @@
 import { env } from '../../config/env';
 import type { Schema } from '../../contract';
 import { cached } from '../../shared/redis/cache';
-import { arePublicFiltersValid, isShowroomOpen } from '../show';
+import { arePublicFiltersValid, isShowroomOpen, listMapPinRows } from '../show';
 import { mapErrors } from './map.errors';
 import { toPin } from './map.mapper';
-import { listMapPinRows } from './map.repository';
 import type { MapQuery } from './map.schemas';
 
 export function getMapConfig(): Schema<'MapConfig'> {
