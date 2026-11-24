@@ -25,6 +25,12 @@ export async function reviseBid(req: Request, res: Response): Promise<void> {
   res.status(201).json(result);
 }
 
+export async function resubmitBid(req: Request, res: Response): Promise<void> {
+  const { body } = res.locals.input as { body: BidInput };
+  const { bidId } = req.params as BidParams;
+  res.json(await service.resubmitBid(req.user!.id, bidId, body));
+}
+
 export async function withdrawBid(req: Request, res: Response): Promise<void> {
   const { params } = res.locals.input as { params: BidParams };
   res.json(await service.withdrawBid(req.user!.id, params.bidId));

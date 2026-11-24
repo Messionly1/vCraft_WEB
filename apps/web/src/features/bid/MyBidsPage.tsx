@@ -101,6 +101,9 @@ export default function MyBidsPage() {
                         Sửa hoặc rút báo giá
                       </ButtonLink>
                     )}
+                    <ButtonLink variant="ghost" to={`/xuong/bao-gia/${bid.id}/lich-su`}>
+                      Lịch sử phiên bản
+                    </ButtonLink>
                     {bid.status === 'WITHDRAWN' && (
                       <ButtonLink variant="secondary" to={`/xuong/bao-gia/${bid.id}/sua`}>
                         Sửa hoặc gửi lại báo giá

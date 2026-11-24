@@ -18,7 +18,7 @@ import {
   SkeletonText,
   Textarea,
 } from '../../shared/ui';
-import { getBid, getQuoteRequestForBid, reviseBid, submitBid } from './api';
+import { getBid, getQuoteRequestForBid, resubmitBid, reviseBid, submitBid } from './api';
 
 type MediaInput = Schemas['MediaInput'];
 
@@ -75,6 +75,7 @@ export default function BidEditorPage() {
   const late = Boolean(deadline && completionDate && completionDate > deadline);
   const canWithdraw = editing && currentBid?.status === 'SUBMITTED';
   const canSubmit = !editing && detail?.allowedActions.includes('SUBMIT_BID');
+  const canResubmit = editing && currentBid?.status === 'WITHDRAWN';
   const canRevise = editing && currentBid?.status === 'SUBMITTED';
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -103,6 +104,7 @@ export default function BidEditorPage() {
     setBusy(true);
     try {
       if (canRevise && currentBid) await reviseBid(currentBid.id, { ...body, baseVersion: currentBid.currentVersion });
+      else if (canResubmit && currentBid) await resubmitBid(currentBid.id, body);
       else if (canSubmit) await submitBid(requestId, body);
       else return;
       navigate('/xuong/bao-gia');
@@ -134,7 +136,7 @@ export default function BidEditorPage() {
   const requestTitle = detail?.title ?? currentBid?.quoteRequest.title ?? 'Báo giá';
   const requestQuantity = detail?.quantity ?? currentBid?.quoteRequest.quantity ?? 0;
   const dateLimit = detail?.bidDeadline ?? currentBid?.quoteRequest.bidDeadline;
-  const statusAllowsSave = canSubmit || canRevise;
+  const statusAllowsSave = canSubmit || canRevise || canResubmit;
 
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
@@ -183,7 +185,7 @@ export default function BidEditorPage() {
             onUploadingChange={setUploading}
           />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy || uploading}>{busy ? 'Đang lưu…' : canRevise ? 'Lưu phiên bản mới' : 'Gửi báo giá'}</Button>
+            <Button type="submit" disabled={busy || uploading}>{busy ? 'Đang lưu…' : canResubmit ? 'Gửi lại báo giá' : canRevise ? 'Lưu phiên bản mới' : 'Gửi báo giá'}</Button>
             {canWithdraw && <Button type="button" variant="danger" disabled={busy} onClick={() => void withdraw()}>Rút báo giá</Button>}
             <ButtonLink variant="secondary" to={editing ? `/xuong/bao-gia/${bidId}` : '/san-yeu-cau'}>Hủy</ButtonLink>
           </div>

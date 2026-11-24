@@ -92,6 +92,17 @@ bidRouter.post(
   controller.withdrawBid,
 );
 
+bidRouter.post(
+  '/bids/:bidId/resubmit',
+  authenticate('resubmitBid'),
+  requireRole('ARTISAN'),
+  requireApprovedArtisan,
+  enforceSampleImageLimit,
+  validate({ params: bidParams }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
+  validate({ body: bidInput }, 'ERR-BID-01', bidErrors.messages['ERR-BID-01']),
+  controller.resubmitBid,
+);
+
 bidRouter.get(
   '/bids/:bidId/messages',
   authenticate('listBidMessages'),

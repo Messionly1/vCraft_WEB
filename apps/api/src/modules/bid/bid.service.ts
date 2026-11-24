@@ -292,6 +292,86 @@ export async function reviseBid(
   );
 }
 
+export async function resubmitBid(
+  artisanId: string,
+  bidId: string,
+  input: BidInput,
+  now: Date = new Date(),
+): Promise<Schema<'BidDetail'>> {
+  const identity = await ownedBidIdentity(artisanId, bidId);
+  const result = await withRequestAndUserLock(
+    identity.quoteRequestId,
+    async (tx) => {
+      const request = await repo.findRequestForWrite(tx, identity.quoteRequestId);
+      return request ? [artisanId, request.buyerId] : [artisanId];
+    },
+    async (tx) => {
+      if (!(await lockRow(tx, 'Bid', bidId, { conflictCode: 'ERR-BID-15' }))) {
+        throw bidErrors.create('ERR-BID-10');
+      }
+      const bid = await repo.findBidForWrite(tx, bidId);
+      if (!bid || bid.artisanId !== artisanId) throw bidErrors.create('ERR-BID-10');
+      assertActiveApprovedArtisan(await repo.findUserState(tx, artisanId));
+      if (!bid.quoteRequest.bidClosesAt || now >= bid.quoteRequest.bidClosesAt) {
+        throw bidErrors.create('ERR-BID-06');
+      }
+      assertRequestAllowsExistingBid(bid.quoteRequest.status);
+      if (bid.status !== 'WITHDRAWN') {
+        throw bidErrors.create('ERR-BID-09', {
+          params: { status: BID_STATUS_LABELS[bid.status] },
+          details: { status: bid.status },
+        });
+      }
+      assertBidValues(input, bid.quoteRequest.quantity!, now);
+      const versionNo = bid.currentVersion + 1;
+      const version = await repo.createVersion(tx, bidId, versionNo, {
+        unitPrice: input.unitPrice,
+        quantity: input.quantity,
+        completionDate: dbDate(input.completionDate),
+        note: input.note,
+      });
+      await media.attach(tx, 'BID_VERSION', version.id, input.sampleImages ?? [], {
+        context: 'BID_SAMPLE',
+        uploaderId: artisanId,
+        max: 5,
+      });
+      await repo.setCurrentVersion(tx, bidId, versionNo);
+      await repo.incrementBidCount(tx, identity.quoteRequestId, 1);
+      await transition(tx, {
+        code: 'ST-15',
+        entityType: 'BID',
+        entityId: bidId,
+        quoteRequestId: identity.quoteRequestId,
+        actorId: artisanId,
+        bidVersionNo: versionNo,
+      });
+      await ntf.notify(
+        tx,
+        {
+          recipientId: bid.quoteRequest.buyerId,
+          type: 'NTF_03',
+          summary: bidNotificationSummaries.revised(
+            bid.artisan.showroom?.name ?? 'Một hộ',
+            versionNo,
+            bid.quoteRequest.title,
+          ),
+          targetType: 'BID',
+          targetId: bidId,
+          quoteRequestId: identity.quoteRequestId,
+        },
+        { actorId: artisanId },
+      );
+    },
+    { conflictCode: 'ERR-BID-15', expiryErrorCode: 'ERR-BID-06' },
+  );
+  if (!result.found) throw bidErrors.create('ERR-BID-10');
+  await invalidateRequestReads(identity.quoteRequestId);
+  return visibleDetail(
+    { id: artisanId, sessionId: '', role: 'ARTISAN', status: 'ACTIVE', mustChangePassword: false },
+    bidId,
+  );
+}
+
 export async function withdrawBid(artisanId: string, bidId: string): Promise<Schema<'BidDetail'>> {
   const identity = await ownedBidIdentity(artisanId, bidId);
   const result = await withRequestAndUserLock(

@@ -606,6 +606,72 @@ describe('TASK-BID-01 sealed reads', () => {
   });
 });
 
+describe('TASK-BID-03 resubmit and version history', () => {
+  it('resubmits a withdrawn bid as a new effective version and increments the public count', async () => {
+    const quote = await createQuoteRequest();
+    const initial = await submit(quote.id);
+    await request(app)
+      .post(`/api/v1/bids/${initial.body.id}/withdraw`)
+      .set('Authorization', `Bearer ${artisanAToken}`);
+
+    const result = await request(app)
+      .post(`/api/v1/bids/${initial.body.id}/resubmit`)
+      .set('Authorization', `Bearer ${artisanAToken}`)
+      .send(validBid({ unitPrice: 14_500, quantity: 250 }));
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({
+      status: 'SUBMITTED',
+      currentVersion: 2,
+      channel: { isOpen: true },
+      versions: [
+        { versionNo: 2, unitPrice: 14_500, quantity: 250, isCurrent: true },
+        { versionNo: 1, unitPrice: 12_000, quantity: 300, isCurrent: false },
+      ],
+    });
+    expect(
+      (await prisma.quoteRequest.findUniqueOrThrow({ where: { id: quote.id } })).bidCount,
+    ).toBe(1);
+    const notification = await prisma.notification.findFirstOrThrow({
+      where: { quoteRequestId: quote.id, type: 'NTF_03' },
+    });
+    expect(notification.recipientId).toBe(buyerId);
+  });
+
+  it('rejects a non-withdrawn bid, another artisan and resubmission after the deadline', async () => {
+    const submittedQuote = await createQuoteRequest();
+    const submittedBid = await submit(submittedQuote.id);
+    const wrongState = await request(app)
+      .post(`/api/v1/bids/${submittedBid.body.id}/resubmit`)
+      .set('Authorization', `Bearer ${artisanAToken}`)
+      .send(validBid());
+    expect(wrongState.body.code).toBe('ERR-BID-09');
+    const foreign = await request(app)
+      .post(`/api/v1/bids/${submittedBid.body.id}/resubmit`)
+      .set('Authorization', `Bearer ${artisanBToken}`)
+      .send(validBid());
+    expect(foreign.body.code).toBe('ERR-BID-10');
+
+    const expiredQuote = await createQuoteRequest();
+    const expiredBid = await submit(expiredQuote.id);
+    await request(app)
+      .post(`/api/v1/bids/${expiredBid.body.id}/withdraw`)
+      .set('Authorization', `Bearer ${artisanAToken}`);
+    const yesterday = addDays(vnDate(), -1);
+    await prisma.quoteRequest.update({
+      where: { id: expiredQuote.id },
+      data: {
+        bidDeadline: new Date(`${yesterday}T00:00:00.000Z`),
+        bidClosesAt: bidClosesAt(yesterday),
+      },
+    });
+    const afterDeadline = await request(app)
+      .post(`/api/v1/bids/${expiredBid.body.id}/resubmit`)
+      .set('Authorization', `Bearer ${artisanAToken}`)
+      .send(validBid());
+    expect(afterDeadline.body.code).toBe('ERR-BID-06');
+  });
+});
+
 describe('TASK-BID-06 bid discussion', () => {
   it('sends and lists a private message, notifies the other party, enforces ownership and read-only state', async () => {
     const quote = await createQuoteRequest();
