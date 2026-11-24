@@ -3,6 +3,7 @@
 // Lớp: bid.routes.ts → bid.controller.ts → bid.service.ts → bid.repository.ts (xem modules/_template).
 import { Router, type RequestHandler } from 'express';
 import { authenticate, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
+import { rateLimit } from '../../shared/redis/rateLimit';
 import { validate } from '../../shared/http/validate';
 import * as media from '../media';
 import * as controller from './bid.controller';
@@ -11,6 +12,8 @@ import {
   bidInput,
   bidParams,
   bidRevisionInput,
+  messageInput,
+  messageListQuery,
   myBidListQuery,
   requestBidListQuery,
   requestBidParams,
@@ -20,6 +23,7 @@ import * as service from './bid.service';
 export const bidRouter = Router();
 
 media.registerAccessResolver('BID_VERSION', service.canAccessAttachments);
+media.registerAccessResolver('MESSAGE', service.canAccessMessageAttachments);
 
 const enforceSampleImageLimit: RequestHandler = (req, _res, next) => {
   if (Array.isArray(req.body?.sampleImages) && req.body.sampleImages.length > 5) {
@@ -97,4 +101,31 @@ bidRouter.post(
   validate({ params: bidParams }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
   validate({ body: bidInput }, 'ERR-BID-01', bidErrors.messages['ERR-BID-01']),
   controller.resubmitBid,
+);
+
+bidRouter.get(
+  '/bids/:bidId/messages',
+  authenticate('listBidMessages'),
+  requireRole('BUYER', 'ARTISAN'),
+  validate(
+    { params: bidParams, query: messageListQuery },
+    'ERR-BID-10',
+    bidErrors.messages['ERR-BID-10'],
+  ),
+  controller.listBidMessages,
+);
+
+bidRouter.post(
+  '/bids/:bidId/messages',
+  authenticate('sendBidMessage'),
+  requireRole('BUYER', 'ARTISAN'),
+  rateLimit({
+    prefix: 'rl:bid-message:user',
+    limit: 30,
+    windowSeconds: 600,
+    keyOf: (req) => req.user?.id ?? 'unknown',
+  }),
+  validate({ params: bidParams }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
+  validate({ body: messageInput }, 'ERR-BID-12', bidErrors.messages['ERR-BID-12']),
+  controller.sendBidMessage,
 );

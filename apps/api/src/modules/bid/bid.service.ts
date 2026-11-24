@@ -1,8 +1,9 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type AllotmentStatus, type BidStatus, type QuoteRequestStatus } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { AuthUser } from '../../shared/auth/types';
 import { BID_STATUS_LABELS, lockRow, withRequestAndUserLock } from '../../shared/db/tx';
 import { skipTake, toPage, type Page } from '../../shared/http/pagination';
+import { prisma } from '../../shared/db/prisma';
 import { invalidate, invalidatePrefix } from '../../shared/redis/cache';
 import { vnDate } from '../../shared/time/vn';
 import { authErrors } from '../auth';
@@ -17,11 +18,14 @@ import * as repo from './bid.repository';
 import type {
   BidInput,
   BidRevisionInput,
+  MessageInput,
+  MessageListQuery,
   MyBidListQuery,
   RequestBidListQuery,
 } from './bid.schemas';
 
 const BID_PAGE_SIZE = 20;
+const MESSAGE_PAGE_SIZE = 50;
 
 function dbDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
@@ -466,6 +470,127 @@ export async function listMyBids(
     repo.countMyBids(artisanId, query.status),
   ]);
   return toPage(rows.map(toMyBidItem), total, query.page, size);
+}
+
+function messageChannel(row: {
+  quoteRequest: { status: QuoteRequestStatus };
+  status: BidStatus;
+  allotment: { status: AllotmentStatus } | null;
+}) {
+  if (row.quoteRequest.status === 'CANCELLED') return { isOpen: false as const, readOnlyReason: 'REQUEST_CANCELLED' as const };
+  if (row.quoteRequest.status === 'EXPIRED') return { isOpen: false as const, readOnlyReason: 'REQUEST_EXPIRED' as const };
+  if (row.status === 'WITHDRAWN') return { isOpen: false as const, readOnlyReason: 'BID_WITHDRAWN' as const };
+  if (row.status === 'REJECTED') return { isOpen: false as const, readOnlyReason: 'BID_REJECTED' as const };
+  if (row.status === 'VOID') return { isOpen: false as const, readOnlyReason: 'BID_VOID' as const };
+  if (row.allotment?.status === 'DELIVERED') return { isOpen: false as const, readOnlyReason: 'ALLOTMENT_DELIVERED' as const };
+  if (row.status === 'SUBMITTED' && row.quoteRequest.status === 'BIDDING') return { isOpen: true as const };
+  if (row.status === 'ACCEPTED' && ['ACCEPTED', 'IN_PRODUCTION'].includes(row.quoteRequest.status)) return { isOpen: true as const };
+  return { isOpen: false as const, readOnlyReason: 'REQUEST_CANCELLED' as const };
+}
+
+function messageOutput(row: {
+  id: string;
+  content: string | null;
+  createdAt: Date;
+  sender: { id: string; displayName: string; role: 'BUYER' | 'ARTISAN' | 'ADMIN' };
+}, images: Schema<'ImageRef'>[]) {
+  return {
+    id: row.id,
+    sender: row.sender,
+    ...(row.content ? { content: row.content } : {}),
+    images,
+    createdAt: row.createdAt.toISOString(),
+  } satisfies Schema<'Message'>;
+}
+
+export async function listBidMessages(
+  viewer: AuthUser,
+  bidId: string,
+  query: MessageListQuery,
+): Promise<Schema<'MessagePage'>> {
+  const identity = await repo.findBidMessageIdentity(bidId);
+  if (
+    !identity ||
+    !((viewer.role === 'ARTISAN' && identity.artisanId === viewer.id) ||
+      (viewer.role === 'BUYER' && identity.quoteRequest.buyerId === viewer.id))
+  ) throw bidErrors.create('ERR-BID-10');
+
+  const cursor = query.before ? await repo.findMessageCursor(bidId, query.before) : null;
+  const rows = await repo.findBidMessages(bidId, cursor ?? undefined);
+  const hasMore = rows.length > MESSAGE_PAGE_SIZE;
+  const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
+  const imageMap = await media.listFor('MESSAGE', page.map(({ id }) => id));
+  const bid = await repo.findBidDetail(bidId);
+  if (!bid) throw bidErrors.create('ERR-BID-10');
+  return {
+    items: page.map((row) => messageOutput(row, imageMap.get(row.id) ?? [])),
+    hasMore,
+    channel: messageChannel(bid),
+  };
+}
+
+export async function sendBidMessage(
+  viewer: AuthUser,
+  bidId: string,
+  input: MessageInput,
+): Promise<Schema<'Message'>> {
+  const identity = await repo.findBidMessageIdentity(bidId);
+  if (!identity) throw bidErrors.create('ERR-BID-10');
+  const result = await withRequestAndUserLock(
+    identity.quoteRequestId,
+    async (tx) => {
+      const participants = await repo.findMessageParticipants(tx, bidId);
+      return participants ? [participants.quoteRequest.buyerId, participants.artisanId] : [];
+    },
+    async (tx) => {
+      if (!(await lockRow(tx, 'Bid', bidId))) throw bidErrors.create('ERR-BID-10');
+      const bid = await repo.findBidWithMessageState(tx, bidId);
+      if (
+        !bid ||
+        !((viewer.role === 'ARTISAN' && bid.artisanId === viewer.id) ||
+          (viewer.role === 'BUYER' && bid.quoteRequest.buyerId === viewer.id))
+      ) throw bidErrors.create('ERR-BID-10');
+      if (!messageChannel(bid).isOpen) throw bidErrors.create('ERR-BID-11');
+      const otherId = viewer.role === 'BUYER' ? bid.artisanId : bid.quoteRequest.buyerId;
+      const row = await repo.createMessage(tx, bidId, viewer.id, input.content?.trim() || undefined);
+      if (input.images?.length) {
+        await media.attach(tx, 'MESSAGE', row.id, input.images, {
+          context: 'MESSAGE',
+          uploaderId: viewer.id,
+          max: 3,
+        });
+      }
+      await ntf.notify(tx, {
+        recipientId: otherId,
+        type: 'NTF_05',
+        summary: `Có tin nhắn mới về yêu cầu ${bid.quoteRequest.title}`,
+        targetType: 'BID',
+        targetId: bidId,
+        quoteRequestId: bid.quoteRequest.id,
+      }, { actorId: viewer.id });
+      return messageOutput(row, []);
+    },
+    { conflictCode: 'ERR-BID-15', continueAfterExpiry: true },
+  );
+  if (!result.found) throw bidErrors.create('ERR-BID-10');
+  const message = result.value;
+  const images = await media.listFor('MESSAGE', [message.id]);
+  return { ...message, images: images.get(message.id) ?? [] };
+}
+
+export async function canAccessMessageAttachments(
+  viewer: { id: string; role: string } | undefined,
+  messageId: string,
+): Promise<boolean> {
+  if (!viewer || !['BUYER', 'ARTISAN'].includes(viewer.role)) return false;
+  const row = await prisma.message.findUnique({
+    where: { id: messageId },
+    select: { bid: { select: { artisanId: true, quoteRequest: { select: { buyerId: true } } } } },
+  });
+  return Boolean(row && (
+    (viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
+    (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id)
+  ));
 }
 
 export async function canAccessAttachments(

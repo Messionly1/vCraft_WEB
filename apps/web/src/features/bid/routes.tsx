@@ -3,7 +3,6 @@
 //   { path: '/x', lazy: () => import('./pages/XPage').then((m) => ({ Component: m.default })) }
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { PlaceholderPage } from '../../shared/pages/PlaceholderPage';
 
 export const bidRoutes: RouteObject[] = [
   {
@@ -43,28 +42,16 @@ export const bidRoutes: RouteObject[] = [
   },
   {
     path: '/xuong/bao-gia/:bidId',
-    element: (
-      <RequireRole roles={['ARTISAN']}>
-        <PlaceholderPage
-          scr="SCR-29"
-          title="Chi tiết báo giá và bàn bạc (Artisan)"
-          owner="Huy"
-          task="TASK-BID-02"
-        />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./BidConversationPage')).default;
+      return { Component: () => <RequireRole roles={['ARTISAN']}><Page /></RequireRole> };
+    },
   },
   {
     path: '/mua-si/yeu-cau/:requestId/bao-gia/:bidId',
-    element: (
-      <RequireRole roles={['BUYER']}>
-        <PlaceholderPage
-          scr="SCR-35"
-          title="Chi tiết báo giá và bàn bạc (Buyer)"
-          owner="Huy"
-          task="TASK-BID-02"
-        />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const Page = (await import('./BidConversationPage')).default;
+      return { Component: () => <RequireRole roles={['BUYER']}><Page buyer /></RequireRole> };
+    },
   },
 ];
