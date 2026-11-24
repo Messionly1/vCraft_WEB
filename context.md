@@ -11,7 +11,7 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 24/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 24/11/2026, tối)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -19,11 +19,11 @@
 | Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026**: đổi hợp đồng phải mở PR `contract: …` và được 2 người duyệt. Branch protection không bật được (repo private gói Free), nên quy tắc này dựa vào kỷ luật nhóm |
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
-| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35; bản xưởng thật ở PR #81); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (24/11) | **Đã merge:** #1 … #42, #45 … #56, #62, #63, #65 (#44 đóng). **Trí:** #66 (TASK-MEDIA-05) đã sửa hai lưới sản phẩm (5af552d, ảnh ≥ 60% thẻ ở 1024 px), chờ Thắng duyệt lại. **Huy:** #61 được Thắng duyệt, chờ merge. #57 (TASK-BID-01) đã sửa góp ý cũ, Trí review và [yêu cầu sửa hai điểm](https://github.com/Messionly1/vCraft_WEB/pull/57#pullrequestreview-6026010655). #58 → #59 → #60 còn yêu cầu thay đổi. **Trí #81** (seed ảnh / xưởng thật, design v1.7 §12.1) chờ Thắng review. |
+| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 04 (AUTH-04 #71 gồm `COOKIE_SECURE`), ADM-01 … 05 (#73, #75; gồm ADM-06, 07), NTF-01 … 03 (#72), NEWS-01 (#69), MAP-01 (#70); MEDIA-01 … 05, 07, đo MEDIA-06; PROD-01 … 03; BATCH-01, 02, 04; QR-01, 02; SHOW-01 … 03; seed xưởng thật SHOW-04 / PROD-04 (#81, design v1.7 §12.1); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01 … 09, 11 (#59 … #61, #84); BID-01 … 03, 06 (#57, #78, #80, #82); cờ phiên `vc_has_session` (#89). CI chạy migrate + integration test trên Postgres thật |
+| PR (24/11, tối) | **Đã merge:** #1 … #43, #45 … #73, #75, #77 … #82, #84, #89, #90 (#44, #91 đóng). **Còn mở:** #74 SHOW-05 (Thắng, chờ review); #83 RFQ-10 (đã approve, chờ CI); #85 BID-04 (đã approve, phải đổi base từ `stack/rfq07-pr59-on-main` về `main`); #88 (Huy, `context.md`, conflict); #92 (Thắng, chỉ còn test `Secure` theo `COOKIE_SECURE`); #94 (Trí, đo lại hiệu năng, đã approve) |
 | Seed demo (#81) | `npm run seed` = **4 xưởng thật** (Quạt Chàng Sơn – Cô Tuấn, Xưởng Quạt Từ Tâm – NN Nguyễn Quang Hồng, Quạt nghệ thuật Dương Văn Đoàn, Cơ sở bà Nguyễn Thị Thuận), 46 sản phẩm tên khớp ảnh, lô K2 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. `npm run seed -- --perf` = 50 hộ / 500 sản phẩm sinh tự động để đo NFR-01.1. **Tin tức chưa có seed** (NEWS, Thắng; design §12.1 cần 12 tin) |
-| Tiến độ task (24/11) | Trí: SHOW-01 … 04, PROD, BATCH, QR, MEDIA đã merge hoặc ở PR (#66); QR in 2 cm của TASK-BATCH-02 đã nghiệm thu bằng điện thoại. Chưa bắt đầu: Huy BID-02 … 06, RFQ-10 … 14; Thắng SHOW-05 (trang chủ), ADM-04 … 08, AUTH-04, MAP-01, NEWS-01, NTF-03, SYS-05, 06, 08, 09. **Rủi ro M1 (28/11):** chuỗi RFQ/BID của Huy (#57 … #60) còn phải sửa rồi review lại. Cookie đăng nhập `secure: true` cứng (`auth.controller.ts:10`) làm mất phiên khi demo HTTP qua LAN, đã báo Thắng |
-| Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
+| Tiến độ task (24/11) | Còn của Thắng: SHOW-05 (#74), ADM-08, SYS-05, 06, 08, 09; seed tin tức (design §12.1 cần 12 tin). Huy: RFQ-10 (#83), BID-04 (#85), RFQ-12 … 14, BID-05. **Rủi ro M1 (28/11):** RFQ-07 … 09 đã merge; còn #83, #85. **Chạy thử K1 … K8 trên trình duyệt** (chưa làm lần nào): 29–30/11, trước M2 (02/12), sau khi #83, #85 merge. `npm run seed` chế độ demo, mỗi người một vai (Buyer, Artisan, Admin) trên máy riêng qua LAN (`COOKIE_SECURE=false`); chỗ trống ghi vào §8 kèm ID kịch bản |
+| Code của Thắng | Sprint 1 đã merge hết (#7 … #15, #42). Sprint 2: NEWS-01 #69, MAP-01 #70, AUTH-04 #71, NTF-03 #72, ADM-04 #73 (gồm ADM-06, 07), ADM-05 #75 đã merge; SHOW-05 #74 chờ review |
 | Sprint hiện tại | Sprint 1 (22–28/11) |
 
 ## 3. Lịch
@@ -96,6 +96,8 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 24/11 | Thắng | Review tối: approve #59, #60, #61, #77 … #85, #88 … #90, #94; #81 approve sau khi tách phần AUTH sang #89; #91 đóng (trùng #90). Đồng ý đổi tâm làng sang Đình Chàng Sơn, đóng OI-DES-06 (design v1.7); hẹn chạy thử K1 … K8 ngày 29–30/11 |
+| 24/11 | Thắng | Sprint 2 (Claude điều phối, Codex code): MAP-01, SHOW-05, NEWS-01, ADM-04/06/07 do Codex, Claude review và sửa (pin lỗi làm cả danh sách 500, nháp tin bị chặn vì nội dung < 20 ký tự, cửa sổ mặc định audit log). Claude tự làm AUTH-04 (kèm sửa cookie `COOKIE_SECURE`), ADM-05 API (khóa User → hủy phiên sau commit → xóa cache công khai), NTF-03 |
 | 24/11 | Trí | Sửa #81 theo review của Thắng: cả 4 xưởng đã đồng ý (`XIN-PHEP.md`). Tách cờ `vc_has_session` sang #89 (chưa có cờ thì vẫn refresh 1 lần, không làm mất phiên), đề nghị squash merge vì lịch sử nhánh có ảnh cũ |
 | 24/11 | Trí | PR #81: thay ảnh demo SVG (trông như ảnh AI) bằng ảnh thật; seed demo chỉ còn 4 xưởng thật lấy từ quatchangson.vn, quattutam.vn và báo chí; design v1.7 §12.1 tách demo / `--perf`. Đổi ID ảnh seed sang `v2` vì `/media` trả `immutable`, ID cũ làm trình duyệt giữ ảnh cũ |
 | 24/11 | Phạm Vinh Trí | Chốt nghiệm thu QR in 2 cm của TASK-BATCH-02. Sửa FR-MEDIA-09 trên #66 (ảnh chiếm ít nhất 62,9% và 73,7% thẻ ở 1024 px) và gửi review yêu cầu sửa hai điểm phân quyền trên #57. |
@@ -149,6 +151,8 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ~~Seed: chạy 2 lần trên Postgres thật~~ Trí đã chạy (comment #35): số lượng không đổi, không nhân đôi.
 - ~~TASK-SYS-07: khung chung test phân quyền~~ → #51. Ô P34: không cần sửa, SRS §6.1 đã ghi "Theo ngữ cảnh ở FR-MEDIA-01".
 - TASK-SYS-09 (Sprint 2): `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`.
+- NTF-03 (rà phát thông báo, 24/11): kiểm lại danh sách NTF đã phát sau khi #83, #85 merge.
+- ADM-05: `lockUser` hủy phiên **sau** commit (`auth.revokeSessions`) thay vì trong transaction như design §5 A6; trạng thái LOCKED đã chặn mọi request ngay. Sau #85: xóa cache Guest của các yêu cầu bị rút báo giá sau commit của `lockUser` (Thắng).
 
 **Nhỏ, chưa sửa (đã approve)**: ~~#18, #21, #36~~ xong ở #46 (#18 giữ `ERR-PROD-05`, Trí giải thích FR-PROD-09 đã hủy).
 
