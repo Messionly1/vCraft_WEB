@@ -1,4 +1,4 @@
-import { access, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AttachmentOwnerType, Prisma } from '@prisma/client';
 import sharp from 'sharp';
@@ -25,6 +25,39 @@ const palettes = [
   ['#e8ddc7', '#a66b88', '#563b56'],
 ] as const;
 const variants = ['thumb.webp', 'medium.webp', 'large.webp'];
+
+// Ảnh thật đặt ở assets/<showroom|product|milestone>/. Thư mục rỗng thì dùng ảnh vẽ SVG bên dưới.
+const ASSET_DIR = path.join(__dirname, 'assets');
+const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
+const photoLists = new Map<ImageContext, Promise<string[]>>();
+
+function photosOf(context: ImageContext) {
+  let list = photoLists.get(context);
+  if (!list) {
+    const directory = path.join(ASSET_DIR, context.toLowerCase());
+    list = readdir(directory).then(
+      (files) =>
+        files
+          .filter((file) => PHOTO_EXT.test(file))
+          .sort()
+          .map((file) => path.join(directory, file)),
+      () => [],
+    );
+    photoLists.set(context, list);
+  }
+  return list;
+}
+
+async function demoSource(context: ImageContext, index: number) {
+  const photos = await photosOf(context);
+  if (photos.length === 0) return sourceImage(context, index);
+  // Chuẩn hóa: xoay theo EXIF, bỏ metadata, cạnh dài tối đa 2000px, JPEG để tệp gốc nhẹ.
+  return sharp(await readFile(photos[index % photos.length]!))
+    .rotate()
+    .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer();
+}
 
 function sourceImage(context: ImageContext, index: number) {
   const [table, paper, ink] = palettes[index % palettes.length]!;
@@ -91,7 +124,9 @@ async function storeImage(
   const id = imageId(context, index);
   const storageKey = storageKeyOf(id, createdAt);
   const visibility = 'PUBLIC';
-  const { directory, original } = pathsOf(storageKey, visibility, 'png');
+  const photos = await photosOf(context);
+  const ext = photos.length > 0 ? 'jpg' : 'png';
+  const { directory, original } = pathsOf(storageKey, visibility, ext);
   const originalPath = original!;
   const filesPresent = await Promise.all(
     [originalPath, ...variants.map((file) => path.join(directory, file))].map((file) =>
@@ -103,13 +138,13 @@ async function storeImage(
   );
 
   if (filesPresent.some((present) => !present)) {
-    const source = await sourceImage(context, index);
+    const source = await demoSource(context, index);
     const inspected = await inspectFile(source, source.length, context);
     if (!inspected.ok || inspected.kind !== 'IMAGE') throw new Error(`Invalid demo image ${id}`);
     const temp = await mkdtemp(path.join(tempDirectory(), 'demo-'));
     try {
       await withImageGate(inspected.pixels, () => makeVariants(source, temp));
-      const tempOriginal = path.join(temp, 'original.png');
+      const tempOriginal = path.join(temp, `original.${ext}`);
       await writeFile(tempOriginal, source);
       await Promise.all([ensureDir(directory), ensureDir(path.dirname(originalPath))]);
       for (const file of variants) await rename(path.join(temp, file), path.join(directory, file));
@@ -132,8 +167,8 @@ async function storeImage(
     kind: 'IMAGE',
     visibility,
     storageKey,
-    originalName: `demo-${context.toLowerCase()}-${index + 1}.png`,
-    mimeType: 'image/png',
+    originalName: `demo-${context.toLowerCase()}-${index + 1}.${ext}`,
+    mimeType: ext === 'jpg' ? 'image/jpeg' : 'image/png',
     sizeBytes: size,
     width,
     height,

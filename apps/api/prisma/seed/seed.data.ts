@@ -34,7 +34,8 @@ export function createRandom(seed: number) {
   };
 }
 
-export const IMAGE_POOLS = { SHOWROOM: 12, PRODUCT: 14, MILESTONE: 14 } as const;
+// Khớp số ảnh thật trong prisma/seed/assets/<context>/.
+export const IMAGE_POOLS = { SHOWROOM: 24, PRODUCT: 16, MILESTONE: 15 } as const;
 export type ImageContext = keyof typeof IMAGE_POOLS;
 export const imageId = (context: ImageContext, index: number) =>
   fixtureId(`image:${context}:${index}`);
