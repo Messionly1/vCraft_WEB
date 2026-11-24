@@ -42,6 +42,8 @@ export const updateQuoteRequestBody = z
   .strict() as z.ZodType<Partial<z.infer<typeof createQuoteRequestBody>> & { version: number }>;
 
 export const quoteRequestParams = z.object({ requestId }).strict();
+export const allotmentParams = z.object({ allotmentId: requestId }).strict();
+export const allotmentBatchParams = z.object({ allotmentId: requestId, batchId: requestId }).strict();
 
 export const listQuoteRequestsQuery = z
   .object({
@@ -75,9 +77,35 @@ export const cancelQuoteRequestBody = z
   })
   .strict();
 
+export const acceptBidsBody = z
+  .object({
+    selections: z.array(
+      z.object({ bidId: z.uuid(), seenVersion: z.number().int().min(1) }).strict(),
+    ),
+  })
+  .strict();
+
+export const listMyAllotmentsQuery = z.object({
+  status: z.enum(['AWARDED', 'IN_PRODUCTION', 'HANDED_OVER', 'DELIVERED']).optional().catch(undefined),
+  page: pageQuery.catch(1),
+});
+
+export const progressInput = z.object({
+  percent: z.number().int().min(0).max(100),
+  note: z.string().max(500).optional(),
+}).strict();
+
+export const handOverInput = z.object({ handoverNote: z.string().max(500).optional() }).strict();
+
 export type CreateQuoteRequestBody = z.infer<typeof createQuoteRequestBody>;
 export type UpdateQuoteRequestBody = z.infer<typeof updateQuoteRequestBody>;
 export type QuoteRequestParams = z.infer<typeof quoteRequestParams>;
 export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuery>;
 export type ListMyQuoteRequestsQuery = z.infer<typeof listMyQuoteRequestsQuery>;
 export type CancelQuoteRequestBody = z.infer<typeof cancelQuoteRequestBody>;
+export type AcceptBidsBody = z.infer<typeof acceptBidsBody>;
+export type ListMyAllotmentsQuery = z.infer<typeof listMyAllotmentsQuery>;
+export type ProgressInput = z.infer<typeof progressInput>;
+export type HandOverInput = z.infer<typeof handOverInput>;
+export type AllotmentParams = z.infer<typeof allotmentParams>;
+export type AllotmentBatchParams = z.infer<typeof allotmentBatchParams>;

@@ -24,6 +24,74 @@ export function findBidIdentity(bidId: string) {
   });
 }
 
+export function findBidMessageIdentity(bidId: string) {
+  return prisma.bid.findUnique({
+    where: { id: bidId },
+    select: {
+      id: true,
+      quoteRequestId: true,
+      artisanId: true,
+      quoteRequest: { select: { buyerId: true } },
+    },
+  });
+}
+
+export function findMessageParticipants(tx: Tx, bidId: string) {
+  return tx.bid.findUnique({
+    where: { id: bidId },
+    select: { artisanId: true, quoteRequest: { select: { buyerId: true } } },
+  });
+}
+
+export function findBidMessages(bidId: string, before?: { id: string; createdAt: Date }) {
+  return prisma.message.findMany({
+    where: {
+      bidId,
+      ...(before
+        ? {
+            OR: [
+              { createdAt: { lt: before.createdAt } },
+              { createdAt: before.createdAt, id: { lt: before.id } },
+            ],
+          }
+        : {}),
+    },
+    include: { sender: { select: { id: true, displayName: true, role: true } } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 51,
+  });
+}
+
+export function findMessageCursor(bidId: string, messageId: string) {
+  return prisma.message.findFirst({
+    where: { id: messageId, bidId },
+    select: { id: true, createdAt: true },
+  });
+}
+
+export function findBidWithMessageState(tx: Tx, bidId: string) {
+  return tx.bid.findUnique({
+    where: { id: bidId },
+    include: {
+      quoteRequest: { select: { id: true, buyerId: true, title: true, status: true } },
+      artisan: { select: { id: true, displayName: true, role: true } },
+      allotment: { select: { status: true } },
+    },
+  });
+}
+
+export function createMessage(
+  tx: Tx,
+  bidId: string,
+  senderId: string,
+  content: string | undefined,
+) {
+  return tx.message.create({
+    data: { bidId, senderId, content },
+    include: { sender: { select: { id: true, displayName: true, role: true } } },
+  });
+}
+
 export function findBidForWrite(tx: Tx, bidId: string) {
   return tx.bid.findUnique({ where: { id: bidId }, include: bidDetailInclude });
 }

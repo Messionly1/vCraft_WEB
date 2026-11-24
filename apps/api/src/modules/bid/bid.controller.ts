@@ -3,6 +3,8 @@ import type {
   BidInput,
   BidParams,
   BidRevisionInput,
+  MessageInput,
+  MessageListQuery,
   MyBidListQuery,
   RequestBidListQuery,
   RequestBidParams,
@@ -21,6 +23,12 @@ export async function reviseBid(req: Request, res: Response): Promise<void> {
   const { bidId } = req.params as BidParams;
   const result = await service.reviseBid(req.user!.id, bidId, body);
   res.status(201).json(result);
+}
+
+export async function resubmitBid(req: Request, res: Response): Promise<void> {
+  const { body } = res.locals.input as { body: BidInput };
+  const { bidId } = req.params as BidParams;
+  res.json(await service.resubmitBid(req.user!.id, bidId, body));
 }
 
 export async function withdrawBid(req: Request, res: Response): Promise<void> {
@@ -47,4 +55,16 @@ export async function listMyBids(req: Request, res: Response): Promise<void> {
   const { query } = res.locals.input as { query: MyBidListQuery };
   res.set('Cache-Control', 'private, no-store');
   res.json(await service.listMyBids(req.user!.id, query));
+}
+
+export async function listBidMessages(req: Request, res: Response): Promise<void> {
+  const { params, query } = res.locals.input as { params: BidParams; query: MessageListQuery };
+  res.set('Cache-Control', 'private, no-store');
+  res.json(await service.listBidMessages(req.user!, params.bidId, query));
+}
+
+export async function sendBidMessage(req: Request, res: Response): Promise<void> {
+  const { body } = res.locals.input as { body: MessageInput };
+  const { bidId } = req.params as BidParams;
+  res.status(201).json(await service.sendBidMessage(req.user!, bidId, body));
 }

@@ -10,8 +10,8 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.6 |
-| Ngày phát hành | 22/11/2026 |
+| Phiên bản | 1.7 |
+| Ngày phát hành | 24/11/2026 |
 | Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
@@ -37,6 +37,7 @@
 | 1.4 | 21/11/2026 | Trí | Hợp đồng 1.4.0 (cộng thêm, sau đóng băng, theo §13): thêm `MyShowroom.collectionProductIds` để màn hình Tùy biến (FR-SHOW-10) đọc được thứ tự bộ sưu tập đã lưu. Ghi ở §13.1 |
 | 1.6 | 22/11/2026 | Thắng | §9.1, §9.2, ADR-10: TTL Redis của cache công khai (`cache:*`) 60 → **30 giây**. Lý do: trình duyệt / proxy được giữ thêm `max-age=30` (§9.2 quy tắc 6), nên tổng độ trễ cũ là 90 giây, vượt NFR-01.4 và R5 (≤ 60 giây). `cache:categories`, `cache:stages` 300 → 30 giây cho khớp code. `auth:user:*` giữ 60 giây (không phải cache công khai). Không đổi hợp đồng |
 | 1.5 | 21/11/2026 | Trí | Theo review PR #18 (Thắng): §5.1 bổ sung `Showroom`, `Product`, `MediaAsset` vào thứ tự lấy khóa cố định, khớp với code đã có của SHOW, PROD, BATCH, MEDIA, ADM. Chỉ ghi lại cách đang làm, không đổi hợp đồng hay code |
+| 1.7 | 24/11/2026 | Trí | §12.1: seed tách 2 chế độ. `npm run seed` (demo) chỉ hiện các xưởng thật của làng (dữ liệu và ảnh ở `prisma/seed/assets/workshops/`, hiện có Quạt Chàng Sơn – Cô Tuấn và Xưởng Quạt Từ Tâm), tên sản phẩm khớp với ảnh. `npm run seed -- --perf` giữ nguyên số lượng của bảng §12.1 để đo NFR-01.1. Ảnh demo là ảnh thật của làng (nguồn ở `prisma/seed/assets/CREDITS.md`). Đóng OI-DES-06: `VILLAGE_CENTER_*` = 21.0346, 105.6054 (Đình Chàng Sơn). Không đổi hợp đồng |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -598,7 +599,11 @@ Ba mã chỉ phát sinh ở **web**, không có trong phản hồi API: ERR-MAP-
 
 ### 12.1. Dữ liệu seed
 
-Lệnh `npm run seed` (trong `apps/api`) chạy được nhiều lần (xóa và tạo lại dữ liệu demo; audit log chỉ bị xóa khi thêm cờ `--reset-all`, NFR-15.5). Mỗi module có file seed riêng do người phụ trách viết; ảnh demo (khoảng 40 ảnh gốc) được đưa qua đúng pipeline ở mục 7 để số liệu dung lượng là thật. Mọi số CCCD là số giả (NFR-08.3). Mật khẩu demo ghi trong `README` của `apps/api`.
+Lệnh `npm run seed` (trong `apps/api`) chạy được nhiều lần (xóa và tạo lại dữ liệu demo; audit log chỉ bị xóa khi thêm cờ `--reset-all`, NFR-15.5). Mỗi module có file seed riêng do người phụ trách viết; ảnh demo (55 ảnh thật của làng trong `prisma/seed/assets/`) được đưa qua đúng pipeline ở mục 7 để số liệu dung lượng là thật. Mọi số CCCD là số giả (NFR-08.3). Mật khẩu demo ghi trong `README` của `apps/api`.
+
+Hai chế độ (v1.7):
+- **Demo** (`npm run seed`, mặc định): dùng khi trình bày. Chỉ hiện các xưởng thật trong `prisma/seed/assets/workshops/<slug>/workshop.json` (thông tin xưởng, sản phẩm kèm đúng ảnh, lô và mốc). Lô đầu tiên là lô 9 mốc × 2 ảnh của xưởng thật (K2); có lô chưa có mốc, lô Hoàn thành, lô của sản phẩm Ẩn. Giữ thêm 2 hộ sinh tự động không công khai: 1 hộ Nháp và 1 hộ bị khóa có lô (K7). Nếu DB từng seed chế độ perf, các hộ sinh tự động khác chuyển về Nháp và sản phẩm seed thừa chuyển sang Ẩn.
+- **Perf** (`npm run seed -- --perf` hoặc `SEED_PROFILE=perf`): đúng số lượng ở bảng dưới, dùng để đo NFR-01.1. Bảng dưới là số lượng của chế độ này.
 
 | Dữ liệu | Số lượng | Ghi chú |
 |---|---|---|
@@ -978,7 +983,7 @@ Cột Operation ghi `operationId` trong `openapi.yaml`. "(web)" = hiện thực 
 | OI-DES-03 | Bảo mật | Số CCCD lưu dạng rõ trong `ArtisanProfile`, `ArtisanProfileSubmission`, `User.adminNationalId` | Chấp nhận cho bản demo với số giả (NFR-08.3). Triển khai thật cần mã hóa cột và băm để so trùng | Thắng | Trước khi dùng dữ liệu thật |
 | OI-DES-04 | Kiểm tra | Hai file hợp đồng cần qua `prisma validate` và `redocly lint` trước khi đóng băng | **Đóng (16/11/2026):** chạy trên Node 20.20.2: `npx prisma@6 validate` → hợp lệ; `npx @redocly/cli@1 lint` → hợp lệ, 1 cảnh báo `no-server-example.com` (server dev trỏ localhost, chấp nhận) | Thắng | – |
 | OI-DES-05 | Phạm vi | Email cho FR-AUTH-09 và FR-NTF-05 cần thư viện gửi thư và máy chủ SMTP | **Đóng (v1.1):** cả hai FR đã hủy ở SRS v1.2; đã bỏ `requestPasswordReset` / `confirmPasswordReset` khỏi hợp đồng | Thắng | – |
-| OI-DES-06 | Thiếu thông tin | Tọa độ tâm làng Chàng Sơn (kế thừa OI-SRS-03) chưa xác minh | Là biến môi trường `VILLAGE_CENTER_LAT / LNG`; `getMapConfig` trả cho web. Thắng tra trên OpenStreetMap khi seed | Thắng | 21/11/2026 |
+| OI-DES-06 | Thiếu thông tin | ~~Tọa độ tâm làng Chàng Sơn (kế thừa OI-SRS-03) chưa xác minh~~ **Đã đóng 24/11/2026 (v1.7):** tâm làng là Đình Chàng Sơn 21.0346, 105.6054 (Google Maps, plus code 2JM4+V53). Giá trị cũ 21.02, 105.585 là khu chùa Tây Phương | Là biến môi trường `VILLAGE_CENTER_LAT / LNG`; `getMapConfig` trả cho web. Thắng tra trên OpenStreetMap khi seed | Thắng | 21/11/2026 |
 | OI-DES-07 | Lệch nhỏ với SRS | FR-MEDIA-01 yêu cầu chỉ báo tiến trình theo từng tệp, nhưng một lần tải là một request | Tiến trình từng tệp được ước lượng từ tiến trình gửi của request (mục 7.6) | Trí | 21/11/2026 |
 | OI-DES-08 | Lệch nhỏ với SRS | Với `registerArtisan`, một ảnh không đạt làm từ chối cả hồ sơ (không nhận riêng lẻ như FR-MEDIA-02) vì hồ sơ được tạo nguyên tử trong một thao tác (AS-SRS-20) | Trả 400 kèm `details.fields` chỉ đúng tệp lỗi; form giữ nguyên dữ liệu | Thắng, Trí | 21/11/2026 |
 | OI-DES-09 | Khối lượng | 102 operation (v1.1): Thắng 35 · Trí 35 · Huy 32 (Huy ít operation hơn nhưng giữ toàn bộ state machine và kiểm thử đồng thời) | Bước Tasks ước lượng lại theo operation và ca kiểm thử | Cả nhóm | Bước 06 |

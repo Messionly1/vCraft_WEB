@@ -19,9 +19,10 @@
 | Hợp đồng | `openapi.yaml` 1.3.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026**: đổi hợp đồng phải mở PR `contract: …` và được 2 người duyệt. Branch protection không bật được (repo private gói Free), nên quy tắc này dựa vào kỷ luật nhóm |
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
-| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
-| PR (24/11) | **Đã merge:** #1 … #42, #45 … #58, #62, #63, #65, #66 (#44 đóng). **Trí:** #66 (TASK-MEDIA-05) đã merge. **Huy:** #57 (BID-01) và #58 (RFQ-06) đã merge; #59 (RFQ-07) và #60 (RFQ-08) còn yêu cầu thay đổi; #61 (RFQ-09) được approve, chờ merge. Sáu PR Sprint 2 mới (#78, #80, #82, #83, #84, #85) đều CI xanh, còn mở; #78/#80/#82 được approve, #83–#85 chờ review. |
-| Tiến độ task (24/11) | Huy đã triển khai BID-02, BID-06, BID-03, RFQ-10, RFQ-11, BID-04 trên #78, #80, #82, #83, #84, #85; chưa PR nào trong nhóm này merge. #82 xếp sau #78; #83 và #85 phụ thuộc RFQ-07 #59, #85 dùng base tích hợp `stack/rfq07-pr59-on-main`. Bảy lần CI fail của #85 bắt nguồn từ fixture Artisan dùng chung trong test; đã cô lập fixture và CI hiện xanh. **Rủi ro M1 (28/11):** các PR RFQ/BID vẫn cần merge/review theo dependency; cookie đăng nhập `secure: true` cứng (`auth.controller.ts:10`) làm mất phiên khi demo HTTP qua LAN, đã báo Thắng |
+| Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 03, ADM-01 … 03 (gồm `registerArtisan` #42), NTF-01, 02; MEDIA-01 … 04 (gồm quét tệp mồ côi #41); PROD-01 … 03 (API + web #28); BATCH-01, 02 (web #28), 04; QR-01 (API + web #28), QR-02 (#32); SHOW-01, 02 (gồm thẻ Tùy biến #39), 03 (#30); seed SHOW-04 / PROD-04 (#35; bản xưởng thật ở PR #81); MEDIA-05 phần 1 (#34), MEDIA-07 (#38), đo hiệu năng MEDIA-06 (#37); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01, 02 (`tx.ts`, state machine). CI chạy migrate + integration test trên Postgres thật |
+| PR (24/11) | **Đã merge:** #1 … #42, #45 … #56, #62, #63, #65 (#44 đóng). **Trí:** #66 (TASK-MEDIA-05) đã sửa hai lưới sản phẩm (5af552d, ảnh ≥ 60% thẻ ở 1024 px), chờ Thắng duyệt lại. **Huy:** #61 được Thắng duyệt, chờ merge. #57 (TASK-BID-01) đã sửa góp ý cũ, Trí review và [yêu cầu sửa hai điểm](https://github.com/Messionly1/vCraft_WEB/pull/57#pullrequestreview-6026010655). #58 still needs changes; #59/#60 approved, awaiting merge; PR #81 merged. Huy Sprint 2 PRs #78/#80/#82/#83/#84/#85 are open; #85 approved and targets main. |
+| Seed demo (#81) | `npm run seed` = **4 xưởng thật** (Quạt Chàng Sơn – Cô Tuấn, Xưởng Quạt Từ Tâm – NN Nguyễn Quang Hồng, Quạt nghệ thuật Dương Văn Đoàn, Cơ sở bà Nguyễn Thị Thuận), 46 sản phẩm tên khớp ảnh, lô K2 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. `npm run seed -- --perf` = 50 hộ / 500 sản phẩm sinh tự động để đo NFR-01.1. **Tin tức chưa có seed** (NEWS, Thắng; design §12.1 cần 12 tin) |
+| Tiến độ task (24/11) | Huy đã triển khai BID-02, BID-06, BID-03, RFQ-10, RFQ-11, BID-04 trên #78, #80, #82 xep sau #78; #83 van phu thuoc RFQ-07 #59; #85 da doi base sang main theo review cua Thang. **Rủi ro M1 (28/11):** các PR RFQ/BID vẫn cần merge/review theo dependency; cookie đăng nhập `secure: true` cứng (`auth.controller.ts:10`) làm mất phiên khi demo HTTP qua LAN, đã báo Thắng |
 | Code của Thắng | Sprint 1 của Thắng đã merge hết (#7 … #15, #42). Việc cần code còn lại: §9 "Việc cần code của Thắng" |
 | Sprint hiện tại | Sprint 1 (22–28/11) |
 
@@ -95,8 +96,9 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
-| 24/11 | Huy | Mở sáu PR Sprint 2 #78, #80, #82, #83, #84, #85; CI xanh. #78/#80/#82 đã approve; #83–#85 chờ review, trong đó #82 xếp sau #78 và #83/#85 phụ thuộc #59. |
-| 24/11 | Huy | Chốt nguyên nhân 7 lần CI fail của #85: test dùng chung Artisan fixture nên thông báo được gộp đúng theo Buyer nhưng assertion chỉ tìm trong request mới; cô lập Artisan và thêm kiểm thử accept đua với lock. CI sau sửa xanh. |
+| 24/11 | Tri | PR #81 da cap nhat theo review cua Thang va merge; thong nhat tach xu ly phien sang #89, de nghi squash do lich su nhanh. |
+| 24/11 | Huy | Mo cac PR Sprint 2 #78, #80, #82, #83, #84, #85; #85 doi base sang main theo feedback cua Thang. |
+| 24/11 | Huy | Dong bo PR #88 voi main, giu noi dung PR #81 va tien do Sprint 2; ?8 ghi moc PR va review. |
 | 24/11 | Phạm Vinh Trí | Chốt nghiệm thu QR in 2 cm của TASK-BATCH-02. Sửa FR-MEDIA-09 trên #66 (ảnh chiếm ít nhất 62,9% và 73,7% thẻ ở 1024 px) và gửi review yêu cầu sửa hai điểm phân quyền trên #57. |
 | 23/11 | Thắng | Review 16 PR. Approve #51 … #56, #62, #63 (Trí), #23, #24, #43, #61 (Huy). Request changes #57, #58, #59, #60. CI đỏ ở #52, #56, #62, #63 là do hook P17 quá thời gian chờ (#49 kéo seed demo vào test), #51 sửa |
 | 23/11 | Trí | Rà tiến độ: 15 PR mở đều chờ Thắng review (Thắng chưa hoạt động trên repo từ 13:06 ngày 22/11). Mở #62 (ERR-BATCH-09), comment #59, #60 của Huy |
@@ -182,3 +184,21 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - Trường suy diễn (ví dụ `bidClosesAt` từ `bidDeadline`) không được tính lại khi trường gốc đổi.
 - `params` của `<mod>Errors.create` phải trùng **đúng tên** trong mẫu SRS (`{trạng thái}`, `{lý do}`), giá trị là nhãn tiếng Việt chứ không phải enum. Sai tên thì `fill()` để nguyên `{…}` trong thông điệp.
 - Luồng ghi RFQ / BID / phần việc có chèn `Notification` / `StatusHistory` thì khóa `User` trước R (`withRequestAndUserLock`), vì ADM khóa tài khoản theo thứ tự `User` → R.
+
+## 10. Việc Trí cần cải thiện (rút ra 24/11, xong thì gạch dòng)
+
+**Dữ liệu demo (người chấm nhìn thấy trước tiên)**
+- ~~Giá tham khảo là ước lượng~~ đã đối chiếu với báo (giấy 30–50 nghìn, sơn dầu của Đoàn ≥ 1,5 triệu; `CREDITS.md`). Còn: giá quạt vải / quạt tranh 1 m của Từ Tâm chưa có nguồn, hỏi xưởng.
+- ~~Tọa độ giả~~ OI-DES-06 đã đóng: tâm làng = Đình Chàng Sơn 21.0346, 105.6054 (cũ là chùa Tây Phương); Từ Tâm dùng tọa độ Google Maps thật. Còn: Cô Tuấn đã có tọa độ Google Maps (Số 37 Xóm Đình); Đoàn, bà Thuận vẫn là vị trí ước lượng (`location.note`), hỏi xưởng.
+- ~~Ảnh Đoàn mờ~~ đã phóng to ×2 (Lanczos + làm nét). Vẫn nên xin ảnh gốc lớn hơn.
+- ~~Dấu DANTRI, H1~~ đã cắt bỏ.
+- ~~K2 lặp ảnh~~ lô K2 có 18 ảnh khác nhau, mô tả từng công đoạn cụ thể (có test).
+- Bà Phí Thị Mùi mới có 2 ảnh (cần ≥ 3 để dựng showroom). Làng còn khoảng 200 hộ: một buổi về làng chụp ảnh sẽ tăng danh bạ nhiều hơn mọi nguồn trên mạng.
+- ~~Lưu bằng chứng xin phép~~ cả 4 xưởng đã đồng ý; nhóm quyết định không lưu ảnh chụp tin nhắn (`XIN-PHEP.md`).
+
+**Cách làm**
+- Seed / UI làm "đúng số lượng spec" nhưng chưa **nhìn bằng mắt**: ảnh SVG giống AI, tên sản phẩm không khớp ảnh, 50 hộ trùng ảnh đều do người dùng phát hiện. Sau mỗi thay đổi seed / giao diện: chạy seed, mở danh bạ, trang sản phẩm, trang QR, chụp màn hình rồi mới mở PR.
+- Kiểm tra sự thật từ ≥ 2 nguồn trước khi đưa tên người thật vào seed: chủ Xưởng Từ Tâm ban đầu ghi sai theo trang danh bạ doanh nghiệp, báo chí cho biết là NN Nguyễn Quang Hồng.
+- Asset phục vụ với `Cache-Control: immutable` thì đổi nội dung phải đổi ID / URL (seed: `imageId` có tiền tố phiên bản).
+- Số giả (SĐT, CCCD) phải cố định theo khóa ổn định (slug), không theo thứ tự trong danh sách, nếu không thêm bản ghi sẽ trùng unique với dữ liệu cũ.
+- Môi trường dev: thiếu `apps/api/.env` và API của phiên khác chiếm cổng 3000 làm web báo "Hệ thống đang gặp sự cố". Kiểm `curl localhost:3000/api/v1/health` và tiến trình ở cổng 3000 trước khi nghĩ là lỗi code.
