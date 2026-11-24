@@ -73,5 +73,11 @@ describeDb('getHome', () => {
     expect(body.news).toEqual([]);
     expect(source).toHaveBeenCalledWith(3);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('news'), failure);
+    // The partial result is not cached: the next request asks the failed source again.
+    await home().expect(200);
+    expect(source).toHaveBeenCalledTimes(2);
+    // A complete result is cached.
+    await home().expect(200);
+    expect(source).toHaveBeenCalledTimes(2);
   });
 });
