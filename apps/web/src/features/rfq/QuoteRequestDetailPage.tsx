@@ -13,6 +13,7 @@ import {
   PageHeader,
   SkeletonText,
   StatusBadge,
+  useConfirm,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, getQuoteRequest } from './api';
 import { CancelRequestDialog } from './CancelRequestDialog';
@@ -61,6 +62,7 @@ function RequestDetail({
   request: Schemas['QuoteRequestDetail'];
   reload(): void;
 }) {
+  const askConfirm = useConfirm();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
@@ -68,7 +70,7 @@ function RequestDetail({
   const [error, setError] = useState<unknown>();
 
   async function remove() {
-    if (pending || !window.confirm(`Xóa bản nháp “${request.title}”?`)) return;
+    if (pending || !await askConfirm({ message: `Xóa bản nháp “${request.title}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
     setPending(true);
     setError(undefined);
     try {

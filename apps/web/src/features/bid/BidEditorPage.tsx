@@ -17,6 +17,7 @@ import {
   PageHeader,
   SkeletonText,
   Textarea,
+  useConfirm,
 } from '../../shared/ui';
 import { getBid, getQuoteRequestForBid, resubmitBid, reviseBid, submitBid } from './api';
 
@@ -28,6 +29,7 @@ function isoDate(value?: string) {
 }
 
 export default function BidEditorPage() {
+  const askConfirm = useConfirm();
   const { requestId = '', bidId } = useParams();
   const editing = Boolean(bidId);
   const navigate = useNavigate();
@@ -117,7 +119,7 @@ export default function BidEditorPage() {
   }
 
   async function withdraw() {
-    if (!currentBid || !window.confirm('Bạn có chắc muốn rút báo giá này?')) return;
+    if (!currentBid || !await askConfirm({ message: 'Bạn có chắc muốn rút báo giá này?', confirmLabel: 'Rút báo giá', tone: 'danger' })) return;
     setBusy(true);
     setWithdrawError(undefined);
     try {

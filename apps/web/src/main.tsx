@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router-dom';
 import './index.css';
 import { router } from './router';
 import { AuthProvider } from './shared/auth/AuthProvider';
+import { ConfirmProvider } from './shared/ui';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Thiếu #root trong index.html');
@@ -11,7 +12,9 @@ if (!root) throw new Error('Thiếu #root trong index.html');
 createRoot(root).render(
   <StrictMode>
     <AuthProvider>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </AuthProvider>
   </StrictMode>,
 );

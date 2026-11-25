@@ -15,10 +15,12 @@ import {
   Select,
   SkeletonGrid,
   Textarea,
+  useConfirm,
 } from '../../shared/ui';
 import { adminPath, createNews, getNewsAdmin, types, updateNews } from './api';
 
 function Form({ item, reload }: { item: Schemas['NewsAdminItem'] | null; reload(): void }) {
+  const askConfirm = useConfirm();
   const navigate = useNavigate();
   const [title, setTitle] = useState(item?.title ?? '');
   const [type, setType] = useState<Schemas['NewsType'] | ''>(item?.type ?? '');
@@ -66,8 +68,8 @@ function Form({ item, reload }: { item: Schemas['NewsAdminItem'] | null; reload(
             {error instanceof ApiError && error.status === 409 && (
               <Button
                 variant="secondary"
-                onClick={() => {
-                  if (window.confirm('Bỏ thay đổi chưa lưu và tải lại tin?')) reload();
+                onClick={async () => {
+                  if (await askConfirm({ message: 'Bỏ thay đổi chưa lưu và tải lại tin?', confirmLabel: 'Tải lại', tone: 'danger' })) reload();
                 }}
               >
                 Tải lại tin

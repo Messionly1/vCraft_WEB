@@ -23,6 +23,7 @@ import {
   StatusBadge,
   parsePageParam,
   totalPages,
+  useConfirm,
 } from '../../shared/ui';
 import { deleteProduct, getMyProduct, listMyProducts, updateProduct } from './api';
 
@@ -30,6 +31,7 @@ type Product = Schemas['MyProductListItem'];
 const path = '/xuong/san-pham';
 
 function ProductList() {
+  const askConfirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const value = params.get('status');
   const status = value === 'DRAFT' || value === 'PUBLIC' || value === 'HIDDEN' ? value : undefined;
@@ -44,7 +46,7 @@ function ProductList() {
 
   async function change(item: Product, action: 'delete' | 'status') {
     if (pending) return;
-    if (action === 'delete' && !window.confirm(`Xóa sản phẩm “${item.name}”?`)) return;
+    if (action === 'delete' && !await askConfirm({ message: `Xóa sản phẩm “${item.name}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
     setPending(item.id);
     setError(undefined);
     try {

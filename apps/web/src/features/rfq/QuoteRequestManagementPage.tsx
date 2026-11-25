@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
-import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge } from '../../shared/ui';
+import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge, useConfirm } from '../../shared/ui';
 import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, listRequestAllotments, listRequestBids } from './api';
 
 type ManagementData = {
@@ -15,6 +15,7 @@ type ManagementData = {
 
 export default function QuoteRequestManagementPage() {
   const { requestId = '' } = useParams();
+  const askConfirm = useConfirm();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<'first_submitted' | 'unit_price' | 'completion_date' | 'total_amount'>('first_submitted');
   const [pending, setPending] = useState(false);
@@ -43,7 +44,7 @@ export default function QuoteRequestManagementPage() {
     const confirmation = over > 0
       ? `Tổng số lượng vượt ${formatThousands(over)} chiếc. Bạn vẫn muốn chốt các báo giá đã chọn?`
       : `Chốt ${selected.length} báo giá với tổng ${formatThousands(totalQuantity)} chiếc?`;
-    if (!window.confirm(confirmation)) return;
+    if (!await askConfirm({ message: confirmation, confirmLabel: 'Chốt báo giá' })) return;
     setPending(true);
     setActionError(undefined);
     try {
@@ -62,7 +63,7 @@ export default function QuoteRequestManagementPage() {
 
   async function confirmDelivery(allotment: Schemas['Allotment']) {
     if (pending || allotment.status !== 'HANDED_OVER') return;
-    if (!window.confirm(`Xác nhận đã nhận ${formatThousands(allotment.quantity)} chiếc từ xưởng ${allotment.artisan?.name ?? ''}?`)) return;
+    if (!await askConfirm({ message: `Xác nhận đã nhận ${formatThousands(allotment.quantity)} chiếc từ xưởng ${allotment.artisan?.name ?? ''}?`, confirmLabel: 'Đã nhận hàng' })) return;
     setPending(true);
     setActionError(undefined);
     try {
@@ -181,6 +182,8 @@ export default function QuoteRequestManagementPage() {
                 </table>
               </div>
             )}
+            {/* Thanh tổng và nút chốt chỉ có nghĩa khi còn nhận báo giá; sau chốt phần việc đã nằm ở khối trên */}
+            {resource.data.request.status === 'BIDDING' && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-paper-muted p-4">
               <div className="text-sm">
                 <p>Đã chọn: <strong>{formatThousands(totalQuantity)} / {formatThousands(resource.data.request.quantity ?? 0)} chiếc</strong></p>
@@ -188,8 +191,9 @@ export default function QuoteRequestManagementPage() {
                 {totalQuantity < (resource.data.request.quantity ?? 0) && <p className="text-accent">Còn thiếu {formatThousands((resource.data.request.quantity ?? 0) - totalQuantity)} chiếc.</p>}
                 {totalQuantity > (resource.data.request.quantity ?? 0) && <p className="text-accent">Vượt {formatThousands(totalQuantity - (resource.data.request.quantity ?? 0))} chiếc; có thể chốt sau khi xác nhận.</p>}
               </div>
-              <Button loading={pending} disabled={resource.data.request.status !== 'BIDDING' || selected.length === 0} onClick={() => void confirmAcceptance()}>Chốt báo giá</Button>
+              <Button loading={pending} disabled={selected.length === 0} onClick={() => void confirmAcceptance()}>Chốt báo giá</Button>
             </div>
+            )}
           </Card>
         </>
       )}

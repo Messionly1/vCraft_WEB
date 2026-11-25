@@ -15,6 +15,7 @@ import {
   Skeleton,
   SkeletonText,
   StatusBadge,
+  useConfirm,
 } from '../../shared/ui';
 import { completeBatch, deleteBatch, deleteBatchMilestone, getMyBatch, updateBatch } from './api';
 import { BatchForm } from './BatchForm';
@@ -25,6 +26,7 @@ const listPath = '/xuong/lo';
 const detailColumns = 'grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
 
 function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reload(): void }) {
+  const askConfirm = useConfirm();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -37,7 +39,7 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
     action: () => Promise<unknown>,
     after: () => void = reload,
   ) {
-    if (pending || !window.confirm(message)) return;
+    if (pending || !await askConfirm(message)) return;
     setError(undefined);
     setPending(true);
     try {

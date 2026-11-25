@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { z } from 'zod';
 import type { Schemas } from '../../shared/api/client';
-import { Button, EmptyState, ErrorBanner, FormField, ImageFrame, Input } from '../../shared/ui';
+import { Button, EmptyState, ErrorBanner, FormField, ImageFrame, Input, useConfirm } from '../../shared/ui';
 import {
   addShowroomCertificate,
   deleteShowroomCertificate,
@@ -126,6 +126,7 @@ function CertificateEditor({
 }
 
 export function CertificatesTab({ showroom }: { showroom: Showroom }) {
+  const askConfirm = useConfirm();
   const [editing, setEditing] = useState<Certificate | 'new'>();
   const [notice, setNotice] = useState<string>();
   const actions = useSave();
@@ -140,8 +141,8 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
     }
   }
 
-  function remove(certificate: Certificate) {
-    if (!window.confirm(`Xóa chứng nhận “${certificate.name}”?`)) return;
+  async function remove(certificate: Certificate) {
+    if (!await askConfirm({ message: `Xóa chứng nhận “${certificate.name}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
     setNotice(undefined);
     void actions.submit(
       async () => {
