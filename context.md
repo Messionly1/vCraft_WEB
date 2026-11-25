@@ -11,7 +11,7 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 24/11/2026, tối)
+## 2. Trạng thái hiện tại (cập nhật: 25/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -20,7 +20,7 @@
 | `docs/05-ui-spec.md` | v0.3: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui`; §4 bố cục màn hình chính (#34); §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 04 (AUTH-04 #71 gồm `COOKIE_SECURE`), ADM-01 … 05 (#73, #75; gồm ADM-06, 07), NTF-01 … 03 (#72), NEWS-01 (#69), MAP-01 (#70); MEDIA-01 … 05, 07, đo MEDIA-06; PROD-01 … 03; BATCH-01, 02, 04; QR-01, 02; SHOW-01 … 03; seed xưởng thật SHOW-04 / PROD-04 (#81, design v1.7 §12.1); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01 … 09, 11 (#59 … #61, #84); BID-01 … 03, 06 (#57, #78, #80, #82); cờ phiên `vc_has_session` (#89). CI chạy migrate + integration test trên Postgres thật |
-| PR (24/11, tối) | **Đã merge:** #1 … #43, #45 … #73, #75, #77 … #82, #84, #89, #90 (#44, #91 đóng). **Còn mở:** #74 SHOW-05 (Thắng, đã sửa review của Trí ở a971fa0, chờ Trí duyệt lại); #95 SYS-09 (Thắng, chờ Trí + Huy review); #83 RFQ-10 (đã approve, chờ CI); #85 BID-04 (đã approve, phải đổi base từ `stack/rfq07-pr59-on-main` về `main`); #88 (Huy, `context.md`, conflict); #92 (Thắng, chỉ còn test `Secure` theo `COOKIE_SECURE`); #94 (Trí, đo lại hiệu năng, đã approve) |
+| PR (25/11) | **Đã merge:** #1 … #43, #45 … #90, #92, #94, #95 (#44, #91 đóng; #74, #76, #83, #85, #88, #92, #94, #95 merge tối 24/11). **Còn mở (25/11, khuya):** Trí: #96 cấp tiêu đề thẻ, #97 form tiến độ RFQ (thiếu `type="submit"`), #103 hộp xác nhận `useConfirm` thay `window.confirm` + ẩn thanh tổng SCR-34 sau chốt; Thắng: #98 snapshot / Cloudflare Tunnel, #99 seed buyer / tin tức, #100, #101 test phân quyền / khóa, #102 kịch bản demo K1 … K8. **Nên sửa (ghi từ #85):** `adm.invalidatePublicCaches` chưa xóa `cache:rfq:guest:*` khi khóa hộ (sàn Guest giữ `bidCount` cũ tối đa 30 giây); nit #74: kết quả `/home` thiếu một phần vẫn gửi `max-age=30` |
 | Seed demo (#81) | `npm run seed` = **4 xưởng thật** (Quạt Chàng Sơn – Cô Tuấn, Xưởng Quạt Từ Tâm – NN Nguyễn Quang Hồng, Quạt nghệ thuật Dương Văn Đoàn, Cơ sở bà Nguyễn Thị Thuận), 46 sản phẩm tên khớp ảnh, lô K2 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. `npm run seed -- --perf` = 50 hộ / 500 sản phẩm sinh tự động để đo NFR-01.1. **Tin tức chưa có seed** (NEWS, Thắng; design §12.1 cần 12 tin) |
 | Tiến độ task (24/11) | Còn của Thắng: SHOW-05 (#74), SYS-09 (#95, chờ VPS và tên miền để deploy thật), ADM-08, SYS-05, 06, 08; seed tin tức (design §12.1 cần 12 tin). Huy: RFQ-10 (#83), BID-04 (#85), RFQ-12 … 14, BID-05. **Rủi ro M1 (28/11):** RFQ-07 … 09 đã merge; còn #83, #85. **Chạy thử K1 … K8 trên trình duyệt** (chưa làm lần nào): 29–30/11, trước M2 (02/12), sau khi #83, #85 merge. `npm run seed` chế độ demo, mỗi người một vai (Buyer, Artisan, Admin) trên máy riêng qua LAN (`COOKIE_SECURE=false`); chỗ trống ghi vào §8 kèm ID kịch bản |
 | Code của Thắng | Sprint 1 đã merge hết (#7 … #15, #42). Sprint 2: NEWS-01 #69, MAP-01 #70, AUTH-04 #71, NTF-03 #72, ADM-04 #73 (gồm ADM-06, 07), ADM-05 #75 đã merge; SHOW-05 #74 và SYS-09 #95 chờ review. Deploy thật chờ VPS và tên miền: Thắng chốt trước 05/12 (RISK-08) |
@@ -96,6 +96,8 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 25/11 | Trí | Chạy thử K3 trên giao diện: form tiến độ không gửi (#97); sau chốt SCR-34 vẫn hiện "Đã chọn 0 / 5.000" (sửa trong #103, file của Huy). #103: `shared/ui` có `useConfirm` (`<dialog>`, Esc / Hủy, `tone: danger`), thay 17 chỗ `window.confirm`; ui-spec v0.5 §3. DB dev có dữ liệu thử của phiên chạy K3 (tài khoản `k3.buyer@demo.vcraft.vn`), `npm run seed` không xóa |
+| 25/11 | Trí | Review lại #74 rồi approve; approve #76, #85, #92, #95 (phần MEDIA `chmod 0755` ảnh công khai), comment #88. Thắng merge cả 8 PR. Mở PR cấp tiêu đề thẻ: `DirectoryCard` / `ProductCard` nhận `headingLevel`, trang chủ dùng `h3`. Tiếp theo: chạy thử K3 trên giao diện |
 | 24/11 | Thắng | Sửa #74 theo review của Trí: ảnh lớn tĩnh (ảnh quatchangson.vn) có lớp phủ, `h1` đạt tương phản, thẻ 1 cột ở 360 px, một banner lỗi, không cache kết quả thiếu khối. SYS-09 #95 (Codex code, Claude review và chạy thử bản prod HTTP): nginx phục vụ `/media` thẳng (design §7.4); sửa kèm lỗi MEDIA làm ảnh upload mới bị 403 sau nginx (`mkdtemp` 0700) |
 | 24/11 | Thắng | Review tối: approve #59, #60, #61, #77 … #85, #88 … #90, #94; #81 approve sau khi tách phần AUTH sang #89; #91 đóng (trùng #90). Đồng ý đổi tâm làng sang Đình Chàng Sơn, đóng OI-DES-06 (design v1.7); hẹn chạy thử K1 … K8 ngày 29–30/11 |
 | 24/11 | Thắng | Sprint 2 (Claude điều phối, Codex code): MAP-01, SHOW-05, NEWS-01, ADM-04/06/07 do Codex, Claude review và sửa (pin lỗi làm cả danh sách 500, nháp tin bị chặn vì nội dung < 20 ký tự, cửa sổ mặc định audit log). Claude tự làm AUTH-04 (kèm sửa cookie `COOKIE_SECURE`), ADM-05 API (khóa User → hủy phiên sau commit → xóa cache công khai), NTF-03 |
@@ -190,6 +192,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - Trường suy diễn (ví dụ `bidClosesAt` từ `bidDeadline`) không được tính lại khi trường gốc đổi.
 - `params` của `<mod>Errors.create` phải trùng **đúng tên** trong mẫu SRS (`{trạng thái}`, `{lý do}`), giá trị là nhãn tiếng Việt chứ không phải enum. Sai tên thì `fill()` để nguyên `{…}` trong thông điệp.
 - Luồng ghi RFQ / BID / phần việc có chèn `Notification` / `StatusHistory` thì khóa `User` trước R (`withRequestAndUserLock`), vì ADM khóa tài khoản theo thứ tự `User` → R.
+- Hộp xác nhận: dùng `useConfirm()` của `shared/ui`, không dùng `window.confirm` (ui-spec §3). Form có nút gửi bằng `Button` phải ghi `type="submit"` (mặc định `button`).
 
 ## 10. Việc Trí cần cải thiện (rút ra 24/11, xong thì gạch dòng)
 
