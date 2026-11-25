@@ -110,7 +110,7 @@ export default function AllotmentDetailPage() {
                   <FormField label="Phần trăm hoàn thành" required><Input aria-invalid={progressError ? true : undefined} type="number" min="0" max="100" step="1" value={percent} onChange={(event) => { setPercent(event.target.value); setProgressError(undefined); }} /></FormField>
                   {progressError && <p className="text-sm text-danger" role="alert">{progressError}</p>}
                   <FormField label="Ghi chú"><Textarea maxLength={500} value={progressNote} onChange={(event) => setProgressNote(event.target.value)} /></FormField>
-                  <Button loading={pending} disabled={percent === ''}>Lưu tiến độ</Button>
+                  <Button type="submit" loading={pending} disabled={percent === ''}>Lưu tiến độ</Button>
                 </form>
               )}
             </Card>
