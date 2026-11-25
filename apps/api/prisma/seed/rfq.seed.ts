@@ -106,11 +106,12 @@ async function createRequest(tx: Tx, fixture: RequestFixture, buyer: string, art
   const firstBidOrdinal = REQUESTS.slice(0, REQUESTS.indexOf(fixture)).reduce((total, item) => total + item.bidCount, 0);
   const submittedBids: Array<{ id: string; artisanId: string; versionNo: number; quantity: number }> = [];
   for (let index = 0; index < fixture.bidCount; index += 1) {
-    const artisanId = (index === 0 && ['bidding-2', 'bidding-3'].includes(fixture.key))
+    const lockedScenario = ['bidding-2', 'bidding-3', 'production-3'].includes(fixture.key);
+    const artisanId = lockedScenario && index === 0
       ? lockedArtisanId
-      : fixture.key === 'production-3' && index === 0
-        ? lockedArtisanId
-        : artisanIds[(index + REQUESTS.indexOf(fixture)) % artisanIds.length]!;
+      : lockedScenario
+        ? artisanIds[(index + REQUESTS.indexOf(fixture)) % artisanIds.length]!
+        : [...artisanIds, lockedArtisanId][(index + REQUESTS.indexOf(fixture)) % (artisanIds.length + 1)]!;
     const idBid = bidId(fixture.key, index + 1);
     const bidOrdinal = firstBidOrdinal + index;
     const versionCount = bidOrdinal === 0 ? 3 : bidOrdinal < 26 ? 2 : 1;
@@ -265,7 +266,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       select: { id: true },
       take: 12,
     });
-    if (artisans.length < 6) throw new Error('Seed approved artisans before TASK-RFQ-12.');
+    if (artisans.length < 4) throw new Error('Seed at least four approved public artisans before TASK-RFQ-12.');
     const lockedArtisan = await tx.user.findFirst({
       where: { role: 'ARTISAN', status: 'LOCKED', showroom: { status: 'PUBLISHED' } },
       select: { id: true },
