@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { RequireRole } from '../../shared/auth/RequireRole';
@@ -12,6 +12,7 @@ import {
   Skeleton,
   SkeletonText,
   StatusBadge,
+  useConfirm,
 } from '../../shared/ui';
 import { getMyShowroom, publishShowroom } from './api';
 import { CertificatesTab } from './CertificatesTab';
@@ -33,6 +34,8 @@ const tabs = [
 
 function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => void }) {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const askConfirm = useConfirm();
   const tab = tabs.find(({ id }) => id === params.get('tab')) ?? tabs[0];
   const [showroom, setShowroom] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -55,10 +58,13 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
     return () => window.removeEventListener('beforeunload', warn);
   }, []);
 
-  function confirmLeaveTab(event: MouseEvent, id: string) {
+  // Hộp xác nhận không chặn đồng bộ như window.confirm: luôn chặn điều hướng của Link,
+  // người dùng đồng ý thì mới chuyển thẻ bằng navigate.
+  async function confirmLeaveTab(event: MouseEvent, id: string) {
     if (id === tab.id || !dirtyForms.current.size) return;
-    if (!window.confirm('Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.'))
-      event.preventDefault();
+    event.preventDefault();
+    if (await askConfirm({ message: 'Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.', confirmLabel: 'Chuyển thẻ', tone: 'danger' }))
+      navigate(tabUrl(id));
   }
 
   const trackUpload = useCallback((id: string, active: boolean) => {
@@ -153,7 +159,7 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
                         <Link
                           className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline [overflow-wrap:anywhere]"
                           to={tabUrl(missingItems[item].tab)}
-                          onClick={(event) => confirmLeaveTab(event, missingItems[item].tab)}
+                          onClick={(event) => void confirmLeaveTab(event, missingItems[item].tab)}
                         >
                           {missingItems[item].label}
                         </Link>
@@ -181,7 +187,7 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
             <li key={id}>
               <Link
                 to={tabUrl(id)}
-                onClick={(event) => confirmLeaveTab(event, id)}
+                onClick={(event) => void confirmLeaveTab(event, id)}
                 aria-current={tab.id === id ? 'page' : undefined}
                 className={`flex min-h-touch items-center rounded-control px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast ${tab.id === id ? 'bg-brand-100 text-brand-800' : 'text-ink hover:bg-brand-50'}`}
               >

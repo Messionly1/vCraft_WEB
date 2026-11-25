@@ -18,6 +18,7 @@ import {
   STATUS,
   StatusBadge,
   parsePageParam,
+  useConfirm,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, listMyQuoteRequests } from './api';
 import { CancelRequestDialog } from './CancelRequestDialog';
@@ -27,6 +28,7 @@ type RequestStatus = Schemas['QuoteRequestStatus'];
 const statuses = Object.keys(STATUS.quoteRequest) as RequestStatus[];
 
 export default function MyQuoteRequestsPage() {
+  const askConfirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const value = params.get('status');
   const status = statuses.includes(value as RequestStatus) ? (value as RequestStatus) : undefined;
@@ -50,7 +52,7 @@ export default function MyQuoteRequestsPage() {
   }, [page, params, resource, setParams]);
 
   async function remove(item: Schemas['MyQuoteRequestItem']) {
-    if (pending || !window.confirm(`Xóa bản nháp “${item.title}”?`)) return;
+    if (pending || !await askConfirm({ message: `Xóa bản nháp “${item.title}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
     setPending(item.id);
     setError(undefined);
     try {

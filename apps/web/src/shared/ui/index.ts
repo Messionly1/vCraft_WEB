@@ -7,6 +7,8 @@ export { FormField, Input, Select, Textarea, controlClasses } from './FormField'
 export { ErrorBanner, errorMessage } from './ErrorBanner';
 export { Skeleton, SkeletonCard, SkeletonGrid, SkeletonText } from './Skeleton';
 export { EmptyState } from './EmptyState';
+export { ConfirmProvider, useConfirm } from './ConfirmDialog';
+export type { ConfirmFn, ConfirmOptions } from './ConfirmDialog';
 export { Logo } from './Logo';
 export type { LogoProps } from './Logo';
 export { FanPattern } from './FanPattern';

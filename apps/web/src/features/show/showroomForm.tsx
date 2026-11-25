@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
-import { Button, ErrorBanner, ImageUploader } from '../../shared/ui';
+import { Button, ErrorBanner, ImageUploader, useConfirm } from '../../shared/ui';
 
 export type Showroom = Schemas['MyShowroom'];
 export type MediaInput = Schemas['MediaInput'];
@@ -99,6 +99,7 @@ export function SaveForm({
   children: ReactNode;
   inlineError?: string;
 }) {
+  const askConfirm = useConfirm();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit();
@@ -115,8 +116,8 @@ export function SaveForm({
           <div>
             <Button
               variant="secondary"
-              onClick={() => {
-                if (window.confirm('Tải dữ liệu mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.'))
+              onClick={async () => {
+                if (await askConfirm({ message: 'Tải dữ liệu mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.', confirmLabel: 'Tải bản mới', tone: 'danger' }))
                   form.reload();
               }}
             >
