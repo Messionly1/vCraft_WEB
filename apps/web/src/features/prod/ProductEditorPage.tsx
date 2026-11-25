@@ -19,6 +19,7 @@ import {
   Skeleton,
   STATUS,
   Textarea,
+  useConfirm,
 } from '../../shared/ui';
 import { createProduct, getMyProduct, listCategories, updateProduct } from './api';
 
@@ -36,6 +37,7 @@ function ProductForm({
   categories: Schemas['Category'][];
   reload(): void;
 }) {
+  const askConfirm = useConfirm();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     name: product?.name ?? '',
@@ -135,8 +137,8 @@ function ProductForm({
               <div>
                 <Button
                   variant="secondary"
-                  onClick={() => {
-                    if (window.confirm('Tải bản mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.'))
+                  onClick={async () => {
+                    if (await askConfirm({ message: 'Tải bản mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.', confirmLabel: 'Tải bản mới', tone: 'danger' }))
                       reload();
                   }}
                 >

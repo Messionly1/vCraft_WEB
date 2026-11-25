@@ -18,6 +18,24 @@ npm run seed -w apps/api             # dữ liệu demo: các xưởng thật tr
 npm run seed -w apps/api -- --perf   # đủ 50 hộ / 500 sản phẩm để đo NFR-01.1 (design §12.1)
 ```
 
+### Tài khoản demo sau khi seed
+
+Các tài khoản trong bảng dùng địa chỉ `<tên đăng nhập>@demo.vcraft.vn` và chung mật khẩu `ChangSonDemo3306!`.
+
+| Tên đăng nhập | Trạng thái |
+|---|---|
+| `buyer1` … `buyer5` | Bên mua sỉ đang hoạt động |
+| `buyer6` | Bên mua sỉ bị khóa |
+| `artisan-cho1`, `artisan-cho2`, `artisan-cho3` | Chờ duyệt lần đầu, trong đó `artisan-cho1` nộp hôm nay |
+| `artisan-tuchoi1` | Bị từ chối ở lần nộp đầu |
+| `artisan-noplai1` | Hai lần bị từ chối, lần nộp thứ ba đang chờ duyệt |
+| `artisan-admin1` | Admin tạo, đã duyệt, showroom Nháp, phải đổi mật khẩu |
+| `quat-ba-thuan`, `quat-chang-son`, `quat-nghe-thuat-duong-van-doan`, `quat-tu-tam` | Xưởng đã duyệt, showroom công khai |
+| `artisan01` | Đã duyệt, showroom Nháp |
+| `artisan51` | Đã duyệt, tài khoản bị khóa |
+
+Hai quản trị viên đăng nhập bằng `admin1@vcraft.local` và `admin2@vcraft.local`. Mật khẩu mặc định là `admin2026`, có thể đặt bằng `SEED_ADMIN_PASSWORD` trước lần seed đầu.
+
 Mở hai terminal:
 
 ```bash

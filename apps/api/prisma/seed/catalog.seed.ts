@@ -6,9 +6,11 @@ import {
   DEMO_OWNER_ID,
   DEMO_SEED,
   demoReferenceDate,
+  fixtureId,
   seedProfile,
 } from './seed.data';
 import { attachments } from './seed.images';
+import { K7_WORKSHOP } from './seed.workshops';
 import { DEMO_PASSWORD, village } from './show.seed';
 
 export async function seed(prisma: PrismaClient): Promise<void> {
@@ -125,12 +127,19 @@ export async function seed(prisma: PrismaClient): Promise<void> {
         ],
       });
 
-      return batchPublicUrl(codes.get(batchIds[0]!)!);
+      const k7Code = codes.get(
+        fixtureId(`batch:workshop:${K7_WORKSHOP.slug}:${K7_WORKSHOP.batch}`),
+      );
+      return {
+        k2: batchPublicUrl(codes.get(batchIds[0]!)!),
+        k7: k7Code ? batchPublicUrl(k7Code) : null,
+      };
     },
     { timeout: 60_000 },
   );
 
-  console.log(`[seed] K2 trace URL: ${traceUrl}`);
+  console.log(`[seed] K2 trace URL: ${traceUrl.k2}`);
+  if (traceUrl.k7) console.log(`[seed] K7 trace URL: ${traceUrl.k7}`);
   console.log(`[seed] Profile: ${profile} (${emails.length} households)`);
   console.log(`[seed] Artisan accounts: ${emails[0]} … ${emails.at(-1)}`);
   console.log(`[seed] Demo password: ${DEMO_PASSWORD}`);

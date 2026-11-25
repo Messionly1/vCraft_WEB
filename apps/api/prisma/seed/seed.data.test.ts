@@ -12,9 +12,10 @@ import {
   DEMO_OWNER_ID,
   DEMO_SEED,
   demoReferenceDate,
+  fixtureId,
   seedProfile,
 } from './seed.data';
-import { ASSET_DIR, loadWorkshops, workshopImages } from './seed.workshops';
+import { ASSET_DIR, K7_WORKSHOP, loadWorkshops, workshopImages } from './seed.workshops';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
 const village = { lat: 21.0346, lng: 105.6054, radiusKm: 5 };
@@ -216,7 +217,7 @@ describe('buildFixtures demo profile', () => {
     ({ user, showroom }) => user.status === 'ACTIVE' && showroom.status === 'PUBLISHED',
   );
 
-  it('shows only the real workshops and keeps the K7 households private', () => {
+  it('shows only the workshop fixtures and keeps the generated households private', () => {
     expect(visible.map(({ showroom }) => showroom.name)).toEqual(workshops.map(({ name }) => name));
     expect(new Set(visible.map(({ showroom }) => showroom.coverImageId)).size).toBe(visible.length);
     expect(demo.showrooms.filter(({ user }) => user.status === 'LOCKED')).toHaveLength(1);
@@ -250,6 +251,18 @@ describe('buildFixtures demo profile', () => {
       }
     }
     for (const file of files) expect(existsSync(path.join(ASSET_DIR, file))).toBe(true);
+  });
+
+  it('provides a fictional public workshop with a batch for K7', () => {
+    const workshop = workshops.find(({ slug }) => slug === K7_WORKSHOP.slug)!;
+    expect(workshop.name).toContain('(minh họa)');
+    expect(workshop.gallery.every((file) => file.startsWith(`workshops/${K7_WORKSHOP.slug}/`))).toBe(true);
+    const fixture = visible.find(({ showroom }) => showroom.name === workshop.name)!;
+    expect(fixture.showroom.status).toBe('PUBLISHED');
+    const batchId = fixtureId(`batch:workshop:${K7_WORKSHOP.slug}:${K7_WORKSHOP.batch}`);
+    expect(demo.batches.find(({ id }) => id === batchId)?.showroomId).toBe(fixture.showroom.id);
+    // K2 vẫn là lô đầu tiên: xưởng hư cấu sắp sau các xưởng thật.
+    expect(demo.batches[0]!.showroomId).not.toBe(fixture.showroom.id);
   });
 
   it('keeps products and batches consistent, with a 9-milestone batch first', () => {

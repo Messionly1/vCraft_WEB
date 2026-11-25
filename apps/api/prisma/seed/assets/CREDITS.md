@@ -147,6 +147,10 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | `workshops/quat-tu-tam/products/viet-nam-2/03.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-m.jpg |
 | `workshops/quat-tu-tam/products/fpt/01.jpg` | sản phẩm quat-su-kien-fpt.png |
 
+## Xưởng quạt Hòa An – minh họa (`workshops/xuong-hoa-an-minh-hoa/`)
+
+**Hư cấu**, dùng cho kịch bản K7 (khóa hộ). Tên, người, địa chỉ, sản phẩm là dữ liệu mẫu. Ảnh không phải ảnh chụp: sinh bằng `generate.ts` trong cùng thư mục (màu và họa tiết nan quạt của design system), mỗi ảnh ghi chữ "Ảnh minh họa". Không dùng ảnh của xưởng thật cho xưởng này, vì ảnh quạt trong `product/` có logo và số điện thoại Quạt Chàng Sơn.
+
 ## Quạt Chàng Sơn – Cô Tuấn (`workshops/quat-chang-son/`)
 
 `workshop.json` dùng lại các ảnh ở `showroom/`, `product/`, `milestone/` (nguồn ở bảng đầu tệp). Tên sản phẩm do nhóm đặt theo nội dung từng ảnh; giá tham khảo là ước lượng của nhóm. Thông tin xưởng lấy từ quatchangson.vn và bài "Người đem làn gió mới đến quạt Chàng Sơn" (Báo Nhân Dân).

@@ -130,7 +130,7 @@ export default function HomePage() {
         load={load}
       >
         {data?.featuredShowrooms.map((showroom) => (
-          <DirectoryCard key={showroom.id} showroom={showroom} />
+          <DirectoryCard key={showroom.id} showroom={showroom} headingLevel="h3" />
         ))}
       </HomeBlock>
       <HomeBlock
@@ -141,7 +141,7 @@ export default function HomePage() {
         load={load}
       >
         {data?.latestProducts.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard key={product.id} product={product} headingLevel="h3" />
         ))}
       </HomeBlock>
       <HomeBlock title="Tin mới" path="/tin-tuc" grid="grid-cols-1 sm:grid-cols-3" load={load}>

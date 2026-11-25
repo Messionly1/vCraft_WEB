@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.4 |
+| Phiên bản | 0.5 |
 | Ngày | 20/11/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -18,6 +18,7 @@
 | 0.2 | 20/11/2026 | Trí | §2 design token, §3 thành phần dùng chung, §5 quy tắc responsive, trợ năng, trạng thái (TASK-MEDIA-01) |
 | 0.3 | 21/11/2026 | Trí | Hoàn thiện logo, họa tiết nan quạt và đặc tả bố cục màn hình chính (TASK-MEDIA-05, phần 1). |
 | 0.4 | 23/11/2026 | Trí | Bổ sung danh mục rà soát ảnh và trạng thái trong §5 (TASK-MEDIA-05, phần 2). |
+| 0.5 | 25/11/2026 | Trí | §3 thêm useConfirm (hộp xác nhận) thay window.confirm (TASK-MEDIA-07). |
 
 ---
 
@@ -145,6 +146,7 @@ Nhập thành phần từ `shared/ui`, ví dụ `import { Button, Card, FormFiel
 | `ErrorBanner`, `errorMessage()` | 1 | `error` (lỗi bắt được), `title`, `onRetry` | Lỗi của cả khối hoặc cả trang. Truyền thẳng lỗi bắt được từ `apiFetch`: với `ApiError`, banner hiện thông điệp tiếng Việt của máy chủ, kèm mã lỗi nhỏ bên dưới; với lỗi mạng, banner hiện câu "Không kết nối được máy chủ…". Có `onRetry` thì hiện thêm nút "Thử lại" |
 | `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonGrid` | 2 | `className` (kích thước); `lines`; `count` | Khung xương giữ đúng kích thước của nội dung thật. `SkeletonCard` khớp với `Card` + `CardMedia 4/3` + `CardBody` |
 | `EmptyState` | 2 | `title`, `description`, `action`, `icon` | Dùng khi danh sách trống: nói rõ vì sao trống và gợi ý bước tiếp theo (vd. nút "Tạo sản phẩm") |
+| `useConfirm()`, `ConfirmProvider` | 2 | `message`, `title`, `confirmLabel`, `cancelLabel`, `tone` (`danger` cho xóa / rút / bỏ thay đổi) | Hộp xác nhận cho mọi thao tác khó hoàn tác; **không dùng `window.confirm`**. `const askConfirm = useConfirm(); if (!(await askConfirm({ message, confirmLabel: 'Xóa', tone: 'danger' }))) return;`. Dựng bằng `<dialog>` + `showModal()`: khóa tiêu điểm, Esc hoặc bấm nền là Hủy, nút Hủy nhận tiêu điểm đầu. `ConfirmProvider` đã gắn ở `main.tsx` |
 | `StatusBadge` | 2 | `kind`, `status` | Mỗi trạng thái nghiệp vụ có một nhãn màu thống nhất trên toàn hệ thống (FR-MEDIA-09). Bảng nhãn nằm ở `status.ts`, có test đối chiếu với enum của `openapi.yaml`. Ví dụ: `<StatusBadge kind="batch" status={batch.status} />` |
 | `Pagination` | 2 | `meta` (`PageMeta` của API), `param` (mặc định `page`) | Trang hiện tại nằm trên URL `?page=`, các tham số lọc khác được giữ nguyên. Ở 360 px chỉ hiện "Trang x / y" cùng 2 nút trước / sau. Đọc số trang từ URL bằng `parsePageParam(params.get('page'))` |
 | `PageHeader` | 2 | `title`, `description`, `breadcrumbs`, `actions` | Mỗi trang có đúng một `<h1>`, đặt trong `PageHeader`. Trên màn hình hẹp, các nút hành động xuống dòng dưới tiêu đề |
