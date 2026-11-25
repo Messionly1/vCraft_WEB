@@ -1,0 +1,47 @@
+{
+  "slug": "xuong-hoa-an-minh-hoa",
+  "source": "Xưởng hư cấu của nhóm, dùng cho kịch bản K7 (khóa hộ). Ảnh minh họa sinh bằng generate.ts, không phải ảnh chụp",
+  "name": "Xưởng quạt Hòa An (minh họa)",
+  "ownerName": "Trần Văn An",
+  "address": "Xóm Hòa An (tên minh họa), thôn Chàng Sơn, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0352,
+    "lng": 105.6063,
+    "note": "Hư cấu: điểm gần Đình Chàng Sơn, không ứng với xưởng nào"
+  },
+  "acceptsVisitors": false,
+  "story": "Đây là xưởng minh họa do nhóm vCraft tạo để trình diễn chức năng khóa tài khoản (kịch bản K7). Tên, người, ảnh và sản phẩm đều là dữ liệu mẫu, không ứng với hộ nào ở làng Chàng Sơn. Khi bị khóa, showroom và pin trên bản đồ biến mất, còn trang truy xuất lô vẫn mở được.",
+  "familyHistory": null,
+  "hours": [],
+  "artisans": [],
+  "certificates": [],
+  "gallery": [
+    "workshops/xuong-hoa-an-minh-hoa/gallery/01-san-xuong-mh.jpg",
+    "workshops/xuong-hoa-an-minh-hoa/gallery/02-ban-lam-nan-mh.jpg",
+    "workshops/xuong-hoa-an-minh-hoa/gallery/03-gian-phoi-mh.jpg"
+  ],
+  "products": [
+    {
+      "key": "giay-mau",
+      "name": "Quạt giấy đỏ mẫu (minh họa)",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 20000,
+      "description": "Sản phẩm mẫu của xưởng minh họa, dùng để có lô hàng và trang QR khi trình diễn kịch bản khóa hộ.",
+      "images": [
+        "workshops/xuong-hoa-an-minh-hoa/products/01-quat-giay-mau-mh.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "k7",
+      "product": "giay-mau",
+      "status": "IN_PRODUCTION",
+      "quantity": 500,
+      "note": "Lô mẫu cho kịch bản K7: sau khi khóa hộ, trang QR vẫn mở và có nhãn hộ tạm ngừng hoạt động.",
+      "milestones": []
+    }
+  ]
+}
