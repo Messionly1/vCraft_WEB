@@ -29,7 +29,7 @@ Mật khẩu Artisan, Buyer: `ChangSonDemo3306!`. Mật khẩu Admin: `admin2026
 | Hộ A | `quat-chang-son@demo.vcraft.vn` | Đã duyệt, showroom công khai, có lô K2 |
 | Hộ B | `quat-tu-tam@demo.vcraft.vn` | Đã duyệt, showroom công khai |
 | Hộ C | `quat-nghe-thuat-duong-van-doan@demo.vcraft.vn` | Đã duyệt, showroom công khai |
-| Hộ bị khóa ở K7 | `quat-ba-thuan@demo.vcraft.vn` | Đã duyệt, showroom công khai (khóa trực tiếp khi demo) |
+| Hộ bị khóa ở K7 | `xuong-hoa-an-minh-hoa@demo.vcraft.vn` | Xưởng **hư cấu** "Xưởng quạt Hòa An (minh họa)" (#104): đã duyệt, showroom công khai, 1 lô. Không khóa xưởng thật nào trước người chấm, vì nhóm chỉ xin phép dùng ảnh và thông tin |
 | Hộ mới ở K1 | `artisan-cho1@demo.vcraft.vn` | Hồ sơ Chờ duyệt, nộp hôm nay |
 | Buyer chính | `buyer1@demo.vcraft.vn` | Hoạt động |
 | Buyer khác ở K5 | `buyer2@demo.vcraft.vn` | Hoạt động |
@@ -60,10 +60,10 @@ Thứ tự trình bày đề xuất: K2 → K1 → K3 → K5 → K4 → K6 → K
 | 1 | Admin | `/quan-tri/ho-so` (SCR-37) | Mở hồ sơ `artisan-cho1` | Hàng chờ có 4 hồ sơ, gồm 1 hồ sơ nộp lần 3 |
 | 2 | Admin | `/quan-tri/ho-so/:profileId` (SCR-38) | Xem CCCD đầy đủ, ảnh xưởng, bấm **Duyệt** | Hồ sơ chuyển Đã duyệt. Audit log có dòng `PROFILE_APPROVE` |
 | 3 | Hộ mới | `/thong-bao` (SCR-17) | Đăng nhập `artisan-cho1` | Có thông báo NTF-16 "Hồ sơ của bạn đã được duyệt" |
-| 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Điền giới thiệu, chọn vị trí trên bản đồ, giờ mở cửa, 3 ảnh, bấm **Công khai** | Thiếu mục thì hiện danh sách mục còn thiếu; đủ thì nhận slug |
+| 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Điền giới thiệu, chọn vị trí trên bản đồ, giờ mở cửa, 3 ảnh (lấy ở `apps/api/prisma/seed/assets/workshops/xuong-hoa-an-minh-hoa/gallery/`, chép sẵn vào laptop 2), bấm **Công khai** | Thiếu mục thì hiện danh sách mục còn thiếu; đủ thì nhận slug |
 | 5 | Guest | `/showroom`, `/ban-do` | Tải lại danh bạ, bản đồ | Hộ mới có trong danh bạ và có pin (sau tối đa 60 giây cache) |
 
-Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `/dang-ky/nghe-nhan` (SCR-14) với CCCD giả `000000999999` và 1 ảnh xưởng.
+Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `/dang-ky/nghe-nhan` (SCR-14) với CCCD giả `000000999999` và 1 ảnh xưởng (cùng thư mục trên).
 
 ### K2 · Truy xuất nguồn gốc (BO-02, NFR-01.2)
 
@@ -122,14 +122,14 @@ Dữ liệu: **chờ TASK-RFQ-12** (yêu cầu đã chốt, yêu cầu vi phạm
 
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
-| 1 | Admin | `/quan-tri/tai-khoan` (SCR-39) | Khóa `quat-ba-thuan`, nhập lý do | Tài khoản LOCKED |
+| 1 | Admin | `/quan-tri/tai-khoan` (SCR-39) | Khóa `xuong-hoa-an-minh-hoa`, nhập lý do | Tài khoản LOCKED |
 | 2 | Hộ đó | bất kỳ trang nào | Thao tác tiếp trên phiên cũ | Bị đăng xuất; đăng nhập lại báo tài khoản bị khóa kèm lý do |
 | 3 | Guest | `/showroom`, `/ban-do` | Tải lại | Showroom và pin biến mất |
 | 4 | Buyer | SCR-34 của yêu cầu hộ này đã báo giá | Xem bảng so sánh | Báo giá của hộ tự chuyển Withdrawn |
-| 5 | Guest | `/lo/:code` của một lô của hộ | Mở trang QR | Trang vẫn mở, có nhãn hộ đã ngừng hoạt động |
+| 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động" |
 | 6 | Admin | SCR-39 | Mở khóa | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
 
-Dữ liệu: cần 2 báo giá Submitted và 1 phần việc của hộ này (**chờ TASK-RFQ-12**). Không có thì vẫn làm được bước 1–3, 5. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
+Dữ liệu: showroom và lô K7 có sẵn sau khi #104 merge. Bước 4 cần 2 báo giá Submitted và 1 phần việc của hộ này (**chờ TASK-RFQ-12**). Không có thì vẫn làm được bước 1–3, 5, 6. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
 
 ### K8 · Hết hạn (ADR-04, FR-RFQ-11)
 
