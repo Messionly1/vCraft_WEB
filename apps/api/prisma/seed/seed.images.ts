@@ -210,9 +210,14 @@ async function poolSources(): Promise<ImageSource[]> {
 }
 
 function workshopSources(): ImageSource[] {
+  const workshop = workshopImages();
+  const seen = new Set(workshop.map(({ file }) => file));
+  // Tin có thể dùng lại ảnh mốc của xưởng: chỉ xử lý mỗi tệp một lần.
   const sources = [
-    ...workshopImages(),
-    ...newsImages().map((file) => ({ file, context: 'NEWS' as const })),
+    ...workshop,
+    ...newsImages()
+      .filter((file) => !seen.has(file))
+      .map((file) => ({ file, context: 'NEWS' as const })),
   ];
   return sources.map(({ file, context }) => ({
     id: workshopImageId(file),

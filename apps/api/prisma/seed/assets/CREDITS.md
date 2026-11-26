@@ -276,3 +276,19 @@ Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý c
 | `workshops/quat-chang-son/portraits/nguyen-thi-tuan.jpg` | `workshops/quat-chang-son/press/01-co-tuan.jpg` (Hà Nội Online) |
 | `workshops/quat-ba-thuan/portraits/nguyen-thi-thuan.jpg` | `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` (Dân Việt, ảnh NVCC; bà Thuận ngồi bên trái theo chú thích) |
 | `workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-doan.jpg` | `workshops/quat-nghe-thuat-duong-van-doan/gallery/01-ve-quat.jpg` |
+
+## Ảnh tin tức (26/11/2026)
+
+Tin tức seed chỉ dùng sự kiện và số liệu có nguồn (ghi ngay trong bài). Ảnh mới từ trang Facebook Quạt Chàng Sơn (đã xin phép, Trí liên hệ 26/11):
+
+| Tệp | Tệp tải về |
+|---|---|
+| `news/ngay-van-hoa-viet-nam/01-ap-phich.jpg` | 901974761_1645091723977656_2538123746941542651_n.jpg |
+| `news/ngay-van-hoa-viet-nam/02-mua-quat.jpg` | 902045235_1646412353845593_269456544956653135_n.jpg |
+| `news/ngay-van-hoa-viet-nam/03-san-khau.jpg` | 902131373_1646412410512254_1605718854969382627_n.jpg |
+| `news/le-hoi-thiet-ke-sang-tao/01-thu-moi.jpg` | 903965215_1648621756957986_742710804301303689_n.jpg |
+| `news/le-hoi-thiet-ke-sang-tao/02-gian-gio-di-san.jpg` | 905904490_1648621763624652_1741203072101532189_n.jpg |
+
+Các tin khác dùng lại ảnh đã có: `showroom/15`–`20` (album "Sinh viên lớp Văn hoá truyền thông 15, K64 – ĐH Văn hoá"), `showroom/21`, `23`, `24` (album "Asia Aventura", 09/12/2023), `milestone/` (bài viết và trang truyền hình của quatchangson.vn), `workshops/quat-tu-tam/press/` (Dân trí).
+
+Nguồn số liệu: VnEconomy 27/11/2025 (nghị quyết hỗ trợ làng nghề Hà Nội), luatvietnam.vn (Kế hoạch 161/KH-UBND, 20/04/2026), Tạp chí Việt Nam Hương Sắc 28/02/2026, Dân trí 18/07/2025, Hà Nội Mới 08/04/2026, Nhân Dân 29/03/2024, quatchangson.vn.

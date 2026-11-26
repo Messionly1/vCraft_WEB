@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { articles, newsImages } from './news.data';
+import { articles, newsImages, RETIRED_NEWS_IDS } from './news.data';
 import { workshopImageId } from './seed.data';
 import { attachments } from './seed.images';
 
@@ -14,6 +14,10 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       select: { id: true },
     });
     const authors = { admin1, admin2 };
+    await tx.mediaAttachment.deleteMany({
+      where: { ownerType: 'NEWS', ownerId: { in: RETIRED_NEWS_IDS } },
+    });
+    await tx.news.deleteMany({ where: { id: { in: RETIRED_NEWS_IDS } } });
     const now = Date.now();
     for (const { id, author, daysAgo, images: _images, ...article } of articles) {
       const publishedAt = daysAgo === null ? null : new Date(now - daysAgo * 86_400_000);
