@@ -1,6 +1,6 @@
 // Xưởng cho seed demo: mỗi thư mục assets/workshops/<slug>/ có workshop.json (thông tin, sản phẩm,
 // lô) và ảnh của chính xưởng đó, nên tên sản phẩm luôn đi cùng đúng ảnh. Nguồn: assets/CREDITS.md.
-// Tất cả là xưởng thật (đã xin phép), trừ K7_WORKSHOP: xưởng hư cấu, ảnh minh họa sinh ra, để kịch bản
+// Tất cả là xưởng thật (đã xin phép), trừ K7_WORKSHOP: xưởng hư cấu, ảnh CC BY-SA từ Wikimedia Commons, để kịch bản
 // khóa hộ (K7) không phải khóa tài khoản mang tên người thật trước người xem.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,12 @@ export const ASSET_DIR = path.join(__dirname, 'assets');
 const WORKSHOP_DIR = path.join(ASSET_DIR, 'workshops');
 
 /** Xưởng hư cấu và lô dùng cho kịch bản K7 (docs/07-demo-script.md). */
-export const K7_WORKSHOP = { slug: 'xuong-hoa-an-minh-hoa', batch: 'k7' } as const;
+export const K7_WORKSHOP = { slug: 'xuong-quat-hoa-an', batch: 'k7' } as const;
+
+/** Xưởng đã bỏ khỏi assets/ (slug -> key sản phẩm): seed đưa showroom về Nháp, sản phẩm về Ẩn trên DB cũ. */
+export const RETIRED_WORKSHOPS: Record<string, string[]> = {
+  'xuong-hoa-an-minh-hoa': ['giay-mau'],
+};
 
 type Hours = { weekday: number; openTime: string; closeTime: string };
 
@@ -49,7 +54,8 @@ export type Workshop = {
   story: string;
   familyHistory: string | null;
   hours: Hours[];
-  artisans: Array<{ name: string; bio: string }>;
+  /** `portrait`: ảnh chân dung, tương đối với thư mục assets/. */
+  artisans: Array<{ name: string; bio: string; portrait?: string }>;
   certificates: Array<{ name: string; issuer: string; issuedYear: number }>;
   gallery: string[];
   products: WorkshopProduct[];
@@ -81,6 +87,7 @@ export function workshopImages(workshops = loadWorkshops()) {
   };
   for (const workshop of workshops) {
     workshop.gallery.forEach((file) => add(file, 'SHOWROOM'));
+    workshop.artisans.forEach(({ portrait }) => portrait && add(portrait, 'SHOWROOM'));
     workshop.products.forEach(({ images }) => images.forEach((file) => add(file, 'PRODUCT')));
     workshop.batches.forEach(({ milestones }) =>
       milestones.forEach(({ images }) => images.forEach((file) => add(file, 'MILESTONE'))),

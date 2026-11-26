@@ -16,7 +16,8 @@
   "artisans": [
     {
       "name": "Nguyễn Thị Thuận",
-      "bio": "Làm quạt giấy từ năm 10 tuổi, hướng dẫn trẻ em và du khách trải nghiệm làm quạt."
+      "bio": "Làm quạt giấy từ năm 10 tuổi, hướng dẫn trẻ em và du khách trải nghiệm làm quạt.",
+      "portrait": "workshops/quat-ba-thuan/portraits/nguyen-thi-thuan.jpg"
     }
   ],
   "certificates": [
@@ -30,7 +31,6 @@
     "workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg",
     "workshops/quat-ba-thuan/gallery/02-xuong.jpg",
     "workshops/quat-ba-thuan/gallery/03-lam-quat.jpg",
-    "workshops/quat-ba-thuan/gallery/04-tre-em.jpg",
     "workshops/quat-ba-thuan/gallery/05-chung-nhan.jpg"
   ],
   "products": [

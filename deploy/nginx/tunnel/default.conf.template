@@ -1,0 +1,20 @@
+include /etc/nginx/vcraft/common.conf;
+
+server {
+    listen 80;
+    server_name ${DOMAIN};
+
+    # Requests arrive from cloudflared on the compose bridge network. Restore
+    # the visitor IP so per-IP rate limits, sessions and audit rows do not all
+    # share the cloudflared address. The API keeps TRUST_PROXY=1 because
+    # $proxy_add_x_forwarded_for now ends with the visitor IP.
+    set_real_ip_from 172.16.0.0/12;
+    set_real_ip_from 192.168.0.0/16;
+    real_ip_header CF-Connecting-IP;
+
+    # Overrides the map in common.conf on purpose: Cloudflare terminates TLS,
+    # so $scheme is http here. nginx allows it because map variables are
+    # changeable.
+    set $public_scheme https;
+    include /etc/nginx/vcraft/site.conf;
+}
