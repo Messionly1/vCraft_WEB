@@ -96,7 +96,10 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
-| 26/11 | Huy | Sprint 3: RFQ-12 seed demo DONE; RFQ-13 state machine tests PASS (already on main); RFQ-14 11 concurrency pairs x 20 PASS; BID-05 D5-D9 x V1-V8, Guest cache and BID/Messages API DONE. `review/sprint-3-huy` integrates 8 commits without conflicts; API typecheck, ESLint and diff check PASS. Integration tests were not rerun after integration. |
+| 26/11 | Huy | **RFQ-12:** Hoàn thành seed dữ liệu demo gồm 22 RFQ, 43 BID, 70 BidVersion, 12 allotment và lịch sử trạng thái; chạy seed lặp lại thành công, có kịch bản K3 với nhu cầu 5.000 sản phẩm. |
+| 26/11 | Huy | **RFQ-13:** Hoàn thành kiểm thử 22 chuyển trạng thái ST-01–ST-22, gồm luồng hợp lệ, từ chối nghiệp vụ, lịch sử trạng thái và rollback; 73 test PASS trên PostgreSQL test. |
+| 26/11 | Huy | **RFQ-14:** Hoàn thành kiểm thử đồng thời 11 cặp xung đột theo SRS §5.6, mỗi cặp 20 lượt; 220/220 PASS, xác nhận các bất biến về trạng thái, báo giá và phân bổ phần việc. |
+| 26/11 | Huy | **BID-05:** Hoàn thành kiểm thử bảo mật dữ liệu báo giá kín D5–D9 cho V1–V8; xác minh JSON API RFQ/BID, phiên bản báo giá, Messages và cách ly Guest Redis cache, các targeted tests PASS. |
 | 25/11 | Trí | Chạy thử K3 trên giao diện: form tiến độ không gửi (#97); sau chốt SCR-34 vẫn hiện "Đã chọn 0 / 5.000" (sửa trong #103, file của Huy). #103: `shared/ui` có `useConfirm` (`<dialog>`, Esc / Hủy, `tone: danger`), thay 17 chỗ `window.confirm`; ui-spec v0.5 §3. DB dev có dữ liệu thử của phiên chạy K3 (tài khoản `k3.buyer@demo.vcraft.vn`), `npm run seed` không xóa |
 | 25/11 | Trí | Review lại #74 rồi approve; approve #76, #85, #92, #95 (phần MEDIA `chmod 0755` ảnh công khai), comment #88. Thắng merge cả 8 PR. Mở PR cấp tiêu đề thẻ: `DirectoryCard` / `ProductCard` nhận `headingLevel`, trang chủ dùng `h3`. Tiếp theo: chạy thử K3 trên giao diện |
 | 24/11 | Thắng | Sửa #74 theo review của Trí: ảnh lớn tĩnh (ảnh quatchangson.vn) có lớp phủ, `h1` đạt tương phản, thẻ 1 cột ở 360 px, một banner lỗi, không cache kết quả thiếu khối. SYS-09 #95 (Codex code, Claude review và chạy thử bản prod HTTP): nginx phục vụ `/media` thẳng (design §7.4); sửa kèm lỗi MEDIA làm ảnh upload mới bị 403 sau nginx (`mkdtemp` 0700) |
