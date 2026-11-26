@@ -6,7 +6,7 @@ import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { ASSET_DIR, loadWorkshops } from './seed.workshops';
+import { ASSET_DIR, loadWorkshops, RETIRED_WORKSHOPS } from './seed.workshops';
 
 export const DEMO_SEED = 3306;
 const DAY_MS = 86_400_000;
@@ -230,6 +230,7 @@ export function buildShowrooms(seed: number, asOf: Date, village: Village) {
           'Phụ trách bồi mặt quạt.',
           'Phụ trách vẽ và hoàn thiện.',
         ][position],
+        portraitImageId: null as string | null,
         sortOrder: position,
       })),
       certificates: certificates.slice(0, (index + 2) % 4).map((certificate, position) => ({
@@ -457,7 +458,12 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
       categories: [...new Set(workshop.products.map(({ category }) => category))],
       stages: [...STAGES],
       hours: workshop.hours.map((hour) => ({ ...hour, isClosed: false })),
-      artisans: workshop.artisans.map((artisan, sortOrder) => ({ ...artisan, sortOrder })),
+      artisans: workshop.artisans.map(({ name, bio, portrait }, sortOrder) => ({
+        name,
+        bio,
+        portraitImageId: portrait ? workshopImageId(portrait) : null,
+        sortOrder,
+      })),
       certificates: workshop.certificates,
     });
 
@@ -563,11 +569,17 @@ export function buildFixtures(seed: number, asOf: Date, village: Village, profil
     showrooms: [...workshops.showrooms, ...generated],
     products: [...workshops.products, ...generatedProducts],
     batches: [...workshops.batches, ...generatedBatches],
-    hiddenShowroomIds: all
-      .filter(({ showroom }) => !kept.has(showroom.id))
-      .map(({ showroom }) => showroom.id),
-    hiddenProductIds: catalog.products
-      .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
-      .map(({ id }) => id),
+    hiddenShowroomIds: [
+      ...all.filter(({ showroom }) => !kept.has(showroom.id)).map(({ showroom }) => showroom.id),
+      ...Object.keys(RETIRED_WORKSHOPS).map((slug) => fixtureId(`showroom:workshop:${slug}`)),
+    ],
+    hiddenProductIds: [
+      ...catalog.products
+        .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
+        .map(({ id }) => id),
+      ...Object.entries(RETIRED_WORKSHOPS).flatMap(([slug, keys]) =>
+        keys.map((key) => fixtureId(`product:workshop:${slug}:${key}`)),
+      ),
+    ],
   };
 }
