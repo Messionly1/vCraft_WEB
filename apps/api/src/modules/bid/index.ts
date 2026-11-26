@@ -8,5 +8,6 @@ export {
   getAdminMessageContext,
   listBidIdsForRequest,
   listMessagesForAdmin,
+  reviseBid,
   withdrawAllForLockedArtisan,
 } from './bid.service';

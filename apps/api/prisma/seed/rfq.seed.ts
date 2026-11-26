@@ -390,9 +390,9 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           tx.allotment.count({ where: { quoteRequestId: { in: ids } } }),
         ]);
         if (
-          bids === EXPECTED_BIDS &&
-          versions === EXPECTED_VERSIONS &&
-          allotments === EXPECTED_ALLOTMENTS
+          bids >= EXPECTED_BIDS &&
+          versions >= EXPECTED_VERSIONS &&
+          allotments >= EXPECTED_ALLOTMENTS
         )
           return;
         throw new Error('RFQ-12 seed fixtures are incomplete; refusing to create duplicates.');
