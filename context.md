@@ -96,6 +96,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 26/11 | Trí | Ảnh Facebook + quatchangson.vn (đã xin phép): Cô Tuấn thêm 7 sản phẩm, 3 ảnh gallery; 5 tin EVENT có ảnh (`news.seed` gắn media NEWS, bỏ qua khi profile perf). Test chặn ảnh trùng giữa gallery / sản phẩm / tin |
 | 26/11 | Trí | Xưởng K7 đổi thành `xuong-quat-hoa-an`: bỏ nhãn "minh họa", ảnh thật CC BY-SA từ Wikimedia Commons (nguồn ở CREDITS.md). Bỏ 6 ảnh trùng (gallery Từ Tâm 02–06, `thuy-mac.jpg` của Đoàn); assets không còn ảnh trùng md5 |
 | 25/11 | Trí | Chạy thử K3 trên giao diện: form tiến độ không gửi (#97); sau chốt SCR-34 vẫn hiện "Đã chọn 0 / 5.000" (sửa trong #103, file của Huy). #103: `shared/ui` có `useConfirm` (`<dialog>`, Esc / Hủy, `tone: danger`), thay 17 chỗ `window.confirm`; ui-spec v0.5 §3. DB dev có dữ liệu thử của phiên chạy K3 (tài khoản `k3.buyer@demo.vcraft.vn`), `npm run seed` không xóa |
 | 25/11 | Trí | Review lại #74 rồi approve; approve #76, #85, #92, #95 (phần MEDIA `chmod 0755` ảnh công khai), comment #88. Thắng merge cả 8 PR. Mở PR cấp tiêu đề thẻ: `DirectoryCard` / `ProductCard` nhận `headingLevel`, trang chủ dùng `h3`. Tiếp theo: chạy thử K3 trên giao diện |
