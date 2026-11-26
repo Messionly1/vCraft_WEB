@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
+import { newsImages } from './news.data';
 import { CATEGORIES, STAGES } from './prod.seed';
 import {
   buildCatalog,
@@ -260,6 +261,17 @@ describe('buildFixtures demo profile', () => {
       }
     }
     for (const file of files) expect(existsSync(path.join(ASSET_DIR, file))).toBe(true);
+  });
+
+  it('keeps image paths distinct across gallery, product and news roles', () => {
+    const gallery = new Set(workshops.flatMap((workshop) => workshop.gallery));
+    const products = new Set(
+      workshops.flatMap((workshop) => workshop.products.flatMap(({ images }) => images)),
+    );
+    expect({
+      galleryAndProduct: [...gallery].filter((file) => products.has(file)),
+      newsAndWorkshop: newsImages().filter((file) => gallery.has(file) || products.has(file)),
+    }).toEqual({ galleryAndProduct: [], newsAndWorkshop: [] });
   });
 
   it('provides a fictional public workshop with a batch for K7', () => {

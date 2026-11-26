@@ -14,6 +14,7 @@ import {
   storageKeyOf,
   tempDirectory,
 } from '../../src/modules/media/media.storage';
+import { newsImages } from './news.data';
 import {
   DEMO_OWNER_ID,
   IMAGE_POOLS,
@@ -128,7 +129,7 @@ function sourceImage(context: ImageContext, index: number) {
 
 type ImageSource = {
   id: string;
-  context: ImageContext;
+  context: ImageContext | 'NEWS';
   ext: 'jpg' | 'png';
   originalName: string;
   load: () => Promise<Buffer>;
@@ -209,7 +210,11 @@ async function poolSources(): Promise<ImageSource[]> {
 }
 
 function workshopSources(): ImageSource[] {
-  return workshopImages().map(({ file, context }) => ({
+  const sources = [
+    ...workshopImages(),
+    ...newsImages().map((file) => ({ file, context: 'NEWS' as const })),
+  ];
+  return sources.map(({ file, context }) => ({
     id: workshopImageId(file),
     context,
     ext: 'jpg' as const,

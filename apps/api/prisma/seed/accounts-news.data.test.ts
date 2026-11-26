@@ -1,8 +1,11 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createInput } from '../../src/modules/news/news.schemas';
 import { artisans, buyers, DEMO_BUYER_IDS } from './accounts.data';
-import { articles } from './news.data';
-import { fixtureId } from './seed.data';
+import { articles, newsImages } from './news.data';
+import { fixtureId, workshopImageId } from './seed.data';
+import { ASSET_DIR } from './seed.workshops';
 
 describe('demo account fixtures', () => {
   it('provides six stable wholesale buyer IDs and one locked account', () => {
@@ -30,17 +33,28 @@ describe('demo account fixtures', () => {
 });
 
 describe('demo news fixtures', () => {
-  it('covers all four types, with eleven published articles, two pins and one draft', () => {
-    expect(new Set(articles.map((row) => row.id)).size).toBe(12);
+  it('covers all four types, with fourteen published articles, two pins and one draft', () => {
+    expect(new Set(articles.map((row) => row.id)).size).toBe(15);
     expect(new Set(articles.map((row) => row.type)).size).toBe(4);
     expect(articles.filter((row) => row.status === 'DRAFT')).toHaveLength(1);
-    expect(articles.filter((row) => row.status === 'PUBLISHED')).toHaveLength(11);
+    expect(articles.filter((row) => row.status === 'PUBLISHED')).toHaveLength(14);
     expect(articles.filter((row) => row.isPinned)).toHaveLength(2);
     for (const row of articles) {
       expect(row.isPinned && row.daysAgo === null).toBe(false);
       expect(row.daysAgo === null || (row.daysAgo >= 0 && row.daysAgo < 30)).toBe(true);
       expect(row.content.split('\n\n').filter(Boolean).length).toBeGreaterThanOrEqual(2);
-      expect(createInput({ ...row, status: 'PUBLISHED' }).content).toBe(row.content);
+      const images = row.images.map((file) => ({ mediaId: workshopImageId(file), alt: row.title }));
+      expect(createInput({ ...row, status: 'PUBLISHED', images }).content).toBe(row.content);
     }
+  });
+
+  it('uses existing assets and keeps the image count within the news limit', () => {
+    for (const file of newsImages()) expect(existsSync(path.join(ASSET_DIR, file)), file).toBe(true);
+    for (const { images } of articles) expect(images.length).toBeLessThanOrEqual(10);
+    expect(
+      ['hoc-sinh-trai-nghiem', 'pho-di-bo', 'gian-hang-xu-doai'].map(
+        (key) => articles.find(({ id }) => id === fixtureId(`news:${key}`))?.images.length,
+      ),
+    ).toEqual([3, 7, 3]);
   });
 });

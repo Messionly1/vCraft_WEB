@@ -24,14 +24,14 @@
     "workshops/quat-chang-son/press/01-co-tuan.jpg",
     "showroom/02-qcs-49.jpg",
     "workshops/quat-chang-son/press/02-nha-go.jpg",
-    "workshops/quat-chang-son/press/03-quat-ho-guom.jpg",
-    "workshops/quat-chang-son/press/05-quat-tranh-tre.jpg",
+    "workshops/quat-chang-son/fb/gallery-01-nan-in-ten.jpg",
+    "workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg",
     "showroom/07-qcs-40.jpg",
     "showroom/01-qcs-48.jpg",
     "workshops/quat-chang-son/press/06-trai-nghiem.jpg",
     "showroom/03-qcs-50.jpg",
     "showroom/08-qcs-47.jpg",
-    "workshops/quat-chang-son/press/04-quat-trang-tri.jpg",
+    "workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg",
     "showroom/22-qcs-42.jpg"
   ],
   "products": [
@@ -184,12 +184,12 @@
     },
     {
       "key": "minh-hoa",
-      "name": "Quạt giấy trắng in hình minh họa",
+      "name": "Quạt giấy trắng in hình vẽ ngộ nghĩnh",
       "category": "Quạt giấy",
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 40000,
-      "description": "Quạt giấy trắng in các hình minh họa nhỏ, phong cách trẻ trung.",
+      "description": "Quạt giấy trắng in các hình vẽ nhỏ, phong cách trẻ trung.",
       "images": [
         "product/10-qcs-22.jpg"
       ]
@@ -253,6 +253,54 @@
       "description": "Quạt trang trí khổ lớn tông nâu đất, bày trong gian nhà gỗ của xưởng.",
       "images": [
         "workshops/quat-chang-son/press/04-quat-trang-tri.jpg"
+      ]
+    },
+    {
+      "key": "chua-tay-phuong",
+      "name": "Quạt giấy in tranh chùa Tây Phương",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Mặt quạt giấy trắng in nét bút sắt cảnh chùa Tây Phương, ngôi chùa cổ ngay cạnh làng Chàng Sơn.",
+      "images": [
+        "workshops/quat-chang-son/fb/product-chua-tay-phuong.jpg"
+      ]
+    },
+    {
+      "key": "em-be-cuoi-trau",
+      "name": "Quạt giấy dó in tranh em bé cưỡi trâu",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Quạt giấy dó mộc, in hình em bé cưỡi trâu theo lối tranh dân gian, nan tre để màu tự nhiên.",
+      "images": [
+        "workshops/quat-chang-son/fb/product-em-be-cuoi-trau.jpg"
+      ]
+    },
+    {
+      "key": "qua-trai-nghiem",
+      "name": "Quạt giấy dó in chữ làm quà lưu niệm",
+      "category": "Quạt quà tặng in logo",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 25000,
+      "description": "Quạt giấy dó in câu chữ và tên đơn vị theo yêu cầu, hợp làm quà cho đoàn khách tham quan, trải nghiệm.",
+      "images": [
+        "workshops/quat-chang-son/fb/product-qua-trai-nghiem.jpg"
+      ]
+    },
+    {
+      "key": "ky-niem",
+      "name": "Quạt khổ lớn viết chữ kỷ niệm theo yêu cầu",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre",
+      "dimensions": "Khổ lớn, khoảng 1 m",
+      "referencePrice": 350000,
+      "description": "Quạt giấy trắng khổ lớn viết thư pháp đỏ theo nội dung khách đặt, dùng trang trí sự kiện, ngày kỷ niệm.",
+      "images": [
+        "workshops/quat-chang-son/fb/product-ky-niem.jpg"
       ]
     }
   ],

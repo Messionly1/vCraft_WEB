@@ -9,6 +9,7 @@ function article(
   title: string,
   firstParagraph: string,
   secondParagraph: string,
+  images: string[] = [],
 ) {
   return {
     id: fixtureId(`news:${key}`),
@@ -19,6 +20,7 @@ function article(
     isPinned,
     status: daysAgo === null ? ('DRAFT' as const) : ('PUBLISHED' as const),
     content: [firstParagraph, secondParagraph].join('\n\n'),
+    images,
   };
 }
 
@@ -143,4 +145,57 @@ export const articles = [
     'Tổ nghề đang hỏi ý kiến các hộ về một buổi đổi mẫu quạt tại nhà văn hóa. Mỗi xưởng có thể mang tới một mẫu làm tốt và một mẫu còn vướng ở khâu hoàn thiện.',
     'Nhóm chuẩn bị sẽ chốt số bàn sau khi nhận danh sách. Thời gian gặp và cách gửi mẫu sẽ được bổ sung trước khi thông báo đến các hộ.',
   ),
+  article(
+    'hoc-sinh-trai-nghiem',
+    'EVENT',
+    4,
+    'admin1',
+    false,
+    'Học sinh về Chàng Sơn học làm quạt giấy',
+    'Một đoàn học sinh từ nội thành về xưởng Quạt Chàng Sơn của cô Tuấn ở Xóm Đình để tìm hiểu nghề làm quạt. Các em ngồi kín sân nhà gỗ nghe giới thiệu về những công đoạn từ cây tre đến chiếc quạt hoàn chỉnh.',
+    'Sau phần nghe kể, mỗi em được phát một mặt quạt trắng để tự tô vẽ rồi mang về làm kỷ niệm. Nhiều em lần đầu biết một chiếc quạt nhỏ phải qua tay người vót nan, người bồi giấy và người vẽ.',
+    [
+      'news/hoc-sinh-trai-nghiem/01-chup-anh-chung.jpg',
+      'news/hoc-sinh-trai-nghiem/02-nghe-gioi-thieu.jpg',
+      'news/hoc-sinh-trai-nghiem/03-ve-quat.jpg',
+    ],
+  ),
+  article(
+    'pho-di-bo',
+    'EVENT',
+    2,
+    'admin2',
+    false,
+    'Các cô làng quạt Chàng Sơn mang quạt xuống phố đi bộ Hồ Gươm',
+    'Các cô trong làng quạt Chàng Sơn, xã Tây Phương, mặc áo dài nhiều màu và cầm quạt giấy tham gia đoàn diễu hành trên phố đi bộ quanh Hồ Gươm. Tấm biển tên làng đi đầu, theo sau là hàng quạt mở rộng đủ sắc đỏ, vàng, xanh.',
+    'Dọc đường, đoàn dừng lại múa quạt và chụp ảnh cùng người đi dạo. Mỗi chuyến xuống phố như vậy giúp quạt Chàng Sơn được nhiều người biết đến hơn ngoài làng.',
+    [
+      'news/pho-di-bo/01-doan-ao-dai.jpg',
+      'news/pho-di-bo/02-bien-ten-lang.jpg',
+      'news/pho-di-bo/03-mua-quat.jpg',
+      'news/pho-di-bo/04-dan-doan.jpg',
+      'news/pho-di-bo/05-tren-pho.jpg',
+      'news/pho-di-bo/06-hai-co.jpg',
+      'news/pho-di-bo/07-ao-dai-vang.jpg',
+    ],
+  ),
+  article(
+    'gian-hang-xu-doai',
+    'EVENT',
+    9,
+    'admin1',
+    false,
+    'Gian hàng Quạt Chàng Sơn – Sắc màu xứ Đoài mời khách tự vẽ quạt',
+    'Tại Lễ hội Thiết kế Sáng tạo Hà Nội 2026 ở quảng trường phía Đông hồ Hoàn Kiếm, gian hàng Quạt Chàng Sơn – Sắc màu xứ Đoài dựng phông tranh làng quê với mái đình và chiếc quạt lớn làm nền chụp ảnh. Trên bàn, các bạn trẻ ngồi tô màu lên mặt quạt trắng theo ý mình.',
+    'Khách ghé gian hàng có thể chọn quạt giấy, quạt vải bày sẵn hoặc đặt quạt in chữ, in tranh làm quà. Những chiếc quạt vẽ xong được hong khô ngay tại chỗ để khách mang về.',
+    [
+      'news/gian-hang-xu-doai/01-ve-quat.jpg',
+      'news/gian-hang-xu-doai/02-khach-chon-quat.jpg',
+      'news/gian-hang-xu-doai/03-chup-anh.jpg',
+    ],
+  ),
 ];
+
+export function newsImages(): string[] {
+  return [...new Set(articles.flatMap(({ images }) => images))];
+}

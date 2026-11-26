@@ -160,6 +160,33 @@ Giấy phép: https://creativecommons.org/licenses/by-sa/4.0/
 
 `workshop.json` dùng lại các ảnh ở `showroom/`, `product/`, `milestone/` (nguồn ở bảng đầu tệp). Tên sản phẩm do nhóm đặt theo nội dung từng ảnh; giá tham khảo là ước lượng của nhóm. Thông tin xưởng lấy từ quatchangson.vn và bài "Người đem làn gió mới đến quạt Chàng Sơn" (Báo Nhân Dân).
 
+## Ảnh từ trang Facebook Quạt Chàng Sơn (26/11/2026)
+
+Nguồn: https://www.facebook.com/quatchangson.vn/, đã xin phép (Trí liên hệ, 26/11), một số ảnh có logo của đơn vị chụp.
+
+| Tệp | Tệp tải về |
+|---|---|
+| `workshops/quat-chang-son/fb/gallery-01-nan-in-ten.jpg` | 873603565_1635232824963546_4195265379350317258_n.jpg |
+| `workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg` | 917373799_1657642322722596_6977458451879121009_n.jpg |
+| `workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg` | 847917309_1633129805173848_3933743446675098829_n.jpg |
+| `workshops/quat-chang-son/fb/product-chua-tay-phuong.jpg` | 921035466_1657642489389246_5427296191124458198_n.jpg |
+| `workshops/quat-chang-son/fb/product-em-be-cuoi-trau.jpg` | 855213882_1644131347407027_2222330957275208375_n.jpg |
+| `workshops/quat-chang-son/fb/product-qua-trai-nghiem.jpg` | 855449011_1644131297407032_4109500637672066327_n.jpg |
+| `workshops/quat-chang-son/fb/product-ky-niem.jpg` | 853711530_1633129978507164_1851588857890721617_n.jpg |
+| `news/hoc-sinh-trai-nghiem/01-chup-anh-chung.jpg` | 848631823_1633130081840487_9160543879153272397_n.jpg |
+| `news/hoc-sinh-trai-nghiem/02-nghe-gioi-thieu.jpg` | 854036081_1633130165173812_8220421931224990035_n.jpg |
+| `news/hoc-sinh-trai-nghiem/03-ve-quat.jpg` | 861854316_1633133568506805_1072392295290583473_n.jpg |
+| `news/pho-di-bo/01-doan-ao-dai.jpg` | 917009198_1656563166163845_1079023940607081000_n.jpg |
+| `news/pho-di-bo/02-bien-ten-lang.jpg` | 917341678_1656563412830487_4976563774763161386_n.jpg |
+| `news/pho-di-bo/03-mua-quat.jpg` | 917009197_1656563056163856_3038293591639849524_n.jpg |
+| `news/pho-di-bo/04-dan-doan.jpg` | 915675388_1656563282830500_1150295236983552568_n.jpg |
+| `news/pho-di-bo/05-tren-pho.jpg` | 913120512_1653474243139404_8778699011198184623_n.jpg |
+| `news/pho-di-bo/06-hai-co.jpg` | 920233297_1656563409497154_4945176050764344398_n.jpg |
+| `news/pho-di-bo/07-ao-dai-vang.jpg` | 917138141_1656563302830498_8091523026580926146_n.jpg |
+| `news/gian-hang-xu-doai/01-ve-quat.jpg` | 904492477_1647393617080800_1890338103718424431_n.jpg |
+| `news/gian-hang-xu-doai/02-khach-chon-quat.jpg` | 921546274_1657642549389240_4803961401429400965_n.jpg |
+| `news/gian-hang-xu-doai/03-chup-anh.jpg` | 920856935_1657642216055940_3583089607384673950_n.jpg |
+
 ## Ảnh và thông tin từ báo chí (24/11/2026)
 
 Dùng cho đồ án theo quyết định của nhóm; ảnh có thể còn dấu (watermark) của tòa soạn. Bài nguồn:
