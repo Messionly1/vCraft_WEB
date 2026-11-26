@@ -285,6 +285,12 @@ describe('TASK-RFQ-03 API', () => {
     expect(owner.body.attachments).toEqual([expect.objectContaining({ id: asset.id })]);
     expect(owner.body.budget).toBe(987654321);
 
+    const otherBuyer = await request(app).get(`/api/v1/quote-requests/${id}`).set('Authorization', `Bearer ${otherBuyerToken}`).expect(200);
+    expect(otherBuyer.body.viewerClass).toBe('V7');
+    for (const key of ['attachments', 'budget', 'buyerContact', 'myBid', 'bids', 'messages', 'bidVersions']) {
+      expect(otherBuyer.body).not.toHaveProperty(key);
+    }
+
     const artisan = await request(app).get(`/api/v1/quote-requests/${id}`).set('Authorization', `Bearer ${artisanToken}`).expect(200);
     expect(artisan.body.viewerClass).toBe('V4');
     expect(artisan.body).not.toHaveProperty('buyerContact');
