@@ -391,6 +391,7 @@ describe('TASK-RFQ-03 API', () => {
   });
 
   it('serializes a Sent edit against the first-bid ST-03 lock so only one wins', async () => {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
     const draft = await createDraft();
     const path = `/api/v1/quote-requests/${draft.body.id}`;
     const published = await request(app)
@@ -439,6 +440,7 @@ describe('TASK-RFQ-03 API', () => {
         where: { quoteRequestId: draft.body.id, transitionCode: 'ST-03' },
       }),
     ).toBe(1);
+    }
   });
 
   it('deletes only Draft, its ST-01 history and attachment without touching another request', async () => {

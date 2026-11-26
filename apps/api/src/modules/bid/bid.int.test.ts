@@ -676,6 +676,7 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
   });
 
   it('serializes a concurrent accept and account lock so exactly one bid transition commits', async () => {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
     const lockTargetArtisan = await identity('ARTISAN', 'BID04 accept race');
     const quoteRequest = await createQuoteRequest();
     const bid = await submit(
@@ -712,6 +713,7 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
       expect(storedBid.status).toBe('WITHDRAWN');
       expect(storedBid.allotment).toBeNull();
       expect(outcomeHistory[0]?.transitionCode).toBe('ST-14');
+    }
     }
   });
 });
