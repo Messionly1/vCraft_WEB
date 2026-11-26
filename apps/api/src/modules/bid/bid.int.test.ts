@@ -170,7 +170,9 @@ afterAll(async () => {
       await prisma.showroom.deleteMany({ where: { ownerId: { in: userIds } } });
       await prisma.artisanProfile.deleteMany({ where: { userId: { in: userIds } } });
       // AuditLog is append-only and references its actor; retain the Admin fixture that authored lock tests.
-      await prisma.user.deleteMany({ where: { id: { in: userIds.filter((id) => id !== adminId) } } });
+      await prisma.user.deleteMany({
+        where: { id: { in: userIds.filter((id) => id !== adminId) } },
+      });
     }
   } finally {
     await redis.quit().catch(() => undefined);
@@ -444,7 +446,9 @@ describe('TASK-BID-01 write operations', () => {
         expect(response.status).toBe(403);
         expect(response.body.code).toBe('ERR-AUTH-08');
         expect(await prisma.bidVersion.count({ where: { bidId: created.body.id } })).toBe(1);
-        expect(await prisma.bid.findUniqueOrThrow({ where: { id: created.body.id } })).toMatchObject({
+        expect(
+          await prisma.bid.findUniqueOrThrow({ where: { id: created.body.id } }),
+        ).toMatchObject({
           status: 'SUBMITTED',
         });
       } finally {
@@ -535,12 +539,19 @@ describe('TASK-BID-01 sealed reads', () => {
   it('returns RFQ detail fields for V2, V3, V5 and V6 through the JSON API', async () => {
     const quote = await createQuoteRequest();
     const first = await submit(quote.id, artisanAToken, validBid({ quantity: 500 }));
-    const second = await submit(quote.id, artisanBToken, validBid({ unitPrice: 14_000, quantity: 100 }));
+    const second = await submit(
+      quote.id,
+      artisanBToken,
+      validBid({ unitPrice: 14_000, quantity: 100 }),
+    );
     expect(first.status).toBe(201);
     expect(second.status).toBe(201);
     const detailPath = `/api/v1/quote-requests/${quote.id}`;
 
-    const openAdmin = await request(app).get(detailPath).set('Authorization', `Bearer ${adminToken}`).expect(200);
+    const openAdmin = await request(app)
+      .get(detailPath)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
     expect(openAdmin.body.viewerClass).toBe('V5');
     expect(openAdmin.body.attachments).toBeDefined();
     expect(openAdmin.body).not.toHaveProperty('buyerContact');
@@ -559,16 +570,41 @@ describe('TASK-BID-01 sealed reads', () => {
       request(app).get(detailPath).set('Authorization', `Bearer ${adminToken}`),
     ]);
     expect(winnerDetail.status).toBe(200);
-    expect(winnerDetail.body).toMatchObject({ viewerClass: 'V2', buyerContact: { email: expect.stringContaining('@') }, myBid: { id: first.body.id, status: 'ACCEPTED', currentVersion: 1, unitPrice: 12_000, quantity: 500, allotmentId: expect.any(String) } });
+    expect(winnerDetail.body).toMatchObject({
+      viewerClass: 'V2',
+      buyerContact: { email: expect.stringContaining('@') },
+      myBid: {
+        id: first.body.id,
+        status: 'ACCEPTED',
+        currentVersion: 1,
+        unitPrice: 12_000,
+        quantity: 500,
+        allotmentId: expect.any(String),
+      },
+    });
     expect(winnerDetail.body.myBid).not.toHaveProperty('versions');
     expect(otherBidderDetail.status).toBe(200);
-    expect(otherBidderDetail.body).toMatchObject({ viewerClass: 'V3', myBid: { id: second.body.id, status: 'REJECTED', currentVersion: 1, unitPrice: 14_000, quantity: 100 } });
+    expect(otherBidderDetail.body).toMatchObject({
+      viewerClass: 'V3',
+      myBid: {
+        id: second.body.id,
+        status: 'REJECTED',
+        currentVersion: 1,
+        unitPrice: 14_000,
+        quantity: 100,
+      },
+    });
     expect(otherBidderDetail.body).not.toHaveProperty('buyerContact');
     expect(closedAdmin.status).toBe(200);
     expect(closedAdmin.body.viewerClass).toBe('V6');
     expect(closedAdmin.body.buyerContact.email).toContain('@');
     expect(closedAdmin.body).not.toHaveProperty('myBid');
-    for (const response of [winnerDetail.body, otherBidderDetail.body, openAdmin.body, closedAdmin.body]) {
+    for (const response of [
+      winnerDetail.body,
+      otherBidderDetail.body,
+      openAdmin.body,
+      closedAdmin.body,
+    ]) {
       expect(response).not.toHaveProperty('bids');
       expect(response).not.toHaveProperty('messages');
       expect(response).not.toHaveProperty('bidVersions');
@@ -582,10 +618,20 @@ describe('TASK-BID-01 sealed reads', () => {
     expect(
       (await request(app).get(path).set('Authorization', `Bearer ${artisanAToken}`)).status,
     ).toBe(200);
-    const artisanDetail = await request(app).get(path).set('Authorization', `Bearer ${artisanAToken}`);
+    const artisanDetail = await request(app)
+      .get(path)
+      .set('Authorization', `Bearer ${artisanAToken}`);
     const buyerDetail = await request(app).get(path).set('Authorization', `Bearer ${buyerToken}`);
     expect(buyerDetail.status).toBe(200);
-    expect(artisanDetail.body.versions[0]).toMatchObject({ versionNo: 1, unitPrice: 12_000, quantity: 300, totalAmount: 3_600_000, note: expect.any(String), sampleImages: [], isCurrent: true });
+    expect(artisanDetail.body.versions[0]).toMatchObject({
+      versionNo: 1,
+      unitPrice: 12_000,
+      quantity: 300,
+      totalAmount: 3_600_000,
+      note: expect.any(String),
+      sampleImages: [],
+      isCurrent: true,
+    });
     expect(buyerDetail.body.versions).toEqual(artisanDetail.body.versions);
     expect(artisanDetail.body).not.toHaveProperty('buyerContact');
     expect(
@@ -609,7 +655,14 @@ describe('TASK-BID-01 sealed reads', () => {
       .get(`/api/v1/quote-requests/${quote.id}/bids?sort=unit_price`)
       .set('Authorization', `Bearer ${buyerToken}`);
     expect(comparison.status).toBe(200);
-    expect(comparison.body.items[0]).toMatchObject({ artisan: { id: expect.any(String), name: expect.any(String) }, status: 'SUBMITTED', currentVersion: 1, unitPrice: 10_000, quantity: 200, totalAmount: 2_000_000 });
+    expect(comparison.body.items[0]).toMatchObject({
+      artisan: { id: expect.any(String), name: expect.any(String) },
+      status: 'SUBMITTED',
+      currentVersion: 1,
+      unitPrice: 10_000,
+      quantity: 200,
+      totalAmount: 2_000_000,
+    });
     expect(comparison.body.items[0]).not.toHaveProperty('sampleImages');
     expect(comparison.body.items.map((item: { unitPrice: number }) => item.unitPrice)).toEqual([
       10_000, 15_000,
@@ -618,8 +671,20 @@ describe('TASK-BID-01 sealed reads', () => {
       .get(`/api/v1/quote-requests/${quote.id}/bids`)
       .set('Authorization', `Bearer ${otherBuyerToken}`);
     expect(denied.body.code).toBe('ERR-RFQ-15');
-    expect((await request(app).get(`/api/v1/quote-requests/${quote.id}/bids`).set('Authorization', `Bearer ${artisanAToken}`)).body.code).toBe('ERR-AUTH-03');
-    expect((await request(app).get(`/api/v1/quote-requests/${quote.id}/bids`).set('Authorization', `Bearer ${adminToken}`)).body.code).toBe('ERR-AUTH-03');
+    expect(
+      (
+        await request(app)
+          .get(`/api/v1/quote-requests/${quote.id}/bids`)
+          .set('Authorization', `Bearer ${artisanAToken}`)
+      ).body.code,
+    ).toBe('ERR-AUTH-03');
+    expect(
+      (
+        await request(app)
+          .get(`/api/v1/quote-requests/${quote.id}/bids`)
+          .set('Authorization', `Bearer ${adminToken}`)
+      ).body.code,
+    ).toBe('ERR-AUTH-03');
     expect((await request(app).get(`/api/v1/quote-requests/${quote.id}/bids`)).status).toBe(401);
 
     const mine = await request(app)
@@ -638,11 +703,7 @@ describe('TASK-BID-01 sealed reads', () => {
     const quote = await createQuoteRequest();
     const valid = await submit(quote.id, artisanAToken);
     const missingShowroom = await identity('ARTISAN', 'BID01 missing showroom');
-    const hidden = await submit(
-      quote.id,
-      missingShowroom.token,
-      validBid({ unitPrice: 13_000 }),
-    );
+    const hidden = await submit(quote.id, missingShowroom.token, validBid({ unitPrice: 13_000 }));
     expect(hidden.status).toBe(201);
     await prisma.showroom.delete({ where: { ownerId: missingShowroom.id } });
     const missingVersionOwner = await identity('ARTISAN', 'BID01 missing version');
@@ -675,7 +736,11 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
     expect(secondRequest.buyerId).not.toBe(firstRequest.buyerId);
     const firstBid = await submit(firstRequest.id, lockTargetArtisan.token);
     const secondBid = await submit(secondRequest.id, lockTargetArtisan.token);
-    const acceptedBid = await submit(acceptedRequest.id, lockTargetArtisan.token, validBid({ quantity: 500 }));
+    const acceptedBid = await submit(
+      acceptedRequest.id,
+      lockTargetArtisan.token,
+      validBid({ quantity: 500 }),
+    );
     expect(firstBid.status).toBe(201);
     expect(secondBid.status).toBe(201);
     expect(acceptedBid.status).toBe(201);
@@ -683,21 +748,28 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
       where: { id: { in: [firstBid.body.id, secondBid.body.id] } },
       select: { quoteRequestId: true, quoteRequest: { select: { buyerId: true } } },
     });
-    expect(submittedOwners).toEqual(expect.arrayContaining([
-      { quoteRequestId: firstRequest.id, quoteRequest: { buyerId } },
-      { quoteRequestId: secondRequest.id, quoteRequest: { buyerId: otherBuyerId } },
-    ]));
-    await request(app).post(`/api/v1/quote-requests/${acceptedRequest.id}/accept`)
+    expect(submittedOwners).toEqual(
+      expect.arrayContaining([
+        { quoteRequestId: firstRequest.id, quoteRequest: { buyerId } },
+        { quoteRequestId: secondRequest.id, quoteRequest: { buyerId: otherBuyerId } },
+      ]),
+    );
+    await request(app)
+      .post(`/api/v1/quote-requests/${acceptedRequest.id}/accept`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({ selections: [{ bidId: acceptedBid.body.id, seenVersion: 1 }] })
       .expect(200);
-    const acceptedAllotment = await prisma.allotment.findUniqueOrThrow({ where: { bidId: acceptedBid.body.id } });
+    const acceptedAllotment = await prisma.allotment.findUniqueOrThrow({
+      where: { bidId: acceptedBid.body.id },
+    });
 
-    await request(app).post(`/api/v1/admin/users/${lockTargetArtisan.id}/lock`)
+    await request(app)
+      .post(`/api/v1/admin/users/${lockTargetArtisan.id}/lock`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ reason: 'Vi phạm quy định của sàn.' })
       .expect(200);
-    const losingAccept = await request(app).post(`/api/v1/quote-requests/${firstRequest.id}/accept`)
+    const losingAccept = await request(app)
+      .post(`/api/v1/quote-requests/${firstRequest.id}/accept`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({ selections: [{ bidId: firstBid.body.id, seenVersion: 1 }] });
     expect(losingAccept.body.code).toBe('ERR-RFQ-12');
@@ -705,67 +777,84 @@ describe('TASK-BID-04 withdrawals on account lock', () => {
     const [withdrawnA, withdrawnB, acceptedAfter] = await Promise.all([
       prisma.bid.findUniqueOrThrow({ where: { id: firstBid.body.id } }),
       prisma.bid.findUniqueOrThrow({ where: { id: secondBid.body.id } }),
-      prisma.bid.findUniqueOrThrow({ where: { id: acceptedBid.body.id }, include: { allotment: true } }),
+      prisma.bid.findUniqueOrThrow({
+        where: { id: acceptedBid.body.id },
+        include: { allotment: true },
+      }),
     ]);
     expect(withdrawnA.status).toBe('WITHDRAWN');
     expect(withdrawnB.status).toBe('WITHDRAWN');
     expect(acceptedAfter.status).toBe('ACCEPTED');
     expect(acceptedAfter.allotment).toMatchObject({ id: acceptedAllotment.id, status: 'AWARDED' });
-    expect((await prisma.quoteRequest.findUniqueOrThrow({ where: { id: firstRequest.id } })).bidCount).toBe(0);
-    expect((await prisma.quoteRequest.findUniqueOrThrow({ where: { id: secondRequest.id } })).bidCount).toBe(0);
-    const history = await prisma.statusHistory.findMany({ where: { entityId: { in: [firstBid.body.id, secondBid.body.id] }, transitionCode: 'ST-14' } });
+    expect(
+      (await prisma.quoteRequest.findUniqueOrThrow({ where: { id: firstRequest.id } })).bidCount,
+    ).toBe(0);
+    expect(
+      (await prisma.quoteRequest.findUniqueOrThrow({ where: { id: secondRequest.id } })).bidCount,
+    ).toBe(0);
+    const history = await prisma.statusHistory.findMany({
+      where: { entityId: { in: [firstBid.body.id, secondBid.body.id] }, transitionCode: 'ST-14' },
+    });
     expect(history).toHaveLength(2);
-    expect(history.every((event) => event.actorId === null && event.reason === 'Tài khoản hộ bị khóa')).toBe(true);
+    expect(
+      history.every((event) => event.actorId === null && event.reason === 'Tài khoản hộ bị khóa'),
+    ).toBe(true);
     const lockNotifications = await prisma.notification.findMany({
       where: { type: 'NTF_04', quoteRequestId: { in: [firstRequest.id, secondRequest.id] } },
       select: { recipientId: true, quoteRequestId: true },
     });
-    expect(lockNotifications.map(({ recipientId, quoteRequestId }) => `${recipientId}:${quoteRequestId}`).sort())
-      .toEqual([
-        `${buyerId}:${firstRequest.id}`,
-        `${otherBuyerId}:${secondRequest.id}`,
-      ].sort());
+    expect(
+      lockNotifications
+        .map(({ recipientId, quoteRequestId }) => `${recipientId}:${quoteRequestId}`)
+        .sort(),
+    ).toEqual([`${buyerId}:${firstRequest.id}`, `${otherBuyerId}:${secondRequest.id}`].sort());
   });
 
   it('serializes a concurrent accept and account lock so exactly one bid transition commits', async () => {
     for (let attempt = 0; attempt < 20; attempt += 1) {
-    const lockTargetArtisan = await identity('ARTISAN', 'BID04 accept race');
-    const quoteRequest = await createQuoteRequest();
-    const bid = await submit(
-      quoteRequest.id,
-      lockTargetArtisan.token,
-      validBid({ quantity: 500 }),
-    );
-    expect(bid.status).toBe(201);
+      const lockTargetArtisan = await identity('ARTISAN', 'BID04 accept race');
+      const quoteRequest = await createQuoteRequest();
+      const bid = await submit(
+        quoteRequest.id,
+        lockTargetArtisan.token,
+        validBid({ quantity: 500 }),
+      );
+      expect(bid.status).toBe(201);
 
-    const [acceptResponse, lockResponse] = await Promise.all([
-      request(app).post(`/api/v1/quote-requests/${quoteRequest.id}/accept`)
-        .set('Authorization', `Bearer ${buyerToken}`)
-        .send({ selections: [{ bidId: bid.body.id, seenVersion: 1 }] }),
-      request(app).post(`/api/v1/admin/users/${lockTargetArtisan.id}/lock`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ reason: 'Vi phạm quy định của sàn.' }),
-    ]);
+      const [acceptResponse, lockResponse] = await Promise.all([
+        request(app)
+          .post(`/api/v1/quote-requests/${quoteRequest.id}/accept`)
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .send({ selections: [{ bidId: bid.body.id, seenVersion: 1 }] }),
+        request(app)
+          .post(`/api/v1/admin/users/${lockTargetArtisan.id}/lock`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ reason: 'Vi phạm quy định của sàn.' }),
+      ]);
 
-    expect(lockResponse.status).toBe(200);
-    const storedBid = await prisma.bid.findUniqueOrThrow({
-      where: { id: bid.body.id },
-      include: { allotment: true },
-    });
-    const outcomeHistory = await prisma.statusHistory.findMany({
-      where: { entityType: 'BID', entityId: bid.body.id, transitionCode: { in: ['ST-14', 'ST-16'] } },
-    });
-    expect(outcomeHistory).toHaveLength(1);
-    if (acceptResponse.status === 200) {
-      expect(storedBid.status).toBe('ACCEPTED');
-      expect(storedBid.allotment).toMatchObject({ status: 'AWARDED' });
-      expect(outcomeHistory[0]?.transitionCode).toBe('ST-16');
-    } else {
-      expect(acceptResponse.body.code).toBe('ERR-RFQ-12');
-      expect(storedBid.status).toBe('WITHDRAWN');
-      expect(storedBid.allotment).toBeNull();
-      expect(outcomeHistory[0]?.transitionCode).toBe('ST-14');
-    }
+      expect(lockResponse.status).toBe(200);
+      const storedBid = await prisma.bid.findUniqueOrThrow({
+        where: { id: bid.body.id },
+        include: { allotment: true },
+      });
+      const outcomeHistory = await prisma.statusHistory.findMany({
+        where: {
+          entityType: 'BID',
+          entityId: bid.body.id,
+          transitionCode: { in: ['ST-14', 'ST-16'] },
+        },
+      });
+      expect(outcomeHistory).toHaveLength(1);
+      if (acceptResponse.status === 200) {
+        expect(storedBid.status).toBe('ACCEPTED');
+        expect(storedBid.allotment).toMatchObject({ status: 'AWARDED' });
+        expect(outcomeHistory[0]?.transitionCode).toBe('ST-16');
+      } else {
+        expect(acceptResponse.body.code).toBe('ERR-RFQ-12');
+        expect(storedBid.status).toBe('WITHDRAWN');
+        expect(storedBid.allotment).toBeNull();
+        expect(outcomeHistory[0]?.transitionCode).toBe('ST-14');
+      }
     }
   });
 });
@@ -854,9 +943,7 @@ describe('TASK-BID-06 bid discussion', () => {
       sender: { id: buyerId, role: 'BUYER' },
       images: [],
     });
-    const page = await request(app)
-      .get(path)
-      .set('Authorization', `Bearer ${artisanAToken}`);
+    const page = await request(app).get(path).set('Authorization', `Bearer ${artisanAToken}`);
     expect(page.status).toBe(200);
     expect(page.body.items[0]).not.toHaveProperty('unitPrice');
     expect(page.body.items[0]).not.toHaveProperty('versions');
@@ -867,15 +954,17 @@ describe('TASK-BID-06 bid discussion', () => {
       items: [{ id: sent.body.id, content: 'Tôi muốn xác nhận loại giấy.' }],
     });
     expect(
-      (await prisma.notification.findMany({ where: { quoteRequestId: quote.id, type: 'NTF_05' } })),
+      await prisma.notification.findMany({ where: { quoteRequestId: quote.id, type: 'NTF_05' } }),
     ).toMatchObject([{ recipientId: artisanAId }]);
 
-    const denied = await request(app)
-      .get(path)
-      .set('Authorization', `Bearer ${artisanBToken}`);
+    const denied = await request(app).get(path).set('Authorization', `Bearer ${artisanBToken}`);
     expect(denied.body.code).toBe('ERR-BID-10');
-    expect((await request(app).get(path).set('Authorization', `Bearer ${otherBuyerToken}`)).body.code).toBe('ERR-BID-10');
-    expect((await request(app).get(path).set('Authorization', `Bearer ${adminToken}`)).body.code).toBe('ERR-AUTH-03');
+    expect(
+      (await request(app).get(path).set('Authorization', `Bearer ${otherBuyerToken}`)).body.code,
+    ).toBe('ERR-BID-10');
+    expect(
+      (await request(app).get(path).set('Authorization', `Bearer ${adminToken}`)).body.code,
+    ).toBe('ERR-AUTH-03');
     expect((await request(app).get(path)).status).toBe(401);
     const empty = await request(app)
       .post(path)
