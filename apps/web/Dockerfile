@@ -15,7 +15,7 @@ COPY --from=build /app/apps/web/dist/ /usr/share/nginx/html/
 COPY deploy/nginx/ /etc/nginx/vcraft/
 ENV NGINX_MODE=https NGINX_ENVSUBST_FILTER=^DOMAIN$
 RUN printf '%s\n' 'case "${NGINX_MODE:-https}" in' \
-    '  http|https) export NGINX_ENVSUBST_TEMPLATE_DIR="/etc/nginx/vcraft/$NGINX_MODE" ;;' \
-    '  *) echo "NGINX_MODE must be http or https" >&2; exit 1 ;;' \
+    '  http|https|tunnel) export NGINX_ENVSUBST_TEMPLATE_DIR="/etc/nginx/vcraft/$NGINX_MODE" ;;' \
+    '  *) echo "NGINX_MODE must be http, https or tunnel" >&2; exit 1 ;;' \
     'esac' > /docker-entrypoint.d/19-mode.envsh \
     && chmod +x /docker-entrypoint.d/19-mode.envsh

@@ -125,3 +125,21 @@ curl.exe -fsS http://localhost/api/v1/health
 ```
 
 Mở `http://localhost`, chọn một xưởng có ảnh rồi tải lại trang showroom. Kiểm tra ảnh từ `/media/` tải thành công. Đăng nhập và tải lại trang một lần nữa để kiểm tra phiên.
+
+### Khôi phục dữ liệu demo
+
+Ngay sau lần seed đầu tiên, trước khi cho người dùng thao tác, lưu cơ sở dữ liệu và ảnh vào `deploy/snapshots/initial/`. Chạy từ thư mục gốc của repo.
+
+| Thao tác | Bash (VPS) | PowerShell (laptop) |
+| --- | --- | --- |
+| Lưu bản ban đầu | `bash deploy/demo-snapshot.sh` | `.\deploy\demo-snapshot.ps1` |
+| Khôi phục trước buổi demo | `bash deploy/demo-restore.sh` | `.\deploy\demo-restore.ps1` |
+
+Cả hai lệnh nhận tên bản lưu làm đối số, mặc định là `initial`. Khôi phục sẽ đưa cả ảnh và nhật ký về thời điểm lưu, đồng thời xóa phiên đăng nhập và bộ nhớ đệm Redis. Mục tiêu với dữ liệu demo là ≤ 5 phút (NFR-11). Chạy thử trên thiết bị demo và xem số giây in ra sau khi kiểm tra sức khỏe API thành công.
+
+### Dự phòng: Cloudflare Tunnel từ laptop
+
+1. DNS của tên miền demo phải do Cloudflare quản lý. Trên laptop, chuẩn bị cùng phiên bản mã nguồn, sao chép thư mục `deploy/snapshots/initial/` từ VPS và tạo `deploy/.env.prod`. Giữ nguyên `DOMAIN`, `PUBLIC_BASE_URL=https://${DOMAIN}`, `COOKIE_SECURE=true` và `TRUST_PROXY=1`.
+2. Trong bảng điều khiển Cloudflare Zero Trust, tạo một named tunnel cho laptop. Dán token vào `TUNNEL_TOKEN` trong `deploy/.env.prod` đặt `NGINX_MODE=tunnel` và `WEB_BIND=127.0.0.1` (chỉ cloudflared vào được nginx, máy trong LAN không gửi được `CF-Connecting-IP` giả). Từ thư mục gốc chạy `docker compose -f docker-compose.prod.yml --profile tunnel up -d --wait`. Nếu laptop đã có web image từ bản triển khai cũ, build lại bằng `docker compose -f docker-compose.prod.yml build web` trước khi khởi động.
+3. Khi chuyển từ VPS, ghi lại IP rồi xóa bản ghi A của `DOMAIN` trên Cloudflare. Trong tunnel, thêm public hostname đúng bằng giá trị `DOMAIN`, chọn dịch vụ HTTP và URL `http://web:80`. Kiểm tra DNS có bản ghi CNAME của hostname này trỏ tới `<tunnel-id>.cfargotunnel.com`. Cloudflare tiếp nhận HTTPS và chuyển tiếp qua tunnel đến nginx.
+4. Bản `initial` là dữ liệu ngay sau seed. Muốn mang theo dữ liệu mới nhất thì chạy `bash deploy/demo-snapshot.sh <tên>` trên VPS ngay trước buổi demo, sao chép `deploy/snapshots/<tên>/` sang laptop rồi khôi phục bằng tên đó. Chạy `.\deploy\demo-restore.ps1 [<tên>]` trên laptop, rồi quét thử một mã QR đã in bằng điện thoại. Mã vẫn dùng được vì URL công khai giữ nguyên. Để quay về VPS, gỡ public hostname và bản ghi CNAME của tunnel, rồi tạo lại bản ghi A với IP đã lưu.

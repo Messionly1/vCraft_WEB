@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
+import { newsImages } from './news.data';
 import { CATEGORIES, STAGES } from './prod.seed';
 import {
   buildCatalog,
@@ -15,7 +16,13 @@ import {
   fixtureId,
   seedProfile,
 } from './seed.data';
-import { ASSET_DIR, K7_WORKSHOP, loadWorkshops, workshopImages } from './seed.workshops';
+import {
+  ASSET_DIR,
+  K7_WORKSHOP,
+  loadWorkshops,
+  RETIRED_WORKSHOPS,
+  workshopImages,
+} from './seed.workshops';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
 const village = { lat: 21.0346, lng: 105.6054, radiusKm: 5 };
@@ -223,7 +230,10 @@ describe('buildFixtures demo profile', () => {
     expect(demo.showrooms.filter(({ user }) => user.status === 'LOCKED')).toHaveLength(1);
     expect(demo.showrooms.filter(({ showroom }) => showroom.status === 'DRAFT')).toHaveLength(1);
     expect(demo.showrooms.some(({ user }) => user.id === DEMO_OWNER_ID)).toBe(true);
-    expect(demo.hiddenShowroomIds).toHaveLength(showrooms.length - 2);
+    expect(demo.hiddenShowroomIds).toHaveLength(
+      showrooms.length - 2 + Object.keys(RETIRED_WORKSHOPS).length,
+    );
+    expect(demo.hiddenShowroomIds).toContain(fixtureId('showroom:workshop:xuong-hoa-an-minh-hoa'));
     for (const { showroom, gallery, categories, stages } of visible) {
       expect(slugify(showroom.name)).toBe(showroom.slug);
       expect(showroom.story.length).toBeGreaterThanOrEqual(50);
@@ -253,10 +263,23 @@ describe('buildFixtures demo profile', () => {
     for (const file of files) expect(existsSync(path.join(ASSET_DIR, file))).toBe(true);
   });
 
+  it('keeps image paths distinct across gallery, product and news roles', () => {
+    const gallery = new Set(workshops.flatMap((workshop) => workshop.gallery));
+    const products = new Set(
+      workshops.flatMap((workshop) => workshop.products.flatMap(({ images }) => images)),
+    );
+    expect({
+      galleryAndProduct: [...gallery].filter((file) => products.has(file)),
+      newsAndWorkshop: newsImages().filter((file) => gallery.has(file) || products.has(file)),
+    }).toEqual({ galleryAndProduct: [], newsAndWorkshop: [] });
+  });
+
   it('provides a fictional public workshop with a batch for K7', () => {
     const workshop = workshops.find(({ slug }) => slug === K7_WORKSHOP.slug)!;
-    expect(workshop.name).toContain('(minh họa)');
-    expect(workshop.gallery.every((file) => file.startsWith(`workshops/${K7_WORKSHOP.slug}/`))).toBe(true);
+    expect(workshop.source).toContain('hư cấu');
+    expect(
+      workshop.gallery.every((file) => file.startsWith(`workshops/${K7_WORKSHOP.slug}/`)),
+    ).toBe(true);
     const fixture = visible.find(({ showroom }) => showroom.name === workshop.name)!;
     expect(fixture.showroom.status).toBe('PUBLISHED');
     const batchId = fixtureId(`batch:workshop:${K7_WORKSHOP.slug}:${K7_WORKSHOP.batch}`);

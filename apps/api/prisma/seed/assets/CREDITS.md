@@ -69,11 +69,6 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | Tệp | Nguồn trên quattutam.vn/wp-content/uploads/ |
 |---|---|
 | `workshops/quat-tu-tam/gallery/01.jpg` | 20191103_140647_IMG_1248-scaled.jpg |
-| `workshops/quat-tu-tam/gallery/02.jpg` | 2.webp |
-| `workshops/quat-tu-tam/gallery/03.jpg` | 0B6A2343-42-scaled.jpg |
-| `workshops/quat-tu-tam/gallery/04.jpg` | Quat-1-28-1-scaled.jpg |
-| `workshops/quat-tu-tam/gallery/05.jpg` | 3.webp |
-| `workshops/quat-tu-tam/gallery/06.jpg` | changson19h-1-1.webp |
 | `workshops/quat-tu-tam/milestones/01-chon-tre.jpg` | 2.webp |
 | `workshops/quat-tu-tam/milestones/02-vot-nan.jpg` | 1.webp |
 | `workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg` | changson11h.webp |
@@ -147,13 +142,68 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | `workshops/quat-tu-tam/products/viet-nam-2/03.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-m.jpg |
 | `workshops/quat-tu-tam/products/fpt/01.jpg` | sản phẩm quat-su-kien-fpt.png |
 
-## Xưởng quạt Hòa An – minh họa (`workshops/xuong-hoa-an-minh-hoa/`)
+## Xưởng quạt Hòa An (`workshops/xuong-quat-hoa-an/`)
 
-**Hư cấu**, dùng cho kịch bản K7 (khóa hộ). Tên, người, địa chỉ, sản phẩm là dữ liệu mẫu. Ảnh không phải ảnh chụp: sinh bằng `generate.ts` trong cùng thư mục (màu và họa tiết nan quạt của design system), mỗi ảnh ghi chữ "Ảnh minh họa". Không dùng ảnh của xưởng thật cho xưởng này, vì ảnh quạt trong `product/` có logo và số điện thoại Quạt Chàng Sơn.
+**Hư cấu**, dùng cho kịch bản K7 (khóa hộ) để không phải khóa tài khoản mang tên người thật. Tên, người, địa chỉ, sản phẩm, giá là dữ liệu mẫu. Ảnh là ảnh chụp thật từ Wikimedia Commons, giấy phép **CC BY-SA 4.0**, không phải ảnh của xưởng nào ở Chàng Sơn và không trùng ảnh của xưởng khác trong repo. Tải bản rộng 1280 px, không chỉnh sửa.
+
+| Tệp | Ảnh gốc | Tác giả |
+|---|---|---|
+| `workshops/xuong-quat-hoa-an/gallery/01-quat-mua.jpg` | [Distrikto Mai Chau, Vjetnamio 20.jpg](https://commons.wikimedia.org/wiki/File:Distrikto_Mai_Chau,_Vjetnamio_20.jpg) | RG72 |
+| `workshops/xuong-quat-hoa-an/gallery/02-quat-thu-phap.jpg` | [Abanico de tela de bambú.jpg](https://commons.wikimedia.org/wiki/File:Abanico_de_tela_de_bamb%C3%BA.jpg) | Yanwenjin |
+| `workshops/xuong-quat-hoa-an/products/01-quat-giay-lau-gac.jpg` | [Abanico plegable de bambú.jpg](https://commons.wikimedia.org/wiki/File:Abanico_plegable_de_bamb%C3%BA.jpg) | Yanwenjin |
+| `workshops/xuong-quat-hoa-an/gallery/03-quat-go-cham-tre.jpg` | [Abanico de bambú.jpg](https://commons.wikimedia.org/wiki/File:Abanico_de_bamb%C3%BA.jpg) | Yanwenjin |
+| `workshops/xuong-quat-hoa-an/products/02-quat-vai-do-thien-mu.jpg` | [Manual waving fan from Hoi An in 2015.jpg](https://commons.wikimedia.org/wiki/File:Manual_waving_fan_from_Hoi_An_in_2015.jpg) | Vuong Tri Binh |
+
+Giấy phép: https://creativecommons.org/licenses/by-sa/4.0/
 
 ## Quạt Chàng Sơn – Cô Tuấn (`workshops/quat-chang-son/`)
 
 `workshop.json` dùng lại các ảnh ở `showroom/`, `product/`, `milestone/` (nguồn ở bảng đầu tệp). Tên sản phẩm do nhóm đặt theo nội dung từng ảnh; giá tham khảo là ước lượng của nhóm. Thông tin xưởng lấy từ quatchangson.vn và bài "Người đem làn gió mới đến quạt Chàng Sơn" (Báo Nhân Dân).
+
+## Ảnh từ trang Facebook Quạt Chàng Sơn (26/11/2026)
+
+Nguồn: https://www.facebook.com/quatchangson.vn/, đã xin phép (Trí liên hệ, 26/11), một số ảnh có logo của đơn vị chụp.
+
+| Tệp | Tệp tải về |
+|---|---|
+| `workshops/quat-chang-son/fb/gallery-01-nan-in-ten.jpg` | 873603565_1635232824963546_4195265379350317258_n.jpg |
+| `workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg` | 917373799_1657642322722596_6977458451879121009_n.jpg |
+| `workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg` | 847917309_1633129805173848_3933743446675098829_n.jpg |
+| `workshops/quat-chang-son/fb/product-chua-tay-phuong.jpg` | 921035466_1657642489389246_5427296191124458198_n.jpg |
+| `workshops/quat-chang-son/fb/product-em-be-cuoi-trau.jpg` | 855213882_1644131347407027_2222330957275208375_n.jpg |
+| `workshops/quat-chang-son/fb/product-qua-trai-nghiem.jpg` | 855449011_1644131297407032_4109500637672066327_n.jpg |
+| `workshops/quat-chang-son/fb/product-ky-niem.jpg` | 853711530_1633129978507164_1851588857890721617_n.jpg |
+| `news/hoc-sinh-trai-nghiem/01-chup-anh-chung.jpg` | 848631823_1633130081840487_9160543879153272397_n.jpg |
+| `news/hoc-sinh-trai-nghiem/02-nghe-gioi-thieu.jpg` | 854036081_1633130165173812_8220421931224990035_n.jpg |
+| `news/hoc-sinh-trai-nghiem/03-ve-quat.jpg` | 861854316_1633133568506805_1072392295290583473_n.jpg |
+| `news/pho-di-bo/01-doan-ao-dai.jpg` | 917009198_1656563166163845_1079023940607081000_n.jpg |
+| `news/pho-di-bo/02-bien-ten-lang.jpg` | 917341678_1656563412830487_4976563774763161386_n.jpg |
+| `news/pho-di-bo/03-mua-quat.jpg` | 917009197_1656563056163856_3038293591639849524_n.jpg |
+| `news/pho-di-bo/04-dan-doan.jpg` | 915675388_1656563282830500_1150295236983552568_n.jpg |
+| `news/pho-di-bo/05-tren-pho.jpg` | 913120512_1653474243139404_8778699011198184623_n.jpg |
+| `news/pho-di-bo/06-hai-co.jpg` | 920233297_1656563409497154_4945176050764344398_n.jpg |
+| `news/pho-di-bo/07-ao-dai-vang.jpg` | 917138141_1656563302830498_8091523026580926146_n.jpg |
+| `news/gian-hang-xu-doai/01-ve-quat.jpg` | 904492477_1647393617080800_1890338103718424431_n.jpg |
+| `news/gian-hang-xu-doai/02-khach-chon-quat.jpg` | 921546274_1657642549389240_4803961401429400965_n.jpg |
+| `news/gian-hang-xu-doai/03-chup-anh.jpg` | 920856935_1657642216055940_3583089607384673950_n.jpg |
+
+## Ảnh từ quatchangson.vn – đợt 2 (26/11/2026)
+
+Lấy từ các trang "Mẫu quạt" (trang 2) và "Thư viện ảnh" của quatchangson.vn, cùng sự đồng ý ngày 24/11.
+
+| Tệp | Đường dẫn gốc trên quatchangson.vn/quatcs-media/ |
+|---|---|
+| `workshops/quat-chang-son/web/product-thu-phap-loc.jpg` | `mau-quat/z5072275295246_a8a629e847030d22b99ad975dea74087.jpg` |
+| `workshops/quat-chang-son/web/product-thu-phap-hieu.jpg` | `mau-quat/z5072275295316_1f437206b592bb86e02c909ff6dd3424.jpg` |
+| `workshops/quat-chang-son/web/product-hoa-tiet-bac.jpg` | `mau-quat/z5072275295261_df2121e0db01e28831d2374046ca25f6.jpg` |
+| `news/clb-nu-hoang-hai-phong/01-chup-anh-cung-quat.jpg` | `thu-vien-anh/412287899_869857751501061_6909253474417668691_n.jpg` |
+| `news/clb-nu-hoang-hai-phong/02-truoc-cong.jpg` | `thu-vien-anh/412279036_869857828167720_9068700805734904439_n.jpg` |
+| `news/clb-nu-hoang-hai-phong/03-trong-nha-go.jpg` | `thu-vien-anh/412620941_869857401501096_8718723129630829899_n.jpg` |
+| `news/clb-nu-hoang-hai-phong/04-ca-doan.jpg` | `thu-vien-anh/412654954_869857708167732_1498243837551305829_n.jpg` |
+| `news/ao-dai-san-phoi-quat/01-san-phoi.jpg` | `thu-vien-anh/z5072273653620_5e7c88119e09a9aa26d77eefd335051b.jpg` |
+| `news/ao-dai-san-phoi-quat/02-lam-quat.jpg` | `thu-vien-anh/z5072273679285_012663d8a97369965d0f4dceea0874f2.jpg` |
+| `news/ao-dai-san-phoi-quat/03-hai-co-tho.jpg` | `thu-vien-anh/z5072273679312_d3a1283c842b87af9136f4aec625dc85.jpg` |
+| `news/ao-dai-san-phoi-quat/04-treo-quat.jpg` | `thu-vien-anh/z5072273679283_37bb6fc605ec288d3e2f3f04314dba83.jpg` |
 
 ## Ảnh và thông tin từ báo chí (24/11/2026)
 
@@ -193,7 +243,6 @@ Dùng cho đồ án theo quyết định của nhóm; ảnh có thể còn dấu
 | `workshops/quat-nghe-thuat-duong-van-doan/gallery/03-quat-ky-luc.jpg` | 70-doan.jpg |
 | `workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg` | 30-doan.jpg |
 | `workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg` | 30-doan.jpg |
-| `workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac.jpg` | 31-doan.jpg |
 | `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` | 64-thuan.jpg |
 | `workshops/quat-ba-thuan/gallery/02-xuong.jpg` | 61-thuan.jpg |
 | `workshops/quat-ba-thuan/gallery/03-lam-quat.jpg` | 63-thuan.jpg |
@@ -213,5 +262,33 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
 - Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
-- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `products/thuy-mac.jpg`.
+- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `gallery/01-ve-quat.jpg`.
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).
+
+## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
+
+Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân chưa có ảnh (Nguyễn Thị Tuyết Nhung, cố nghệ nhân Dương Văn Mơ) để trống: chưa tìm được ảnh công khai và chưa được phép.
+
+| Tệp | Cắt từ |
+|---|---|
+| `workshops/quat-tu-tam/portraits/nguyen-quang-hong.jpg` | `workshops/quat-tu-tam/press/01-ong-hong.jpg` (Dân trí) |
+| `workshops/quat-tu-tam/portraits/nguyen-thanh-long.jpg` | `workshops/quat-tu-tam/press/03-anh-long.jpg` (Hà Nội Mới) |
+| `workshops/quat-chang-son/portraits/nguyen-thi-tuan.jpg` | `workshops/quat-chang-son/press/01-co-tuan.jpg` (Hà Nội Online) |
+| `workshops/quat-ba-thuan/portraits/nguyen-thi-thuan.jpg` | `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` (Dân Việt, ảnh NVCC; bà Thuận ngồi bên trái theo chú thích) |
+| `workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-doan.jpg` | `workshops/quat-nghe-thuat-duong-van-doan/gallery/01-ve-quat.jpg` |
+
+## Ảnh tin tức (26/11/2026)
+
+Tin tức seed chỉ dùng sự kiện và số liệu có nguồn (ghi ngay trong bài). Ảnh mới từ trang Facebook Quạt Chàng Sơn (đã xin phép, Trí liên hệ 26/11):
+
+| Tệp | Tệp tải về |
+|---|---|
+| `news/ngay-van-hoa-viet-nam/01-ap-phich.jpg` | 901974761_1645091723977656_2538123746941542651_n.jpg |
+| `news/ngay-van-hoa-viet-nam/02-mua-quat.jpg` | 902045235_1646412353845593_269456544956653135_n.jpg |
+| `news/ngay-van-hoa-viet-nam/03-san-khau.jpg` | 902131373_1646412410512254_1605718854969382627_n.jpg |
+| `news/le-hoi-thiet-ke-sang-tao/01-thu-moi.jpg` | 903965215_1648621756957986_742710804301303689_n.jpg |
+| `news/le-hoi-thiet-ke-sang-tao/02-gian-gio-di-san.jpg` | 905904490_1648621763624652_1741203072101532189_n.jpg |
+
+Các tin khác dùng lại ảnh đã có: `showroom/15`–`20` (album "Sinh viên lớp Văn hoá truyền thông 15, K64 – ĐH Văn hoá"), `showroom/21`, `23`, `24` (album "Asia Aventura", 09/12/2023), `milestone/` (bài viết và trang truyền hình của quatchangson.vn), `workshops/quat-tu-tam/press/` (Dân trí).
+
+Nguồn số liệu: VnEconomy 27/11/2025 (nghị quyết hỗ trợ làng nghề Hà Nội), luatvietnam.vn (Kế hoạch 161/KH-UBND, 20/04/2026), Tạp chí Việt Nam Hương Sắc 28/02/2026, Dân trí 18/07/2025, Hà Nội Mới 08/04/2026, Nhân Dân 29/03/2024, quatchangson.vn.
