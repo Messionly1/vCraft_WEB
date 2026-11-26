@@ -187,6 +187,24 @@ Nguồn: https://www.facebook.com/quatchangson.vn/, đã xin phép (Trí liên h
 | `news/gian-hang-xu-doai/02-khach-chon-quat.jpg` | 921546274_1657642549389240_4803961401429400965_n.jpg |
 | `news/gian-hang-xu-doai/03-chup-anh.jpg` | 920856935_1657642216055940_3583089607384673950_n.jpg |
 
+## Ảnh từ quatchangson.vn – đợt 2 (26/11/2026)
+
+Lấy từ các trang "Mẫu quạt" (trang 2) và "Thư viện ảnh" của quatchangson.vn, cùng sự đồng ý ngày 24/11.
+
+| Tệp | Đường dẫn gốc trên quatchangson.vn/quatcs-media/ |
+|---|---|
+| `workshops/quat-chang-son/web/product-thu-phap-loc.jpg` | `mau-quat/z5072275295246_a8a629e847030d22b99ad975dea74087.jpg` |
+| `workshops/quat-chang-son/web/product-thu-phap-hieu.jpg` | `mau-quat/z5072275295316_1f437206b592bb86e02c909ff6dd3424.jpg` |
+| `workshops/quat-chang-son/web/product-hoa-tiet-bac.jpg` | `mau-quat/z5072275295261_df2121e0db01e28831d2374046ca25f6.jpg` |
+| `news/clb-nu-hoang-hai-phong/01-chup-anh-cung-quat.jpg` | `thu-vien-anh/412287899_869857751501061_6909253474417668691_n.jpg` |
+| `news/clb-nu-hoang-hai-phong/02-truoc-cong.jpg` | `thu-vien-anh/412279036_869857828167720_9068700805734904439_n.jpg` |
+| `news/clb-nu-hoang-hai-phong/03-trong-nha-go.jpg` | `thu-vien-anh/412620941_869857401501096_8718723129630829899_n.jpg` |
+| `news/clb-nu-hoang-hai-phong/04-ca-doan.jpg` | `thu-vien-anh/412654954_869857708167732_1498243837551305829_n.jpg` |
+| `news/ao-dai-san-phoi-quat/01-san-phoi.jpg` | `thu-vien-anh/z5072273653620_5e7c88119e09a9aa26d77eefd335051b.jpg` |
+| `news/ao-dai-san-phoi-quat/02-lam-quat.jpg` | `thu-vien-anh/z5072273679285_012663d8a97369965d0f4dceea0874f2.jpg` |
+| `news/ao-dai-san-phoi-quat/03-hai-co-tho.jpg` | `thu-vien-anh/z5072273679312_d3a1283c842b87af9136f4aec625dc85.jpg` |
+| `news/ao-dai-san-phoi-quat/04-treo-quat.jpg` | `thu-vien-anh/z5072273679283_37bb6fc605ec288d3e2f3f04314dba83.jpg` |
+
 ## Ảnh và thông tin từ báo chí (24/11/2026)
 
 Dùng cho đồ án theo quyết định của nhóm; ảnh có thể còn dấu (watermark) của tòa soạn. Bài nguồn:

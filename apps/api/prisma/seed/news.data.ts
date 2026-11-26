@@ -194,6 +194,38 @@ export const articles = [
       'news/gian-hang-xu-doai/03-chup-anh.jpg',
     ],
   ),
+  article(
+    'clb-nu-hoang-hai-phong',
+    'EVENT',
+    16,
+    'admin2',
+    false,
+    'Câu lạc bộ Nữ hoàng Hải Phòng ghé thăm Quạt Chàng Sơn',
+    'Các thành viên Câu lạc bộ Nữ hoàng Hải Phòng mặc áo dài về thăm xưởng Quạt Chàng Sơn của cô Tuấn ở Xóm Đình. Đoàn đi quanh nhà gỗ, xem những mẫu quạt treo kín vách và bàn bày quạt thư pháp, quạt vẽ.',
+    'Mỗi người chọn cho mình một chiếc quạt hợp màu áo để chụp ảnh lưu niệm trong gian nhà gỗ. Trước khi về, cả đoàn chụp chung một tấm ảnh với những chiếc quạt mở rộng trên tay.',
+    [
+      'news/clb-nu-hoang-hai-phong/01-chup-anh-cung-quat.jpg',
+      'news/clb-nu-hoang-hai-phong/02-truoc-cong.jpg',
+      'news/clb-nu-hoang-hai-phong/03-trong-nha-go.jpg',
+      'news/clb-nu-hoang-hai-phong/04-ca-doan.jpg',
+    ],
+  ),
+  article(
+    'ao-dai-san-phoi-quat',
+    'EVENT',
+    23,
+    'admin1',
+    false,
+    'Áo dài đón xuân giữa sân phơi quạt',
+    'Trong sân xưởng Quạt Chàng Sơn, những dây quạt múa hồng, vàng được căng kín làm phông cho buổi chụp ảnh áo dài đón xuân. Dưới đất, các bộ nan tre xòe tròn đang chờ bồi giấy.',
+    'Bên chiếc bàn gỗ thấp, cô thợ vừa ghép nan vừa chỉ cho khách mặc áo dài cách dán giấy lên khung quạt, có cả em nhỏ ngồi xem. Bộ ảnh cho thấy quạt Chàng Sơn gắn với ngày Tết của nhiều gia đình.',
+    [
+      'news/ao-dai-san-phoi-quat/01-san-phoi.jpg',
+      'news/ao-dai-san-phoi-quat/02-lam-quat.jpg',
+      'news/ao-dai-san-phoi-quat/03-hai-co-tho.jpg',
+      'news/ao-dai-san-phoi-quat/04-treo-quat.jpg',
+    ],
+  ),
 ];
 
 export function newsImages(): string[] {

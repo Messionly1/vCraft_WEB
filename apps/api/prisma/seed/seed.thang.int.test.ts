@@ -22,7 +22,7 @@ describeDb('TASK-SYS-06 demo seed', () => {
     await runSeed(prisma, steps);
     const first = await counts();
     // Audit: 3 PROFILE_REJECT + 1 ARTISAN_CREATE (the admin-created account has no PROFILE_APPROVE).
-    expect(first).toEqual([14, 6, 8, 1, 4, 15, 0]);
+    expect(first).toEqual([14, 6, 8, 1, 4, 17, 0]);
     const audit = await prisma.auditLog.findMany({ orderBy: { id: 'asc' } });
     await runSeed(prisma, steps);
     expect(await counts()).toEqual(first);

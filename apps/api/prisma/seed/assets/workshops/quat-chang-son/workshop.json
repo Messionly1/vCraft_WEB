@@ -302,6 +302,42 @@
       "images": [
         "workshops/quat-chang-son/fb/product-ky-niem.jpg"
       ]
+    },
+    {
+      "key": "thu-phap-loc",
+      "name": "Quạt thư pháp chữ Lộc nền đỏ",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Quạt giấy đỏ viết chữ Lộc và câu chúc bằng nhũ vàng, hợp làm quà Tết và quà khai trương.",
+      "images": [
+        "workshops/quat-chang-son/web/product-thu-phap-loc.jpg"
+      ]
+    },
+    {
+      "key": "thu-phap-hieu",
+      "name": "Quạt thư pháp chữ Hiếu nền hồng, vẽ sen",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Quạt giấy hồng viết chữ Hiếu cùng câu thơ về cha mẹ, góc quạt vẽ bông sen.",
+      "images": [
+        "workshops/quat-chang-son/web/product-thu-phap-hieu.jpg"
+      ]
+    },
+    {
+      "key": "hoa-tiet-bac",
+      "name": "Quạt giấy trắng họa tiết tròn ánh bạc",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 40000,
+      "description": "Quạt giấy trắng in họa tiết tròn ánh bạc xếp theo nếp gấp, nan tre mộc.",
+      "images": [
+        "workshops/quat-chang-son/web/product-hoa-tiet-bac.jpg"
+      ]
     }
   ],
   "batches": [

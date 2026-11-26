@@ -33,11 +33,11 @@ describe('demo account fixtures', () => {
 });
 
 describe('demo news fixtures', () => {
-  it('covers all four types, with fourteen published articles, two pins and one draft', () => {
-    expect(new Set(articles.map((row) => row.id)).size).toBe(15);
+  it('covers all four types, with sixteen published articles, two pins and one draft', () => {
+    expect(new Set(articles.map((row) => row.id)).size).toBe(17);
     expect(new Set(articles.map((row) => row.type)).size).toBe(4);
     expect(articles.filter((row) => row.status === 'DRAFT')).toHaveLength(1);
-    expect(articles.filter((row) => row.status === 'PUBLISHED')).toHaveLength(14);
+    expect(articles.filter((row) => row.status === 'PUBLISHED')).toHaveLength(16);
     expect(articles.filter((row) => row.isPinned)).toHaveLength(2);
     for (const row of articles) {
       expect(row.isPinned && row.daysAgo === null).toBe(false);
@@ -52,9 +52,13 @@ describe('demo news fixtures', () => {
     for (const file of newsImages()) expect(existsSync(path.join(ASSET_DIR, file)), file).toBe(true);
     for (const { images } of articles) expect(images.length).toBeLessThanOrEqual(10);
     expect(
-      ['hoc-sinh-trai-nghiem', 'pho-di-bo', 'gian-hang-xu-doai'].map(
-        (key) => articles.find(({ id }) => id === fixtureId(`news:${key}`))?.images.length,
-      ),
-    ).toEqual([3, 7, 3]);
+      [
+        'hoc-sinh-trai-nghiem',
+        'pho-di-bo',
+        'gian-hang-xu-doai',
+        'clb-nu-hoang-hai-phong',
+        'ao-dai-san-phoi-quat',
+      ].map((key) => articles.find(({ id }) => id === fixtureId(`news:${key}`))?.images.length),
+    ).toEqual([3, 7, 3, 4, 4]);
   });
 });
