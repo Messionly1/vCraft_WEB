@@ -846,6 +846,9 @@ describe('TASK-BID-06 bid discussion', () => {
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({ content: 'Tôi muốn xác nhận loại giấy.' });
     expect(sent.status).toBe(201);
+    for (const key of ['unitPrice', 'quantity', 'versions', 'sampleImages', 'buyerContact']) {
+      expect(sent.body).not.toHaveProperty(key);
+    }
     expect(sent.body).toMatchObject({
       content: 'Tôi muốn xác nhận loại giấy.',
       sender: { id: buyerId, role: 'BUYER' },
@@ -855,6 +858,9 @@ describe('TASK-BID-06 bid discussion', () => {
       .get(path)
       .set('Authorization', `Bearer ${artisanAToken}`);
     expect(page.status).toBe(200);
+    expect(page.body.items[0]).not.toHaveProperty('unitPrice');
+    expect(page.body.items[0]).not.toHaveProperty('versions');
+    expect(page.body.items[0]).not.toHaveProperty('sampleImages');
     expect(page.body).toMatchObject({
       hasMore: false,
       channel: { isOpen: true },
@@ -868,6 +874,9 @@ describe('TASK-BID-06 bid discussion', () => {
       .get(path)
       .set('Authorization', `Bearer ${artisanBToken}`);
     expect(denied.body.code).toBe('ERR-BID-10');
+    expect((await request(app).get(path).set('Authorization', `Bearer ${otherBuyerToken}`)).body.code).toBe('ERR-BID-10');
+    expect((await request(app).get(path).set('Authorization', `Bearer ${adminToken}`)).body.code).toBe('ERR-AUTH-03');
+    expect((await request(app).get(path)).status).toBe(401);
     const empty = await request(app)
       .post(path)
       .set('Authorization', `Bearer ${buyerToken}`)
