@@ -264,3 +264,15 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 - Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
 - Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `gallery/01-ve-quat.jpg`.
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).
+
+## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
+
+Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân chưa có ảnh (Nguyễn Thị Tuyết Nhung, cố nghệ nhân Dương Văn Mơ) để trống: chưa tìm được ảnh công khai và chưa được phép.
+
+| Tệp | Cắt từ |
+|---|---|
+| `workshops/quat-tu-tam/portraits/nguyen-quang-hong.jpg` | `workshops/quat-tu-tam/press/01-ong-hong.jpg` (Dân trí) |
+| `workshops/quat-tu-tam/portraits/nguyen-thanh-long.jpg` | `workshops/quat-tu-tam/press/03-anh-long.jpg` (Hà Nội Mới) |
+| `workshops/quat-chang-son/portraits/nguyen-thi-tuan.jpg` | `workshops/quat-chang-son/press/01-co-tuan.jpg` (Hà Nội Online) |
+| `workshops/quat-ba-thuan/portraits/nguyen-thi-thuan.jpg` | `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` (Dân Việt, ảnh NVCC; bà Thuận ngồi bên trái theo chú thích) |
+| `workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-doan.jpg` | `workshops/quat-nghe-thuat-duong-van-doan/gallery/01-ve-quat.jpg` |

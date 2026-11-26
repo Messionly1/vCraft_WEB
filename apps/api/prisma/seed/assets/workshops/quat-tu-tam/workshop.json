@@ -52,11 +52,13 @@
   "artisans": [
     {
       "name": "Nguyễn Quang Hồng",
-      "bio": "Nghệ nhân thế hệ thứ tư, thành thạo ngâm tre, chẻ nan, phất quạt."
+      "bio": "Nghệ nhân thế hệ thứ tư, thành thạo ngâm tre, chẻ nan, phất quạt.",
+      "portrait": "workshops/quat-tu-tam/portraits/nguyen-quang-hong.jpg"
     },
     {
       "name": "Nguyễn Thành Long",
-      "bio": "Sinh năm 2002, phụ trách máy in chuyển nhiệt, cắt laser và bán hàng trên mạng xã hội."
+      "bio": "Sinh năm 2002, phụ trách máy in chuyển nhiệt, cắt laser và bán hàng trên mạng xã hội.",
+      "portrait": "workshops/quat-tu-tam/portraits/nguyen-thanh-long.jpg"
     },
     {
       "name": "Nguyễn Thị Tuyết Nhung",

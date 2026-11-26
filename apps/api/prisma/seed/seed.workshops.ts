@@ -54,7 +54,8 @@ export type Workshop = {
   story: string;
   familyHistory: string | null;
   hours: Hours[];
-  artisans: Array<{ name: string; bio: string }>;
+  /** `portrait`: ảnh chân dung, tương đối với thư mục assets/. */
+  artisans: Array<{ name: string; bio: string; portrait?: string }>;
   certificates: Array<{ name: string; issuer: string; issuedYear: number }>;
   gallery: string[];
   products: WorkshopProduct[];
@@ -86,6 +87,7 @@ export function workshopImages(workshops = loadWorkshops()) {
   };
   for (const workshop of workshops) {
     workshop.gallery.forEach((file) => add(file, 'SHOWROOM'));
+    workshop.artisans.forEach(({ portrait }) => portrait && add(portrait, 'SHOWROOM'));
     workshop.products.forEach(({ images }) => images.forEach((file) => add(file, 'PRODUCT')));
     workshop.batches.forEach(({ milestones }) =>
       milestones.forEach(({ images }) => images.forEach((file) => add(file, 'MILESTONE'))),

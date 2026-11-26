@@ -230,6 +230,7 @@ export function buildShowrooms(seed: number, asOf: Date, village: Village) {
           'Phụ trách bồi mặt quạt.',
           'Phụ trách vẽ và hoàn thiện.',
         ][position],
+        portraitImageId: null as string | null,
         sortOrder: position,
       })),
       certificates: certificates.slice(0, (index + 2) % 4).map((certificate, position) => ({
@@ -457,7 +458,12 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
       categories: [...new Set(workshop.products.map(({ category }) => category))],
       stages: [...STAGES],
       hours: workshop.hours.map((hour) => ({ ...hour, isClosed: false })),
-      artisans: workshop.artisans.map((artisan, sortOrder) => ({ ...artisan, sortOrder })),
+      artisans: workshop.artisans.map(({ name, bio, portrait }, sortOrder) => ({
+        name,
+        bio,
+        portraitImageId: portrait ? workshopImageId(portrait) : null,
+        sortOrder,
+      })),
       certificates: workshop.certificates,
     });
 

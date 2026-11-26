@@ -16,7 +16,8 @@
   "artisans": [
     {
       "name": "Dương Văn Đoàn",
-      "bio": "Nghệ nhân vẽ tranh quạt, viết thư pháp; làm quạt trang trí cỡ lớn, có chiếc dài tới 5 m."
+      "bio": "Nghệ nhân vẽ tranh quạt, viết thư pháp; làm quạt trang trí cỡ lớn, có chiếc dài tới 5 m.",
+      "portrait": "workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-doan.jpg"
     },
     {
       "name": "Dương Văn Mơ",
@@ -46,7 +47,7 @@
       "featured": true,
       "description": "Quạt trang trí cỡ lớn, nghệ nhân vẽ tay tranh thủy mặc núi non trực tiếp lên mặt quạt.",
       "images": [
-                "workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg"
+        "workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg"
       ]
     },
     {
