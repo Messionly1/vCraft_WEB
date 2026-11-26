@@ -69,11 +69,6 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | Tệp | Nguồn trên quattutam.vn/wp-content/uploads/ |
 |---|---|
 | `workshops/quat-tu-tam/gallery/01.jpg` | 20191103_140647_IMG_1248-scaled.jpg |
-| `workshops/quat-tu-tam/gallery/02.jpg` | 2.webp |
-| `workshops/quat-tu-tam/gallery/03.jpg` | 0B6A2343-42-scaled.jpg |
-| `workshops/quat-tu-tam/gallery/04.jpg` | Quat-1-28-1-scaled.jpg |
-| `workshops/quat-tu-tam/gallery/05.jpg` | 3.webp |
-| `workshops/quat-tu-tam/gallery/06.jpg` | changson19h-1-1.webp |
 | `workshops/quat-tu-tam/milestones/01-chon-tre.jpg` | 2.webp |
 | `workshops/quat-tu-tam/milestones/02-vot-nan.jpg` | 1.webp |
 | `workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg` | changson11h.webp |
@@ -147,9 +142,19 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | `workshops/quat-tu-tam/products/viet-nam-2/03.jpg` | sản phẩm quat-viet-nam-ve-dep-binh-di-m.jpg |
 | `workshops/quat-tu-tam/products/fpt/01.jpg` | sản phẩm quat-su-kien-fpt.png |
 
-## Xưởng quạt Hòa An – minh họa (`workshops/xuong-hoa-an-minh-hoa/`)
+## Xưởng quạt Hòa An (`workshops/xuong-quat-hoa-an/`)
 
-**Hư cấu**, dùng cho kịch bản K7 (khóa hộ). Tên, người, địa chỉ, sản phẩm là dữ liệu mẫu. Ảnh không phải ảnh chụp: sinh bằng `generate.ts` trong cùng thư mục (màu và họa tiết nan quạt của design system), mỗi ảnh ghi chữ "Ảnh minh họa". Không dùng ảnh của xưởng thật cho xưởng này, vì ảnh quạt trong `product/` có logo và số điện thoại Quạt Chàng Sơn.
+**Hư cấu**, dùng cho kịch bản K7 (khóa hộ) để không phải khóa tài khoản mang tên người thật. Tên, người, địa chỉ, sản phẩm, giá là dữ liệu mẫu. Ảnh là ảnh chụp thật từ Wikimedia Commons, giấy phép **CC BY-SA 4.0**, không phải ảnh của xưởng nào ở Chàng Sơn và không trùng ảnh của xưởng khác trong repo. Tải bản rộng 1280 px, không chỉnh sửa.
+
+| Tệp | Ảnh gốc | Tác giả |
+|---|---|---|
+| `workshops/xuong-quat-hoa-an/gallery/01-quat-mua.jpg` | [Distrikto Mai Chau, Vjetnamio 20.jpg](https://commons.wikimedia.org/wiki/File:Distrikto_Mai_Chau,_Vjetnamio_20.jpg) | RG72 |
+| `workshops/xuong-quat-hoa-an/gallery/02-quat-thu-phap.jpg` | [Abanico de tela de bambú.jpg](https://commons.wikimedia.org/wiki/File:Abanico_de_tela_de_bamb%C3%BA.jpg) | Yanwenjin |
+| `workshops/xuong-quat-hoa-an/products/01-quat-giay-lau-gac.jpg` | [Abanico plegable de bambú.jpg](https://commons.wikimedia.org/wiki/File:Abanico_plegable_de_bamb%C3%BA.jpg) | Yanwenjin |
+| `workshops/xuong-quat-hoa-an/gallery/03-quat-go-cham-tre.jpg` | [Abanico de bambú.jpg](https://commons.wikimedia.org/wiki/File:Abanico_de_bamb%C3%BA.jpg) | Yanwenjin |
+| `workshops/xuong-quat-hoa-an/products/02-quat-vai-do-thien-mu.jpg` | [Manual waving fan from Hoi An in 2015.jpg](https://commons.wikimedia.org/wiki/File:Manual_waving_fan_from_Hoi_An_in_2015.jpg) | Vuong Tri Binh |
+
+Giấy phép: https://creativecommons.org/licenses/by-sa/4.0/
 
 ## Quạt Chàng Sơn – Cô Tuấn (`workshops/quat-chang-son/`)
 
@@ -193,7 +198,6 @@ Dùng cho đồ án theo quyết định của nhóm; ảnh có thể còn dấu
 | `workshops/quat-nghe-thuat-duong-van-doan/gallery/03-quat-ky-luc.jpg` | 70-doan.jpg |
 | `workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg` | 30-doan.jpg |
 | `workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg` | 30-doan.jpg |
-| `workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac.jpg` | 31-doan.jpg |
 | `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` | 64-thuan.jpg |
 | `workshops/quat-ba-thuan/gallery/02-xuong.jpg` | 61-thuan.jpg |
 | `workshops/quat-ba-thuan/gallery/03-lam-quat.jpg` | 63-thuan.jpg |
@@ -213,5 +217,5 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
 - Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
-- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `products/thuy-mac.jpg`.
+- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `gallery/01-ve-quat.jpg`.
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).

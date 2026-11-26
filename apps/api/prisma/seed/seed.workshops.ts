@@ -1,6 +1,6 @@
 // Xưởng cho seed demo: mỗi thư mục assets/workshops/<slug>/ có workshop.json (thông tin, sản phẩm,
 // lô) và ảnh của chính xưởng đó, nên tên sản phẩm luôn đi cùng đúng ảnh. Nguồn: assets/CREDITS.md.
-// Tất cả là xưởng thật (đã xin phép), trừ K7_WORKSHOP: xưởng hư cấu, ảnh minh họa sinh ra, để kịch bản
+// Tất cả là xưởng thật (đã xin phép), trừ K7_WORKSHOP: xưởng hư cấu, ảnh CC BY-SA từ Wikimedia Commons, để kịch bản
 // khóa hộ (K7) không phải khóa tài khoản mang tên người thật trước người xem.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ export const ASSET_DIR = path.join(__dirname, 'assets');
 const WORKSHOP_DIR = path.join(ASSET_DIR, 'workshops');
 
 /** Xưởng hư cấu và lô dùng cho kịch bản K7 (docs/07-demo-script.md). */
-export const K7_WORKSHOP = { slug: 'xuong-hoa-an-minh-hoa', batch: 'k7' } as const;
+export const K7_WORKSHOP = { slug: 'xuong-quat-hoa-an', batch: 'k7' } as const;
 
 type Hours = { weekday: number; openTime: string; closeTime: string };
 

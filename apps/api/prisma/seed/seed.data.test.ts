@@ -255,7 +255,7 @@ describe('buildFixtures demo profile', () => {
 
   it('provides a fictional public workshop with a batch for K7', () => {
     const workshop = workshops.find(({ slug }) => slug === K7_WORKSHOP.slug)!;
-    expect(workshop.name).toContain('(minh họa)');
+    expect(workshop.source).toContain('hư cấu');
     expect(workshop.gallery.every((file) => file.startsWith(`workshops/${K7_WORKSHOP.slug}/`))).toBe(true);
     const fixture = visible.find(({ showroom }) => showroom.name === workshop.name)!;
     expect(fixture.showroom.status).toBe('PUBLISHED');

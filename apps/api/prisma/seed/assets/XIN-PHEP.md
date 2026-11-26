@@ -9,7 +9,7 @@ Mỗi xưởng trong `workshops/` phải đồng ý trước khi đưa ảnh và
 | Quạt nghệ thuật Dương Văn Đoàn | Chưa có (chỉ có báo chí) | Địa chỉ, ảnh tác phẩm độ phân giải cao, giá quạt trang trí | Đã đồng ý (Trí liên hệ, 24/11) |
 | Cơ sở bà Nguyễn Thị Thuận | Chưa có (công ty của con gái bà, theo Dân Việt) | Địa chỉ, ảnh sản phẩm, giá | Đã đồng ý (Trí liên hệ, 24/11) |
 
-`workshops/xuong-hoa-an-minh-hoa/` là xưởng hư cấu (ảnh minh họa sinh ra), không cần xin phép. Kịch bản K7 khóa xưởng này thay vì một xưởng thật.
+`workshops/xuong-quat-hoa-an/` là xưởng hư cấu (ảnh CC BY-SA từ Wikimedia Commons, ghi nguồn ở `CREDITS.md`), không cần xin phép. Kịch bản K7 khóa xưởng này thay vì một xưởng thật.
 
 ## Mẫu tin nhắn
 
