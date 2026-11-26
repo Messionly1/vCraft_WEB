@@ -56,9 +56,11 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?}
       NGINX_MODE: ${NGINX_MODE:-https}
+    # Tunnel mode binds to loopback: cloudflared reaches web over the compose network, and a LAN
+    # client hitting port 80 directly could otherwise spoof CF-Connecting-IP.
     ports:
-      - "80:80"
-      - "443:443"
+      - "${WEB_BIND:-0.0.0.0}:80:80"
+      - "${WEB_BIND:-0.0.0.0}:443:443"
     volumes:
       - uploads:/srv/uploads:ro
       - letsencrypt:/etc/letsencrypt:ro
