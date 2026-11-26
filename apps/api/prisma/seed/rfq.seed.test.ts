@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fixtureId } from './seed.data';
 import { rfqSeedPlan } from './rfq.seed';
 
 describe('TASK-RFQ-12 seed plan', () => {
@@ -30,6 +31,20 @@ describe('TASK-RFQ-12 seed plan', () => {
     expect(rfqSeedPlan.k3).toEqual({
       requestQuantity: 5_000,
       bidQuantities: [3_000, 2_000, 1_000],
+      artisanIds: [
+        fixtureId('artisan:workshop:quat-chang-son'),
+        fixtureId('artisan:workshop:quat-tu-tam'),
+        fixtureId('artisan:workshop:quat-nghe-thuat-duong-van-doan'),
+      ],
+    });
+    expect(rfqSeedPlan.buyerId).toBe(fixtureId('buyer:1'));
+  });
+
+  it('maps K7 bids and allotment to the named Hòa An fixture', () => {
+    expect(rfqSeedPlan.k7).toEqual({
+      artisanId: fixtureId('artisan:workshop:xuong-quat-hoa-an'),
+      submittedRequestKeys: ['bidding-4', 'bidding-5'],
+      allotmentRequestKey: 'production-3',
     });
   });
 });

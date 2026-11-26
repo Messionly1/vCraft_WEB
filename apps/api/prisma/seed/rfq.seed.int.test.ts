@@ -12,12 +12,40 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
   beforeAll(async () => {
     await connectRedis();
     expect(await redis.ping()).toBe('PONG');
-    await runSeed(prisma);
+    await runSeed(prisma, ['auth', 'prod', 'show', 'accounts', 'news', 'catalog']);
+    const artisanId = rfqSeedPlan.k7.artisanId;
+    const showroomId = fixtureId('showroom:workshop:xuong-quat-hoa-an');
+    await prisma.user.upsert({
+      where: { id: artisanId },
+      create: {
+        id: artisanId,
+        email: 'xuong-quat-hoa-an@demo.vcraft.vn',
+        passwordHash: 'integration-test-password-hash',
+        role: 'ARTISAN',
+        displayName: 'Trần Văn An',
+        phone: '0900900001',
+        status: 'ACTIVE',
+      },
+      update: { status: 'ACTIVE' },
+    });
+    await prisma.showroom.upsert({
+      where: { id: showroomId },
+      create: {
+        id: showroomId,
+        ownerId: artisanId,
+        status: 'PUBLISHED',
+        slug: 'xuong-quat-hoa-an',
+        name: 'Xưởng quạt Hòa An',
+        contactPhone: '0900900001',
+      },
+      update: { status: 'PUBLISHED' },
+    });
+    await runSeed(prisma, ['rfq']);
   }, 180_000);
 
   it('keeps business changes and status history when reseeding after K3 revision and acceptance', async () => {
     const requestId = fixtureId('rfq:request:k3-5000');
-    const buyerId = fixtureId('rfq:buyer:task-rfq-12');
+    const buyerId = rfqSeedPlan.buyerId;
     const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) =>
       fixtureId(`rfq:request:${key}`),
     );
@@ -25,6 +53,17 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     const bids = await prisma.bid.findMany({
       where: { quoteRequestId: requestId, status: 'SUBMITTED' },
       include: { versions: true },
+    });
+    const k3Assignments = Object.fromEntries(
+      bids.map(({ artisanId, currentVersion, versions }) => [
+        versions.find(({ versionNo }) => versionNo === currentVersion)!.quantity,
+        artisanId,
+      ]),
+    );
+    expect(k3Assignments).toEqual({
+      3_000: rfqSeedPlan.k3.artisanIds[0],
+      2_000: rfqSeedPlan.k3.artisanIds[1],
+      1_000: rfqSeedPlan.k3.artisanIds[2],
     });
     const threeThousandBid = bids.find((bid) =>
       bid.versions.some(
@@ -100,4 +139,29 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       rfqSeedPlan.allotmentCount + 2,
     );
   }, 180_000);
+
+  it('assigns the K7 Hòa An fixture two open bids and one existing allotment', async () => {
+    const requestIds = rfqSeedPlan.k7.submittedRequestKeys.map((key) =>
+      fixtureId(`rfq:request:${key}`),
+    );
+    const submittedBids = await prisma.bid.findMany({
+      where: {
+        artisanId: rfqSeedPlan.k7.artisanId,
+        quoteRequestId: { in: requestIds },
+        status: 'SUBMITTED',
+      },
+      select: { quoteRequestId: true },
+    });
+    expect(submittedBids.map(({ quoteRequestId }) => quoteRequestId).sort()).toEqual(
+      [...requestIds].sort(),
+    );
+
+    const k7Allotments = await prisma.allotment.count({
+      where: {
+        artisanId: rfqSeedPlan.k7.artisanId,
+        quoteRequestId: fixtureId(`rfq:request:${rfqSeedPlan.k7.allotmentRequestKey}`),
+      },
+    });
+    expect(k7Allotments).toBe(1);
+  });
 });

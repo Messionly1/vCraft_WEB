@@ -1,5 +1,4 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import bcrypt from 'bcrypt';
 import {
   transition,
   type TransitionCode,
@@ -7,7 +6,6 @@ import {
 } from '../../src/modules/rfq/rfq.state';
 import { fixtureId } from './seed.data';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { DEMO_PASSWORD } from './show.seed';
 
 type Tx = Prisma.TransactionClient;
 type RequestState =
@@ -70,7 +68,13 @@ const EXPECTED_ALLOTMENTS = REQUESTS.reduce((total, request) => total + request.
 const EXPECTED_VERSIONS = 70;
 const K3_QUANTITY = 5_000;
 const K3_BID_QUANTITIES = [3_000, 2_000, 1_000] as const;
-const buyerId = fixtureId('rfq:buyer:task-rfq-12');
+const buyerId = fixtureId('buyer:1');
+const K3_ARTISAN_IDS = [
+  fixtureId('artisan:workshop:quat-chang-son'),
+  fixtureId('artisan:workshop:quat-tu-tam'),
+  fixtureId('artisan:workshop:quat-nghe-thuat-duong-van-doan'),
+] as const;
+const K7_ARTISAN_ID = fixtureId('artisan:workshop:xuong-quat-hoa-an');
 const requestId = (key: string) => fixtureId(`rfq:request:${key}`);
 const bidId = (key: string, index: number) => fixtureId(`rfq:bid:${key}:${index}`);
 const allotmentId = (key: string, index: number) => fixtureId(`rfq:allotment:${key}:${index}`);
@@ -195,14 +199,19 @@ async function createRequest(
   }> = [];
   for (let index = 0; index < fixture.bidCount; index += 1) {
     const lockedScenario = ['bidding-2', 'bidding-3', 'production-3'].includes(fixture.key);
-    const artisanId =
-      lockedScenario && index === 0
-        ? lockedArtisanId
-        : lockedScenario
-          ? artisanIds[(index + REQUESTS.indexOf(fixture)) % artisanIds.length]!
-          : [...artisanIds, lockedArtisanId][
-              (index + REQUESTS.indexOf(fixture)) % (artisanIds.length + 1)
-            ]!;
+    const isK3 = fixture.key === 'k3-5000';
+    const isK7 = ['bidding-4', 'bidding-5', 'production-3'].includes(fixture.key);
+    const artisanId = isK3
+      ? K3_ARTISAN_IDS[index]!
+      : isK7 && index === 0
+        ? K7_ARTISAN_ID
+        : lockedScenario && index === 0
+          ? lockedArtisanId
+          : lockedScenario
+            ? artisanIds[(index + REQUESTS.indexOf(fixture)) % artisanIds.length]!
+            : [...artisanIds, lockedArtisanId][
+                (index + REQUESTS.indexOf(fixture)) % (artisanIds.length + 1)
+              ]!;
     const idBid = bidId(fixture.key, index + 1);
     const bidOrdinal = firstBidOrdinal + index;
     const versionCount = bidOrdinal === 0 ? 3 : bidOrdinal < 26 ? 2 : 1;
@@ -402,18 +411,23 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           'RFQ-12 seed fixtures are partially present; refusing to create duplicates.',
         );
 
-      const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-      const buyer = await tx.user.upsert({
+      const buyer = await tx.user.findUnique({
         where: { id: buyerId },
-        update: {},
-        create: {
-          id: buyerId,
-          email: 'buyer.rfq12@vcraft.local',
-          displayName: 'Công ty Sự kiện Hồng Hà',
-          role: 'BUYER',
-          passwordHash,
-        },
+        select: { id: true, email: true, role: true },
       });
+      if (!buyer || buyer.email !== 'buyer1@demo.vcraft.vn' || buyer.role !== 'BUYER')
+        throw new Error('Seed buyer1 before TASK-RFQ-12.');
+      const namedArtisans = await tx.user.findMany({
+        where: {
+          id: { in: [...K3_ARTISAN_IDS, K7_ARTISAN_ID] },
+          role: 'ARTISAN',
+          status: 'ACTIVE',
+          showroom: { status: 'PUBLISHED' },
+        },
+        select: { id: true },
+      });
+      if (namedArtisans.length !== K3_ARTISAN_IDS.length + 1)
+        throw new Error('Seed the named K3 and K7 artisan fixtures before TASK-RFQ-12.');
       const artisans = await tx.user.findMany({
         where: { role: 'ARTISAN', status: 'ACTIVE', showroom: { status: 'PUBLISHED' } },
         orderBy: { id: 'asc' },
@@ -467,5 +481,15 @@ export const rfqSeedPlan = {
   bidCount: EXPECTED_BIDS,
   versionCount: EXPECTED_VERSIONS,
   allotmentCount: EXPECTED_ALLOTMENTS,
-  k3: { requestQuantity: K3_QUANTITY, bidQuantities: K3_BID_QUANTITIES },
+  buyerId,
+  k3: {
+    requestQuantity: K3_QUANTITY,
+    bidQuantities: K3_BID_QUANTITIES,
+    artisanIds: K3_ARTISAN_IDS,
+  },
+  k7: {
+    artisanId: K7_ARTISAN_ID,
+    submittedRequestKeys: ['bidding-4', 'bidding-5'],
+    allotmentRequestKey: 'production-3',
+  },
 };
