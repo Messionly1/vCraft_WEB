@@ -267,7 +267,7 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 
 ## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
 
-Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Cố nghệ nhân Dương Văn Mơ chưa có ảnh: chưa tìm được ảnh công khai và chưa được phép. Đã bỏ Nguyễn Thị Tuyết Nhung khỏi danh sách nghệ nhân Từ Tâm vì không có ảnh (26/11).
+Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân không có ảnh được bỏ khỏi danh sách (26/11): Nguyễn Thị Tuyết Nhung (Từ Tâm), cố nghệ nhân Dương Văn Mơ (xưởng Dương Văn Đoàn; câu chuyện của cụ vẫn nằm trong phần lịch sử gia đình).
 
 | Tệp | Cắt từ |
 |---|---|
