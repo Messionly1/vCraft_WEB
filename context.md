@@ -95,6 +95,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 ## 8. Nhật ký tiến độ (mới nhất ở trên, mỗi dòng ≤ 2 câu)
 
 | Ngày | Ai | Nội dung |
+| 26/11 | Trí | Thay 12 tin hư cấu bằng tin thật có nguồn (giá quạt 2026, nguyên liệu, nghị quyết hỗ trợ làng nghề HN, KH 161, Ngày Văn hóa 24/11, Lễ hội Thiết kế 13/11, Từ Tâm concert, album SV K64 / Asia Aventura, phóng sự TV); 16/17 tin có ảnh. Seed xóa ID tin cũ |
 | 26/11 | Trí | Seed: ảnh chân dung cho 5 nghệ nhân (cắt từ ảnh đã được phép, `artisans[].portrait` trong `workshop.json`). Thiếu ảnh: Tuyết Nhung, cụ Dương Văn Mơ; giờ mở cửa của 3 xưởng (không có nguồn công khai) |
 |---|---|---|
 | 26/11 | Trí | Ảnh Facebook + quatchangson.vn (đã xin phép): Cô Tuấn thêm 7 sản phẩm, 3 ảnh gallery; 5 tin EVENT có ảnh (`news.seed` gắn media NEWS, bỏ qua khi profile perf). Test chặn ảnh trùng giữa gallery / sản phẩm / tin |
