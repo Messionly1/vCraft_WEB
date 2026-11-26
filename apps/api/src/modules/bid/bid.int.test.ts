@@ -532,6 +532,49 @@ describe('TASK-BID-01 write operations', () => {
 });
 
 describe('TASK-BID-01 sealed reads', () => {
+  it('returns RFQ detail fields for V2, V3, V5 and V6 through the JSON API', async () => {
+    const quote = await createQuoteRequest();
+    const first = await submit(quote.id, artisanAToken, validBid({ quantity: 500 }));
+    const second = await submit(quote.id, artisanBToken, validBid({ unitPrice: 14_000, quantity: 100 }));
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const detailPath = `/api/v1/quote-requests/${quote.id}`;
+
+    const openAdmin = await request(app).get(detailPath).set('Authorization', `Bearer ${adminToken}`).expect(200);
+    expect(openAdmin.body.viewerClass).toBe('V5');
+    expect(openAdmin.body.attachments).toBeDefined();
+    expect(openAdmin.body).not.toHaveProperty('buyerContact');
+    expect(openAdmin.body).not.toHaveProperty('myBid');
+
+    const accepted = await request(app)
+      .post(`${detailPath}/accept`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .send({ selections: [{ bidId: first.body.id, seenVersion: 1 }] })
+      .expect(200);
+    expect(accepted.body.request.status).toBe('ACCEPTED');
+
+    const [winnerDetail, otherBidderDetail, closedAdmin] = await Promise.all([
+      request(app).get(detailPath).set('Authorization', `Bearer ${artisanAToken}`),
+      request(app).get(detailPath).set('Authorization', `Bearer ${artisanBToken}`),
+      request(app).get(detailPath).set('Authorization', `Bearer ${adminToken}`),
+    ]);
+    expect(winnerDetail.status).toBe(200);
+    expect(winnerDetail.body).toMatchObject({ viewerClass: 'V2', buyerContact: { email: expect.stringContaining('@') }, myBid: { id: first.body.id, status: 'ACCEPTED', currentVersion: 1, unitPrice: 12_000, quantity: 500, allotmentId: expect.any(String) } });
+    expect(winnerDetail.body.myBid).not.toHaveProperty('versions');
+    expect(otherBidderDetail.status).toBe(200);
+    expect(otherBidderDetail.body).toMatchObject({ viewerClass: 'V3', myBid: { id: second.body.id, status: 'REJECTED', currentVersion: 1, unitPrice: 14_000, quantity: 100 } });
+    expect(otherBidderDetail.body).not.toHaveProperty('buyerContact');
+    expect(closedAdmin.status).toBe(200);
+    expect(closedAdmin.body.viewerClass).toBe('V6');
+    expect(closedAdmin.body.buyerContact.email).toContain('@');
+    expect(closedAdmin.body).not.toHaveProperty('myBid');
+    for (const response of [winnerDetail.body, otherBidderDetail.body, openAdmin.body, closedAdmin.body]) {
+      expect(response).not.toHaveProperty('bids');
+      expect(response).not.toHaveProperty('messages');
+      expect(response).not.toHaveProperty('bidVersions');
+    }
+  });
+
   it('lets only the owner artisan and owner buyer read bid content', async () => {
     const quote = await createQuoteRequest();
     const created = await submit(quote.id);
