@@ -12,6 +12,11 @@ const WORKSHOP_DIR = path.join(ASSET_DIR, 'workshops');
 /** Xưởng hư cấu và lô dùng cho kịch bản K7 (docs/07-demo-script.md). */
 export const K7_WORKSHOP = { slug: 'xuong-quat-hoa-an', batch: 'k7' } as const;
 
+/** Xưởng đã bỏ khỏi assets/ (slug -> key sản phẩm): seed đưa showroom về Nháp, sản phẩm về Ẩn trên DB cũ. */
+export const RETIRED_WORKSHOPS: Record<string, string[]> = {
+  'xuong-hoa-an-minh-hoa': ['giay-mau'],
+};
+
 type Hours = { weekday: number; openTime: string; closeTime: string };
 
 export type WorkshopProduct = {

@@ -6,7 +6,7 @@ import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { ASSET_DIR, loadWorkshops } from './seed.workshops';
+import { ASSET_DIR, loadWorkshops, RETIRED_WORKSHOPS } from './seed.workshops';
 
 export const DEMO_SEED = 3306;
 const DAY_MS = 86_400_000;
@@ -563,11 +563,17 @@ export function buildFixtures(seed: number, asOf: Date, village: Village, profil
     showrooms: [...workshops.showrooms, ...generated],
     products: [...workshops.products, ...generatedProducts],
     batches: [...workshops.batches, ...generatedBatches],
-    hiddenShowroomIds: all
-      .filter(({ showroom }) => !kept.has(showroom.id))
-      .map(({ showroom }) => showroom.id),
-    hiddenProductIds: catalog.products
-      .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
-      .map(({ id }) => id),
+    hiddenShowroomIds: [
+      ...all.filter(({ showroom }) => !kept.has(showroom.id)).map(({ showroom }) => showroom.id),
+      ...Object.keys(RETIRED_WORKSHOPS).map((slug) => fixtureId(`showroom:workshop:${slug}`)),
+    ],
+    hiddenProductIds: [
+      ...catalog.products
+        .filter(({ id, showroomId }) => kept.has(showroomId) && !keptProducts.has(id))
+        .map(({ id }) => id),
+      ...Object.entries(RETIRED_WORKSHOPS).flatMap(([slug, keys]) =>
+        keys.map((key) => fixtureId(`product:workshop:${slug}:${key}`)),
+      ),
+    ],
   };
 }

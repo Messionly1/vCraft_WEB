@@ -15,7 +15,13 @@ import {
   fixtureId,
   seedProfile,
 } from './seed.data';
-import { ASSET_DIR, K7_WORKSHOP, loadWorkshops, workshopImages } from './seed.workshops';
+import {
+  ASSET_DIR,
+  K7_WORKSHOP,
+  loadWorkshops,
+  RETIRED_WORKSHOPS,
+  workshopImages,
+} from './seed.workshops';
 
 const asOf = new Date('2026-11-21T00:00:00Z');
 const village = { lat: 21.0346, lng: 105.6054, radiusKm: 5 };
@@ -223,7 +229,10 @@ describe('buildFixtures demo profile', () => {
     expect(demo.showrooms.filter(({ user }) => user.status === 'LOCKED')).toHaveLength(1);
     expect(demo.showrooms.filter(({ showroom }) => showroom.status === 'DRAFT')).toHaveLength(1);
     expect(demo.showrooms.some(({ user }) => user.id === DEMO_OWNER_ID)).toBe(true);
-    expect(demo.hiddenShowroomIds).toHaveLength(showrooms.length - 2);
+    expect(demo.hiddenShowroomIds).toHaveLength(
+      showrooms.length - 2 + Object.keys(RETIRED_WORKSHOPS).length,
+    );
+    expect(demo.hiddenShowroomIds).toContain(fixtureId('showroom:workshop:xuong-hoa-an-minh-hoa'));
     for (const { showroom, gallery, categories, stages } of visible) {
       expect(slugify(showroom.name)).toBe(showroom.slug);
       expect(showroom.story.length).toBeGreaterThanOrEqual(50);
@@ -256,7 +265,9 @@ describe('buildFixtures demo profile', () => {
   it('provides a fictional public workshop with a batch for K7', () => {
     const workshop = workshops.find(({ slug }) => slug === K7_WORKSHOP.slug)!;
     expect(workshop.source).toContain('hư cấu');
-    expect(workshop.gallery.every((file) => file.startsWith(`workshops/${K7_WORKSHOP.slug}/`))).toBe(true);
+    expect(
+      workshop.gallery.every((file) => file.startsWith(`workshops/${K7_WORKSHOP.slug}/`)),
+    ).toBe(true);
     const fixture = visible.find(({ showroom }) => showroom.name === workshop.name)!;
     expect(fixture.showroom.status).toBe('PUBLISHED');
     const batchId = fixtureId(`batch:workshop:${K7_WORKSHOP.slug}:${K7_WORKSHOP.batch}`);
