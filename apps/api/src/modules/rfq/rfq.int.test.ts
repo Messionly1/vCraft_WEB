@@ -254,6 +254,44 @@ describe('TASK-RFQ-03 API', () => {
     expect(tooManyAttachments.body.code).toBe('ERR-RFQ-04');
   });
 
+  it('keeps the cached Guest detail public when Buyer and Artisan read the same RFQ', async () => {
+    const asset = await createMediaAsset();
+    const draft = await createDraft({
+      ...validDraft({ title: `Cache privacy ${randomUUID()}` }),
+      budget: 987654321,
+      attachmentIds: [asset.id],
+    });
+    expect(draft.status).toBe(201);
+    const id = draft.body.id as string;
+    await request(app).post(`/api/v1/quote-requests/${id}/publish`).set('Authorization', `Bearer ${buyerToken}`).expect(200);
+
+    const guest = await request(app).get(`/api/v1/quote-requests/${id}`).expect(200);
+    expect(guest.body.viewerClass).toBe('V8');
+    for (const key of ['attachments', 'budget', 'buyerContact', 'bids', 'messages', 'bidVersions']) {
+      expect(guest.body).not.toHaveProperty(key);
+    }
+    const cachedGuest = await redis.get(`cache:rfq:guest:${id}`);
+    expect(cachedGuest).not.toBeNull();
+    const cachedJson = JSON.parse(cachedGuest!);
+    expect(cachedJson.viewerClass).toBe('V8');
+    for (const secret of ['attachments', 'budget', 'buyerContact', 'bids', 'messages', 'bidVersions']) {
+      expect(cachedJson).not.toHaveProperty(secret);
+    }
+    expect(JSON.stringify(cachedJson)).not.toContain(asset.id);
+
+    const owner = await request(app).get(`/api/v1/quote-requests/${id}`).set('Authorization', `Bearer ${buyerToken}`).expect(200);
+    expect(owner.body.viewerClass).toBe('V1');
+    expect(owner.body.buyerContact).toBeDefined();
+    expect(owner.body.attachments).toEqual([expect.objectContaining({ id: asset.id })]);
+    expect(owner.body.budget).toBe(987654321);
+
+    const artisan = await request(app).get(`/api/v1/quote-requests/${id}`).set('Authorization', `Bearer ${artisanToken}`).expect(200);
+    expect(artisan.body.viewerClass).toBe('V4');
+    expect(artisan.body).not.toHaveProperty('buyerContact');
+    expect(artisan.body).toHaveProperty('attachments');
+    expect(artisan.body).toHaveProperty('budget');
+  });
+
   it('rolls back Draft and ST-01 when attachment linking fails', async () => {
     const title = `Rollback attachment ${randomUUID()}`;
     const before = await prisma.statusHistory.count({ where: { actorId: buyerId } });
