@@ -387,7 +387,7 @@ describe('TASK-RFQ-07 accept bids', () => {
         expect(cancelled.status).toBe(200);
         expect(accepted.body.code).toBe('ERR-RFQ-09');
         expect(storedRequest.status).toBe('CANCELLED');
-        expect(storedBid).toMatchObject({ status: 'VOIDED', allotment: null });
+        expect(storedBid).toMatchObject({ status: 'VOID', allotment: null });
       }
       expect(await prisma.allotment.count({ where: { quoteRequestId: requestRow.id } })).toBe(Number(accepted.status === 200));
     }
