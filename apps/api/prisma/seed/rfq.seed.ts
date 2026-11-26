@@ -239,12 +239,16 @@ async function createRequest(
       await tx.bid.update({ where: { id: idBid }, data: { currentVersion: versionNo } });
       await recordTransition(tx, 'ST-13', 'BID', idBid, id, artisanId, versionNo);
     }
+    const currentVersion = await tx.bidVersion.findFirstOrThrow({
+      where: { bidId: idBid, versionNo: versionCount },
+      select: { unitPrice: true },
+    });
     submittedBids.push({
       id: idBid,
       artisanId,
       versionNo: versionCount,
       quantity: quantities[index]!,
-      unitPrice: (versionCount > 1 ? 44_000 : 45_000) + index * 1_000,
+      unitPrice: currentVersion.unitPrice,
     });
   }
 
