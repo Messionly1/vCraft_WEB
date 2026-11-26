@@ -582,9 +582,12 @@ describe('TASK-BID-01 sealed reads', () => {
     expect(
       (await request(app).get(path).set('Authorization', `Bearer ${artisanAToken}`)).status,
     ).toBe(200);
-    expect((await request(app).get(path).set('Authorization', `Bearer ${buyerToken}`)).status).toBe(
-      200,
-    );
+    const artisanDetail = await request(app).get(path).set('Authorization', `Bearer ${artisanAToken}`);
+    const buyerDetail = await request(app).get(path).set('Authorization', `Bearer ${buyerToken}`);
+    expect(buyerDetail.status).toBe(200);
+    expect(artisanDetail.body.versions[0]).toMatchObject({ versionNo: 1, unitPrice: 12_000, quantity: 300, totalAmount: 3_600_000, note: expect.any(String), sampleImages: [], isCurrent: true });
+    expect(buyerDetail.body.versions).toEqual(artisanDetail.body.versions);
+    expect(artisanDetail.body).not.toHaveProperty('buyerContact');
     expect(
       (await request(app).get(path).set('Authorization', `Bearer ${artisanBToken}`)).body.code,
     ).toBe('ERR-BID-10');
@@ -594,6 +597,7 @@ describe('TASK-BID-01 sealed reads', () => {
     expect(
       (await request(app).get(path).set('Authorization', `Bearer ${adminToken}`)).body.code,
     ).toBe('ERR-AUTH-03');
+    expect((await request(app).get(path)).status).toBe(401);
   });
 
   it('lists and sorts request bids only for the owner buyer, and lists only my bids', async () => {
@@ -605,6 +609,8 @@ describe('TASK-BID-01 sealed reads', () => {
       .get(`/api/v1/quote-requests/${quote.id}/bids?sort=unit_price`)
       .set('Authorization', `Bearer ${buyerToken}`);
     expect(comparison.status).toBe(200);
+    expect(comparison.body.items[0]).toMatchObject({ artisan: { id: expect.any(String), name: expect.any(String) }, status: 'SUBMITTED', currentVersion: 1, unitPrice: 10_000, quantity: 200, totalAmount: 2_000_000 });
+    expect(comparison.body.items[0]).not.toHaveProperty('sampleImages');
     expect(comparison.body.items.map((item: { unitPrice: number }) => item.unitPrice)).toEqual([
       10_000, 15_000,
     ]);
@@ -612,6 +618,9 @@ describe('TASK-BID-01 sealed reads', () => {
       .get(`/api/v1/quote-requests/${quote.id}/bids`)
       .set('Authorization', `Bearer ${otherBuyerToken}`);
     expect(denied.body.code).toBe('ERR-RFQ-15');
+    expect((await request(app).get(`/api/v1/quote-requests/${quote.id}/bids`).set('Authorization', `Bearer ${artisanAToken}`)).body.code).toBe('ERR-AUTH-03');
+    expect((await request(app).get(`/api/v1/quote-requests/${quote.id}/bids`).set('Authorization', `Bearer ${adminToken}`)).body.code).toBe('ERR-AUTH-03');
+    expect((await request(app).get(`/api/v1/quote-requests/${quote.id}/bids`)).status).toBe(401);
 
     const mine = await request(app)
       .get('/api/v1/me/bids?status=SUBMITTED')
