@@ -266,6 +266,7 @@ describe('TASK-RFQ-07 accept bids', () => {
     expect(invalidPriorityResult.body.code).toBe('ERR-RFQ-12');
     expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: invalidPriority.requestRow.id } })).toMatchObject({ status: 'BIDDING', allotmentCount: 0 });
 
+    for (let attempt = 0; attempt < 20; attempt += 1) {
     const race = await scenario([{ quantity: 500 }]);
     const bidId = race.bidIds[0]!;
     let signalLocked!: () => void;
@@ -296,10 +297,12 @@ describe('TASK-RFQ-07 accept bids', () => {
       expect(accepted.body.code).toBe('ERR-RFQ-11');
       expect(await prisma.bid.findUniqueOrThrow({ where: { id: bidId } })).toMatchObject({ status: 'SUBMITTED', acceptedVersion: null, currentVersion: 2 });
     }
+    }
   });
 
   it('enforces owner-only buyer access and serializes duplicate acceptance', async ({ skip }) => {
     if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
     const { requestRow, bidIds } = await scenario([{ quantity: 500 }]);
     const bidId = bidIds[0]!;
     expect((await accept(requestRow.id, otherBuyerToken, [{ bidId, seenVersion: 1 }])).body.code).toBe('ERR-RFQ-15');
@@ -312,5 +315,114 @@ describe('TASK-RFQ-07 accept bids', () => {
     expect(pair.find(({ status }) => status === 409)?.body.code).toBe('ERR-RFQ-07');
     expect(await prisma.allotment.count({ where: { quoteRequestId: requestRow.id } })).toBe(1);
     expect(await prisma.notification.count({ where: { quoteRequestId: requestRow.id, type: 'NTF_06' } })).toBe(1);
+    }
   });
+
+  it('serializes acceptance against withdrawal in 20 PostgreSQL races (SRS 5.6 pair 2)', async ({ skip }) => {
+    if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const { requestRow, bidIds } = await scenario([{ quantity: 500 }]);
+      const bidId = bidIds[0]!;
+      const [accepted, withdrawn] = await Promise.all([
+        accept(requestRow.id, buyerToken, [{ bidId, seenVersion: 1 }]),
+        request(app).post(`/api/v1/bids/${bidId}/withdraw`).set('Authorization', `Bearer ${artisans[0]!.token}`),
+      ]);
+      expect(Number(accepted.status === 200) + Number(withdrawn.status === 200)).toBe(1);
+      const stored = await prisma.bid.findUniqueOrThrow({ where: { id: bidId }, include: { allotment: true } });
+      const outcomes = await prisma.statusHistory.findMany({ where: { entityType: 'BID', entityId: bidId, transitionCode: { in: ['ST-14', 'ST-16'] } } });
+      expect(outcomes).toHaveLength(1);
+      if (accepted.status === 200) {
+        expect(withdrawn.body.code).toBe('ERR-BID-07');
+        expect(stored).toMatchObject({ status: 'ACCEPTED', acceptedVersion: 1, currentVersion: 1, allotment: { status: 'AWARDED', bidVersionNo: 1 } });
+        expect(outcomes[0]!.transitionCode).toBe('ST-16');
+      } else {
+        expect(accepted.body.code).toBe('ERR-RFQ-12');
+        expect(stored).toMatchObject({ status: 'WITHDRAWN', acceptedVersion: null, allotment: null });
+        expect(outcomes[0]!.transitionCode).toBe('ST-14');
+      }
+      expect(await prisma.allotment.count({ where: { quoteRequestId: requestRow.id } })).toBe(Number(accepted.status === 200));
+    }
+  }, 60_000);
+
+  it('serializes acceptance against resubmission in 20 PostgreSQL races (SRS 5.6 pair 3)', async ({ skip }) => {
+    if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const { requestRow, bidIds } = await scenario([{ status: 'WITHDRAWN', quantity: 500 }, { quantity: 500 }]);
+      const withdrawnId = bidIds[0]!;
+      const selectedId = bidIds[1]!;
+      const [accepted, resubmitted] = await Promise.all([
+        accept(requestRow.id, buyerToken, [{ bidId: selectedId, seenVersion: 1 }]),
+        request(app).post(`/api/v1/bids/${withdrawnId}/resubmit`).set('Authorization', `Bearer ${artisans[0]!.token}`).send({ unitPrice: 10_000, quantity: 500, completionDate: addDays(vnDate(), 9) }),
+      ]);
+      expect(accepted.status).toBe(200);
+      const selected = await prisma.bid.findUniqueOrThrow({ where: { id: selectedId }, include: { allotment: true } });
+      const resubmittedBid = await prisma.bid.findUniqueOrThrow({ where: { id: withdrawnId } });
+      expect(selected).toMatchObject({ status: 'ACCEPTED', acceptedVersion: 1, allotment: { status: 'AWARDED', bidVersionNo: 1 } });
+      expect(resubmitted.status === 200 || resubmitted.body.code === 'ERR-BID-07').toBe(true);
+      expect(resubmittedBid.status).toBe(resubmitted.status === 200 ? 'REJECTED' : 'WITHDRAWN');
+      expect(await prisma.bidVersion.count({ where: { bidId: withdrawnId } })).toBe(resubmitted.status === 200 ? 2 : 1);
+      expect(await prisma.allotment.count({ where: { quoteRequestId: requestRow.id } })).toBe(1);
+      expect(await prisma.statusHistory.count({ where: { quoteRequestId: requestRow.id, transitionCode: 'ST-09' } })).toBe(1);
+    }
+  }, 60_000);
+
+  it('serializes acceptance against cancellation in 20 PostgreSQL races (SRS 5.6 pair 4)', async ({ skip }) => {
+    if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const { requestRow, bidIds } = await scenario([{ quantity: 500 }]);
+      const bidId = bidIds[0]!;
+      const [accepted, cancelled] = await Promise.all([
+        accept(requestRow.id, buyerToken, [{ bidId, seenVersion: 1 }]),
+        request(app).post(`/api/v1/quote-requests/${requestRow.id}/cancel`).set('Authorization', `Bearer ${buyerToken}`).send({ reason: 'No longer needed' }),
+      ]);
+      expect(Number(accepted.status === 200) + Number(cancelled.status === 200)).toBe(1);
+      const storedRequest = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestRow.id } });
+      const storedBid = await prisma.bid.findUniqueOrThrow({ where: { id: bidId }, include: { allotment: true } });
+      expect(await prisma.statusHistory.count({ where: { quoteRequestId: requestRow.id, transitionCode: 'ST-09' } })).toBe(Number(accepted.status === 200));
+      if (accepted.status === 200) {
+        expect(cancelled.body.code).toBe('ERR-RFQ-07');
+        expect(storedRequest.status).toBe('ACCEPTED');
+        expect(storedBid).toMatchObject({ status: 'ACCEPTED', allotment: { status: 'AWARDED' } });
+      } else {
+        expect(cancelled.status).toBe(200);
+        expect(accepted.body.code).toBe('ERR-RFQ-09');
+        expect(storedRequest.status).toBe('CANCELLED');
+        expect(storedBid).toMatchObject({ status: 'VOIDED', allotment: null });
+      }
+      expect(await prisma.allotment.count({ where: { quoteRequestId: requestRow.id } })).toBe(Number(accepted.status === 200));
+    }
+  }, 60_000);
+
+  it('serializes acceptance against expiry in 20 PostgreSQL races (SRS 5.6 pair 5)', async ({ skip }) => {
+    if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const { requestRow, bidIds } = await scenario([{ quantity: 500 }]);
+      const bidId = bidIds[0]!;
+      const closesAt = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+      await prisma.quoteRequest.update({ where: { id: requestRow.id }, data: { bidDeadline: closesAt, bidClosesAt: closesAt } });
+      const [accepted, expiry] = await Promise.all([
+        accept(requestRow.id, buyerToken, [{ bidId, seenVersion: 1 }]),
+        withRequestLock(
+          requestRow.id,
+          async (tx) => (await tx.quoteRequest.findUniqueOrThrow({ where: { id: requestRow.id } })).status === 'EXPIRED',
+          { continueAfterExpiry: true },
+        ),
+      ]);
+      if (!expiry.found) throw new Error('Expiry lock did not find the quote request');
+      const storedRequest = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestRow.id } });
+      const storedBid = await prisma.bid.findUniqueOrThrow({ where: { id: bidId }, include: { allotment: true } });
+      if (accepted.status === 200) {
+        expect(expiry.value).toBe(false);
+        expect(storedRequest.status).toBe('ACCEPTED');
+        expect(storedBid).toMatchObject({ status: 'ACCEPTED', allotment: { status: 'AWARDED' } });
+      } else {
+        expect(accepted.body.code).toBe('ERR-RFQ-08');
+        expect(expiry.value).toBe(true);
+        expect(storedRequest.status).toBe('EXPIRED');
+        expect(storedBid).toMatchObject({ status: 'VOID', allotment: null });
+      }
+      expect(await prisma.statusHistory.count({ where: { quoteRequestId: requestRow.id, transitionCode: { in: ['ST-08', 'ST-09'] } } })).toBe(1);
+      expect(await prisma.allotment.count({ where: { quoteRequestId: requestRow.id } })).toBe(Number(accepted.status === 200));
+    }
+  }, 60_000);
 });

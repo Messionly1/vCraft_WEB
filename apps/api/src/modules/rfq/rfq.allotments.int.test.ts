@@ -163,6 +163,7 @@ afterAll(async () => {
 describe('TASK-RFQ-08 allotments', () => {
   it('serializes two starts, updates progress, and protects batches and handover', async ({ skip }) => {
     if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
     const scenario = await createScenario();
     const [firstId, secondId] = scenario.allotmentIds;
     const guestDetailKey = `cache:rfq:guest:${scenario.quoteId}`;
@@ -229,10 +230,12 @@ describe('TASK-RFQ-08 allotments', () => {
     expect(lockedProgressChange.status).toBe(409);
     expect(lockedProgressChange.body.code).toBe('ERR-RFQ-21');
     expect(await prisma.notification.count({ where: { quoteRequestId: scenario.quoteId, type: 'NTF_12' } })).toBe(1);
+    }
   });
 
   it('isolates artisan allotments and delivers a request only after every buyer confirmation', async ({ skip }) => {
     if (!dbUp) return skip('PostgreSQL is unavailable');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
     const scenario = await createScenario();
     const [firstId, secondId] = scenario.allotmentIds;
     const firstBatch = await createBatch(0);
@@ -282,5 +285,6 @@ describe('TASK-RFQ-08 allotments', () => {
     const buyerAllotments = await request(app).get(`/api/v1/quote-requests/${scenario.quoteId}/allotments`).set(auth(buyer.token));
     expect(buyerAllotments.body.items).toHaveLength(2);
     expect(JSON.stringify(buyerAllotments.body.items)).not.toContain('buyerContact');
+    }
   });
 });
