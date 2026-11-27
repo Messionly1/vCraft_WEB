@@ -134,6 +134,66 @@ describe('RFQ request form helpers', () => {
     expect(publish).toHaveBeenCalledTimes(2);
   });
 
+  it('saves an edited draft with its existing attachments without publishing it', async () => {
+    const draft: Schemas['QuoteRequestDetail'] = {
+      id: 'request-id',
+      title: form().title,
+      status: 'DRAFT',
+      viewerClass: 'V1',
+      bidCount: 0,
+      isAcceptingBids: false,
+      version: 4,
+      allowedActions: ['EDIT', 'PUBLISH'],
+    };
+    const update = vi.fn().mockResolvedValue({ ...draft, version: 5 });
+    const publish = vi.fn();
+
+    await saveQuoteRequest(
+      draft,
+      form(),
+      ['saved-media-id'],
+      'draft',
+      { create: vi.fn(), update, publish },
+      vi.fn(),
+    );
+
+    expect(update).toHaveBeenCalledWith(
+      'request-id',
+      expect.objectContaining({ attachmentIds: ['saved-media-id'], version: 4 }),
+    );
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('updates and publishes an edited draft while preserving its existing attachments', async () => {
+    const draft: Schemas['QuoteRequestDetail'] = {
+      id: 'request-id',
+      title: form().title,
+      status: 'DRAFT',
+      viewerClass: 'V1',
+      bidCount: 0,
+      isAcceptingBids: false,
+      version: 4,
+      allowedActions: ['EDIT', 'PUBLISH'],
+    };
+    const update = vi.fn().mockResolvedValue({ ...draft, version: 5 });
+    const publish = vi.fn().mockResolvedValue({ ...draft, status: 'SENT', version: 6 });
+
+    await saveQuoteRequest(
+      draft,
+      form(),
+      ['saved-media-id'],
+      'publish',
+      { create: vi.fn(), update, publish },
+      vi.fn(),
+    );
+
+    expect(update).toHaveBeenCalledWith(
+      'request-id',
+      expect.objectContaining({ attachmentIds: ['saved-media-id'], version: 4 }),
+    );
+    expect(publish).toHaveBeenCalledWith('request-id');
+  });
+
   it('keeps the selected reference product and backs up from an emptied page', () => {
     const selected = { id: 'selected', name: 'Sản phẩm đã chọn' };
     expect(includeSelected([{ id: 'other', name: 'Khác' }], selected)).toEqual([

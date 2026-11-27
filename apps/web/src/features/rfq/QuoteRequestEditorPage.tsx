@@ -159,7 +159,12 @@ function RequestForm({
     if (saving || uploading) return;
     const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent);
     setFields(validation);
-    if (Object.keys(validation).length) return;
+    if (Object.keys(validation).length) {
+      setError(
+        `Không thể ${intent === 'publish' ? 'đăng yêu cầu' : 'lưu yêu cầu'}. Vui lòng kiểm tra các trường được đánh dấu.`,
+      );
+      return;
+    }
     setSaving(intent);
     setError(undefined);
     try {
@@ -193,7 +198,14 @@ function RequestForm({
   return (
     <Card>
       <CardBody>
-        <form noValidate className="grid gap-4">
+        <form
+          noValidate
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save('publish');
+          }}
+        >
           <fieldset disabled={Boolean(saving)} className="grid min-w-0 gap-4">
             {error != null && <ErrorBanner error={error} />}
             <FormField label="Tiêu đề" required error={fields.title} hint="Khi đăng: 10–150 ký tự">
@@ -336,12 +348,7 @@ function RequestForm({
                 {current?.status === 'SENT' ? 'Lưu thay đổi' : 'Lưu nháp'}
               </Button>
               {canPublish && (
-                <Button
-                  type="button"
-                  loading={saving === 'publish'}
-                  disabled={uploading}
-                  onClick={() => void save('publish')}
-                >
+                <Button type="submit" loading={saving === 'publish'} disabled={uploading}>
                   Đăng lên sàn
                 </Button>
               )}
