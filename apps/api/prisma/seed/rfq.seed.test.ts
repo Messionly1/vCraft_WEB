@@ -38,11 +38,15 @@ describe('TASK-RFQ-12 seed plan', () => {
       ],
     });
     expect(rfqSeedPlan.buyerId).toBe(fixtureId('buyer:1'));
+    expect(rfqSeedPlan.buyerEmail).toBe('buyer1@demo.vcraft.vn');
   });
 
   it('maps K7 bids and allotment to the named Hòa An fixture', () => {
     expect(rfqSeedPlan.k7).toEqual({
+      workshopSlug: 'xuong-quat-hoa-an',
+      email: 'xuong-quat-hoa-an@demo.vcraft.vn',
       artisanId: fixtureId('artisan:workshop:xuong-quat-hoa-an'),
+      showroomId: fixtureId('showroom:workshop:xuong-quat-hoa-an'),
       submittedRequestKeys: ['bidding-4', 'bidding-5'],
       allotmentRequestKey: 'production-3',
     });

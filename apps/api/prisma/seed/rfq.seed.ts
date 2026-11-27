@@ -6,6 +6,7 @@ import {
 } from '../../src/modules/rfq/rfq.state';
 import { fixtureId } from './seed.data';
 import { CATEGORIES, STAGES } from './prod.seed';
+import { K7_WORKSHOP } from './seed.workshops';
 
 type Tx = Prisma.TransactionClient;
 type RequestState =
@@ -68,13 +69,19 @@ const EXPECTED_ALLOTMENTS = REQUESTS.reduce((total, request) => total + request.
 const EXPECTED_VERSIONS = 70;
 const K3_QUANTITY = 5_000;
 const K3_BID_QUANTITIES = [3_000, 2_000, 1_000] as const;
+const BUYER_EMAIL = 'buyer1@demo.vcraft.vn';
 const buyerId = fixtureId('buyer:1');
 const K3_ARTISAN_IDS = [
   fixtureId('artisan:workshop:quat-chang-son'),
   fixtureId('artisan:workshop:quat-tu-tam'),
   fixtureId('artisan:workshop:quat-nghe-thuat-duong-van-doan'),
 ] as const;
-const K7_ARTISAN_ID = fixtureId('artisan:workshop:xuong-quat-hoa-an');
+const K7_OPEN_BID_REQUEST_KEYS = ['bidding-4', 'bidding-5'] as const;
+const K7_ALLOTMENT_REQUEST_KEY = 'production-3' as const;
+const K7_REQUEST_KEYS: readonly string[] = [...K7_OPEN_BID_REQUEST_KEYS, K7_ALLOTMENT_REQUEST_KEY];
+const K7_ARTISAN_ID = fixtureId(`artisan:workshop:${K7_WORKSHOP.slug}`);
+const K7_SHOWROOM_ID = fixtureId(`showroom:workshop:${K7_WORKSHOP.slug}`);
+const K7_EMAIL = `${K7_WORKSHOP.slug}@demo.vcraft.vn`;
 const requestId = (key: string) => fixtureId(`rfq:request:${key}`);
 const bidId = (key: string, index: number) => fixtureId(`rfq:bid:${key}:${index}`);
 const allotmentId = (key: string, index: number) => fixtureId(`rfq:allotment:${key}:${index}`);
@@ -200,7 +207,10 @@ async function createRequest(
   for (let index = 0; index < fixture.bidCount; index += 1) {
     const lockedScenario = ['bidding-2', 'bidding-3', 'production-3'].includes(fixture.key);
     const isK3 = fixture.key === 'k3-5000';
-    const isK7 = ['bidding-4', 'bidding-5', 'production-3'].includes(fixture.key);
+    const isK7 = K7_REQUEST_KEYS.includes(fixture.key);
+    const candidateArtisanIds = isK7
+      ? artisanIds.filter((artisanId) => artisanId !== K7_ARTISAN_ID)
+      : artisanIds;
     const artisanId = isK3
       ? K3_ARTISAN_IDS[index]!
       : isK7 && index === 0
@@ -208,9 +218,9 @@ async function createRequest(
         : lockedScenario && index === 0
           ? lockedArtisanId
           : lockedScenario
-            ? artisanIds[(index + REQUESTS.indexOf(fixture)) % artisanIds.length]!
-            : [...artisanIds, lockedArtisanId][
-                (index + REQUESTS.indexOf(fixture)) % (artisanIds.length + 1)
+            ? candidateArtisanIds[(index + REQUESTS.indexOf(fixture)) % candidateArtisanIds.length]!
+            : [...candidateArtisanIds, lockedArtisanId][
+                (index + REQUESTS.indexOf(fixture)) % (candidateArtisanIds.length + 1)
               ]!;
     const idBid = bidId(fixture.key, index + 1);
     const bidOrdinal = firstBidOrdinal + index;
@@ -386,11 +396,66 @@ async function createRequest(
   }
 }
 
+async function assertExistingFixtureMappings(tx: Tx, requestIds: string[]): Promise<void> {
+  const requestsOwnedByAnotherBuyer = await tx.quoteRequest.count({
+    where: { id: { in: requestIds }, buyerId: { not: buyerId } },
+  });
+  if (requestsOwnedByAnotherBuyer > 0)
+    throw new Error(
+      'RFQ-12 existing fixtures have stale Buyer ownership; refusing to rewrite QuoteRequest records.',
+    );
+
+  const k3Bids = await tx.bid.findMany({
+    where: { quoteRequestId: requestId('k3-5000') },
+    select: { artisanId: true, versions: { select: { quantity: true } } },
+  });
+  const hasExpectedK3Mapping = K3_ARTISAN_IDS.every((artisanId, index) =>
+    k3Bids.some(
+      (bid) =>
+        bid.artisanId === artisanId &&
+        bid.versions.some(({ quantity }) => quantity === K3_BID_QUANTITIES[index]),
+    ),
+  );
+  if (!hasExpectedK3Mapping)
+    throw new Error(
+      'RFQ-12 existing K3 bids do not match the named Artisan fixtures; refusing to rewrite bids or versions.',
+    );
+
+  const k7BidRequestIds = K7_OPEN_BID_REQUEST_KEYS.map(requestId);
+  const k7Bids = await tx.bid.findMany({
+    where: { quoteRequestId: { in: k7BidRequestIds }, artisanId: K7_ARTISAN_ID },
+    select: { quoteRequestId: true },
+  });
+  if (!k7BidRequestIds.every((id) => k7Bids.some((bid) => bid.quoteRequestId === id)))
+    throw new Error(
+      'RFQ-12 existing K7 bids are not assigned to Hòa An; refusing to rewrite bids or versions.',
+    );
+
+  const k7Allotment = await tx.allotment.findFirst({
+    where: {
+      quoteRequestId: requestId(K7_ALLOTMENT_REQUEST_KEY),
+      artisanId: K7_ARTISAN_ID,
+    },
+    select: { id: true },
+  });
+  if (!k7Allotment)
+    throw new Error(
+      'RFQ-12 existing K7 allotment is not assigned to Hòa An; refusing to rewrite allotments.',
+    );
+}
+
 export async function seed(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(3306, 12)`;
       const ids = REQUESTS.map(({ key }) => requestId(key));
+      const buyer = await tx.user.findUnique({
+        where: { id: buyerId },
+        select: { id: true, email: true, role: true },
+      });
+      if (!buyer || buyer.email !== BUYER_EMAIL || buyer.role !== 'BUYER')
+        throw new Error('Seed buyer1 before TASK-RFQ-12.');
+
       const existing = await tx.quoteRequest.count({ where: { id: { in: ids } } });
       if (existing === ids.length) {
         const [bids, versions, allotments] = await Promise.all([
@@ -402,8 +467,10 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           bids >= EXPECTED_BIDS &&
           versions >= EXPECTED_VERSIONS &&
           allotments >= EXPECTED_ALLOTMENTS
-        )
+        ) {
+          await assertExistingFixtureMappings(tx, ids);
           return;
+        }
         throw new Error('RFQ-12 seed fixtures are incomplete; refusing to create duplicates.');
       }
       if (existing > 0)
@@ -411,12 +478,6 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           'RFQ-12 seed fixtures are partially present; refusing to create duplicates.',
         );
 
-      const buyer = await tx.user.findUnique({
-        where: { id: buyerId },
-        select: { id: true, email: true, role: true },
-      });
-      if (!buyer || buyer.email !== 'buyer1@demo.vcraft.vn' || buyer.role !== 'BUYER')
-        throw new Error('Seed buyer1 before TASK-RFQ-12.');
       const namedArtisans = await tx.user.findMany({
         where: {
           id: { in: [...K3_ARTISAN_IDS, K7_ARTISAN_ID] },
@@ -424,10 +485,25 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           status: 'ACTIVE',
           showroom: { status: 'PUBLISHED' },
         },
-        select: { id: true },
+        select: {
+          id: true,
+          email: true,
+          artisanProfile: { select: { status: true } },
+          showroom: { select: { status: true, slug: true } },
+        },
       });
       if (namedArtisans.length !== K3_ARTISAN_IDS.length + 1)
         throw new Error('Seed the named K3 and K7 artisan fixtures before TASK-RFQ-12.');
+      const k7Artisan = namedArtisans.find(({ id }) => id === K7_ARTISAN_ID);
+      if (
+        k7Artisan?.email !== K7_EMAIL ||
+        k7Artisan.artisanProfile?.status !== 'APPROVED' ||
+        k7Artisan.showroom?.status !== 'PUBLISHED' ||
+        k7Artisan.showroom.slug !== K7_WORKSHOP.slug
+      )
+        throw new Error(
+          `Seed the approved, published ${K7_WORKSHOP.slug} Artisan fixture before TASK-RFQ-12.`,
+        );
       const artisans = await tx.user.findMany({
         where: { role: 'ARTISAN', status: 'ACTIVE', showroom: { status: 'PUBLISHED' } },
         orderBy: { id: 'asc' },
@@ -482,14 +558,18 @@ export const rfqSeedPlan = {
   versionCount: EXPECTED_VERSIONS,
   allotmentCount: EXPECTED_ALLOTMENTS,
   buyerId,
+  buyerEmail: BUYER_EMAIL,
   k3: {
     requestQuantity: K3_QUANTITY,
     bidQuantities: K3_BID_QUANTITIES,
     artisanIds: K3_ARTISAN_IDS,
   },
   k7: {
+    workshopSlug: K7_WORKSHOP.slug,
+    email: K7_EMAIL,
     artisanId: K7_ARTISAN_ID,
-    submittedRequestKeys: ['bidding-4', 'bidding-5'],
-    allotmentRequestKey: 'production-3',
+    showroomId: K7_SHOWROOM_ID,
+    submittedRequestKeys: K7_OPEN_BID_REQUEST_KEYS,
+    allotmentRequestKey: K7_ALLOTMENT_REQUEST_KEY,
   },
 };
