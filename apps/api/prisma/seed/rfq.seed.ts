@@ -396,52 +396,63 @@ async function createRequest(
   }
 }
 
-async function assertExistingFixtureMappings(tx: Tx, requestIds: string[]): Promise<void> {
-  const requestsOwnedByAnotherBuyer = await tx.quoteRequest.count({
-    where: { id: { in: requestIds }, buyerId: { not: buyerId } },
-  });
-  if (requestsOwnedByAnotherBuyer > 0)
-    throw new Error(
-      'RFQ-12 existing fixtures have stale Buyer ownership; refusing to rewrite QuoteRequest records.',
-    );
-
-  const k3Bids = await tx.bid.findMany({
-    where: { quoteRequestId: requestId('k3-5000') },
-    select: { artisanId: true, versions: { select: { quantity: true } } },
-  });
-  const hasExpectedK3Mapping = K3_ARTISAN_IDS.every((artisanId, index) =>
-    k3Bids.some(
-      (bid) =>
-        bid.artisanId === artisanId &&
-        bid.versions.some(({ quantity }) => quantity === K3_BID_QUANTITIES[index]),
-    ),
-  );
-  if (!hasExpectedK3Mapping)
-    throw new Error(
-      'RFQ-12 existing K3 bids do not match the named Artisan fixtures; refusing to rewrite bids or versions.',
-    );
-
-  const k7BidRequestIds = K7_OPEN_BID_REQUEST_KEYS.map(requestId);
-  const k7Bids = await tx.bid.findMany({
-    where: { quoteRequestId: { in: k7BidRequestIds }, artisanId: K7_ARTISAN_ID },
-    select: { quoteRequestId: true },
-  });
-  if (!k7BidRequestIds.every((id) => k7Bids.some((bid) => bid.quoteRequestId === id)))
-    throw new Error(
-      'RFQ-12 existing K7 bids are not assigned to Hòa An; refusing to rewrite bids or versions.',
-    );
-
-  const k7Allotment = await tx.allotment.findFirst({
-    where: {
-      quoteRequestId: requestId(K7_ALLOTMENT_REQUEST_KEY),
-      artisanId: K7_ARTISAN_ID,
-    },
+async function resetExistingFixture(tx: Tx, requestIds: string[]): Promise<void> {
+  const fixtureBids = await tx.bid.findMany({
+    where: { quoteRequestId: { in: requestIds } },
     select: { id: true },
   });
-  if (!k7Allotment)
+  const bidIds = fixtureBids.map(({ id }) => id);
+  const [versions, messages, allotments, allotmentsForFixtureBids] = await Promise.all([
+    tx.bidVersion.findMany({ where: { bidId: { in: bidIds } }, select: { id: true } }),
+    tx.message.findMany({ where: { bidId: { in: bidIds } }, select: { id: true } }),
+    tx.allotment.findMany({
+      where: { quoteRequestId: { in: requestIds } },
+      select: { id: true, bidId: true },
+    }),
+    tx.allotment.findMany({
+      where: { bidId: { in: bidIds } },
+      select: { id: true, quoteRequestId: true },
+    }),
+  ]);
+  const bidIdSet = new Set(bidIds);
+  const requestIdSet = new Set(requestIds);
+  if (
+    allotments.some(({ bidId }) => !bidIdSet.has(bidId)) ||
+    allotmentsForFixtureBids.some(({ quoteRequestId }) => !requestIdSet.has(quoteRequestId))
+  )
     throw new Error(
-      'RFQ-12 existing K7 allotment is not assigned to Hòa An; refusing to rewrite allotments.',
+      'RFQ-12 fixture allotments cross the fixture boundary; refusing to delete related business data.',
     );
+
+  const versionIds = versions.map(({ id }) => id);
+  const messageIds = messages.map(({ id }) => id);
+  const allotmentIds = allotments.map(({ id }) => id);
+  const targetIds = [...requestIds, ...bidIds, ...allotmentIds];
+
+  await tx.notification.deleteMany({
+    where: {
+      OR: [{ quoteRequestId: { in: requestIds } }, { targetId: { in: targetIds } }],
+    },
+  });
+  await tx.mediaAttachment.deleteMany({
+    where: {
+      OR: [
+        { ownerType: 'QUOTE_REQUEST', ownerId: { in: requestIds } },
+        { ownerType: 'BID_VERSION', ownerId: { in: versionIds } },
+        { ownerType: 'MESSAGE', ownerId: { in: messageIds } },
+      ],
+    },
+  });
+  await tx.allotmentBatch.deleteMany({ where: { allotmentId: { in: allotmentIds } } });
+  await tx.allotmentProgress.deleteMany({ where: { allotmentId: { in: allotmentIds } } });
+  await tx.message.deleteMany({ where: { bidId: { in: bidIds } } });
+  await tx.allotment.deleteMany({ where: { id: { in: allotmentIds } } });
+  await tx.bidVersion.deleteMany({ where: { id: { in: versionIds } } });
+  await tx.bid.deleteMany({ where: { id: { in: bidIds } } });
+
+  // Deleting the fixture parent lets the existing FK cascade remove its StatusHistory rows.
+  // The database trigger permits that path only after the parent is gone; never set the reset flag.
+  await tx.quoteRequest.deleteMany({ where: { id: { in: requestIds } } });
 }
 
 export async function seed(prisma: PrismaClient): Promise<void> {
@@ -455,28 +466,6 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       });
       if (!buyer || buyer.email !== BUYER_EMAIL || buyer.role !== 'BUYER')
         throw new Error('Seed buyer1 before TASK-RFQ-12.');
-
-      const existing = await tx.quoteRequest.count({ where: { id: { in: ids } } });
-      if (existing === ids.length) {
-        const [bids, versions, allotments] = await Promise.all([
-          tx.bid.count({ where: { quoteRequestId: { in: ids } } }),
-          tx.bidVersion.count({ where: { bid: { quoteRequestId: { in: ids } } } }),
-          tx.allotment.count({ where: { quoteRequestId: { in: ids } } }),
-        ]);
-        if (
-          bids >= EXPECTED_BIDS &&
-          versions >= EXPECTED_VERSIONS &&
-          allotments >= EXPECTED_ALLOTMENTS
-        ) {
-          await assertExistingFixtureMappings(tx, ids);
-          return;
-        }
-        throw new Error('RFQ-12 seed fixtures are incomplete; refusing to create duplicates.');
-      }
-      if (existing > 0)
-        throw new Error(
-          'RFQ-12 seed fixtures are partially present; refusing to create duplicates.',
-        );
 
       const namedArtisans = await tx.user.findMany({
         where: {
@@ -528,6 +517,8 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       ]);
       if (!category || stages.length !== 2)
         throw new Error('Seed categories and process stages before TASK-RFQ-12.');
+
+      await resetExistingFixture(tx, ids);
 
       const now = new Date();
       for (const fixture of REQUESTS) {

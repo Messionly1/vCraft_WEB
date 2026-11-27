@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, expect, it } from 'vitest';
 import { reviseBid } from '../../src/modules/bid';
 import { acceptBids } from '../../src/modules/rfq';
@@ -8,6 +9,89 @@ import { fixtureId } from './seed.data';
 import { runSeed } from './index';
 import { rfqSeedPlan } from './rfq.seed';
 
+const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) => fixtureId(`rfq:request:${key}`));
+const fixtureScope = { quoteRequestId: { in: fixtureRequestIds } };
+
+async function fixtureSnapshot() {
+  const requests = await prisma.quoteRequest.findMany({
+    where: { id: { in: fixtureRequestIds } },
+    select: { id: true, buyerId: true, status: true, bidCount: true, allotmentCount: true },
+    orderBy: { id: 'asc' },
+  });
+  const bids = await prisma.bid.findMany({
+    where: fixtureScope,
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  });
+  const bidIds = bids.map(({ id }) => id);
+  const [versions, messages] = await Promise.all([
+    prisma.bidVersion.findMany({
+      where: { bidId: { in: bidIds } },
+      select: { id: true, bidId: true, versionNo: true, quantity: true, unitPrice: true },
+      orderBy: [{ bidId: 'asc' }, { versionNo: 'asc' }],
+    }),
+    prisma.message.findMany({ where: { bidId: { in: bidIds } }, select: { id: true } }),
+  ]);
+  const versionIds = versions.map(({ id }) => id);
+  const messageIds = messages.map(({ id }) => id);
+  const [allotments, progressCount, historyCount, messageCount, attachmentCount, batchLinkCount] =
+    await Promise.all([
+      prisma.allotment.findMany({
+        where: fixtureScope,
+        select: {
+          id: true,
+          bidId: true,
+          artisanId: true,
+          bidVersionNo: true,
+          quantity: true,
+          unitPrice: true,
+          status: true,
+          progressPercent: true,
+        },
+        orderBy: { id: 'asc' },
+      }),
+      prisma.allotmentProgress.count({ where: { allotment: fixtureScope } }),
+      prisma.statusHistory.count({ where: fixtureScope }),
+      prisma.message.count({ where: { id: { in: messageIds } } }),
+      prisma.mediaAttachment.count({
+        where: {
+          OR: [
+            { ownerType: 'QUOTE_REQUEST', ownerId: { in: fixtureRequestIds } },
+            { ownerType: 'BID_VERSION', ownerId: { in: versionIds } },
+            { ownerType: 'MESSAGE', ownerId: { in: messageIds } },
+          ],
+        },
+      }),
+      prisma.allotmentBatch.count({ where: { allotment: fixtureScope } }),
+    ]);
+  const allotmentIds = allotments.map(({ id }) => id);
+  const notificationCount = await prisma.notification.count({
+    where: {
+      OR: [
+        { quoteRequestId: { in: fixtureRequestIds } },
+        { targetId: { in: [...fixtureRequestIds, ...bidIds, ...allotmentIds] } },
+      ],
+    },
+  });
+  return {
+    requests,
+    bids,
+    versions: versions.map(({ bidId, versionNo, quantity, unitPrice }) => ({
+      bidId,
+      versionNo,
+      quantity,
+      unitPrice,
+    })),
+    allotments,
+    progressCount,
+    historyCount,
+    messageCount,
+    attachmentCount,
+    batchLinkCount,
+    notificationCount,
+  };
+}
+
 describeDb('TASK-RFQ-12 demo seed repeatability', () => {
   beforeAll(async () => {
     await connectRedis();
@@ -15,27 +99,24 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     await runSeed(prisma);
   }, 180_000);
 
-  it('keeps business changes and status history when reseeding after K3 revision and acceptance', async () => {
-    const requestId = fixtureId('rfq:request:k3-5000');
-    const buyerId = rfqSeedPlan.buyerId;
-    const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) =>
-      fixtureId(`rfq:request:${key}`),
-    );
-    const fixtureScope = { quoteRequestId: { in: fixtureRequestIds } };
+  it('recreates the same fixture when seeded repeatedly', async () => {
+    const initial = await fixtureSnapshot();
+    expect(initial.requests).toHaveLength(22);
+    expect(initial.bids).toHaveLength(rfqSeedPlan.bidCount);
+    expect(initial.versions).toHaveLength(rfqSeedPlan.versionCount);
+    expect(initial.allotments).toHaveLength(rfqSeedPlan.allotmentCount);
+
+    await runSeed(prisma);
+
+    expect(await fixtureSnapshot()).toEqual(initial);
+  }, 180_000);
+
+  it('restores K3 and the full RFQ fixture after a bid revision and acceptance', async () => {
+    const initial = await fixtureSnapshot();
+    const k3RequestId = fixtureId('rfq:request:k3-5000');
     const bids = await prisma.bid.findMany({
-      where: { quoteRequestId: requestId, status: 'SUBMITTED' },
+      where: { quoteRequestId: k3RequestId, status: 'SUBMITTED' },
       include: { versions: true },
-    });
-    const k3Assignments = Object.fromEntries(
-      bids.map(({ artisanId, currentVersion, versions }) => [
-        versions.find(({ versionNo }) => versionNo === currentVersion)!.quantity,
-        artisanId,
-      ]),
-    );
-    expect(k3Assignments).toEqual({
-      3_000: rfqSeedPlan.k3.artisanIds[0],
-      2_000: rfqSeedPlan.k3.artisanIds[1],
-      1_000: rfqSeedPlan.k3.artisanIds[2],
     });
     const threeThousandBid = bids.find((bid) =>
       bid.versions.some(
@@ -53,66 +134,161 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       completionDate: currentVersion.completionDate.toISOString().slice(0, 10),
       note: currentVersion.note ?? '',
     });
-    expect(await prisma.bidVersion.count({ where: { bid: fixtureScope } })).toBe(
-      rfqSeedPlan.versionCount + 1,
-    );
-    expect(await prisma.allotment.count({ where: fixtureScope })).toBe(rfqSeedPlan.allotmentCount);
-    await expect(runSeed(prisma)).resolves.toBeUndefined();
 
-    const updatedBids = await prisma.bid.findMany({
-      where: { quoteRequestId: requestId, status: 'SUBMITTED' },
+    const revisedBids = await prisma.bid.findMany({
+      where: { quoteRequestId: k3RequestId, status: 'SUBMITTED' },
       include: { versions: true },
     });
-    const choices = updatedBids.flatMap((bid) => {
+    const choices = revisedBids.flatMap((bid) => {
       const current = bid.versions.find(({ versionNo }) => versionNo === bid.currentVersion);
       if (!current || (current.quantity !== 2_000 && current.quantity !== 3_000)) return [];
-      return [
-        {
-          bidId: bid.id,
-          seenVersion: bid.currentVersion,
-          quantity: current.quantity,
-        },
-      ];
+      return [{ bidId: bid.id, seenVersion: bid.currentVersion }];
     });
-    expect(choices.map(({ quantity }) => quantity).sort((a, b) => a - b)).toEqual([2_000, 3_000]);
-    await acceptBids(buyerId, requestId, {
-      selections: choices.map(({ bidId, seenVersion }) => ({ bidId, seenVersion })),
+    expect(choices).toHaveLength(2);
+    await acceptBids(rfqSeedPlan.buyerId, k3RequestId, { selections: choices });
+
+    const demoMessageId = randomUUID();
+    const fixtureMedia = await prisma.mediaAsset.findFirstOrThrow({ select: { id: true } });
+    await prisma.message.create({
+      data: {
+        id: demoMessageId,
+        bidId: bids[0]!.id,
+        senderId: rfqSeedPlan.buyerId,
+        content: 'Temporary demo negotiation message',
+      },
+    });
+    await prisma.mediaAttachment.create({
+      data: {
+        mediaId: fixtureMedia.id,
+        ownerType: 'MESSAGE',
+        ownerId: demoMessageId,
+      },
+    });
+    const productionAllotment = await prisma.allotment.findFirstOrThrow({
+      where: { quoteRequestId: fixtureId('rfq:request:production-1') },
+    });
+    await prisma.allotmentProgress.create({
+      data: {
+        allotmentId: productionAllotment.id,
+        percent: 75,
+        note: 'Temporary demo progress update',
+      },
+    });
+    const k7Allotment = await prisma.allotment.findFirstOrThrow({
+      where: {
+        quoteRequestId: fixtureId(`rfq:request:${rfqSeedPlan.k7.allotmentRequestKey}`),
+        artisanId: rfqSeedPlan.k7.artisanId,
+      },
+    });
+    await prisma.allotmentBatch.create({
+      data: {
+        allotmentId: k7Allotment.id,
+        batchId: fixtureId(`batch:workshop:${rfqSeedPlan.k7.workshopSlug}:k7`),
+      },
     });
 
-    const historyCount = await prisma.statusHistory.count({ where: { quoteRequestId: requestId } });
-    const versionCount = await prisma.bidVersion.count({
-      where: { bid: { quoteRequestId: requestId } },
-    });
-    expect(versionCount).toBe(8);
-    expect(await prisma.allotment.count({ where: { quoteRequestId: requestId } })).toBe(2);
-    expect(await prisma.bid.count({ where: fixtureScope })).toBe(rfqSeedPlan.bidCount);
-    expect(await prisma.bidVersion.count({ where: { bid: fixtureScope } })).toBe(
-      rfqSeedPlan.versionCount + 1,
-    );
-    expect(await prisma.allotment.count({ where: fixtureScope })).toBe(
-      rfqSeedPlan.allotmentCount + 2,
-    );
-    await expect(runSeed(prisma)).resolves.toBeUndefined();
+    const afterDemo = await fixtureSnapshot();
+    expect(afterDemo.versions).toHaveLength(initial.versions.length + 1);
+    expect(afterDemo.allotments).toHaveLength(initial.allotments.length + 2);
+    expect(afterDemo.messageCount).toBe(initial.messageCount + 1);
+    expect(afterDemo.attachmentCount).toBe(initial.attachmentCount + 1);
+    expect(afterDemo.progressCount).toBe(initial.progressCount + 1);
+    expect(afterDemo.batchLinkCount).toBe(initial.batchLinkCount + 1);
+    expect(afterDemo.historyCount).toBeGreaterThan(initial.historyCount);
+    expect(afterDemo.notificationCount).toBeGreaterThan(initial.notificationCount);
+    expect(afterDemo.requests.find(({ id }) => id === k3RequestId)?.status).toBe('ACCEPTED');
 
-    const request = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
-    expect(request).toMatchObject({ status: 'ACCEPTED', allotmentCount: 2 });
-    expect(await prisma.allotment.count({ where: { quoteRequestId: requestId } })).toBe(2);
-    expect(await prisma.bidVersion.count({ where: { bid: { quoteRequestId: requestId } } })).toBe(
-      versionCount,
-    );
-    expect(await prisma.statusHistory.count({ where: { quoteRequestId: requestId } })).toBe(
-      historyCount,
-    );
-    expect(await prisma.bid.count({ where: fixtureScope })).toBe(rfqSeedPlan.bidCount);
-    expect(await prisma.bidVersion.count({ where: { bid: fixtureScope } })).toBe(
-      rfqSeedPlan.versionCount + 1,
-    );
-    expect(await prisma.allotment.count({ where: fixtureScope })).toBe(
-      rfqSeedPlan.allotmentCount + 2,
-    );
+    await runSeed(prisma);
+
+    const restored = await fixtureSnapshot();
+    expect(restored).toEqual(initial);
+    const restoredK3 = restored.requests.find(({ id }) => id === k3RequestId);
+    expect(restoredK3).toMatchObject({
+      buyerId: rfqSeedPlan.buyerId,
+      status: 'BIDDING',
+      bidCount: 3,
+      allotmentCount: 0,
+    });
   }, 180_000);
 
-  it('assigns the K7 Hòa An fixture two open bids and one existing allotment', async () => {
+  it('reassigns an existing fixture from an old Buyer to buyer1 during reseed', async () => {
+    const buyer2 = await prisma.user.findUniqueOrThrow({
+      where: { email: 'buyer2@demo.vcraft.vn' },
+    });
+    const k3RequestId = fixtureId('rfq:request:k3-5000');
+    await prisma.quoteRequest.update({
+      where: { id: k3RequestId },
+      data: { buyerId: buyer2.id },
+    });
+
+    await runSeed(prisma);
+
+    const fixtureBuyerIds = await prisma.quoteRequest.findMany({
+      where: { id: { in: fixtureRequestIds } },
+      select: { buyerId: true },
+    });
+    expect(fixtureBuyerIds).toHaveLength(rfqSeedPlan.requests.length);
+    expect(fixtureBuyerIds.every(({ buyerId }) => buyerId === rfqSeedPlan.buyerId)).toBe(true);
+  }, 180_000);
+
+  it('preserves records outside the fixture and keeps immutable log triggers active', async () => {
+    const outsideRequestId = randomUUID();
+    const outsideNotificationId = randomUUID();
+    const k3RequestId = fixtureId('rfq:request:k3-5000');
+    const buyer = await prisma.user.findUniqueOrThrow({ where: { id: rfqSeedPlan.buyerId } });
+    await prisma.quoteRequest.create({
+      data: { id: outsideRequestId, buyerId: buyer.id, title: 'Unrelated RFQ sentinel' },
+    });
+    await prisma.notification.create({
+      data: {
+        id: outsideNotificationId,
+        recipientId: buyer.id,
+        type: 'NTF_01',
+        summary: 'Unrelated RFQ sentinel',
+        targetType: 'QUOTE_REQUEST',
+        targetId: outsideRequestId,
+        quoteRequestId: outsideRequestId,
+      },
+    });
+    const audit = await prisma.auditLog.create({
+      data: {
+        actorId: buyer.id,
+        action: 'RFQ_CANCEL_VIOLATION',
+        targetType: 'QUOTE_REQUEST',
+        targetId: k3RequestId,
+        targetLabel: 'RFQ fixture audit sentinel',
+      },
+    });
+
+    await runSeed(prisma);
+
+    expect(await prisma.quoteRequest.findUnique({ where: { id: outsideRequestId } })).toMatchObject(
+      {
+        id: outsideRequestId,
+        buyerId: buyer.id,
+        status: 'DRAFT',
+      },
+    );
+    expect(
+      await prisma.notification.findUnique({ where: { id: outsideNotificationId } }),
+    ).toBeTruthy();
+    expect(await prisma.auditLog.findUnique({ where: { id: audit.id } })).toBeTruthy();
+
+    const history = await prisma.statusHistory.findFirstOrThrow({
+      where: { quoteRequestId: k3RequestId },
+    });
+    await expect(prisma.statusHistory.deleteMany({ where: { id: history.id } })).rejects.toThrow(
+      'StatusHistory is append-only',
+    );
+    await expect(prisma.auditLog.deleteMany({ where: { id: audit.id } })).rejects.toThrow(
+      'AuditLog is append-only',
+    );
+
+    await prisma.notification.delete({ where: { id: outsideNotificationId } });
+    await prisma.quoteRequest.delete({ where: { id: outsideRequestId } });
+  }, 180_000);
+
+  it('restores the K7 bids, Hoa An workshop, and allotment mapping', async () => {
     const requestIds = rfqSeedPlan.k7.submittedRequestKeys.map((key) =>
       fixtureId(`rfq:request:${key}`),
     );
@@ -175,35 +351,5 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       quantity: allotment.quantity,
       unitPrice: allotment.unitPrice,
     });
-  });
-
-  it('uses the seeded buyer1 account and refuses to rewrite stale fixture ownership', async () => {
-    const buyer = await prisma.user.findUniqueOrThrow({
-      where: { id: rfqSeedPlan.buyerId },
-    });
-    expect(buyer).toMatchObject({ email: rfqSeedPlan.buyerEmail, role: 'BUYER' });
-
-    const buyer2 = await prisma.user.findUniqueOrThrow({
-      where: { email: 'buyer2@demo.vcraft.vn' },
-    });
-    const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) =>
-      fixtureId(`rfq:request:${key}`),
-    );
-    const ownedRequests = await prisma.quoteRequest.findMany({
-      where: { id: { in: fixtureRequestIds } },
-      select: { buyerId: true },
-    });
-    expect(ownedRequests).toHaveLength(rfqSeedPlan.requests.length);
-    expect(ownedRequests.every(({ buyerId }) => buyerId === buyer.id)).toBe(true);
-
-    const requestId = fixtureId('rfq:request:k3-5000');
-    await prisma.quoteRequest.update({ where: { id: requestId }, data: { buyerId: buyer2.id } });
-    try {
-      await expect(runSeed(prisma, ['rfq'])).rejects.toThrow(/stale Buyer ownership/);
-      const unchanged = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestId } });
-      expect(unchanged.buyerId).toBe(buyer2.id);
-    } finally {
-      await prisma.quoteRequest.update({ where: { id: requestId }, data: { buyerId: buyer.id } });
-    }
-  });
+  }, 180_000);
 });
