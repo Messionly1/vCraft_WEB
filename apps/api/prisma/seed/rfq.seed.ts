@@ -68,6 +68,7 @@ const EXPECTED_BIDS = REQUESTS.reduce((total, request) => total + request.bidCou
 const EXPECTED_ALLOTMENTS = REQUESTS.reduce((total, request) => total + request.allotmentCount, 0);
 const EXPECTED_VERSIONS = 70;
 const K3_QUANTITY = 5_000;
+const K3_CATEGORY = 'Quạt quà tặng in logo';
 const K3_BID_QUANTITIES = [3_000, 2_000, 1_000] as const;
 const BUYER_EMAIL = 'buyer1@demo.vcraft.vn';
 const buyerId = fixtureId('buyer:1');
@@ -380,6 +381,14 @@ async function createRequest(
   }
   if (fixture.status === 'DELIVERED') {
     for (const allotment of allotments) {
+      const batch = await tx.batch.findFirst({
+        where: { showroom: { ownerId: allotment.artisanId } },
+        orderBy: { id: 'asc' },
+        select: { id: true },
+      });
+      if (batch) {
+        await tx.allotmentBatch.create({ data: { allotmentId: allotment.id, batchId: batch.id } });
+      }
       await recordTransition(tx, 'ST-21', 'ALLOTMENT', allotment.id, id, allotment.artisanId);
       await tx.allotment.update({
         where: { id: allotment.id },
@@ -507,15 +516,16 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       });
       if (!lockedArtisan)
         throw new Error('Seed the locked public artisan fixture before TASK-RFQ-12.');
-      const [category, stages] = await Promise.all([
+      const [category, k3Category, stages] = await Promise.all([
         tx.category.findFirst({ where: { name: CATEGORIES[0] }, select: { id: true } }),
+        tx.category.findUnique({ where: { name: K3_CATEGORY }, select: { id: true } }),
         tx.processStage.findMany({
           where: { name: { in: STAGES.slice(0, 2) } },
           select: { id: true },
           orderBy: { sortOrder: 'asc' },
         }),
       ]);
-      if (!category || stages.length !== 2)
+      if (!category || !k3Category || stages.length !== 2)
         throw new Error('Seed categories and process stages before TASK-RFQ-12.');
 
       await resetExistingFixture(tx, ids);
@@ -528,7 +538,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           buyer.id,
           artisans.map(({ id }) => id),
           lockedArtisan.id,
-          category.id,
+          fixture.key === 'k3-5000' ? k3Category.id : category.id,
           stages.map(({ id }) => id),
           now,
         );

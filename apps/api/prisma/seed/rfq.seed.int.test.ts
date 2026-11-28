@@ -15,7 +15,14 @@ const fixtureScope = { quoteRequestId: { in: fixtureRequestIds } };
 async function fixtureSnapshot() {
   const requests = await prisma.quoteRequest.findMany({
     where: { id: { in: fixtureRequestIds } },
-    select: { id: true, buyerId: true, status: true, bidCount: true, allotmentCount: true },
+    select: {
+      id: true,
+      buyerId: true,
+      status: true,
+      bidCount: true,
+      allotmentCount: true,
+      category: { select: { name: true } },
+    },
     orderBy: { id: 'asc' },
   });
   const bids = await prisma.bid.findMany({
@@ -62,7 +69,15 @@ async function fixtureSnapshot() {
           ],
         },
       }),
-      prisma.allotmentBatch.count({ where: { allotment: fixtureScope } }),
+      prisma.allotmentBatch.findMany({
+        where: { allotment: fixtureScope },
+        select: {
+          allotmentId: true,
+          batchId: true,
+          batch: { select: { showroom: { select: { ownerId: true } } } },
+        },
+        orderBy: [{ allotmentId: 'asc' }, { batchId: 'asc' }],
+      }),
     ]);
   const allotmentIds = allotments.map(({ id }) => id);
   const notificationCount = await prisma.notification.count({
@@ -105,6 +120,28 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(initial.bids).toHaveLength(rfqSeedPlan.bidCount);
     expect(initial.versions).toHaveLength(rfqSeedPlan.versionCount);
     expect(initial.allotments).toHaveLength(rfqSeedPlan.allotmentCount);
+    const deliveredIds = rfqSeedPlan.requests
+      .filter(({ status }) => status === 'DELIVERED')
+      .map(({ key }) => fixtureId(`rfq:request:${key}`));
+    const deliveredAllotments = await prisma.allotment.findMany({
+      where: { quoteRequestId: { in: deliveredIds } },
+      include: { batches: { include: { batch: { include: { showroom: true } } } } },
+    });
+    const linkedDeliveredAllotments = deliveredAllotments.filter(
+      ({ batches }) => batches.length > 0,
+    );
+    expect(linkedDeliveredAllotments.length).toBeGreaterThan(0);
+    expect(
+      linkedDeliveredAllotments.every(
+        ({ batches, artisanId }) =>
+          batches.length === 1 && batches[0]!.batch.showroom.ownerId === artisanId,
+      ),
+    ).toBe(true);
+    const k3 = await prisma.quoteRequest.findUniqueOrThrow({
+      where: { id: fixtureId('rfq:request:k3-5000') },
+      include: { category: true },
+    });
+    expect(k3.category?.name).toBe('Quạt quà tặng in logo');
 
     await runSeed(prisma);
 
@@ -193,7 +230,7 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(afterDemo.messageCount).toBe(initial.messageCount + 1);
     expect(afterDemo.attachmentCount).toBe(initial.attachmentCount + 1);
     expect(afterDemo.progressCount).toBe(initial.progressCount + 1);
-    expect(afterDemo.batchLinkCount).toBe(initial.batchLinkCount + 1);
+    expect(afterDemo.batchLinkCount).toHaveLength(initial.batchLinkCount.length + 1);
     expect(afterDemo.historyCount).toBeGreaterThan(initial.historyCount);
     expect(afterDemo.notificationCount).toBeGreaterThan(initial.notificationCount);
     expect(afterDemo.requests.find(({ id }) => id === k3RequestId)?.status).toBe('ACCEPTED');
