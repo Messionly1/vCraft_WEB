@@ -208,9 +208,7 @@ async function createRequest(
     const lockedScenario = ['bidding-2', 'bidding-3', 'production-3'].includes(fixture.key);
     const isK3 = fixture.key === 'k3-5000';
     const isK7 = K7_REQUEST_KEYS.includes(fixture.key);
-    const candidateArtisanIds = isK7
-      ? artisanIds.filter((artisanId) => artisanId !== K7_ARTISAN_ID)
-      : artisanIds;
+    const candidateArtisanIds = artisanIds.filter((artisanId) => artisanId !== K7_ARTISAN_ID);
     const artisanId = isK3
       ? K3_ARTISAN_IDS[index]!
       : isK7 && index === 0
@@ -219,8 +217,8 @@ async function createRequest(
           ? lockedArtisanId
           : lockedScenario
             ? candidateArtisanIds[(index + REQUESTS.indexOf(fixture)) % candidateArtisanIds.length]!
-            : [...candidateArtisanIds, lockedArtisanId][
-                (index + REQUESTS.indexOf(fixture)) % (candidateArtisanIds.length + 1)
+            : candidateArtisanIds[
+                (index + REQUESTS.indexOf(fixture)) % candidateArtisanIds.length
               ]!;
     const idBid = bidId(fixture.key, index + 1);
     const bidOrdinal = firstBidOrdinal + index;
