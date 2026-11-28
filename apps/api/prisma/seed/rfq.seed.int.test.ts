@@ -127,15 +127,23 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       where: { quoteRequestId: { in: deliveredIds } },
       include: { batches: { include: { batch: { include: { showroom: true } } } } },
     });
-    const linkedDeliveredAllotments = deliveredAllotments.filter(
-      ({ batches }) => batches.length > 0,
-    );
-    expect(linkedDeliveredAllotments.length).toBeGreaterThan(0);
+    expect(deliveredAllotments).toHaveLength(4);
     expect(
-      linkedDeliveredAllotments.every(
+      deliveredAllotments.every(
         ({ batches, artisanId }) =>
           batches.length === 1 && batches[0]!.batch.showroom.ownerId === artisanId,
       ),
+    ).toBe(true);
+    const completedProgress = await prisma.allotmentProgress.findMany({
+      where: { allotment: fixtureScope, percent: 100 },
+      select: { note: true },
+    });
+    expect(completedProgress.length).toBeGreaterThan(0);
+    expect(
+      completedProgress.every(({ note }) => /Đã hoàn thành|Đã bàn giao/.test(note ?? '')),
+    ).toBe(true);
+    expect(
+      completedProgress.every(({ note }) => !/đang vẽ|đang hoàn thiện/i.test(note ?? '')),
     ).toBe(true);
     const k3 = await prisma.quoteRequest.findUniqueOrThrow({
       where: { id: fixtureId('rfq:request:k3-5000') },
@@ -332,7 +340,6 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     const submittedBids = await prisma.bid.findMany({
       where: {
         artisanId: rfqSeedPlan.k7.artisanId,
-        quoteRequestId: { in: requestIds },
         status: 'SUBMITTED',
       },
       include: {
@@ -340,6 +347,7 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
         quoteRequest: { select: { buyerId: true } },
       },
     });
+    expect(submittedBids).toHaveLength(2);
     expect(submittedBids.map(({ quoteRequestId }) => quoteRequestId).sort()).toEqual(
       [...requestIds].sort(),
     );

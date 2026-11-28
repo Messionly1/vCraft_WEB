@@ -140,6 +140,7 @@ async function createRequest(
   fixture: RequestFixture,
   buyer: string,
   artisanIds: string[],
+  batchArtisanIds: ReadonlySet<string>,
   lockedArtisanId: string,
   categoryId: string,
   stageIds: string[],
@@ -209,9 +210,11 @@ async function createRequest(
     const lockedScenario = ['bidding-2', 'bidding-3', 'production-3'].includes(fixture.key);
     const isK3 = fixture.key === 'k3-5000';
     const isK7 = K7_REQUEST_KEYS.includes(fixture.key);
-    const candidateArtisanIds = isK7
-      ? artisanIds.filter((artisanId) => artisanId !== K7_ARTISAN_ID)
-      : artisanIds;
+    const candidateArtisanIds = artisanIds.filter(
+      (artisanId) =>
+        artisanId !== K7_ARTISAN_ID &&
+        (fixture.status !== 'DELIVERED' || batchArtisanIds.has(artisanId)),
+    );
     const artisanId = isK3
       ? K3_ARTISAN_IDS[index]!
       : isK7 && index === 0
@@ -364,7 +367,10 @@ async function createRequest(
       data: {
         allotmentId: allotment.id,
         percent,
-        note: 'Đã xong nan và bồi giấy, đang vẽ và hoàn thiện.',
+        note:
+          percent === 100
+            ? 'Đã hoàn thành sản xuất, kiểm phẩm và đóng gói.'
+            : 'Đã xong nan và bồi giấy, đang vẽ và hoàn thiện.',
       },
     });
   }
@@ -511,11 +517,28 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       if (artisans.length < 4)
         throw new Error('Seed at least four approved public artisans before TASK-RFQ-12.');
       const lockedArtisan = await tx.user.findFirst({
-        where: { role: 'ARTISAN', status: 'LOCKED', showroom: { status: 'PUBLISHED' } },
+        where: {
+          role: 'ARTISAN',
+          status: 'LOCKED',
+          showroom: { status: 'PUBLISHED', batches: { some: {} } },
+        },
         select: { id: true },
       });
       if (!lockedArtisan)
-        throw new Error('Seed the locked public artisan fixture before TASK-RFQ-12.');
+        throw new Error('Seed the locked public artisan fixture with a batch before TASK-RFQ-12.');
+      const batchArtisanIds = new Set(
+        (
+          await tx.showroom.findMany({
+            where: {
+              ownerId: { in: artisans.map(({ id }) => id) },
+              batches: { some: {} },
+            },
+            select: { ownerId: true },
+          })
+        ).map(({ ownerId }) => ownerId),
+      );
+      if (batchArtisanIds.size === 0)
+        throw new Error('Seed an active public artisan fixture with a batch before TASK-RFQ-12.');
       const [category, k3Category, stages] = await Promise.all([
         tx.category.findFirst({ where: { name: CATEGORIES[0] }, select: { id: true } }),
         tx.category.findUnique({ where: { name: K3_CATEGORY }, select: { id: true } }),
@@ -537,6 +560,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           fixture,
           buyer.id,
           artisans.map(({ id }) => id),
+          batchArtisanIds,
           lockedArtisan.id,
           fixture.key === 'k3-5000' ? k3Category.id : category.id,
           stages.map(({ id }) => id),
