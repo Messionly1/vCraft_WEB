@@ -11,7 +11,7 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 25/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 28/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -22,7 +22,7 @@
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 04 (AUTH-04 #71 gồm `COOKIE_SECURE`), ADM-01 … 05 (#73, #75; gồm ADM-06, 07), NTF-01 … 03 (#72), NEWS-01 (#69), MAP-01 (#70); MEDIA-01 … 05, 07, đo MEDIA-06; PROD-01 … 03; BATCH-01, 02, 04; QR-01, 02; SHOW-01 … 03; seed xưởng thật SHOW-04 / PROD-04 (#81, design v1.7 §12.1); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01 … 09, 11 (#59 … #61, #84); BID-01 … 03, 06 (#57, #78, #80, #82); cờ phiên `vc_has_session` (#89). CI chạy migrate + integration test trên Postgres thật |
 | PR (25/11) | **Đã merge:** #1 … #43, #45 … #90, #92, #94, #95 (#44, #91 đóng; #74, #76, #83, #85, #88, #92, #94, #95 merge tối 24/11). **Còn mở (25/11, khuya):** Trí: #96 cấp tiêu đề thẻ, #97 form tiến độ RFQ (thiếu `type="submit"`), #103 hộp xác nhận `useConfirm` thay `window.confirm` + ẩn thanh tổng SCR-34 sau chốt; Thắng: #98 snapshot / Cloudflare Tunnel, #99 seed buyer / tin tức, #100, #101 test phân quyền / khóa, #102 kịch bản demo K1 … K8. **Nên sửa (ghi từ #85):** `adm.invalidatePublicCaches` chưa xóa `cache:rfq:guest:*` khi khóa hộ (sàn Guest giữ `bidCount` cũ tối đa 30 giây); nit #74: kết quả `/home` thiếu một phần vẫn gửi `max-age=30` |
 | Seed demo (#81) | `npm run seed` = **4 xưởng thật** (Quạt Chàng Sơn – Cô Tuấn, Xưởng Quạt Từ Tâm – NN Nguyễn Quang Hồng, Quạt nghệ thuật Dương Văn Đoàn, Cơ sở bà Nguyễn Thị Thuận), 46 sản phẩm tên khớp ảnh, lô K2 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. `npm run seed -- --perf` = 50 hộ / 500 sản phẩm sinh tự động để đo NFR-01.1. **Tin tức chưa có seed** (NEWS, Thắng; design §12.1 cần 12 tin) |
-| Tiến độ task (24/11) | Còn của Thắng: SHOW-05 (#74), SYS-09 (#95, chờ VPS và tên miền để deploy thật), ADM-08, SYS-05, 06, 08; seed tin tức (design §12.1 cần 12 tin). Huy: RFQ-10 (#83), BID-04 (#85), RFQ-12 … 14, BID-05. **Rủi ro M1 (28/11):** RFQ-07 … 09 đã merge; còn #83, #85. **Chạy thử K1 … K8 trên trình duyệt** (chưa làm lần nào): 29–30/11, trước M2 (02/12), sau khi #83, #85 merge. `npm run seed` chế độ demo, mỗi người một vai (Buyer, Artisan, Admin) trên máy riêng qua LAN (`COOKIE_SECURE=false`); chỗ trống ghi vào §8 kèm ID kịch bản |
+| Tiến độ task (28/11) | Còn của Thắng: SHOW-05 (#74), SYS-09 (#95, chờ VPS và tên miền để deploy thật), ADM-08, SYS-05, 06, 08; seed tin tức (design §12.1 cần 12 tin). Huy: **RFQ-12 đã kiểm thử thủ công và regression xong, bản sửa seed ở PR #113 chờ review**; kết quả RFQ-13, RFQ-14 và BID-05 ghi ở §8 ngày 26/11. Không tuyên bố toàn bộ K1 … K8 đã được kiểm thử; tiếp tục ghi từng kịch bản đã chạy vào §8 |
 | Code của Thắng | Sprint 1 đã merge hết (#7 … #15, #42). Sprint 2: NEWS-01 #69, MAP-01 #70, AUTH-04 #71, NTF-03 #72, ADM-04 #73 (gồm ADM-06, 07), ADM-05 #75 đã merge; SHOW-05 #74 và SYS-09 #95 chờ review. Deploy thật chờ VPS và tên miền: Thắng chốt trước 05/12 (RISK-08) |
 | Sprint hiện tại | Sprint 1 (22–28/11) |
 
@@ -95,6 +95,10 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 ## 8. Nhật ký tiến độ (mới nhất ở trên, mỗi dòng ≤ 2 câu)
 
 | Ngày | Ai | Nội dung |
+| 28/11 | Huy | **TASK-RFQ-12 / K3:** chạy end-to-end trên trình duyệt từ Draft đến Delivered PASS, phân bổ đủ 5.000 quạt cho hai hộ. Đây không phải xác nhận toàn bộ K1 … K8 đã được kiểm thử. |
+| 28/11 | Huy | **K7:** khóa rồi mở khóa Xưởng quạt Hòa An PASS; các BID mở được tự động rút, Allotment được bảo toàn và phiên đăng nhập cũ bị từ chối truy cập. Chưa đo chính xác thời gian vô hiệu hóa session. |
+| 28/11 | Huy | **Reseed:** 7/7 kiểm tra PASS và bảo toàn RFQ do người dùng tạo; đã chạy lại seed sau kiểm thử. Fixture có 4/4 Delivered Allotment gắn Batch đúng Artisan/Showroom, ghi chú tiến độ 100% nhất quán, Hòa An có đúng 2 BID Submitted và 1 Allotment. |
+| 28/11 | Huy | **Regression:** targeted seed tests 9/9 PASS trên PostgreSQL/Redis test; typecheck, ESLint và Prettier PASS. PR #113 sửa seed cho Issue #87, `Refs #87`, đang chờ review. |
 | 27/11 | Huy | **RFQ-12 / PR #111 (Draft):** tích hợp `ca03629` (nội dung RFQ tự nhiên, Prettier) và `894e6b32` (giá allotment từ BidVersion); Buyer dùng `buyer1`, K3 gắn đúng Quạt Chàng Sơn, Từ Tâm, Dương Văn Đoàn và K7 gắn đúng Hòa An. |
 | 27/11 | Huy | **Reseed:** RFQ fixture được xóa/tạo lại theo ID ổn định trong transaction cùng BID, BidVersion, allotment, progress, Message, attachment, liên kết batch và Notification; StatusHistory được xóa qua cascade FK hiện có, AuditLog và trigger bất biến được giữ. Reseed khôi phục trạng thái ban đầu sau demo K3 và không ảnh hưởng dữ liệu ngoài fixture. |
 | 27/11 | Huy | **Kiểm tra:** chuyển mặc định PostgreSQL/Redis test sang cổng `15433`/`16380` để tránh P1000; targeted unit/integration tests 9/9 PASS, typecheck, ESLint, Prettier và `git diff --check` PASS. Commit liên quan: `7e00996c`, `7ce583fc`, `8e22f976`, `b6201f8c` (thay guard reseed cũ `83908c08`); PR #111 vẫn Draft, Huy còn thay đổi bổ sung. |
