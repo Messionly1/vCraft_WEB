@@ -153,6 +153,7 @@ function RequestForm({
   function update<K extends keyof RequestFormState>(key: K, value: RequestFormState[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
     setFields((previous) => ({ ...previous, [key]: '' }));
+    setError(undefined);
   }
 
   async function save(intent: RequestIntent) {
