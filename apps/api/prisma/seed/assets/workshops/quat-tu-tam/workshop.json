@@ -61,8 +61,14 @@
       "portrait": "workshops/quat-tu-tam/portraits/nguyen-thanh-long.jpg"
     },
     {
-      "name": "Nguyễn Thị Tuyết Nhung",
-      "bio": "Phụ trách đơn hàng đặt làm theo yêu cầu."
+      "name": "Đỗ Thị Thủy",
+      "bio": "Nghệ nhân làm quạt của xưởng.",
+      "portrait": "workshops/quat-tu-tam/portraits/do-thi-thuy.jpg"
+    },
+    {
+      "name": "Phí Thị Mai",
+      "bio": "Nghệ nhân làm quạt của xưởng.",
+      "portrait": "workshops/quat-tu-tam/portraits/phi-thi-mai.jpg"
     }
   ],
   "certificates": [],
@@ -72,7 +78,12 @@
     "workshops/quat-tu-tam/press/02-ong-hong-nan.jpg",
     "workshops/quat-tu-tam/press/03-anh-long.jpg",
     "workshops/quat-tu-tam/press/04-livestream.jpg",
-    "workshops/quat-tu-tam/press/05-khach.jpg"
+    "workshops/quat-tu-tam/press/05-khach.jpg",
+    "workshops/quat-tu-tam/du-an/01-hybra.jpg",
+    "workshops/quat-tu-tam/du-an/02-anta-aura.jpg",
+    "workshops/quat-tu-tam/du-an/03-hoi-cho-du-lich.jpg",
+    "workshops/quat-tu-tam/du-an/04-hanoi-pride.jpg",
+    "workshops/quat-tu-tam/du-an/05-check-in.jpg"
   ],
   "products": [
     {
