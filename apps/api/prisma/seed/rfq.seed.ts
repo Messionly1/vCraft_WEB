@@ -223,8 +223,8 @@ async function createRequest(
           ? lockedArtisanId
           : lockedScenario
             ? candidateArtisanIds[(index + REQUESTS.indexOf(fixture)) % candidateArtisanIds.length]!
-            : [...candidateArtisanIds, lockedArtisanId][
-                (index + REQUESTS.indexOf(fixture)) % (candidateArtisanIds.length + 1)
+            : candidateArtisanIds[
+                (index + REQUESTS.indexOf(fixture)) % candidateArtisanIds.length
               ]!;
     const idBid = bidId(fixture.key, index + 1);
     const bidOrdinal = firstBidOrdinal + index;

@@ -150,6 +150,10 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       include: { category: true },
     });
     expect(k3.category?.name).toBe('Quạt quà tặng in logo');
+    const submittedLockedArtisanBids = await prisma.bid.count({
+      where: { artisan: { status: 'LOCKED' }, status: 'SUBMITTED' },
+    });
+    expect(submittedLockedArtisanBids).toBe(0);
 
     await runSeed(prisma);
 
