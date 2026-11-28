@@ -95,12 +95,12 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 ## 8. Nhật ký tiến độ (mới nhất ở trên, mỗi dòng ≤ 2 câu)
 
 | Ngày | Ai | Nội dung |
+|---|---|---|
 | 27/11 | Huy | **RFQ-12 / PR #111 (Draft):** tích hợp `ca03629` (nội dung RFQ tự nhiên, Prettier) và `894e6b32` (giá allotment từ BidVersion); Buyer dùng `buyer1`, K3 gắn đúng Quạt Chàng Sơn, Từ Tâm, Dương Văn Đoàn và K7 gắn đúng Hòa An. |
 | 27/11 | Huy | **Reseed:** RFQ fixture được xóa/tạo lại theo ID ổn định trong transaction cùng BID, BidVersion, allotment, progress, Message, attachment, liên kết batch và Notification; StatusHistory được xóa qua cascade FK hiện có, AuditLog và trigger bất biến được giữ. Reseed khôi phục trạng thái ban đầu sau demo K3 và không ảnh hưởng dữ liệu ngoài fixture. |
 | 27/11 | Huy | **Kiểm tra:** chuyển mặc định PostgreSQL/Redis test sang cổng `15433`/`16380` để tránh P1000; targeted unit/integration tests 9/9 PASS, typecheck, ESLint, Prettier và `git diff --check` PASS. Commit liên quan: `7e00996c`, `7ce583fc`, `8e22f976`, `b6201f8c` (thay guard reseed cũ `83908c08`); PR #111 vẫn Draft, Huy còn thay đổi bổ sung. |
 | 26/11 | Trí | Thay 12 tin hư cấu bằng tin thật có nguồn (giá quạt 2026, nguyên liệu, nghị quyết hỗ trợ làng nghề HN, KH 161, Ngày Văn hóa 24/11, Lễ hội Thiết kế 13/11, Từ Tâm concert, album SV K64 / Asia Aventura, phóng sự TV); 16/17 tin có ảnh. Seed xóa ID tin cũ |
 | 26/11 | Trí | Seed: ảnh chân dung cho 5 nghệ nhân (cắt từ ảnh đã được phép, `artisans[].portrait` trong `workshop.json`). Thiếu ảnh: Tuyết Nhung, cụ Dương Văn Mơ; giờ mở cửa của 3 xưởng (không có nguồn công khai) |
-|---|---|---|
 | 26/11 | Huy | **RFQ-12:** Hoàn thành seed dữ liệu demo gồm 22 RFQ, 43 BID, 70 BidVersion, 12 allotment và lịch sử trạng thái; chạy seed lặp lại thành công, có kịch bản K3 với nhu cầu 5.000 sản phẩm. |
 | 26/11 | Huy | **RFQ-13:** Hoàn thành kiểm thử 22 chuyển trạng thái ST-01–ST-22, gồm luồng hợp lệ, từ chối nghiệp vụ, lịch sử trạng thái và rollback; 73 test PASS trên PostgreSQL test. |
 | 26/11 | Huy | **RFQ-14:** Hoàn thành kiểm thử đồng thời 11 cặp xung đột theo SRS §5.6, mỗi cặp 20 lượt; 220/220 PASS, xác nhận các bất biến về trạng thái, báo giá và phân bổ phần việc. |

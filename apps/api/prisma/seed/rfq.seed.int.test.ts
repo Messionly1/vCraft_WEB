@@ -105,6 +105,10 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(initial.bids).toHaveLength(rfqSeedPlan.bidCount);
     expect(initial.versions).toHaveLength(rfqSeedPlan.versionCount);
     expect(initial.allotments).toHaveLength(rfqSeedPlan.allotmentCount);
+    const submittedLockedArtisanBids = await prisma.bid.count({
+      where: { artisan: { status: 'LOCKED' }, status: 'SUBMITTED' },
+    });
+    expect(submittedLockedArtisanBids).toBe(0);
 
     await runSeed(prisma);
 

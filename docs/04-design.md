@@ -601,6 +601,8 @@ Ba mã chỉ phát sinh ở **web**, không có trong phản hồi API: ERR-MAP-
 
 Lệnh `npm run seed` (trong `apps/api`) chạy được nhiều lần (xóa và tạo lại dữ liệu demo; audit log chỉ bị xóa khi thêm cờ `--reset-all`, NFR-15.5). Mỗi module có file seed riêng do người phụ trách viết; ảnh demo (55 ảnh thật của làng trong `prisma/seed/assets/`) được đưa qua đúng pipeline ở mục 7 để số liệu dung lượng là thật. Mọi số CCCD là số giả (NFR-08.3). Mật khẩu demo ghi trong `README` của `apps/api`.
 
+Ngoại lệ seed RFQ-12: các yêu cầu fixture có trạng thái khác Nháp cũng được xóa/tạo lại theo ID cố định để khôi phục dữ liệu demo. Thao tác này xóa các dòng `StatusHistory` của chính các yêu cầu fixture qua cascade FK; không xóa lịch sử ngoài fixture hoặc `AuditLog`, và chỉ dùng cho database demo/test. Quy tắc này không phải ngoại lệ nghiệp vụ cho thao tác người dùng và không được áp dụng lên database production.
+
 Hai chế độ (v1.7):
 - **Demo** (`npm run seed`, mặc định): dùng khi trình bày. Chỉ hiện các xưởng thật trong `prisma/seed/assets/workshops/<slug>/workshop.json` (thông tin xưởng, sản phẩm kèm đúng ảnh, lô và mốc). Lô đầu tiên là lô 9 mốc × 2 ảnh của xưởng thật (K2); có lô chưa có mốc, lô Hoàn thành, lô của sản phẩm Ẩn. Giữ thêm 2 hộ sinh tự động không công khai: 1 hộ Nháp và 1 hộ bị khóa có lô (K7). Nếu DB từng seed chế độ perf, các hộ sinh tự động khác chuyển về Nháp và sản phẩm seed thừa chuyển sang Ẩn.
 - **Perf** (`npm run seed -- --perf` hoặc `SEED_PROFILE=perf`): đúng số lượng ở bảng dưới, dùng để đo NFR-01.1. Bảng dưới là số lượng của chế độ này.
