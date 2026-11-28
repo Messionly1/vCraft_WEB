@@ -388,13 +388,13 @@ async function createRequest(
   if (fixture.status === 'DELIVERED') {
     for (const allotment of allotments) {
       const batch = await tx.batch.findFirst({
-        where: { showroom: { ownerId: allotment.artisanId } },
+        where: { showroom: { ownerId: allotment.artisanId, status: 'PUBLISHED' } },
         orderBy: { id: 'asc' },
         select: { id: true },
       });
-      if (batch) {
-        await tx.allotmentBatch.create({ data: { allotmentId: allotment.id, batchId: batch.id } });
-      }
+      if (!batch)
+        throw new Error(`No public showroom batch found for delivered allotment ${allotment.id}.`);
+      await tx.allotmentBatch.create({ data: { allotmentId: allotment.id, batchId: batch.id } });
       await recordTransition(tx, 'ST-21', 'ALLOTMENT', allotment.id, id, allotment.artisanId);
       await tx.allotment.update({
         where: { id: allotment.id },
