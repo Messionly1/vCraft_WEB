@@ -254,6 +254,84 @@ describe('TASK-RFQ-03 API', () => {
     expect(tooManyAttachments.body.code).toBe('ERR-RFQ-04');
   });
 
+  it('keeps the cached Guest detail public when Buyer and Artisan read the same RFQ', async () => {
+    const asset = await createMediaAsset();
+    const draft = await createDraft({
+      ...validDraft({ title: `Cache privacy ${randomUUID()}` }),
+      budget: 987654321,
+      attachmentIds: [asset.id],
+    });
+    expect(draft.status).toBe(201);
+    const id = draft.body.id as string;
+    await request(app)
+      .post(`/api/v1/quote-requests/${id}/publish`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .expect(200);
+
+    const guest = await request(app).get(`/api/v1/quote-requests/${id}`).expect(200);
+    expect(guest.body.viewerClass).toBe('V8');
+    for (const key of [
+      'attachments',
+      'budget',
+      'buyerContact',
+      'bids',
+      'messages',
+      'bidVersions',
+    ]) {
+      expect(guest.body).not.toHaveProperty(key);
+    }
+    const cachedGuest = await redis.get(`cache:rfq:guest:${id}`);
+    expect(cachedGuest).not.toBeNull();
+    const cachedJson = JSON.parse(cachedGuest!);
+    expect(cachedJson.viewerClass).toBe('V8');
+    for (const secret of [
+      'attachments',
+      'budget',
+      'buyerContact',
+      'bids',
+      'messages',
+      'bidVersions',
+    ]) {
+      expect(cachedJson).not.toHaveProperty(secret);
+    }
+    expect(JSON.stringify(cachedJson)).not.toContain(asset.id);
+
+    const owner = await request(app)
+      .get(`/api/v1/quote-requests/${id}`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .expect(200);
+    expect(owner.body.viewerClass).toBe('V1');
+    expect(owner.body.buyerContact).toBeDefined();
+    expect(owner.body.attachments).toEqual([expect.objectContaining({ id: asset.id })]);
+    expect(owner.body.budget).toBe(987654321);
+
+    const otherBuyer = await request(app)
+      .get(`/api/v1/quote-requests/${id}`)
+      .set('Authorization', `Bearer ${otherBuyerToken}`)
+      .expect(200);
+    expect(otherBuyer.body.viewerClass).toBe('V7');
+    for (const key of [
+      'attachments',
+      'budget',
+      'buyerContact',
+      'myBid',
+      'bids',
+      'messages',
+      'bidVersions',
+    ]) {
+      expect(otherBuyer.body).not.toHaveProperty(key);
+    }
+
+    const artisan = await request(app)
+      .get(`/api/v1/quote-requests/${id}`)
+      .set('Authorization', `Bearer ${artisanToken}`)
+      .expect(200);
+    expect(artisan.body.viewerClass).toBe('V4');
+    expect(artisan.body).not.toHaveProperty('buyerContact');
+    expect(artisan.body).toHaveProperty('attachments');
+    expect(artisan.body).toHaveProperty('budget');
+  });
+
   it('rolls back Draft and ST-01 when attachment linking fails', async () => {
     const title = `Rollback attachment ${randomUUID()}`;
     const before = await prisma.statusHistory.count({ where: { actorId: buyerId } });
@@ -391,54 +469,56 @@ describe('TASK-RFQ-03 API', () => {
   });
 
   it('serializes a Sent edit against the first-bid ST-03 lock so only one wins', async () => {
-    const draft = await createDraft();
-    const path = `/api/v1/quote-requests/${draft.body.id}`;
-    const published = await request(app)
-      .post(`${path}/publish`)
-      .set('Authorization', `Bearer ${buyerToken}`)
-      .expect(200);
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const draft = await createDraft();
+      const path = `/api/v1/quote-requests/${draft.body.id}`;
+      const published = await request(app)
+        .post(`${path}/publish`)
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .expect(200);
 
-    let signalLocked!: () => void;
-    let releaseLock!: () => void;
-    const locked = new Promise<void>((resolve) => {
-      signalLocked = resolve;
-    });
-    const gate = new Promise<void>((resolve) => {
-      releaseLock = resolve;
-    });
-    const firstBidTransition = withRequestLock(draft.body.id, async (tx) => {
-      signalLocked();
-      await gate;
-      await transition(tx, {
-        code: 'ST-03',
-        entityType: 'QUOTE_REQUEST',
-        entityId: draft.body.id,
-        quoteRequestId: draft.body.id,
-        actorId: artisanId,
+      let signalLocked!: () => void;
+      let releaseLock!: () => void;
+      const locked = new Promise<void>((resolve) => {
+        signalLocked = resolve;
       });
-    });
+      const gate = new Promise<void>((resolve) => {
+        releaseLock = resolve;
+      });
+      const firstBidTransition = withRequestLock(draft.body.id, async (tx) => {
+        signalLocked();
+        await gate;
+        await transition(tx, {
+          code: 'ST-03',
+          entityType: 'QUOTE_REQUEST',
+          entityId: draft.body.id,
+          quoteRequestId: draft.body.id,
+          actorId: artisanId,
+        });
+      });
 
-    await locked;
-    const edit = request(app)
-      .patch(path)
-      .set('Authorization', `Bearer ${buyerToken}`)
-      .send({ version: published.body.version, quantity: 600 })
-      .then((response) => response);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    releaseLock();
+      await locked;
+      const edit = request(app)
+        .patch(path)
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .send({ version: published.body.version, quantity: 600 })
+        .then((response) => response);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      releaseLock();
 
-    const [bidResult, editResult] = await Promise.all([firstBidTransition, edit]);
-    expect(bidResult.found).toBe(true);
-    expect(editResult.status).toBe(409);
-    expect(editResult.body.code).toBe('ERR-RFQ-05');
-    expect(
-      await prisma.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } }),
-    ).toMatchObject({ status: 'BIDDING', quantity: 500, version: 3 });
-    expect(
-      await prisma.statusHistory.count({
-        where: { quoteRequestId: draft.body.id, transitionCode: 'ST-03' },
-      }),
-    ).toBe(1);
+      const [bidResult, editResult] = await Promise.all([firstBidTransition, edit]);
+      expect(bidResult.found).toBe(true);
+      expect(editResult.status).toBe(409);
+      expect(editResult.body.code).toBe('ERR-RFQ-05');
+      expect(
+        await prisma.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } }),
+      ).toMatchObject({ status: 'BIDDING', quantity: 500, version: 3 });
+      expect(
+        await prisma.statusHistory.count({
+          where: { quoteRequestId: draft.body.id, transitionCode: 'ST-03' },
+        }),
+      ).toBe(1);
+    }
   });
 
   it('deletes only Draft, its ST-01 history and attachment without touching another request', async () => {

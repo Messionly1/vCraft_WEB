@@ -31,6 +31,7 @@ import {
 import {
   includeSelected,
   saveQuoteRequest,
+  validationSummary,
   validateRequestForm,
   type RequestFormState,
   type RequestIntent,
@@ -153,13 +154,17 @@ function RequestForm({
   function update<K extends keyof RequestFormState>(key: K, value: RequestFormState[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
     setFields((previous) => ({ ...previous, [key]: '' }));
+    setError(undefined);
   }
 
   async function save(intent: RequestIntent) {
     if (saving || uploading) return;
     const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent);
     setFields(validation);
-    if (Object.keys(validation).length) return;
+    if (Object.keys(validation).length) {
+      setError(validationSummary(intent));
+      return;
+    }
     setSaving(intent);
     setError(undefined);
     try {

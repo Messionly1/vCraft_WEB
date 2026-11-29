@@ -11,7 +11,7 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 25/11/2026)
+## 2. Trạng thái hiện tại (cập nhật: 28/11/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -22,9 +22,9 @@
 | Code | Trên `main`: khung SYS-01 … 04; AUTH-01 … 04 (AUTH-04 #71 gồm `COOKIE_SECURE`), ADM-01 … 05 (#73, #75; gồm ADM-06, 07), NTF-01 … 03 (#72), NEWS-01 (#69), MAP-01 (#70); MEDIA-01 … 05, 07, đo MEDIA-06; PROD-01 … 03; BATCH-01, 02, 04; QR-01, 02; SHOW-01 … 03; seed xưởng thật SHOW-04 / PROD-04 (#81, design v1.7 §12.1); test phân quyền P01, P15, P16, P17, P34 (#49); RFQ-01 … 09, 11 (#59 … #61, #84); BID-01 … 03, 06 (#57, #78, #80, #82); cờ phiên `vc_has_session` (#89). CI chạy migrate + integration test trên Postgres thật |
 | PR (26/11) | **Đã merge:** #1 … #43, #45 … #90, #92, #94 … #101, #103, #104, #109 (#44, #91 đóng). **Còn mở:** #102 SYS-08 (Thắng, đã sửa theo review 26/11, chờ Trí duyệt lại); #105 … #108 Huy (Trí yêu cầu sửa trên #108: seed RFQ lỗi khi chạy lại sau demo, chữ fixture hiện trên sàn, chưa khớp K3 / K5 / K7). **Nên sửa (ghi từ #85):** `adm.invalidatePublicCaches` chưa xóa `cache:rfq:guest:*` khi khóa hộ (sàn Guest giữ `bidCount` cũ tối đa 30 giây); nit #74: kết quả `/home` thiếu một phần vẫn gửi `max-age=30`; nit #103: `useConfirm` gọi `resolve` trong hàm cập nhật của `setOpen` |
 | Seed demo (#81) | `npm run seed` = **4 xưởng thật** (Quạt Chàng Sơn – Cô Tuấn, Xưởng Quạt Từ Tâm – NN Nguyễn Quang Hồng, Quạt nghệ thuật Dương Văn Đoàn, Cơ sở bà Nguyễn Thị Thuận), 46 sản phẩm tên khớp ảnh, lô K2 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. `npm run seed -- --perf` = 50 hộ / 500 sản phẩm sinh tự động để đo NFR-01.1. **Tin tức chưa có seed** (NEWS, Thắng; design §12.1 cần 12 tin) |
-| Tiến độ task (25/11) | Thắng: Sprint 2 đã merge hết. Sprint 3: SYS-06 (#99 seed buyer, hộ chưa duyệt, tin tức), SYS-07 (#100), ADM-08 (#101) đã merge; SYS-05 (#98), SYS-08 (#102) chờ review; SYS-09 chờ VPS và tên miền. Huy: RFQ-12 … 14, BID-05 (K3 … K8 cần seed RFQ-12). **Chạy thử K1 … K8 trên trình duyệt** theo `docs/07-demo-script.md`: 29–30/11, trước M2 (02/12) |
-| Code của Thắng | Sprint 1, 2 đã merge hết. Sprint 3: SYS-06, 07, ADM-08 đã merge; SYS-05, 08 chờ review. Deploy thật chờ VPS và tên miền: Thắng chốt trước 05/12 (RISK-08) |
-| Sprint hiện tại | Sprint 1 (22–28/11) |
+| Tiến độ task (29/11) | Thắng: còn SYS-08 (#102) và deploy thật SYS-09 (chờ VPS và tên miền). Huy: RFQ-10, RFQ-13, BID-04 đã merge; RFQ-12, RFQ-14, BID-05 ở #111 … #114. Trí: mọi task Sprint 1 … 2 đã merge, còn MEDIA-06 (đo lại), MEDIA-07 (rà giao diện). **M1 (28/11) đạt** (#83, #85 merge 24/11). **Chạy thử K1 … K8 trên trình duyệt** (chưa làm đủ; Huy đã chạy K3, K7 ngày 28/11): 29–30/11, trước M2 (02/12). `npm run seed` chế độ demo, mỗi người một vai (Buyer, Artisan, Admin) trên máy riêng qua LAN (`COOKIE_SECURE=false`); chỗ trống ghi vào §8 kèm ID kịch bản |
+| Code của Thắng | Sprint 1 đã merge hết (#7 … #15, #42). Sprint 2: NEWS-01 #69, MAP-01 #70, AUTH-04 #71, NTF-03 #72, ADM-04 #73 (gồm ADM-06, 07), ADM-05 #75, SHOW-05 #74, SYS-09 #95 đã merge; Sprint 3: SYS-05 #98, SYS-06 #99, SYS-07 #100, ADM-08 #101 đã merge. Không có hoạt động trên repo từ 26/11 sáng. Deploy thật chờ VPS và tên miền: Thắng chốt trước 05/12 (RISK-08) |
+| Sprint hiện tại | Sprint 2 (29/11–05/12) |
 
 ## 3. Lịch
 
@@ -96,9 +96,21 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 29/11 | Thắng | #102 (kịch bản demo v0.2): gộp `main`; dữ liệu K3 … K8 lấy từ seed RFQ-12, ghi tiêu đề yêu cầu dùng cho từng kịch bản; K4 trình bày bằng test đồng thời của RFQ-14; K6 vẫn phải tạo tay yêu cầu vi phạm |
+| 28/11 | Huy | **TASK-RFQ-12 / K3:** chạy end-to-end trên trình duyệt từ Draft đến Delivered PASS, phân bổ đủ 5.000 quạt cho hai hộ. Đây không phải xác nhận toàn bộ K1 … K8 đã được kiểm thử. |
+| 28/11 | Huy | **K7:** khóa rồi mở khóa Xưởng quạt Hòa An PASS; các BID mở được tự động rút, Allotment được bảo toàn và phiên đăng nhập cũ bị từ chối truy cập. Chưa đo chính xác thời gian vô hiệu hóa session. |
+| 28/11 | Huy | **Reseed:** 7/7 kiểm tra PASS và bảo toàn RFQ do người dùng tạo; đã chạy lại seed sau kiểm thử. Fixture có 4/4 Delivered Allotment gắn Batch đúng Artisan/Showroom, ghi chú tiến độ 100% nhất quán, Hòa An có đúng 2 BID Submitted và 1 Allotment. |
+| 29/11 | Huy | **Hồi quy #113:** assertion kiểm tra mọi Allotment fixture `HANDED_OVER`/`DELIVERED` có Batch thuộc Artisan và showroom Published. Vitest local bị sandbox `EPERM`; CI commit `8ad81177` đạt 5/5 targeted seed tests, API 1154/1154, web 228/228, lint/typecheck/build PASS. |
+| 27/11 | Huy | **RFQ-12 / PR #111 (Draft):** tích hợp `ca03629` (nội dung RFQ tự nhiên, Prettier) và `894e6b32` (giá allotment từ BidVersion); Buyer dùng `buyer1`, K3 gắn đúng Quạt Chàng Sơn, Từ Tâm, Dương Văn Đoàn và K7 gắn đúng Hòa An. |
+| 27/11 | Huy | **Reseed:** RFQ fixture được xóa/tạo lại theo ID ổn định trong transaction cùng BID, BidVersion, allotment, progress, Message, attachment, liên kết batch và Notification; StatusHistory được xóa qua cascade FK hiện có, AuditLog và trigger bất biến được giữ. Reseed khôi phục trạng thái ban đầu sau demo K3 và không ảnh hưởng dữ liệu ngoài fixture. |
+| 27/11 | Huy | **Kiểm tra:** chuyển mặc định PostgreSQL/Redis test sang cổng `15433`/`16380` để tránh P1000; targeted unit/integration tests 9/9 PASS, typecheck, ESLint, Prettier và `git diff --check` PASS. Commit liên quan: `7e00996c`, `7ce583fc`, `8e22f976`, `b6201f8c` (thay guard reseed cũ `83908c08`); PR #111 vẫn Draft, Huy còn thay đổi bổ sung. |
 | 26/11 | Thắng | Merge #109 (K7 `xuong-quat-hoa-an`, tin có nguồn) và #98 (tunnel: `WEB_BIND=127.0.0.1`, 5111e9b). #102 sửa theo review của Trí: K1 bước 4 theo thẻ SCR-21, K7 dùng slug mới, ghi điều kiện seed RFQ-12 cho Huy |
 | 26/11 | Trí | Thay 12 tin hư cấu bằng tin thật có nguồn (giá quạt 2026, nguyên liệu, nghị quyết hỗ trợ làng nghề HN, KH 161, Ngày Văn hóa 24/11, Lễ hội Thiết kế 13/11, Từ Tâm concert, album SV K64 / Asia Aventura, phóng sự TV); 16/17 tin có ảnh. Seed xóa ID tin cũ |
 | 26/11 | Trí | Seed: ảnh chân dung cho 5 nghệ nhân (cắt từ ảnh đã được phép, `artisans[].portrait` trong `workshop.json`). Thiếu ảnh: Tuyết Nhung, cụ Dương Văn Mơ; giờ mở cửa của 3 xưởng (không có nguồn công khai) |
+| 26/11 | Huy | **RFQ-12:** Hoàn thành seed dữ liệu demo gồm 22 RFQ, 43 BID, 70 BidVersion, 12 allotment và lịch sử trạng thái; chạy seed lặp lại thành công, có kịch bản K3 với nhu cầu 5.000 sản phẩm. |
+| 26/11 | Huy | **RFQ-13:** Hoàn thành kiểm thử 22 chuyển trạng thái ST-01–ST-22, gồm luồng hợp lệ, từ chối nghiệp vụ, lịch sử trạng thái và rollback; 73 test PASS trên PostgreSQL test. |
+| 26/11 | Huy | **RFQ-14:** Hoàn thành kiểm thử đồng thời 11 cặp xung đột theo SRS §5.6, mỗi cặp 20 lượt; 220/220 PASS, xác nhận các bất biến về trạng thái, báo giá và phân bổ phần việc. |
+| 26/11 | Huy | **BID-05:** Hoàn thành kiểm thử bảo mật dữ liệu báo giá kín D5–D9 cho V1–V8; xác minh JSON API RFQ/BID, phiên bản báo giá, Messages và cách ly Guest Redis cache, các targeted tests PASS. |
 | 26/11 | Trí | Ảnh Facebook + quatchangson.vn (đã xin phép): Cô Tuấn thêm 7 sản phẩm, 3 ảnh gallery; 5 tin EVENT có ảnh (`news.seed` gắn media NEWS, bỏ qua khi profile perf). Test chặn ảnh trùng giữa gallery / sản phẩm / tin |
 | 26/11 | Trí | Xưởng K7 đổi thành `xuong-quat-hoa-an`: bỏ nhãn "minh họa", ảnh thật CC BY-SA từ Wikimedia Commons (nguồn ở CREDITS.md). Bỏ 6 ảnh trùng (gallery Từ Tâm 02–06, `thuy-mac.jpg` của Đoàn); assets không còn ảnh trùng md5 |
 | 25/11 | Thắng | Sprint 3 (Claude điều phối, Codex code): SYS-05, 06, 07, ADM-08; Claude tự viết SYS-08. Claude sửa sau review: A6 dùng phiên cũ ra ERR-AUTH-01 chứ không phải ERR-AUTH-08 (phiên đã xóa trước bước kiểm LOCKED); seed hộ do Admin tạo không ghi `PROFILE_APPROVE`; supertest dùng chung 1 server làm hỏng cả file audit; PS 5.1 pipe stdin kèm BOM làm `sh` lỗi |

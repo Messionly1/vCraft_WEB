@@ -267,7 +267,7 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 
 ## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
 
-Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân chưa có ảnh (Nguyễn Thị Tuyết Nhung, cố nghệ nhân Dương Văn Mơ) để trống: chưa tìm được ảnh công khai và chưa được phép.
+Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân không có ảnh được bỏ khỏi danh sách (26/11): Nguyễn Thị Tuyết Nhung (Từ Tâm), cố nghệ nhân Dương Văn Mơ (xưởng Dương Văn Đoàn; câu chuyện của cụ vẫn nằm trong phần lịch sử gia đình).
 
 | Tệp | Cắt từ |
 |---|---|
@@ -292,3 +292,17 @@ Tin tức seed chỉ dùng sự kiện và số liệu có nguồn (ghi ngay tro
 Các tin khác dùng lại ảnh đã có: `showroom/15`–`20` (album "Sinh viên lớp Văn hoá truyền thông 15, K64 – ĐH Văn hoá"), `showroom/21`, `23`, `24` (album "Asia Aventura", 09/12/2023), `milestone/` (bài viết và trang truyền hình của quatchangson.vn), `workshops/quat-tu-tam/press/` (Dân trí).
 
 Nguồn số liệu: VnEconomy 27/11/2025 (nghị quyết hỗ trợ làng nghề Hà Nội), luatvietnam.vn (Kế hoạch 161/KH-UBND, 20/04/2026), Tạp chí Việt Nam Hương Sắc 28/02/2026, Dân trí 18/07/2025, Hà Nội Mới 08/04/2026, Nhân Dân 29/03/2024, quatchangson.vn.
+
+## Xưởng Quạt Từ Tâm – đợt 2 (26/11/2026)
+
+Lấy từ quattutam.vn (trang chủ và trang Dự án), cùng sự đồng ý ngày 24/11. Chân dung cắt vuông 600×600 px; ảnh dự án nén lại, không chỉnh sửa. Tên tệp ảnh dự án đặt theo nội dung ảnh vì tên dự án trên trang không khớp chắc chắn với từng ảnh.
+
+| Tệp | Nguồn trên quattutam.vn/wp-content/uploads/ |
+|---|---|
+| `workshops/quat-tu-tam/portraits/do-thi-thuy.jpg` | `2025/10/Nghe-nhan-Do-Thi-Thuy.png` |
+| `workshops/quat-tu-tam/portraits/phi-thi-mai.jpg` | `2025/10/Ba-Mai-scaled.png` |
+| `workshops/quat-tu-tam/du-an/01-hybra.jpg` | `2026/09/571203792_1289638833185394_5786876251163493605_n-1-e1790048911249-1600x900.jpg` |
+| `workshops/quat-tu-tam/du-an/02-anta-aura.jpg` | `2026/09/730331510_122128417149205159_492823453083902429_n-4-1600x900.jpg` |
+| `workshops/quat-tu-tam/du-an/03-hoi-cho-du-lich.jpg` | `2026/10/788000674_1373350171633849_1564165222205149619_n-2-1600x900.jpg` |
+| `workshops/quat-tu-tam/du-an/04-hanoi-pride.jpg` | `2026/11/855990445_1514766424009259_9046487582327758024_n-2-1600x900.jpg` |
+| `workshops/quat-tu-tam/du-an/05-check-in.jpg` | `2026/11/843928918_2637959916641454_3054416807406070013_n-2-1600x900.jpg` |

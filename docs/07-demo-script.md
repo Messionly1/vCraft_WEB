@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.1 Draft, 25/11/2026 |
+| Phiên bản | 0.2 Draft, 29/11/2026: dữ liệu RFQ lấy từ seed TASK-RFQ-12 (#108, #111, #113); K4 dùng test của TASK-RFQ-14 |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/12 |
 
 ## 1. Chuẩn bị chung
@@ -34,7 +34,17 @@ Mật khẩu Artisan, Buyer: `ChangSonDemo3306!`. Mật khẩu Admin: `admin2026
 | Buyer chính | `buyer1@demo.vcraft.vn` | Hoạt động |
 | Buyer khác ở K5 | `buyer2@demo.vcraft.vn` | Hoạt động |
 
-Phần dữ liệu RFQ (yêu cầu 5.000 chiếc, các báo giá, yêu cầu quá hạn) do seed của TASK-RFQ-12 (Huy) tạo. Seed cần khớp kịch bản: `buyer1` là chủ các yêu cầu dùng ở K3, K5; yêu cầu 5.000 chiếc gán cứng hộ A, B, C như bảng trên; các báo giá ở K7 bước 4 thuộc `xuong-quat-hoa-an`. Cột "Dữ liệu" ở §2 ghi rõ bước nào đang chờ seed này. Khi chưa có, làm tay theo cột "Nếu chưa có seed".
+Dữ liệu RFQ do seed của TASK-RFQ-12 (Huy) tạo, đã có trên `main` (#108, #111, #113). `buyer1` là chủ cả 22 yêu cầu. Các yêu cầu dùng trong kịch bản (tìm theo tiêu đề):
+
+| Kịch bản | Tiêu đề yêu cầu | Trạng thái sau seed |
+|---|---|---|
+| K3, K5 | "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị" | Bidding, 3 báo giá: A 3.000, B 2.000, C 1.000 |
+| K6 bước 2 | "Quạt in logo cho hội nghị khách hàng" | Accepted |
+| K7 bước 4 | "Quạt vẽ phong cảnh làm quà lưu niệm du lịch" | Bidding, có báo giá Submitted của Hòa An (yêu cầu thứ hai có báo giá của Hòa An cũng ở Bidding) |
+| K7 | "Quạt múa cho chương trình biểu diễn Tết" | In Production, có 1 phần việc của Hòa An |
+| K8 | "Quạt trang trí treo tường cho chuỗi nhà hàng" | Sent, hạn nhận báo giá là hôm qua |
+
+Seed lại (`npm run seed` hoặc `demo-restore`) đưa các yêu cầu này về trạng thái ban đầu và không xóa yêu cầu do người dùng tạo.
 
 ### 1.3. Trước mỗi lần chạy
 
@@ -79,22 +89,22 @@ Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL
 
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
-| 1 | Buyer | `/mua-si/yeu-cau/:requestId` (SCR-34) | Mở yêu cầu 5.000 chiếc đang Bidding | Bảng so sánh: A 3.000, B 2.000, C 1.000 |
+| 1 | Buyer | `/mua-si/yeu-cau/:requestId` (SCR-34) | Mở yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị" (Bidding) | Bảng so sánh: A 3.000, B 2.000, C 1.000 |
 | 2 | Buyer | SCR-34 | Chỉ chọn A, bấm Chốt | Bị từ chối ERR-RFQ-10 (tổng 3.000 < 5.000), không có gì thay đổi |
 | 3 | Buyer | SCR-34 | Chọn A + B, xác nhận | Yêu cầu Accepted, C Rejected, sinh 2 phần việc |
 | 4 | Hộ A, B | `/xuong/phan-viec/:allotmentId` (SCR-31) | Bắt đầu sản xuất, cập nhật tiến độ, gắn lô, báo bàn giao | Yêu cầu chuyển In Production đúng 1 lần |
 | 5 | Buyer | SCR-34 | Xác nhận đã nhận hàng cho cả 2 phần việc | Yêu cầu Delivered; lịch sử trạng thái đủ các bước |
 
-Dữ liệu: **chờ TASK-RFQ-12**. Nếu chưa có seed: `buyer1` tạo yêu cầu 5.000 chiếc ở `/mua-si/yeu-cau/moi`, rồi hộ A, B, C mỗi hộ gửi 1 báo giá ở `/san-yeu-cau/:requestId/bao-gia`. Mất khoảng 4 phút, nên làm trước buổi demo rồi chụp một bản lưu riêng (`demo-snapshot.sh k3`).
+Dữ liệu: có sẵn trong seed (yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị"). Huy đã chạy PASS từ Draft đến Delivered ngày 28/11. Sau K3 chạy `demo-restore` nếu còn làm K5 trên cùng yêu cầu.
 
 ### K4 · Đồng thời (BO-03 (b), design §5.6)
 
 | Bước | Ai | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|
-| 1 | Thắng | Chạy script K4 của TASK-RFQ-14: bắn đồng thời "Chốt" của Buyer và "Sửa giá" của hộ A trên cùng yêu cầu | Đúng một bên thành công. Bên kia nhận ERR-RFQ-11 (phiên bản đã thấy bị lệch) hoặc lỗi khóa |
-| 2 | Thắng | Mở lịch sử trạng thái, bảng phần việc | Không có phần việc trùng, số phần việc = số báo giá Accepted |
+| 1 | Thắng | Mở `apps/api/src/modules/rfq/rfq.accept.int.test.ts`, chỉ vào các cặp xung đột (ví dụ "Chốt" của Buyer và "Sửa giá" của hộ trên cùng yêu cầu), mỗi cặp bắn đồng thời 20 lần qua `test/race.ts` | Giải thích: `SELECT … FOR UPDATE` trên yêu cầu và cột `version`; đúng một bên thành công, bên kia nhận ERR-RFQ-11 hoặc lỗi khóa |
+| 2 | Thắng | Chạy `npm test -w apps/api -- rfq.accept` (cần DB test), hoặc mở lần chạy CI gần nhất | Toàn bộ PASS. Test kiểm tra không có phần việc trùng và số phần việc = số báo giá Accepted |
 
-Dữ liệu: **chờ TASK-RFQ-14** (script) và RFQ-12. Phương án B khi chưa có script: chiếu kết quả test đồng thời `cặp 1 × 20 lần` trong CI.
+Dữ liệu: TASK-RFQ-14 đã có 11 cặp xung đột × 20 lượt (220/220 PASS, Huy, 26/11). Không có script bấm trực tiếp trên giao diện, vì hai thao tác bằng tay không đủ đồng thời. Chạy trước test trên laptop 3 để khỏi đợi lúc demo.
 
 ### K5 · Báo giá kín (NFR-08.1, SRS §6.2)
 
@@ -105,7 +115,7 @@ Dữ liệu: **chờ TASK-RFQ-14** (script) và RFQ-12. Phương án B khi chưa
 | 3 | Guest | Mở `/san-yeu-cau` | Chỉ thấy danh sách rút gọn, không có mô tả và hạn giao |
 | 4 | Thắng | DevTools → Network → phản hồi JSON của bước 1 | Trường ngoài quyền **không có trong JSON**, chứ không chỉ bị ẩn trên giao diện |
 
-Dữ liệu: dùng yêu cầu của K3, nên làm K5 trước bước 3 của K3 (khi yêu cầu còn Bidding), hoặc dùng một yêu cầu Bidding khác trong seed RFQ-12.
+Dữ liệu: dùng yêu cầu 5.000 chiếc của K3 khi còn Bidding (thứ tự trình bày đã đặt K5 sau K3, nên `demo-restore` sau K3 hoặc làm K5 trước bước 3 của K3). Hộ C là `quat-nghe-thuat-duong-van-doan`, có báo giá 1.000 chiếc trên yêu cầu này.
 
 ### K6 · Công bằng của Admin (BRULE-51, design §4.3)
 
@@ -116,7 +126,7 @@ Dữ liệu: dùng yêu cầu của K3, nên làm K5 trước bước 3 của K3
 | 3 | Admin | `/quan-tri/nhat-ky` (SCR-45) | Lọc hành động | Có dòng `RFQ_VIEW_CLOSED_BIDS` ghi trước khi đọc |
 | 4 | Admin | SCR-44 | Hủy một yêu cầu vi phạm (nhập lý do) | Yêu cầu biến khỏi sàn; audit `RFQ_CANCEL_VIOLATION` |
 
-Dữ liệu: **chờ TASK-RFQ-12** (yêu cầu đã chốt, yêu cầu vi phạm). Nếu chưa có seed: dùng yêu cầu vừa chốt ở K3, và cho `buyer2` tạo một yêu cầu có tiêu đề vi phạm.
+Dữ liệu: yêu cầu đã chốt có sẵn ("Quạt in logo cho hội nghị khách hàng"). Seed không có yêu cầu vi phạm: trước buổi demo cho `buyer2` tạo và đăng một yêu cầu có tiêu đề vi phạm, rồi chụp bản lưu riêng (`demo-snapshot.sh k6`).
 
 ### K7 · Khóa hộ (FR-ADM-09, ST-14 biến thể)
 
@@ -129,22 +139,23 @@ Dữ liệu: **chờ TASK-RFQ-12** (yêu cầu đã chốt, yêu cầu vi phạm
 | 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động" |
 | 6 | Admin | SCR-39 | Mở khóa | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
 
-Dữ liệu: showroom và lô K7 có sẵn (#104, đổi slug ở #109). Bước 4 cần 2 báo giá Submitted và 1 phần việc của hộ này (**chờ TASK-RFQ-12**). Không có thì vẫn làm được bước 1–3, 5, 6. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
+Dữ liệu: có sẵn. Showroom và lô K7 từ #104, #109; 2 báo giá Submitted và 1 phần việc của Hòa An từ seed RFQ-12. Phần việc đang sản xuất được giữ nguyên khi khóa. Huy đã chạy PASS ngày 28/11; chưa đo phiên cũ bị từ chối sau bao lâu, nên đo ở lần chạy thử. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
 
 ### K8 · Hết hạn (ADR-04, FR-RFQ-11)
 
 | Bước | Ai | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|
-| 1 | Hộ B | Mở yêu cầu Sent có hạn nhận báo giá là hôm qua, bấm Gửi báo giá | Bị từ chối ngay với thông báo hết hạn (kiểm tra khi có thao tác) |
+| 1 | Hộ B | Mở yêu cầu "Quạt trang trí treo tường cho chuỗi nhà hàng" (Sent, hạn là hôm qua), bấm Gửi báo giá | Bị từ chối ngay với thông báo hết hạn (kiểm tra khi có thao tác) |
 | 2 | – | Đợi job 5 phút (hoặc trình bày lúc đầu buổi rồi quay lại) | Yêu cầu chuyển Expired |
 | 3 | Buyer | `/thong-bao` | Có NTF-10 báo yêu cầu đã hết hạn |
 
-Dữ liệu: **chờ TASK-RFQ-12** (yêu cầu Sent quá hạn). Bước 2 phụ thuộc thời điểm job chạy, nên mở bước 1 ở đầu buổi để đến cuối buổi chắc chắn đã Expired.
+Dữ liệu: có sẵn ("Quạt trang trí treo tường cho chuỗi nhà hàng", Sent, hạn là hôm qua tính từ lúc seed). Hạn tính theo giờ chạy seed, nên chạy `demo-restore` trong ngày demo. Bước 2 phụ thuộc thời điểm job chạy, nên mở bước 1 ở đầu buổi để đến cuối buổi chắc chắn đã Expired.
 
 ## 3. Nhật ký chạy thử
 
 | Ngày | Môi trường | Kịch bản | Kết quả | Lỗi / chỗ trống (ghi kèm ID, chép sang `context.md` §8) |
 |---|---|---|---|---|
+| 28/11 | Laptop Huy | K3, K7 | PASS | K7: chưa đo thời gian phiên cũ bị từ chối |
 | 29–30/11 | LAN | K1 … K8 | | |
 | trước 10/12 | VPS | K2: quét QR in 2 cm bằng Android | | |
 | trước 10/12 | VPS | K2: quét QR in 2 cm bằng iPhone | | |
