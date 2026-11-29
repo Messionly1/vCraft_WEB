@@ -395,7 +395,7 @@ async function createRequest(
       data: { status: 'HANDED_OVER', handedOverAt: now, handoverNote: 'Đã giao đủ.' },
     });
     await tx.allotmentProgress.create({
-      data: { allotmentId: first.id, percent: 100, note: 'Đã giao đủ.' },
+      data: { allotmentId: first.id, percent: 100, note: 'Đã bàn giao đủ.' },
     });
   }
   if (fixture.status === 'DELIVERED') {

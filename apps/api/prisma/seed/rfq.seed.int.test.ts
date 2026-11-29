@@ -227,16 +227,25 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
         note: 'Temporary demo progress update',
       },
     });
-    const k7Allotment = await prisma.allotment.findFirstOrThrow({
+    const productionAllotmentWithoutBatch = await prisma.allotment.findFirstOrThrow({
       where: {
         quoteRequestId: fixtureId(`rfq:request:${rfqSeedPlan.k7.allotmentRequestKey}`),
-        artisanId: rfqSeedPlan.k7.artisanId,
+        status: 'IN_PRODUCTION',
       },
+      include: { batches: { select: { batchId: true } } },
     });
+    const additionalBatch = await prisma.batch.findFirst({
+      where: {
+        id: { notIn: productionAllotmentWithoutBatch.batches.map(({ batchId }) => batchId) },
+        showroom: { ownerId: productionAllotmentWithoutBatch.artisanId, status: 'PUBLISHED' },
+      },
+      select: { id: true },
+    });
+    expect(additionalBatch).toBeDefined();
     await prisma.allotmentBatch.create({
       data: {
-        allotmentId: k7Allotment.id,
-        batchId: fixtureId(`batch:workshop:${rfqSeedPlan.k7.workshopSlug}:k7`),
+        allotmentId: productionAllotmentWithoutBatch.id,
+        batchId: additionalBatch!.id,
       },
     });
 
