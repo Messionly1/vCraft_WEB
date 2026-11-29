@@ -135,6 +135,17 @@ async function recordTransition(
   );
 }
 
+async function linkSeedBatch(tx: Tx, allotment: { id: string; artisanId: string }): Promise<void> {
+  const batch = await tx.batch.findFirst({
+    where: { showroom: { ownerId: allotment.artisanId, status: 'PUBLISHED' } },
+    orderBy: { id: 'asc' },
+    select: { id: true },
+  });
+  if (!batch)
+    throw new Error(`No eligible public showroom batch found for allotment ${allotment.id}.`);
+  await tx.allotmentBatch.create({ data: { allotmentId: allotment.id, batchId: batch.id } });
+}
+
 async function createRequest(
   tx: Tx,
   fixture: RequestFixture,
@@ -213,7 +224,8 @@ async function createRequest(
     const candidateArtisanIds = artisanIds.filter(
       (artisanId) =>
         artisanId !== K7_ARTISAN_ID &&
-        (fixture.status !== 'DELIVERED' || batchArtisanIds.has(artisanId)),
+        ((fixture.status !== 'DELIVERED' && fixture.key !== 'production-3') ||
+          batchArtisanIds.has(artisanId)),
     );
     const artisanId = isK3
       ? K3_ARTISAN_IDS[index]!
@@ -376,25 +388,19 @@ async function createRequest(
   }
   if (fixture.status === 'IN_PRODUCTION' && fixture.key === 'production-3') {
     const first = allotments[0]!;
+    await linkSeedBatch(tx, first);
     await recordTransition(tx, 'ST-21', 'ALLOTMENT', first.id, id, first.artisanId);
     await tx.allotment.update({
       where: { id: first.id },
-      data: { status: 'HANDED_OVER', handedOverAt: now, handoverNote: 'Đã bàn giao đợt đầu.' },
+      data: { status: 'HANDED_OVER', handedOverAt: now, handoverNote: 'Đã giao đủ.' },
     });
     await tx.allotmentProgress.create({
-      data: { allotmentId: first.id, percent: 100, note: 'Đã bàn giao.' },
+      data: { allotmentId: first.id, percent: 100, note: 'Đã giao đủ.' },
     });
   }
   if (fixture.status === 'DELIVERED') {
     for (const allotment of allotments) {
-      const batch = await tx.batch.findFirst({
-        where: { showroom: { ownerId: allotment.artisanId, status: 'PUBLISHED' } },
-        orderBy: { id: 'asc' },
-        select: { id: true },
-      });
-      if (!batch)
-        throw new Error(`No public showroom batch found for delivered allotment ${allotment.id}.`);
-      await tx.allotmentBatch.create({ data: { allotmentId: allotment.id, batchId: batch.id } });
+      await linkSeedBatch(tx, allotment);
       await recordTransition(tx, 'ST-21', 'ALLOTMENT', allotment.id, id, allotment.artisanId);
       await tx.allotment.update({
         where: { id: allotment.id },
@@ -531,14 +537,18 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           await tx.showroom.findMany({
             where: {
               ownerId: { in: artisans.map(({ id }) => id) },
+              status: 'PUBLISHED',
               batches: { some: {} },
             },
             select: { ownerId: true },
           })
         ).map(({ ownerId }) => ownerId),
       );
-      if (batchArtisanIds.size === 0)
-        throw new Error('Seed an active public artisan fixture with a batch before TASK-RFQ-12.');
+      if (batchArtisanIds.size < 2) {
+        throw new Error(
+          'Seed at least two active public artisan fixtures with batches before TASK-RFQ-12.',
+        );
+      }
       const [category, k3Category, stages] = await Promise.all([
         tx.category.findFirst({ where: { name: CATEGORIES[0] }, select: { id: true } }),
         tx.category.findUnique({ where: { name: K3_CATEGORY }, select: { id: true } }),

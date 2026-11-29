@@ -41,7 +41,7 @@ async function fixtureSnapshot() {
   ]);
   const versionIds = versions.map(({ id }) => id);
   const messageIds = messages.map(({ id }) => id);
-  const [allotments, progressCount, historyCount, messageCount, attachmentCount, batchLinkCount] =
+  const [allotments, progressCount, historyCount, messageCount, attachmentCount, batchLinks] =
     await Promise.all([
       prisma.allotment.findMany({
         where: fixtureScope,
@@ -102,7 +102,7 @@ async function fixtureSnapshot() {
     historyCount,
     messageCount,
     attachmentCount,
-    batchLinkCount,
+    batchLinks,
     notificationCount,
   };
 }
@@ -120,18 +120,22 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(initial.bids).toHaveLength(rfqSeedPlan.bidCount);
     expect(initial.versions).toHaveLength(rfqSeedPlan.versionCount);
     expect(initial.allotments).toHaveLength(rfqSeedPlan.allotmentCount);
-    const deliveredIds = rfqSeedPlan.requests
-      .filter(({ status }) => status === 'DELIVERED')
-      .map(({ key }) => fixtureId(`rfq:request:${key}`));
-    const deliveredAllotments = await prisma.allotment.findMany({
-      where: { quoteRequestId: { in: deliveredIds } },
+    const handedOverOrDeliveredAllotments = await prisma.allotment.findMany({
+      where: {
+        quoteRequestId: fixtureScope.quoteRequestId,
+        status: { in: ['HANDED_OVER', 'DELIVERED'] },
+      },
       include: { batches: { include: { batch: { include: { showroom: true } } } } },
     });
-    expect(deliveredAllotments).toHaveLength(4);
+    expect(handedOverOrDeliveredAllotments).toHaveLength(5);
     expect(
-      deliveredAllotments.every(
+      handedOverOrDeliveredAllotments.every(
         ({ batches, artisanId }) =>
-          batches.length === 1 && batches[0]!.batch.showroom.ownerId === artisanId,
+          batches.length >= 1 &&
+          batches.every(
+            ({ batch }) =>
+              batch.showroom.ownerId === artisanId && batch.showroom.status === 'PUBLISHED',
+          ),
       ),
     ).toBe(true);
     const completedProgress = await prisma.allotmentProgress.findMany({
@@ -242,7 +246,7 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(afterDemo.messageCount).toBe(initial.messageCount + 1);
     expect(afterDemo.attachmentCount).toBe(initial.attachmentCount + 1);
     expect(afterDemo.progressCount).toBe(initial.progressCount + 1);
-    expect(afterDemo.batchLinkCount).toHaveLength(initial.batchLinkCount.length + 1);
+    expect(afterDemo.batchLinks).toHaveLength(initial.batchLinks.length + 1);
     expect(afterDemo.historyCount).toBeGreaterThan(initial.historyCount);
     expect(afterDemo.notificationCount).toBeGreaterThan(initial.notificationCount);
     expect(afterDemo.requests.find(({ id }) => id === k3RequestId)?.status).toBe('ACCEPTED');
