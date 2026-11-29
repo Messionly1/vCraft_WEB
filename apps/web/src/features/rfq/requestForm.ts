@@ -14,6 +14,11 @@ export interface RequestFormState {
 
 export type RequestIntent = 'draft' | 'publish';
 
+export function validationSummary(intent: RequestIntent): string {
+  const action = intent === 'publish' ? 'đăng yêu cầu' : 'lưu yêu cầu';
+  return `Không thể ${action}. Vui lòng kiểm tra các trường được đánh dấu.`;
+}
+
 type QuoteRequest = Schemas['QuoteRequestDetail'];
 
 interface SaveRequestDependencies {
