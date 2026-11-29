@@ -6,9 +6,10 @@ import { defaultDatabaseUrl, workerDatabaseUrl, workerSchema } from './worker-db
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = workerDatabaseUrl(
-  process.env.DATABASE_URL ?? defaultDatabaseUrl, workerSchema(),
+  process.env.DATABASE_URL ?? defaultDatabaseUrl,
+  workerSchema(),
 );
-const redisUrl = process.env.REDIS_URL ??= 'redis://localhost:6380';
+const redisUrl = (process.env.REDIS_URL ??= 'redis://127.0.0.1:16380');
 process.env.JWT_ACCESS_SECRET ??= 'test-secret-at-least-32-characters-long!!';
 process.env.PUBLIC_BASE_URL ??= 'http://localhost:5173';
 process.env.WEB_ORIGIN ??= 'http://localhost:5173';

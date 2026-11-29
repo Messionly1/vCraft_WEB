@@ -52,7 +52,7 @@ npm run dev:web     # http://localhost:5173 (proxy /api/v1 và /media sang api)
 | `npm run contract:check` | `prisma validate` + `redocly lint docs/contracts/openapi.yaml` |
 | `npm run gen:api-types` | Sinh lại kiểu TypeScript từ `openapi.yaml` (api và web). Chạy sau mỗi thay đổi hợp đồng |
 | `npm run db:migrate -w apps/api` | Tạo migration mới (chỉ qua PR hợp đồng, design §13) |
-| `docker compose -f docker-compose.test.yml up -d` | DB / Redis cho integration test (cổng 5433 / 6380) |
+| `docker compose -f docker-compose.test.yml up -d` | DB / Redis cho integration test (cổng 15433 / 16380) |
 | `python -X utf8 tools/gen-errors.py` | Sinh lại `<mod>.errors.ts` từ danh mục lỗi SRS §10 |
 
 ## Cấu trúc

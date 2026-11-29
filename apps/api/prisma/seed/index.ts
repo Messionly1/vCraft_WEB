@@ -13,7 +13,7 @@ const STEPS: Array<[string, () => Promise<{ seed: SeedFn }>]> = [
   ['accounts', () => import('./accounts.seed')],
   ['news', () => import('./news.seed')],
   ['catalog', () => import('./catalog.seed')], // TASK-PROD-04
-  // ['rfq', () => import('./rfq.seed')],     // Huy
+  ['rfq', () => import('./rfq.seed')],
 ];
 
 /** Dữ liệu tham chiếu nhanh cho test (Admin, 6 danh mục, 9 công đoạn); không có dữ liệu demo nặng. */
