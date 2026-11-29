@@ -31,6 +31,7 @@ import {
 import {
   includeSelected,
   saveQuoteRequest,
+  validationSummary,
   validateRequestForm,
   type RequestFormState,
   type RequestIntent,
@@ -161,9 +162,7 @@ function RequestForm({
     const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent);
     setFields(validation);
     if (Object.keys(validation).length) {
-      setError(
-        `Không thể ${intent === 'publish' ? 'đăng yêu cầu' : 'lưu yêu cầu'}. Vui lòng kiểm tra các trường được đánh dấu.`,
-      );
+      setError(validationSummary(intent));
       return;
     }
     setSaving(intent);
@@ -199,14 +198,7 @@ function RequestForm({
   return (
     <Card>
       <CardBody>
-        <form
-          noValidate
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save('publish');
-          }}
-        >
+        <form noValidate className="grid gap-4">
           <fieldset disabled={Boolean(saving)} className="grid min-w-0 gap-4">
             {error != null && <ErrorBanner error={error} />}
             <FormField label="Tiêu đề" required error={fields.title} hint="Khi đăng: 10–150 ký tự">
@@ -349,7 +341,12 @@ function RequestForm({
                 {current?.status === 'SENT' ? 'Lưu thay đổi' : 'Lưu nháp'}
               </Button>
               {canPublish && (
-                <Button type="submit" loading={saving === 'publish'} disabled={uploading}>
+                <Button
+                  type="button"
+                  loading={saving === 'publish'}
+                  disabled={uploading}
+                  onClick={() => void save('publish')}
+                >
                   Đăng lên sàn
                 </Button>
               )}
