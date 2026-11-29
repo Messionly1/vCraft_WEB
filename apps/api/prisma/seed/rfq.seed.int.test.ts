@@ -15,7 +15,14 @@ const fixtureScope = { quoteRequestId: { in: fixtureRequestIds } };
 async function fixtureSnapshot() {
   const requests = await prisma.quoteRequest.findMany({
     where: { id: { in: fixtureRequestIds } },
-    select: { id: true, buyerId: true, status: true, bidCount: true, allotmentCount: true },
+    select: {
+      id: true,
+      buyerId: true,
+      status: true,
+      bidCount: true,
+      allotmentCount: true,
+      category: { select: { name: true } },
+    },
     orderBy: { id: 'asc' },
   });
   const bids = await prisma.bid.findMany({
@@ -34,7 +41,7 @@ async function fixtureSnapshot() {
   ]);
   const versionIds = versions.map(({ id }) => id);
   const messageIds = messages.map(({ id }) => id);
-  const [allotments, progressCount, historyCount, messageCount, attachmentCount, batchLinkCount] =
+  const [allotments, progressCount, historyCount, messageCount, attachmentCount, batchLinks] =
     await Promise.all([
       prisma.allotment.findMany({
         where: fixtureScope,
@@ -62,7 +69,15 @@ async function fixtureSnapshot() {
           ],
         },
       }),
-      prisma.allotmentBatch.count({ where: { allotment: fixtureScope } }),
+      prisma.allotmentBatch.findMany({
+        where: { allotment: fixtureScope },
+        select: {
+          allotmentId: true,
+          batchId: true,
+          batch: { select: { showroom: { select: { ownerId: true } } } },
+        },
+        orderBy: [{ allotmentId: 'asc' }, { batchId: 'asc' }],
+      }),
     ]);
   const allotmentIds = allotments.map(({ id }) => id);
   const notificationCount = await prisma.notification.count({
@@ -87,7 +102,7 @@ async function fixtureSnapshot() {
     historyCount,
     messageCount,
     attachmentCount,
-    batchLinkCount,
+    batchLinks,
     notificationCount,
   };
 }
@@ -105,6 +120,40 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(initial.bids).toHaveLength(rfqSeedPlan.bidCount);
     expect(initial.versions).toHaveLength(rfqSeedPlan.versionCount);
     expect(initial.allotments).toHaveLength(rfqSeedPlan.allotmentCount);
+    const handedOverOrDeliveredAllotments = await prisma.allotment.findMany({
+      where: {
+        quoteRequestId: fixtureScope.quoteRequestId,
+        status: { in: ['HANDED_OVER', 'DELIVERED'] },
+      },
+      include: { batches: { include: { batch: { include: { showroom: true } } } } },
+    });
+    expect(handedOverOrDeliveredAllotments).toHaveLength(5);
+    expect(
+      handedOverOrDeliveredAllotments.every(
+        ({ batches, artisanId }) =>
+          batches.length >= 1 &&
+          batches.every(
+            ({ batch }) =>
+              batch.showroom.ownerId === artisanId && batch.showroom.status === 'PUBLISHED',
+          ),
+      ),
+    ).toBe(true);
+    const completedProgress = await prisma.allotmentProgress.findMany({
+      where: { allotment: fixtureScope, percent: 100 },
+      select: { note: true },
+    });
+    expect(completedProgress.length).toBeGreaterThan(0);
+    expect(
+      completedProgress.every(({ note }) => /Đã hoàn thành|Đã bàn giao/.test(note ?? '')),
+    ).toBe(true);
+    expect(
+      completedProgress.every(({ note }) => !/đang vẽ|đang hoàn thiện/i.test(note ?? '')),
+    ).toBe(true);
+    const k3 = await prisma.quoteRequest.findUniqueOrThrow({
+      where: { id: fixtureId('rfq:request:k3-5000') },
+      include: { category: true },
+    });
+    expect(k3.category?.name).toBe('Quạt quà tặng in logo');
     const submittedLockedArtisanBids = await prisma.bid.count({
       where: { artisan: { status: 'LOCKED' }, status: 'SUBMITTED' },
     });
@@ -178,16 +227,25 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
         note: 'Temporary demo progress update',
       },
     });
-    const k7Allotment = await prisma.allotment.findFirstOrThrow({
+    const productionAllotmentWithoutBatch = await prisma.allotment.findFirstOrThrow({
       where: {
         quoteRequestId: fixtureId(`rfq:request:${rfqSeedPlan.k7.allotmentRequestKey}`),
-        artisanId: rfqSeedPlan.k7.artisanId,
+        status: 'IN_PRODUCTION',
       },
+      include: { batches: { select: { batchId: true } } },
     });
+    const additionalBatch = await prisma.batch.findFirst({
+      where: {
+        id: { notIn: productionAllotmentWithoutBatch.batches.map(({ batchId }) => batchId) },
+        showroom: { ownerId: productionAllotmentWithoutBatch.artisanId, status: 'PUBLISHED' },
+      },
+      select: { id: true },
+    });
+    expect(additionalBatch).toBeDefined();
     await prisma.allotmentBatch.create({
       data: {
-        allotmentId: k7Allotment.id,
-        batchId: fixtureId(`batch:workshop:${rfqSeedPlan.k7.workshopSlug}:k7`),
+        allotmentId: productionAllotmentWithoutBatch.id,
+        batchId: additionalBatch!.id,
       },
     });
 
@@ -197,7 +255,7 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     expect(afterDemo.messageCount).toBe(initial.messageCount + 1);
     expect(afterDemo.attachmentCount).toBe(initial.attachmentCount + 1);
     expect(afterDemo.progressCount).toBe(initial.progressCount + 1);
-    expect(afterDemo.batchLinkCount).toBe(initial.batchLinkCount + 1);
+    expect(afterDemo.batchLinks).toHaveLength(initial.batchLinks.length + 1);
     expect(afterDemo.historyCount).toBeGreaterThan(initial.historyCount);
     expect(afterDemo.notificationCount).toBeGreaterThan(initial.notificationCount);
     expect(afterDemo.requests.find(({ id }) => id === k3RequestId)?.status).toBe('ACCEPTED');
@@ -299,7 +357,6 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     const submittedBids = await prisma.bid.findMany({
       where: {
         artisanId: rfqSeedPlan.k7.artisanId,
-        quoteRequestId: { in: requestIds },
         status: 'SUBMITTED',
       },
       include: {
@@ -307,6 +364,7 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
         quoteRequest: { select: { buyerId: true } },
       },
     });
+    expect(submittedBids).toHaveLength(2);
     expect(submittedBids.map(({ quoteRequestId }) => quoteRequestId).sort()).toEqual(
       [...requestIds].sort(),
     );
