@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.2 Draft, 29/11/2026: dữ liệu RFQ lấy từ seed TASK-RFQ-12 (#108, #111, #113); K4 dùng test của TASK-RFQ-14 |
+| Phiên bản | 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/12 |
 
 ## 1. Chuẩn bị chung
@@ -42,9 +42,9 @@ Dữ liệu RFQ do seed của TASK-RFQ-12 (Huy) tạo, đã có trên `main` (#1
 | K6 bước 2 | "Quạt in logo cho hội nghị khách hàng" | Accepted |
 | K7 bước 4 | "Quạt vẽ phong cảnh làm quà lưu niệm du lịch" | Bidding, có báo giá Submitted của Hòa An (yêu cầu thứ hai có báo giá của Hòa An cũng ở Bidding) |
 | K7 | "Quạt múa cho chương trình biểu diễn Tết" | In Production, có 1 phần việc của Hòa An |
-| K8 | "Quạt trang trí treo tường cho chuỗi nhà hàng" | Sent, hạn nhận báo giá là hôm qua |
+| K8 | "Quạt trang trí treo tường cho chuỗi nhà hàng" | Sent, hạn nhận báo giá là hôm qua (`bidClosesAt` = thời điểm seed; lần mở chi tiết hoặc job 5 phút chuyển sang Expired) |
 
-Seed lại (`npm run seed` hoặc `demo-restore`) đưa các yêu cầu này về trạng thái ban đầu và không xóa yêu cầu do người dùng tạo.
+Seed lại (`npm run seed`) đặt lại các yêu cầu này về trạng thái ban đầu và không xóa yêu cầu do người dùng tạo; `demo-restore` khôi phục nguyên bản lưu (kể cả mốc thời gian lúc chụp snapshot).
 
 ### 1.3. Trước mỗi lần chạy
 
@@ -97,14 +97,14 @@ Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL
 
 Dữ liệu: có sẵn trong seed (yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị"). Huy đã chạy PASS từ Draft đến Delivered ngày 28/11. Sau K3 chạy `demo-restore` nếu còn làm K5 trên cùng yêu cầu.
 
-### K4 · Đồng thời (BO-03 (b), design §5.6)
+### K4 · Đồng thời (BO-03 (b), SRS §5.6, design §5)
 
 | Bước | Ai | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|
-| 1 | Thắng | Mở `apps/api/src/modules/rfq/rfq.accept.int.test.ts`, chỉ vào các cặp xung đột (ví dụ "Chốt" của Buyer và "Sửa giá" của hộ trên cùng yêu cầu), mỗi cặp bắn đồng thời 20 lần qua `test/race.ts` | Giải thích: `SELECT … FOR UPDATE` trên yêu cầu và cột `version`; đúng một bên thành công, bên kia nhận ERR-RFQ-11 hoặc lỗi khóa |
-| 2 | Thắng | Chạy `npm test -w apps/api -- rfq.accept` (cần DB test), hoặc mở lần chạy CI gần nhất | Toàn bộ PASS. Test kiểm tra không có phần việc trùng và số phần việc = số báo giá Accepted |
+| 1 | Thắng | Mở các file test đồng thời của TASK-RFQ-14 (11 cặp xung đột SRS §5.6, mỗi cặp lặp 20 lượt, phần lớn bắn trực tiếp bằng `Promise.all` — cặp 1 và 8 giữ khóa qua `withRequestLock` rồi thả đồng thời, không gọi `test/race.ts`), chỉ ví dụ cặp 1 ("Chốt" vs "Sửa giá") | Giải thích `SELECT … FOR UPDATE` trên yêu cầu và cột `version`. Kết quả theo từng nhóm cặp: các cặp loại trừ (1, 2, 4, 5, 6, 7, 8, 11) chỉ một bên hoặc một chuyển trạng thái thắng (ví dụ cặp 1: `ERR-RFQ-11` / `ERR-BID-07`); cặp 3 (Chốt vs Gửi lại) có thể cả hai thành công nếu gửi lại trước khi chốt (báo giá gửi lại thành `Rejected`), hoặc gửi lại nhận `ERR-BID-07`; cặp 9 (hai báo giá đầu tiên) và cặp 10 (hai hộ cùng bắt đầu sản xuất) mong đợi **cả hai đều thành công**, nhưng chuyển trạng thái chung (`ST-03`, `ST-10`) chỉ ghi đúng 1 lần |
+| 2 | Thắng | Từ thư mục gốc chạy đủ 4 file: `npm test -w apps/api -- src/modules/rfq/rfq.accept.int.test.ts src/modules/rfq/rfq.int.test.ts src/modules/bid/bid.int.test.ts src/modules/rfq/rfq.allotments.int.test.ts` (cần DB test), hoặc mở lần chạy CI gần nhất | Toàn bộ PASS (11 cặp × 20 lượt = 220 lượt). Mỗi ca kiểm tra các bất biến tương ứng về trạng thái / `StatusHistory`, phiên bản báo giá (`BidVersion`), `bidCount`, phần việc (`Allotment`), hoặc thông báo (`Notification`) |
 
-Dữ liệu: TASK-RFQ-14 đã có 11 cặp xung đột × 20 lượt (220/220 PASS, Huy, 26/11). Không có script bấm trực tiếp trên giao diện, vì hai thao tác bằng tay không đủ đồng thời. Chạy trước test trên laptop 3 để khỏi đợi lúc demo.
+Phân bố 11 cặp xung đột (TASK-RFQ-14, 220/220 PASS, Huy, 26/11): cặp 1–6 ở `rfq.accept.int.test.ts`; cặp 7 và 9 ở `bid.int.test.ts`; cặp 8 ở `rfq.int.test.ts`; cặp 10–11 ở `rfq.allotments.int.test.ts` (lọc riêng `rfq.accept` chỉ chạy cặp 1–6). Không có script bấm trực tiếp trên giao diện, vì hai thao tác bằng tay không đủ đồng thời. Chạy trước bộ 4 file trên laptop 3 để khỏi đợi lúc demo.
 
 ### K5 · Báo giá kín (NFR-08.1, SRS §6.2)
 
@@ -122,7 +122,7 @@ Dữ liệu: dùng yêu cầu 5.000 chiếc của K3 khi còn Bidding (thứ t�
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
 | 1 | Admin | `/quan-tri/dieu-phoi` (SCR-43) | Xem yêu cầu đang Bidding | Chỉ có **số** báo giá, không có giá, không có nút chọn hộ |
-| 2 | Admin | `/quan-tri/dieu-phoi/:requestId` (SCR-44) | Mở yêu cầu đã chốt, xác nhận xem chi tiết | Chi tiết mở được sau khi xác nhận |
+| 2 | Admin | `/quan-tri/dieu-phoi/:requestId` (SCR-44) | Mở yêu cầu đã chốt ("Quạt in logo cho hội nghị khách hàng"), xem báo giá đã đóng | Mục "Báo giá và phần việc đã đóng" tự tải ở chế độ chỉ đọc (không có bước xác nhận trên UI); API tự ghi `RFQ_VIEW_CLOSED_BIDS` trước khi trả dữ liệu |
 | 3 | Admin | `/quan-tri/nhat-ky` (SCR-45) | Lọc hành động | Có dòng `RFQ_VIEW_CLOSED_BIDS` ghi trước khi đọc |
 | 4 | Admin | SCR-44 | Hủy một yêu cầu vi phạm (nhập lý do) | Yêu cầu biến khỏi sàn; audit `RFQ_CANCEL_VIOLATION` |
 
@@ -145,11 +145,11 @@ Dữ liệu: có sẵn. Showroom và lô K7 từ #104, #109; 2 báo giá Submitt
 
 | Bước | Ai | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|
-| 1 | Hộ B | Mở yêu cầu "Quạt trang trí treo tường cho chuỗi nhà hàng" (Sent, hạn là hôm qua), bấm Gửi báo giá | Bị từ chối ngay với thông báo hết hạn (kiểm tra khi có thao tác) |
-| 2 | – | Đợi job 5 phút (hoặc trình bày lúc đầu buổi rồi quay lại) | Yêu cầu chuyển Expired |
-| 3 | Buyer | `/thong-bao` | Có NTF-10 báo yêu cầu đã hết hạn |
+| 1 | Hộ B (hoặc `buyer1`) | Sau `demo-restore`, mở chi tiết yêu cầu "Quạt trang trí treo tường cho chuỗi nhà hàng" (`sent-4`, hạn nhận báo giá là hôm qua, `bidClosesAt` đã qua từ lúc seed) trên `/san-yeu-cau/:requestId` hoặc `/mua-si/yeu-cau/:requestId` | Yêu cầu chuyển sang **Hết hạn** (`EXPIRED`, `ST-07`) ngay khi mở chi tiết (qua `applyReadExpiry`) hoặc đã được job 5 phút chuyển trước đó; giao diện không hiện nút **Gửi báo giá** vì đã quá `bidClosesAt` |
+| 2 | `buyer1` | Mở `/thong-bao` (SCR-17) | Có thông báo `NTF-10` ("Yêu cầu Quạt trang trí treo tường cho chuỗi nhà hàng đã hết hạn"); lịch sử trạng thái có dòng `ST-07` |
+| 3 | Thắng | Trình bày bằng chứng API / test cho lỗi từ chối quá hạn và job 5 phút: chạy `npm test -w apps/api -- src/modules/rfq/rfq.state.int.test.ts src/jobs/expireQuoteRequests.int.test.ts src/modules/bid/bid.int.test.ts` (hoặc mở lần chạy CI gần nhất) | `bid.int.test.ts` xác nhận gửi báo giá sau hạn bị từ chối `ERR-BID-06` và chuyển `EXPIRED`, sửa báo giá sau 7 ngày bị `ERR-BID-08`; `rfq.state.int.test.ts` xác nhận mốc 00:00 giờ VN và commit `EXPIRED` + `NTF-10` trước khi trả `ERR-RFQ-08`; `expireQuoteRequests.int.test.ts` xác nhận job 5 phút xử lý `ST-07`/`ST-08`, bỏ qua bản ghi đang khóa (`skipLocked`) và không nhân đôi `NTF-10` |
 
-Dữ liệu: có sẵn ("Quạt trang trí treo tường cho chuỗi nhà hàng", Sent, hạn là hôm qua tính từ lúc seed). Hạn tính theo giờ chạy seed, nên chạy `demo-restore` trong ngày demo. Bước 2 phụ thuộc thời điểm job chạy, nên mở bước 1 ở đầu buổi để đến cuối buổi chắc chắn đã Expired.
+Dữ liệu: fixture `sent-4` ("Quạt trang trí treo tường cho chuỗi nhà hàng") được seed ở trạng thái `SENT` với `bidDeadline` là hôm qua và `bidClosesAt` bằng thời điểm seed, nên ngay sau khi seed thì `bidClosesAt` đã qua và UI không còn nút **Gửi báo giá** (bước bấm gửi báo giá trên UI để nhận lỗi hết hạn không diễn tập được với fixture hiện tại). Lưu ý `demo-restore` khôi phục nguyên bản lưu, không tính lại hạn, nên `sent-4` giữ trạng thái `SENT` quá hạn cho tới lần mở chi tiết đầu tiên hoặc lần chạy kế tiếp của job 5 phút.
 
 ## 3. Nhật ký chạy thử
 
@@ -168,4 +168,4 @@ Dữ liệu: có sẵn ("Quạt trang trí treo tường cho chuỗi nhà hàng"
 | VPS hoặc mạng hội trường lỗi | Bật Cloudflare Tunnel từ laptop (README, mục "Dự phòng: Cloudflare Tunnel từ laptop"). Tên miền giữ nguyên nên QR đã in vẫn dùng được |
 | Dữ liệu bị thao tác hỏng giữa buổi | `demo-restore` (khoảng 20 giây) |
 | Điện thoại không quét được QR | Mở URL lô trên điện thoại bằng tay; mang theo bản in QR cỡ lớn 5 × 5 cm |
-| Job hết hạn chưa chạy kịp ở K8 | Chỉ trình bày bước 1, giải thích ADR-04, mở test của TASK-RFQ-09 |
+| Fixture `sent-4` ở K8 đã chuyển `EXPIRED` trước khi tới lượt (do job 5 phút chạy trước) | Chỉ thẳng trạng thái `EXPIRED`, lịch sử `ST-07` và thông báo `NTF-10` của `buyer1`; giải thích cơ chế kép ADR-04 (job 5 phút + kiểm tra khi truy cập) và mở kết quả test ở K8 bước 3 |
