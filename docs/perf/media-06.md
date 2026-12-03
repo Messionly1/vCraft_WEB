@@ -107,7 +107,8 @@ Bản demo nhóm chạy qua Cloudflare Tunnel tạm (`*.trycloudflare.com`, cấ
 - Lần chạy chậm (3,4–4,8 s) gần như luôn là lần đầu của mỗi trang trong một lượt, rải ở nhiều trang (SCR-01, 06, 10), lần 2 và 3 về 1,6–2,5 s. Trung vị 3,69 s của SCR-01 lượt 2 có hai lần chậm (3,82 / 2,47 / 3,69 s) và không lặp lại ở lượt 3 (3,43 / 1,63 / 1,68 s). TTFB API qua tunnel (`curl`, 6 lần): lần đầu 0,43–0,58 s, sau đó 0,21–0,35 s; cục bộ dưới 0,05 s (§3b). Phần dao động đến từ tunnel tạm (không có SLA), không phải từ trang.
 - LCP SCR-04 và SCR-06 khoảng 3,0–3,4 s (ảnh đầu tiên về sau nội dung chính). Chỉ tiêu xét nội dung chính (§1), nên đạt, nhưng đây là hai trang sát ngưỡng nhất nếu VPS chậm hơn tunnel.
 - NFR-03.2: 0 yêu cầu ảnh gốc trên cả 6 trang.
-- **Chưa đo qua tunnel:** NFR-03.1 (upload 10 MB), vì kết quả phụ thuộc đường lên của máy đo và ghi ảnh rác vào DB demo. Vẫn đo lại trên VPS (TASK-SYS-09) cùng NFR-01.2 phần quét QR in bằng 2 điện thoại.
+- **Chưa đo qua tunnel:** NFR-03.1 (upload 10 MB), vì kết quả phụ thuộc đường lên của máy đo và ghi ảnh rác vào DB demo. Vẫn đo lại trên VPS (TASK-SYS-09).
+- **Quét QR in (03/12, 21:15):** in mã K2 `CS-3NTS9-6QWCG` cỡ 2 × 2 cm (tính cả viền trắng), quét bằng 2 iPhone (ứng dụng Camera, ứng dụng Máy quét mã): cả hai mở đúng SCR-06 của lô qua HTTPS, có tên hộ "Quạt Chàng Sơn – Cô Tuấn". Chưa bấm giờ từ lúc quét đến khi trang hiện; chưa quét bằng Android.
 
 ## 3. Ảnh và xử lý ảnh
 
@@ -151,6 +152,6 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 ## 5. Còn lại
 
 - ~~SCR-10 (sàn yêu cầu)~~ đã đo 24/11 (§2d). Còn NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s), thao tác ghi, và SCR-01 (sau #74).
-- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. Đã có bản in thử từ tunnel 03/12 (lô K2 `CS-3NTS9-6QWCG`), giải mã đúng URL HTTPS kể cả khi thu còn 80 px.
+- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét đạt trên 2 iPhone (§2e). Còn: quét bằng Android, bấm giờ, và in lại theo tên miền VPS.
 - Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
 - Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).
