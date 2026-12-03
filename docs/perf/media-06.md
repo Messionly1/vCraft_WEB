@@ -146,6 +146,7 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 | `loading="lazy"` của Chrome trên mạng chậm vẫn tải ảnh cách màn hình tới ~2.500 px: trang QR tải thêm 5 ảnh ngoài màn hình (vi phạm NFR-02.4), tranh băng thông với ảnh bìa | `ImageFrame` chỉ gắn `<img>` công khai khi khung ảnh cách màn hình ≤ 200 px (IntersectionObserver); ảnh `priority` và ảnh kín giữ nguyên. Commit trên #27 | LCP SCR-06: 3,29 s → 2,75 s; SCR-04 gắn 4 ảnh thay vì 24 |
 | SCR-03 tải chunk bản đồ Leaflet (~50 KB gzip) và ô bản đồ ngay từ đầu dù bản đồ nằm dưới màn hình | Chỉ render `ShowroomMap` khi khối bản đồ cách màn hình ≤ 400 px. Commit trên #30 | LCP SCR-03: 3,23 s → 2,90 s |
 | (22/11) SCR-03 tải ảnh bìa bản `large` 1.600 px trên màn 360 px, tranh băng thông với 3 ảnh medium cùng màn đầu | Ảnh bìa SCR-03: `srcset` medium / large + `fetchpriority=high`; `ImageFrame variant="large"` có `srcset` (SCR-05, 06). **PR #50** | Đo xen kẽ 7 vòng ở 4G, ảnh bìa: SCR-03 3,42 → 3,01 s; SCR-06 2,76 → 2,65 s (máy lúc đo chậm hơn §2). Theo `run.mjs`: SCR-03 2,65–2,74 s. Ảnh màn đầu SCR-03 124 → 71 KB |
+| (03/12) Trang chờ tải xong JS mới gọi API dữ liệu chính | Script inline trong `index.html` gọi sẵn API của 5 trang công khai (SCR-01, 02, 03, 04, 06) khi chưa có phiên; `apiFetch` dùng lại đúng 1 lần nếu chưa có token. Test so URL của script với URL trang thật gọi | A/B cục bộ 4G, 2 lượt × 3 lần, `main` → nhánh: nội dung chính SCR-01 2,71 / 3,01 → 1,71 / 1,77 s; SCR-04 2,44 / 1,77 → 1,69 / 1,67 s; SCR-02, 03, 06, 10 không đổi. LCP và ảnh đầu tiên không đổi (nút thắt là băng thông ảnh). Số lần gọi API mỗi trang không đổi, không gọi trùng |
 | (22/11, đã bỏ) Nạp sẵn trang công khai thay vì tải lười | Chỉ có ích ở Slow 4G (nội dung chính −0,5 s); ở 4G không đo được khác biệt, mà bundle chính tăng 7 KB gzip | – |
 | (22/11, đã bỏ) Tự host font, có / không preload | Chậm hơn: 8 tệp font cùng origin chiếm hết 6 kết nối HTTP/1.1 của `vite preview`, API phải xếp hàng; preload tranh băng thông với JS. Đo lại trên nginx HTTP/2 | – |
 
@@ -153,5 +154,5 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 
 - ~~SCR-10 (sàn yêu cầu)~~ đã đo 24/11 (§2d). Còn NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s), thao tác ghi. SCR-01 đã đo qua tunnel 03/12 (§2e).
 - NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét đạt trên 2 iPhone và 1 Android (§2e). Còn: bấm giờ, và in lại theo tên miền VPS.
-- Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
+- ~~Tải dữ liệu song song với JS~~: làm 03/12 (§4). Có lợi rõ cho SCR-01; không thêm khoảng dư LCP cho SCR-04 / SCR-06.
 - Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).
