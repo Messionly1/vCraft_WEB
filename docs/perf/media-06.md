@@ -153,6 +153,6 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 ## 5. Còn lại
 
 - ~~SCR-10 (sàn yêu cầu)~~ đã đo 24/11 (§2d). Còn NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s), thao tác ghi. SCR-01 đã đo qua tunnel 03/12 (§2e).
-- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét mở đúng trang trên 2 iPhone và 1 Android (§2e). Bấm giờ 1 lần (iPhone, Chrome khởi động lạnh): 5,0 s, vượt 3 s do khởi động trình duyệt. Lần 2 (Chrome mở sẵn): 4,1 s, tải trang 1,8 s, 2,3 s là iOS chuyển sang Chrome. Còn: thử với trình duyệt mặc định (Safari trên iPhone) và trên Android. Link quick tunnel đổi thì in lại bằng `tools/demo/print-qr.mjs`.
+- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét mở đúng trang trên 2 iPhone và 1 Android (§2e). Bấm giờ 1 lần (iPhone, Chrome khởi động lạnh): 5,0 s, vượt 3 s do khởi động trình duyệt. Lần 2 (Chrome mở sẵn): 4,1 s, tải trang 1,8 s, 2,3 s là iOS chuyển sang Chrome. Nhóm chốt 03/12 không đo thêm (Safari, Android): phần web đạt, phần vượt do điện thoại chuyển ứng dụng. Link quick tunnel đổi thì in lại bằng `tools/demo/print-qr.mjs`.
 - Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
 - Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).
