@@ -108,7 +108,7 @@ Bản demo nhóm chạy qua Cloudflare Tunnel tạm (`*.trycloudflare.com`, cấ
 - LCP SCR-04 và SCR-06 khoảng 3,0–3,4 s (ảnh đầu tiên về sau nội dung chính). Chỉ tiêu xét nội dung chính (§1), nên đạt, nhưng đây là hai trang sát ngưỡng nhất nếu VPS chậm hơn tunnel.
 - NFR-03.2: 0 yêu cầu ảnh gốc trên cả 6 trang.
 - **Chưa đo qua tunnel:** NFR-03.1 (upload 10 MB), vì kết quả phụ thuộc đường lên của máy đo và ghi ảnh rác vào DB demo. Vẫn đo lại trên VPS (TASK-SYS-09).
-- **Quét QR in (03/12, 21:15):** in mã K2 `CS-3NTS9-6QWCG` cỡ 2 × 2 cm (tính cả viền trắng), quét bằng 2 iPhone (ứng dụng Camera, ứng dụng Máy quét mã): cả hai mở đúng SCR-06 của lô qua HTTPS, có tên hộ "Quạt Chàng Sơn – Cô Tuấn". Chưa bấm giờ từ lúc quét đến khi trang hiện; chưa quét bằng Android.
+- **Quét QR in (03/12, 21:15):** in mã K2 `CS-3NTS9-6QWCG` cỡ 2 × 2 cm (tính cả viền trắng), quét bằng 2 iPhone (ứng dụng Camera, ứng dụng Máy quét mã) và 1 Android (Samsung Internet, 21:19): cả ba mở đúng SCR-06 của lô qua HTTPS, có tên hộ "Quạt Chàng Sơn – Cô Tuấn". Samsung Internet tự ép giao diện tối lên trang, chữ vẫn đọc rõ. Chưa bấm giờ từ lúc quét đến khi trang hiện.
 
 ## 3. Ảnh và xử lý ảnh
 
@@ -152,6 +152,6 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 ## 5. Còn lại
 
 - ~~SCR-10 (sàn yêu cầu)~~ đã đo 24/11 (§2d). Còn NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s), thao tác ghi, và SCR-01 (sau #74).
-- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét đạt trên 2 iPhone (§2e). Còn: quét bằng Android, bấm giờ, và in lại theo tên miền VPS.
+- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét đạt trên 2 iPhone và 1 Android (§2e). Còn: bấm giờ, và in lại theo tên miền VPS.
 - Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
 - Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).
