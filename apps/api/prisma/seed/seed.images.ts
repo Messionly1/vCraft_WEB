@@ -228,7 +228,7 @@ function workshopSources(): ImageSource[] {
   }));
 }
 
-/** Ảnh cho seed: bộ ảnh chung (hộ sinh tự động) và, ở chế độ demo, ảnh của các xưởng thật. */
+/** Images for generated households and the curated workshop fixtures. */
 export async function prepareDemoImages(withWorkshops = false) {
   // Giữ đường dẫn ổn định ngay cả khi lần chạy đầu lỗi và được chạy lại vào tháng sau.
   const createdAt = new Date('2026-01-01T00:00:00Z');

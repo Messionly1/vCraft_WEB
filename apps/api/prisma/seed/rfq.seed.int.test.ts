@@ -4,7 +4,7 @@ import { reviseBid } from '../../src/modules/bid';
 import { acceptBids } from '../../src/modules/rfq';
 import { prisma } from '../../src/shared/db/prisma';
 import { connectRedis, redis } from '../../src/shared/redis/client';
-import { describeDb } from '../../test/db';
+import { describeDb, resetDb } from '../../test/db';
 import { fixtureId } from './seed.data';
 import { runSeed } from './index';
 import { rfqSeedPlan } from './rfq.seed';
@@ -413,5 +413,42 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       quantity: allotment.quantity,
       unitPrice: allotment.unitPrice,
     });
+  }, 180_000);
+
+  it('seeds and reseeds the perf profile from an empty database with valid handed-over batches', async () => {
+    const previousProfile = process.env.SEED_PROFILE;
+    process.env.SEED_PROFILE = 'perf';
+    try {
+      await resetDb();
+      await runSeed(prisma);
+
+      const handedOverOrDeliveredAllotments = await prisma.allotment.findMany({
+        where: { status: { in: ['HANDED_OVER', 'DELIVERED'] } },
+        include: {
+          batches: { include: { batch: { include: { showroom: true, product: true } } } },
+        },
+      });
+      expect(handedOverOrDeliveredAllotments).toHaveLength(5);
+      expect(
+        handedOverOrDeliveredAllotments.every(
+          ({ batches, artisanId }) =>
+            batches.length >= 1 &&
+            batches.every(
+              ({ batch }) =>
+                batch.showroom.ownerId === artisanId &&
+                batch.showroom.status === 'PUBLISHED' &&
+                batch.product.showroomId === batch.showroomId,
+            ),
+        ),
+      ).toBe(true);
+      const firstPass = await fixtureSnapshot();
+
+      await runSeed(prisma);
+
+      expect(await fixtureSnapshot()).toEqual(firstPass);
+    } finally {
+      if (previousProfile === undefined) delete process.env.SEED_PROFILE;
+      else process.env.SEED_PROFILE = previousProfile;
+    }
   }, 180_000);
 });

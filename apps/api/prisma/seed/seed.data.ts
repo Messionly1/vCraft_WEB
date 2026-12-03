@@ -523,8 +523,15 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
 export function buildFixtures(seed: number, asOf: Date, village: Village, profile: SeedProfile) {
   const all = buildShowrooms(seed, asOf, village);
   const catalog = buildCatalog(seed, asOf, all);
+  const workshops = buildWorkshops(asOf, village);
   if (profile === 'perf') {
-    return { showrooms: all, ...catalog, hiddenShowroomIds: [], hiddenProductIds: [] };
+    return {
+      showrooms: [...workshops.showrooms, ...all],
+      products: [...workshops.products, ...catalog.products],
+      batches: [...workshops.batches, ...catalog.batches],
+      hiddenShowroomIds: [],
+      hiddenProductIds: [],
+    };
   }
 
   const generated: Showroom[] = all
@@ -563,7 +570,6 @@ export function buildFixtures(seed: number, asOf: Date, village: Village, profil
       });
   }
   const keptProducts = new Set(generatedProducts.map(({ id }) => id));
-  const workshops = buildWorkshops(asOf, village);
   return {
     // Xưởng thật trước: lô đầu tiên (QR in ra ở log seed) là lô 9 mốc của xưởng thật.
     showrooms: [...workshops.showrooms, ...generated],
