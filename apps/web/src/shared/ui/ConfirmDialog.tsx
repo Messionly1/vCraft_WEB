@@ -26,37 +26,48 @@ export type ConfirmFn = (options: ConfirmOptions | string) => Promise<boolean>;
 
 const ConfirmContext = createContext<ConfirmFn | null>(null);
 
-interface OpenState extends ConfirmOptions {
-  resolve: (value: boolean) => void;
-}
-
 export function ConfirmProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState<OpenState | null>(null);
+  const [open, setOpen] = useState<ConfirmOptions | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // resolve của hộp đang mở. Giữ ngoài state để hàm cập nhật setOpen là hàm thuần
+  // (StrictMode chạy hàm cập nhật 2 lần).
+  const pendingRef = useRef<((value: boolean) => void) | null>(null);
 
-  const confirm = useCallback<ConfirmFn>((options) => {
-    const normalized = typeof options === 'string' ? { message: options } : options;
-    return new Promise<boolean>((resolve) => {
-      setOpen((current) => {
-        current?.resolve(false); // hộp cũ còn mở thì coi như Hủy
-        return { ...normalized, resolve };
-      });
-    });
+  const settle = useCallback((value: boolean) => {
+    const resolve = pendingRef.current;
+    pendingRef.current = null;
+    resolve?.(value);
   }, []);
+
+  const confirm = useCallback<ConfirmFn>(
+    (options) => {
+      const normalized = typeof options === 'string' ? { message: options } : options;
+      settle(false); // hộp cũ còn mở thì coi như Hủy
+      return new Promise<boolean>((resolve) => {
+        pendingRef.current = resolve;
+        setOpen(normalized);
+      });
+    },
+    [settle],
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (open && dialog && !dialog.open) dialog.showModal();
   }, [open]);
 
-  const close = useCallback((value: boolean) => {
-    setOpen((current) => {
-      current?.resolve(value);
-      return null;
-    });
-    const dialog = dialogRef.current;
-    if (dialog?.open) dialog.close();
-  }, []);
+  // Provider bị gỡ khi hộp còn mở: trả Hủy để nơi gọi không chờ mãi.
+  useEffect(() => () => settle(false), [settle]);
+
+  const close = useCallback(
+    (value: boolean) => {
+      settle(value);
+      setOpen(null);
+      const dialog = dialogRef.current;
+      if (dialog?.open) dialog.close();
+    },
+    [settle],
+  );
 
   return (
     <ConfirmContext.Provider value={confirm}>
