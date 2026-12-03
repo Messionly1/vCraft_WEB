@@ -228,12 +228,12 @@ function workshopSources(): ImageSource[] {
   }));
 }
 
-/** Images for generated households and the curated workshop fixtures. */
-export async function prepareDemoImages(withWorkshops = false) {
+/** Ảnh cho các hộ sinh tự động và các xưởng thật. */
+export async function prepareDemoImages() {
   // Giữ đường dẫn ổn định ngay cả khi lần chạy đầu lỗi và được chạy lại vào tháng sau.
   const createdAt = new Date('2026-01-01T00:00:00Z');
   await ensureDir(tempDirectory());
-  const sources = [...(await poolSources()), ...(withWorkshops ? workshopSources() : [])];
+  const sources = [...(await poolSources()), ...workshopSources()];
   return runPool(sources, 3, (source) => storeImage(source, createdAt));
 }
 

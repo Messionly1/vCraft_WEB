@@ -369,7 +369,7 @@ export function buildCatalog(
 
 /**
  * `demo` (mặc định): ít hộ, mỗi hộ có ảnh bìa thật riêng, dùng khi trình bày.
- * `perf` (`npm run seed -- --perf`): 50 hộ, 500 sản phẩm, 60 lô cho NFR-01.1 (design §12.1).
+ * `perf` (`npm run seed -- --perf`): 50 hộ, 500 sản phẩm, 60 lô + xưởng thật cho NFR-01.1 (design §12.1).
  */
 export type SeedProfile = 'demo' | 'perf';
 
@@ -517,7 +517,7 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
 }
 
 /**
- * Bộ dữ liệu theo profile. Perf: hộ sinh tự động (design §12.1). Demo: các xưởng thật cộng 2 hộ sinh
+ * Bộ dữ liệu theo profile. Perf: xưởng thật + hộ sinh tự động (design §12.1). Demo: các xưởng thật cộng 2 hộ sinh
  * tự động không công khai cho kịch bản K7; các hộ sinh tự động khác (nếu DB còn từ lần seed perf) về Nháp.
  */
 export function buildFixtures(seed: number, asOf: Date, village: Village, profile: SeedProfile) {

@@ -34,7 +34,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     profile,
   );
   const [media, passwords] = await Promise.all([
-    prepareDemoImages(true),
+    prepareDemoImages(),
     Promise.all(fixtures.map(() => bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST))),
   ]);
 
