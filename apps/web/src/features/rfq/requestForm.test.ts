@@ -7,6 +7,7 @@ import {
   saveQuoteRequest,
   toCreateInput,
   toUpdateInput,
+  validationSummary,
   validateRequestForm,
   type RequestFormState,
 } from './requestForm';
@@ -25,6 +26,12 @@ const form = (overrides: Partial<RequestFormState> = {}): RequestFormState => ({
 });
 
 describe('RFQ request form helpers', () => {
+  it('summarizes publish validation errors for the form banner', () => {
+    expect(validationSummary('publish')).toBe(
+      'Không thể đăng yêu cầu. Vui lòng kiểm tra các trường được đánh dấu.',
+    );
+  });
+
   it('allows a sparse draft but enforces publish rules', () => {
     expect(
       validateRequestForm(

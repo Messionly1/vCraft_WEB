@@ -6,7 +6,7 @@ import * as service from './rfq.service';
 
 export { rfqErrors } from './rfq.errors';
 export { applyExpiryIfDue, expiryCandidateWhere, SEVEN_DAYS } from './rfq.expiry';
-export { expireIfDue } from './rfq.service';
+export { acceptBids, expireIfDue } from './rfq.service';
 
 /** n yêu cầu đang nhận báo giá, dạng rút gọn BRULE-57 (an toàn cho Guest), cho trang chủ */
 export async function listOpenSummaries(_n: number): Promise<Schema<'QuoteRequestSummary'>[]> {
