@@ -10,6 +10,7 @@ import {
   buildCatalog,
   buildFixtures,
   buildShowrooms,
+  buildWorkshops,
   DEMO_OWNER_ID,
   DEMO_SEED,
   demoReferenceDate,
@@ -195,9 +196,10 @@ describe('buildCatalog', () => {
 
   it('keeps the full dataset in the perf profile', () => {
     const perf = buildFixtures(DEMO_SEED, asOf, village, 'perf');
-    expect(perf.showrooms).toEqual(showrooms);
-    expect(perf.products).toEqual(products);
-    expect(perf.batches).toEqual(batches);
+    const workshops = buildWorkshops(asOf, village);
+    expect(perf.showrooms).toEqual([...workshops.showrooms, ...showrooms]);
+    expect(perf.products).toEqual([...workshops.products, ...products]);
+    expect(perf.batches).toEqual([...workshops.batches, ...batches]);
     expect(perf.hiddenShowroomIds).toEqual([]);
     expect(perf.hiddenProductIds).toEqual([]);
   });

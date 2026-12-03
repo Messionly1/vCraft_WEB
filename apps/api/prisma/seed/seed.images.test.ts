@@ -4,12 +4,16 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { expect, it } from 'vitest';
 import { env } from '../../src/config/env';
-import { IMAGE_POOLS } from './seed.data';
+import { newsImages } from './news.data';
+import { IMAGE_POOLS, workshopImageId } from './seed.data';
 import { prepareDemoImages } from './seed.images';
+import { workshopImages } from './seed.workshops';
 
-const total = Object.values(IMAGE_POOLS).reduce((sum, count) => sum + count, 0);
+const workshopFiles = new Set([...workshopImages().map(({ file }) => file), ...newsImages()]);
+const total =
+  Object.values(IMAGE_POOLS).reduce((sum, count) => sum + count, 0) + workshopFiles.size;
 
-it('writes one original per pool slot and its upload variants, with stable paths after rerun', async () => {
+it('writes pool and workshop originals with upload variants and stable paths after rerun', async () => {
   const initialUploadDir = env.UPLOAD_DIR;
   const uploadDir = await mkdtemp(path.join(tmpdir(), 'vcraft-seed-images-'));
   env.UPLOAD_DIR = uploadDir;
@@ -17,6 +21,10 @@ it('writes one original per pool slot and its upload variants, with stable paths
     const images = await prepareDemoImages();
     expect(images).toHaveLength(total);
     expect(new Set(images.map(({ id }) => id)).size).toBe(total);
+    const imageIds = new Set(images.map(({ id }) => id));
+    for (const file of workshopFiles) {
+      expect(imageIds.has(workshopImageId(file))).toBe(true);
+    }
     for (const { storageKey, mimeType } of images) {
       const ext = mimeType === 'image/jpeg' ? 'jpg' : 'png';
       const directory = path.join(uploadDir, 'public', storageKey);
@@ -49,4 +57,4 @@ it('writes one original per pool slot and its upload variants, with stable paths
     env.UPLOAD_DIR = initialUploadDir;
     await rm(uploadDir, { recursive: true, force: true });
   }
-}, 30_000);
+}, 120_000);
