@@ -83,7 +83,7 @@ Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `
 | 2 | Guest | Điện thoại | Quét QR đã in sẵn | Mở `/lo/:code` (SCR-06) trong ≤ 3 giây trên 4G |
 | 3 | Guest | `/lo/:code` | Cuộn qua 9 mốc, mỗi mốc 2 ảnh | Có tên hộ, sản phẩm, link về showroom |
 
-Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL:` khi seed. **In QR trên VPS thật trước 10/12 (M4)** và quét bằng cả 2 điện thoại. Ghi kết quả vào §3.
+Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL:` khi seed. Tạo trang in QR (cỡ 2 / 2,5 / 3 cm, kèm vạch 100 mm để kiểm tỉ lệ): `node tools/demo/print-qr.mjs <URL công khai> --out qr-k2.html`, mở file bằng trình duyệt và in 100 %. Script báo lỗi nếu API chưa đặt `PUBLIC_BASE_URL` theo URL đó; dùng quick tunnel thì mỗi lần đổi link phải in lại. **In QR trên VPS thật trước 10/12 (M4)** và quét bằng cả 2 điện thoại. Ghi kết quả vào §3.
 
 ### K3 · Chia đơn cho nhiều hộ (BO-03, FR-RFQ-13 … 20)
 
