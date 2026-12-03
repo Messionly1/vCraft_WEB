@@ -157,7 +157,7 @@ Dữ liệu: fixture `sent-4` ("Quạt trang trí treo tường cho chuỗi nhà
 |---|---|---|---|---|
 | 28/11 | Laptop Huy | K3, K7 | PASS | K7: chưa đo thời gian phiên cũ bị từ chối |
 | 29–30/11 | LAN | K1 … K8 | | |
-| 03/12 | Cloudflare Tunnel tạm (laptop Thắng) | K2: quét QR in 2 cm bằng 2 iPhone và 1 Android | PASS một phần (Trí): quét mở đúng trang | Lô `CS-3NTS9-6QWCG`; cả ba mở đúng SCR-06 (Android: Samsung Internet tự bật giao diện tối, vẫn đọc rõ). Chưa bấm giờ ≤ 3 s (NFR-01.2); link tunnel đổi thì phải in lại |
+| 03/12 | Cloudflare Tunnel tạm (laptop Thắng) | K2: quét QR in 2 cm bằng 2 iPhone và 1 Android | PASS một phần (Trí): quét mở đúng trang | Lô `CS-3NTS9-6QWCG`; cả ba mở đúng SCR-06 (Android: Samsung Internet tự bật giao diện tối, vẫn đọc rõ). Bấm giờ (video iPhone, Chrome đang tắt, Wi-Fi): quét tới nội dung 5,0 s, **vượt 3 s**; tải trang 2,1 s, còn lại là Chrome khởi động lạnh. Hôm demo mở sẵn trình duyệt rồi mới quét; quét lại để đo; link tunnel đổi thì phải in lại |
 | trước 10/12 | VPS | K2: quét QR in 2 cm bằng Android | | |
 | trước 10/12 | VPS | K2: quét QR in 2 cm bằng iPhone | | |
 | 12/12 | VPS | Diễn tập toàn bộ, bấm giờ | | |
