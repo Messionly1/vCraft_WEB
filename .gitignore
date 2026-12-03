@@ -14,3 +14,6 @@ apps/api/uploads-test/
 .vite/
 .DS_Store
 Thumbs.db
+
+# QR print sheets from tools/demo/print-qr.mjs (contain the current tunnel URL)
+qr-k2*.html

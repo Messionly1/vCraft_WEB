@@ -42,7 +42,7 @@ const { accessToken } = await api('/auth/login', {
   body: JSON.stringify({ email, password }),
 });
 const auth = { headers: { Authorization: `Bearer ${accessToken}` } };
-const { items } = await api('/me/batches?limit=50', auth);
+const { items } = await api('/me/batches', auth); // first page (20 rows) is enough for the K2 artisan
 const summary = [...items].sort((a, b) => b.milestoneCount - a.milestoneCount)[0];
 if (!summary) throw new Error(`No batch for ${email}`);
 const batch = await api(`/me/batches/${summary.id}`, auth);
