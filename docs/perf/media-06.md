@@ -107,8 +107,8 @@ Bản demo nhóm chạy qua Cloudflare Tunnel tạm (`*.trycloudflare.com`, cấ
 - Lần chạy chậm (3,4–4,8 s) gần như luôn là lần đầu của mỗi trang trong một lượt, rải ở nhiều trang (SCR-01, 06, 10), lần 2 và 3 về 1,6–2,5 s. Trung vị 3,69 s của SCR-01 lượt 2 có hai lần chậm (3,82 / 2,47 / 3,69 s) và không lặp lại ở lượt 3 (3,43 / 1,63 / 1,68 s). TTFB API qua tunnel (`curl`, 6 lần): lần đầu 0,43–0,58 s, sau đó 0,21–0,35 s; cục bộ dưới 0,05 s (§3b). Phần dao động đến từ tunnel tạm (không có SLA), không phải từ trang.
 - NFR-02.5 xét cột "Ảnh đầu tiên" (ảnh bìa, như §2 và §2d): SCR-06 2,28–2,66 s, SCR-03 2,54–2,70 s, đều ≤ 3 s. LCP SCR-06 (3,02–3,41 s) muộn hơn ảnh bìa khoảng 0,7–0,8 s, tức phần tử LCP là phần tử hiện sau ảnh bìa; script chưa ghi phần tử LCP là gì. LCP SCR-04 cũng khoảng 3,0–3,2 s. Chỉ tiêu xét nội dung chính và ảnh bìa (§1), nên đạt, nhưng SCR-04, SCR-06 là hai trang sát ngưỡng nhất nếu VPS chậm hơn tunnel; SCR-03 ảnh bìa lớn nhất 2,70 s, cũng còn ít khoảng dư.
 - NFR-03.2: 0 yêu cầu ảnh gốc trên cả 6 trang.
-- **Chưa đo qua tunnel:** NFR-03.1 (upload 10 MB), vì kết quả phụ thuộc đường lên của máy đo và ghi ảnh rác vào DB demo. Vẫn đo lại trên VPS (TASK-SYS-09).
-- **Quét QR in (03/12, 21:15):** in mã K2 `CS-3NTS9-6QWCG` cỡ 2 × 2 cm (tính cả viền trắng), quét bằng 2 iPhone (ứng dụng Camera, ứng dụng Máy quét mã) và 1 Android (Samsung Internet, 21:19): cả ba mở đúng SCR-06 của lô qua HTTPS, có tên hộ "Quạt Chàng Sơn – Cô Tuấn". Samsung Internet tự ép giao diện tối lên trang, chữ vẫn đọc rõ. Chưa bấm giờ từ lúc quét đến khi trang hiện.
+- **NFR-03.1 (upload 10 MB) không đo qua tunnel:** kết quả sẽ phụ thuộc đường lên của máy đo và ghi ảnh rác vào DB demo. Nhóm chốt 03/12 dùng kết quả đo qua HTTP trên máy Trí ngày 02/12 (§3).
+- **Quét QR in (03/12, 21:15):** in mã K2 `CS-3NTS9-6QWCG` cỡ 2 × 2 cm (tính cả viền trắng), quét bằng 2 iPhone (ứng dụng Camera, ứng dụng Máy quét mã) và 1 Android (Samsung Internet, 21:19): cả ba mở đúng SCR-06 của lô qua HTTPS, có tên hộ "Quạt Chàng Sơn – Cô Tuấn". Samsung Internet tự ép giao diện tối lên trang, chữ vẫn đọc rõ. Bấm giờ theo video quay màn hình iPhone (ứng dụng Camera mở Chrome, Wi-Fi, Chrome đang tắt; đọc từng khung 0,1 s): nhận mã 3,4 s → Chrome khởi động 4,3 s → bắt đầu tải trang 6,3 s → tên hộ và tóm tắt 8,4 s → ảnh bìa 8,6 s. Quét tới nội dung **5,0 s, vượt 3 s** của NFR-01.2; phần tải trang chỉ 2,1 s, còn 2,9 s là iOS chuyển ứng dụng và Chrome khởi động lạnh. Lần 2 (Chrome mở sẵn, Wi-Fi): nhận mã 3,2 s → Chrome bắt đầu tải trang 5,5 s → tên hộ và tóm tắt 7,3 s → ảnh bìa 7,4 s; quét tới nội dung **4,1 s, vẫn vượt 3 s**, trong đó tải trang 1,8 s, iOS chuyển từ Camera sang Chrome 2,3 s (Chrome hiện trang tab mới rồi mới mở link). Phần vượt nằm ở bước chuyển ứng dụng của điện thoại, không ở trang. NFR-01.2 phần điện thoại thật không ghi điều kiện mạng; 4G chỉ áp dụng cho phần giả lập.
 
 ## 3. Ảnh và xử lý ảnh
 
@@ -119,6 +119,7 @@ Bản demo nhóm chạy qua Cloudflare Tunnel tạm (`*.trycloudflare.com`, cấ
 | NFR-02.3 large ≤ 400 KB | 51,3 KB trung bình | Đạt |
 | NFR-03.1 1 ảnh 10 MB ≤ 5 s | 0,41 s | Đạt |
 | NFR-03.1 10 ảnh × 10 MB ≤ 30 s | 1,88 s | Đạt |
+| NFR-03.1 qua HTTP (02/12, máy Trí, build `844f1f9`): 1 / 10 JPEG khoảng 10 MB | 0,84 / 3,33 s | Đạt. Nhóm chốt 03/12 dùng số này, không đo lại trên máy demo |
 
 - Ảnh seed là ảnh tổng hợp, nén tốt hơn ảnh chụp. **Đo lại NFR-02.3 khi thay bằng bộ ảnh chụp thật.**
 - NFR-03.1 đo bằng cách gọi thẳng `uploadFiles` (pool 3 tệp, Sharp sinh 3 phiên bản) với JPEG 4000 × 3000, 9,4 MB, trên máy 20 nhân. VPS demo ít nhân hơn nhiều: **đo lại trên VPS** (TASK-SYS-05). Chưa đo qua HTTP vì API đăng nhập (#10) chưa merge.
@@ -152,6 +153,6 @@ Chưa đo thao tác ghi (cần dữ liệu riêng để không làm bẩn seed) 
 ## 5. Còn lại
 
 - ~~SCR-10 (sàn yêu cầu)~~ đã đo 24/11 (§2d). Còn NFR-01.3 phần RFQ / BID (chốt 20 báo giá ≤ 2 s), thao tác ghi. SCR-01 đã đo qua tunnel 03/12 (§2e).
-- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét đạt trên 2 iPhone và 1 Android (§2e). Còn: bấm giờ, và in lại theo tên miền VPS.
+- NFR-01.2 phần "quét QR trên 2 điện thoại thật": làm khi có bản demo trên VPS. 03/12: bản in 2 cm từ tunnel quét mở đúng trang trên 2 iPhone và 1 Android (§2e). Bấm giờ 1 lần (iPhone, Chrome khởi động lạnh): 5,0 s, vượt 3 s do khởi động trình duyệt. Lần 2 (Chrome mở sẵn): 4,1 s, tải trang 1,8 s, 2,3 s là iOS chuyển sang Chrome. Nhóm chốt 03/12 không đo thêm (Safari, Android): phần web đạt, phần vượt do điện thoại chuyển ứng dụng. Link quick tunnel đổi thì in lại bằng `tools/demo/print-qr.mjs`.
 - Tải dữ liệu song song với JS (nhóm chốt 22/11: nên làm, không gấp; sprint sau hoặc giao Codex): script nhỏ trong `index.html` gọi sẵn API của trang theo `location.pathname`, rồi `shared/api` dùng lại promise đó. Thêm khoảng dư cho SCR-03 / SCR-04 khi máy demo chậm hơn.
 - Font: chỉ thử lại tự host khi chạy sau nginx HTTP/2 (xem §4).
