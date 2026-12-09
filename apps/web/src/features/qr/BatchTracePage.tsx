@@ -1,8 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
+import { useScrollProgress } from '../../shared/lib/scrollProgress';
 import {
   ButtonLink,
   Card,
@@ -17,6 +18,7 @@ import {
 } from '../../shared/ui';
 import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/MilestoneTimeline';
 import { getBatchTrace } from './api';
+import { TraceFan } from './TraceFan';
 
 const productColumns = 'grid min-w-0 gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]';
 const pageWidth = 'mx-auto w-full max-w-3xl min-w-0 px-4 py-6 sm:px-6 sm:py-8';
@@ -25,6 +27,9 @@ export default function BatchTracePage() {
   const { code = '' } = useParams();
   const load = useCallback((signal: AbortSignal) => getBatchTrace(code, signal), [code]);
   const { resource, reload } = useLoad(load);
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const count = resource.status === 'ready' ? resource.data.milestones.length : 0;
+  const progress = useScrollProgress(items, 0.55, count);
   if (resource.status === 'loading') {
     return (
       <section
@@ -176,7 +181,37 @@ export default function BatchTracePage() {
           Nhật ký sản xuất
         </h2>
         {milestones.length ? (
-          <MilestoneTimeline milestones={milestones} />
+          <>
+            {/* Mỗi mốc là một nếp quạt; cuộn tới mốc nào, nếp đó mở (trang trí, nội dung ở danh sách). */}
+            <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-4 border-b border-paper-edge bg-paper/95 px-4 py-2 backdrop-blur sm:top-16 sm:mx-0 sm:rounded-card sm:border">
+              <div className="w-32 shrink-0 sm:w-40">
+                <TraceFan
+                  milestones={milestones.length}
+                  completed={batch.status === 'COMPLETED'}
+                  progress={progress}
+                />
+              </div>
+              <p className="min-w-0 text-sm" aria-hidden="true">
+                <span className="block font-semibold text-brand-dark">
+                  Mốc {Math.min(milestones.length, Math.max(1, Math.round(progress)))} /{' '}
+                  {milestones.length}
+                </span>
+                <span className="block truncate text-ink-muted">
+                  {
+                    milestones[Math.min(milestones.length, Math.max(1, Math.round(progress))) - 1]
+                      ?.stageName
+                  }
+                </span>
+              </p>
+            </div>
+            <MilestoneTimeline
+              milestones={milestones}
+              itemRef={(index, element) => {
+                items.current[index] = element;
+              }}
+              activeIndex={progress >= 0.5 ? Math.round(progress) - 1 : undefined}
+            />
+          </>
         ) : (
           <EmptyState title="Lô đang được chuẩn bị" />
         )}

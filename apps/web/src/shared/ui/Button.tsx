@@ -2,6 +2,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from './cn';
+import { FanLoader } from './FanLoader';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -37,12 +38,7 @@ export function buttonClasses({ variant = 'primary', size = 'md', fullWidth }: S
 }
 
 function Spinner() {
-  return (
-    <span
-      aria-hidden="true"
-      className="h-4 w-4 motion-safe:animate-spin rounded-pill border-2 border-current border-r-transparent"
-    />
-  );
+  return <FanLoader size={16} />;
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, StyleOptions {

@@ -14,6 +14,9 @@ export function listProducts(query: ListProductsQuery, signal?: AbortSignal) {
   });
 }
 
+/** Key of a product in the prefetch cache (shared/lib/prefetch). */
+export const productKey = (id: string) => `product:${id}`;
+
 export function getProduct(
   id: GetProduct['parameters']['path']['productId'],
   signal?: AbortSignal,

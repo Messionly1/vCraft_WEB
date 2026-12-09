@@ -10,6 +10,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth/AuthProvider';
 import { homeFor } from '../../../shared/auth/workspace';
+import { prefetchRoute } from '../../../shared/lib/prefetch';
 import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
 import { ButtonLink, FanPattern, cn } from '../../../shared/ui';
 import { CHAPTERS, type FanChapter } from './chapters';
@@ -229,6 +230,12 @@ export function FanHero() {
       settle(openRef.current === 1 ? 0 : 1);
     }
   };
+
+  // Hovering a chapter that is a page: fetch that page's code ahead of the click.
+  useEffect(() => {
+    const target = CHAPTERS[active]?.to;
+    if (target && !target.startsWith('#')) prefetchRoute(target);
+  }, [active]);
 
   const isOpen = open === 1;
   const shown = active >= 0 ? CHAPTERS[active] : undefined;

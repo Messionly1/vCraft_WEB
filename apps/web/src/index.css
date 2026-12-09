@@ -55,6 +55,35 @@ html[data-vt='fan'] [data-vt-logo] {
   view-transition-name: vc-fan;
 }
 
+/* FanLoader: từng nan xòe ra rồi gập lại quanh đinh quạt (12, 20) */
+@keyframes vc-fan-rib {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  45%,
+  60% {
+    transform: rotate(var(--a));
+  }
+}
+.vc-fan-rib {
+  transform-box: view-box;
+  transform-origin: 12px 20px;
+  animation: vc-fan-rib 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+/* NavigationProgress: vệt chạy qua lại trên thanh mảnh */
+@keyframes vc-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.vc-progress {
+  animation: vc-progress 1.1s ease-in-out infinite;
+}
+
 /* Người dùng bật "giảm chuyển động" thì tắt hiệu ứng (NFR-18.2: hiệu ứng nhẹ, không cản thao tác) */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -68,5 +97,9 @@ html[data-vt='fan'] [data-vt-logo] {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+  .vc-fan-rib {
+    animation: none !important;
+    transform: rotate(var(--a));
   }
 }

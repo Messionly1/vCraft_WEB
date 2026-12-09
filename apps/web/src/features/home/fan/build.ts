@@ -47,25 +47,8 @@ export function currentStep(progress: number) {
   return Math.min(STEP_COUNT, Math.max(1, Math.round(progress)));
 }
 
-/**
- * Scroll progress from the vertical centres of the step elements: reaching step k's centre at the
- * anchor line (in viewport coordinates) means progress k.
- */
-export function progressFromCentres(centres: number[], anchor: number) {
-  const n = centres.length;
-  if (n === 0) return 0;
-  const first = centres[0]!;
-  if (anchor <= first) {
-    const gap = n > 1 ? centres[1]! - first : 400;
-    return clamp01(1 - (first - anchor) / gap);
-  }
-  for (let k = 0; k < n - 1; k++) {
-    const a = centres[k]!;
-    const b = centres[k + 1]!;
-    if (anchor < b) return k + 1 + (anchor - a) / (b - a);
-  }
-  return n;
-}
+// Re-exported for the tests and callers of this module.
+export { progressFromCentres } from '../../../shared/lib/scrollProgress';
 
 function hex(value: string) {
   const n = Number.parseInt(value.slice(1), 16);

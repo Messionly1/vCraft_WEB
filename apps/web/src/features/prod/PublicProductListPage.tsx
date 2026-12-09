@@ -4,6 +4,7 @@ import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
+import { usePrefetch, warm } from '../../shared/lib/prefetch';
 import { mediaName, mediaStyle, type MediaHandoff } from '../../shared/lib/viewTransition';
 import {
   Button,
@@ -22,7 +23,7 @@ import {
   SkeletonGrid,
   SkeletonText,
 } from '../../shared/ui';
-import { listCategories, listProducts } from './api';
+import { getProduct, listCategories, listProducts, productKey } from './api';
 import {
   buildProductParams,
   isProductSearchTooShort,
@@ -45,10 +46,14 @@ export function ProductCard({
 }) {
   const to = `${path}/${encodeURIComponent(product.id)}`;
   const opening = useViewTransitionState(to);
+  const prefetch = usePrefetch(to, () =>
+    warm(productKey(product.id), () => getProduct(product.id)),
+  );
   return (
     <Card as="li" interactive className="min-w-0 overflow-visible">
       <Link
         to={to}
+        {...prefetch}
         viewTransition
         state={{ media: product.thumbnail } satisfies MediaHandoff}
         className="block h-full min-h-touch overflow-hidden rounded-card"

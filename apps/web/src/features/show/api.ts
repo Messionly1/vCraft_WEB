@@ -9,7 +9,10 @@ export function listShowrooms(
   return apiFetch<Directory>('/showrooms', { query, signal });
 }
 
-export function getShowroom(slug: string, signal: AbortSignal) {
+/** Key of a showroom in the prefetch cache (shared/lib/prefetch). */
+export const showroomKey = (slug: string) => `showroom:${slug}`;
+
+export function getShowroom(slug: string, signal?: AbortSignal) {
   return apiFetch<Schemas['ShowroomPublic']>(`/showrooms/${encodeURIComponent(slug)}`, { signal });
 }
 
