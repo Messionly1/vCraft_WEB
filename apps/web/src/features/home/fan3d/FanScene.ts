@@ -47,7 +47,8 @@ import {
   writeLeafUvs,
 } from './geometry';
 import type { CameraPose, LayerId } from './layers';
-import { paintArt, paintBack, paintPaper } from './textures';
+import { DEFAULT_DESIGN, paperOf, tasselOf, type FanDesign } from './design';
+import { drawArt, drawBack, drawPaper, makeCanvas } from './textures';
 
 export interface FanSceneEvents {
   onHover: (layer: LayerId | null) => void;
@@ -94,6 +95,15 @@ export class FanScene {
   private hovered: LayerId | null = null;
   private selected: LayerId | null = null;
   private tweens = new Map<string, Tween>();
+  private fan = new Group();
+  private paperCanvas = makeCanvas();
+  private artCanvas = makeCanvas();
+  private backCanvas = makeCanvas();
+  private paperTex!: CanvasTexture;
+  private artTex!: CanvasTexture;
+  private backTex!: CanvasTexture;
+  private tasselMat!: MeshStandardMaterial;
+  private design: FanDesign = DEFAULT_DESIGN;
   private camFrom = { p: new Vector3(), t: new Vector3() };
   private camTo = { p: new Vector3(), t: new Vector3() };
   private frame = 0;
@@ -138,8 +148,11 @@ export class FanScene {
     floor.receiveShadow = true;
     this.scene.add(floor);
 
-    const texture = (paint: () => HTMLCanvasElement) => {
-      const t = new CanvasTexture(paint());
+    drawPaper(this.paperCanvas, paperOf(this.design.paper));
+    drawArt(this.artCanvas, this.design, 1);
+    drawBack(this.backCanvas, this.design);
+    const texture = (canvas: HTMLCanvasElement) => {
+      const t = new CanvasTexture(canvas);
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       return t;
@@ -154,7 +167,7 @@ export class FanScene {
       new BufferAttribute(writeLeafUvs(new Float32Array(leafVertexCount() * 2)), 2),
     );
     this.paper = new MeshStandardMaterial({
-      map: texture(paintPaper),
+      map: (this.paperTex = texture(this.paperCanvas)),
       side: DoubleSide,
       roughness: 0.9,
       metalness: 0,
@@ -173,8 +186,8 @@ export class FanScene {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       });
-    const artMat = overlay(texture(paintArt), FrontSide);
-    const backMat = overlay(texture(paintBack), BackSide);
+    const artMat = overlay((this.artTex = texture(this.artCanvas)), FrontSide);
+    const backMat = overlay((this.backTex = texture(this.backCanvas)), BackSide);
     this.layers.leaf.add(paperMesh, new Mesh(this.leafGeometry, backMat));
     const artMesh = new Mesh(this.leafGeometry, artMat);
     artMesh.receiveShadow = true;
@@ -204,7 +217,7 @@ export class FanScene {
     pin.rotation.x = Math.PI / 2;
     const washer = new Mesh(new TorusGeometry(0.03, 0.009, 12, 32), brass);
     washer.position.z = 0.044;
-    const silk = new MeshStandardMaterial({ color: '#B3261E', roughness: 0.75 });
+    const silk = (this.tasselMat = new MeshStandardMaterial({ color: '#B3261E', roughness: 0.75 }));
     const cord = new Mesh(
       new TubeGeometry(
         new CatmullRomCurve3([
@@ -229,7 +242,7 @@ export class FanScene {
       art: [artMat],
       rivet: [brass, silk],
     };
-    const fan = new Group();
+    const fan = this.fan;
     for (const [id, group] of Object.entries(this.layers)) {
       group.traverse((o) => (o.userData.layer = id));
       fan.add(group);
@@ -337,13 +350,20 @@ export class FanScene {
     else if (!select && event.pointerType === 'mouse') this.setHovered(layer);
   }
 
-  private tween(name: string, from: number, to: number, ms: number, apply: (v: number) => void) {
+  private tween(
+    name: string,
+    from: number,
+    to: number,
+    ms: number,
+    apply: (v: number) => void,
+    delay = 0,
+  ) {
     if (this.reduced || ms === 0) {
       apply(to);
       this.render();
       return;
     }
-    this.tweens.set(name, { from, to, start: performance.now(), ms, apply });
+    this.tweens.set(name, { from, to, start: performance.now() + delay, ms, apply });
   }
 
   // ——— Public setters used by the React wrapper ———
@@ -402,6 +422,84 @@ export class FanScene {
     });
   }
 
+  /** Repaint the leaf for a new design; `reveal` lets the ink run in again. */
+  setDesign(design: FanDesign, reveal = false) {
+    const paperChanged = design.paper !== this.design.paper;
+    this.design = design;
+    const paper = paperOf(design.paper);
+    if (paperChanged) {
+      drawPaper(this.paperCanvas, paper);
+      this.paperTex.needsUpdate = true;
+      this.paper.roughness = paper.silk ? 0.5 : 0.9;
+    }
+    drawBack(this.backCanvas, design);
+    this.backTex.needsUpdate = true;
+    this.tasselMat.color.set(tasselOf(design.tassel).color);
+    if (reveal) this.reveal(1600);
+    else this.paintArt(1);
+  }
+
+  /** Draw the painting stroke by stroke over `ms`, after `delay`. */
+  reveal(ms = 2600, delay = 0) {
+    if (this.reduced) {
+      this.paintArt(1);
+      return;
+    }
+    this.paintArt(0);
+    this.tween('reveal', 0, 1, ms, (v) => this.paintArt(v), delay);
+  }
+
+  private paintArt(progress: number) {
+    drawArt(this.artCanvas, this.design, progress);
+    this.artTex.needsUpdate = true;
+    this.render();
+  }
+
+  /** Tilt from the phone's gyroscope, in degrees: beta front/back, gamma left/right. */
+  setTilt(beta: number | null, gamma: number | null) {
+    if (beta === null || gamma === null) {
+      this.fan.rotation.set(0, 0, 0);
+      return;
+    }
+    this.fan.rotation.x = MathUtils.degToRad(MathUtils.clamp(beta - 45, -35, 35));
+    this.fan.rotation.y = MathUtils.degToRad(MathUtils.clamp(gamma, -45, 45) * 1.4);
+  }
+
+  /** Front view of the finished fan as a JPEG data URL, for the quote request. */
+  snapshot(): string {
+    this.tweens.delete('reveal');
+    this.paintArt(1);
+    const saved = {
+      position: this.camera.position.clone(),
+      target: this.controls.target.clone(),
+      rotation: this.fan.rotation.clone(),
+      explode: this.explode,
+      spread: this.spread,
+    };
+    this.camera.position.set(0, 0.62, 3.1);
+    this.controls.target.set(0, 0.4, 0);
+    this.camera.lookAt(this.controls.target);
+    this.fan.rotation.set(0, 0, 0);
+    this.explode = 0;
+    this.applyExplode();
+    this.spread = 150;
+    this.applySpread();
+    this.renderer.setClearColor('#FBF7EE', 1);
+    this.render();
+    const url = this.renderer.domElement.toDataURL('image/jpeg', 0.9);
+    this.renderer.setClearColor('#000000', 0);
+    this.camera.position.copy(saved.position);
+    this.controls.target.copy(saved.target);
+    this.camera.lookAt(this.controls.target);
+    this.fan.rotation.copy(saved.rotation);
+    this.explode = saved.explode;
+    this.applyExplode();
+    this.spread = saved.spread;
+    this.applySpread();
+    this.render();
+    return url;
+  }
+
   /** Run the render loop only while the fan is on screen. */
   setRunning(on: boolean) {
     if (on === this.running) return;
@@ -412,6 +510,7 @@ export class FanScene {
 
   private loop = (now: number) => {
     for (const [name, t] of this.tweens) {
+      if (now < t.start) continue;
       const k = Math.min(1, (now - t.start) / t.ms);
       t.apply(t.from + (t.to - t.from) * ease(k));
       if (k >= 1) this.tweens.delete(name);

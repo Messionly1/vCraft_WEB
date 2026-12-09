@@ -1,9 +1,21 @@
 // Phần tương tác của khối quạt 3D (chunk tải chậm, kéo theo three.js). FanShowcase dựng khung ngoài.
+// Hai chế độ: tìm hiểu cấu tạo (các lớp) và tự thiết kế quạt rồi gửi yêu cầu báo giá.
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { cn } from '../../../shared/ui';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../shared/auth/AuthProvider';
+import { Button, cn } from '../../../shared/ui';
+import { canRequestQuoteFromProduct } from '../../prod/productQuoteAction';
+import {
+  DEFAULT_DESIGN,
+  PAPERS,
+  PATTERNS,
+  TASSELS,
+  TITLE_MAX,
+  designSummary,
+  saveDraft,
+  type FanDesign,
+} from './design';
 import { FanScene } from './FanScene';
-import { fontsReady } from './textures';
 import {
   LAYERS,
   PRESETS,
@@ -13,8 +25,17 @@ import {
   type LayerId,
   type PresetId,
 } from './layers';
+import { fontsReady } from './textures';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+type OrientationPermission = { requestPermission?: () => Promise<'granted' | 'denied'> };
+
+/** Phones and tablets with a gyroscope; desktops get no tilt button. */
+const canTilt = () =>
+  typeof window !== 'undefined' &&
+  'DeviceOrientationEvent' in window &&
+  window.matchMedia?.('(pointer: coarse)').matches;
 
 function Slider({
   label,
@@ -61,16 +82,149 @@ const chip = (active: boolean, dark = false) =>
         : 'border-paper-edge bg-paper-light hover:border-brand hover:bg-brand-50',
   );
 
+function Swatch({
+  colour,
+  label,
+  active,
+  onClick,
+}: {
+  colour: string;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'flex min-h-touch items-center gap-2 rounded-control border px-2.5 text-sm',
+        active ? 'border-brand-dark bg-brand-50 font-medium' : 'border-paper-edge bg-paper-light',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="h-5 w-5 rounded-full border border-ink/20"
+        style={{ background: colour }}
+      />
+      {label}
+    </button>
+  );
+}
+
+function DesignPanel({
+  design,
+  onChange,
+  onRequest,
+}: {
+  design: FanDesign;
+  onChange: (design: FanDesign) => void;
+  onRequest: () => void;
+}) {
+  const { status, user } = useAuth();
+  const allowed = canRequestQuoteFromProduct(status, user?.role ?? null);
+  const [text, setText] = useState(design.text);
+  // Repaint the rim words once typing pauses.
+  useEffect(() => {
+    if (text === design.text) return;
+    const id = window.setTimeout(() => onChange({ ...design, text }), 250);
+    return () => window.clearTimeout(id);
+  }, [text, design, onChange]);
+
+  return (
+    <div className="grid gap-4 rounded-card border border-paper-edge bg-paper-light p-5 shadow-card">
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-semibold">Mẫu tranh</legend>
+        <div className="flex flex-wrap gap-2">
+          {PATTERNS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={design.pattern === item.id}
+              onClick={() => onChange({ ...design, pattern: item.id })}
+              className={chip(design.pattern === item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-semibold">Mặt quạt</legend>
+        <div className="flex flex-wrap gap-2">
+          {PAPERS.map((item) => (
+            <Swatch
+              key={item.id}
+              colour={item.base}
+              label={item.label}
+              active={design.paper === item.id}
+              onClick={() => onChange({ ...design, paper: item.id })}
+            />
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-semibold">Tua</legend>
+        <div className="flex flex-wrap gap-2">
+          {TASSELS.map((item) => (
+            <Swatch
+              key={item.id}
+              colour={item.color}
+              label={item.label}
+              active={design.tassel === item.id}
+              onClick={() => onChange({ ...design, tassel: item.id })}
+            />
+          ))}
+        </div>
+      </fieldset>
+      <label className="grid gap-1 text-sm">
+        <span className="font-semibold">Dòng chữ trên quạt</span>
+        <input
+          value={text}
+          maxLength={TITLE_MAX}
+          placeholder="Ví dụ: Công ty An Phát · Xuân 2027"
+          onChange={(event) => setText(event.target.value)}
+          className="min-h-touch rounded-control border border-paper-edge bg-paper-light px-3 text-base focus:border-brand-dark focus:shadow-focus focus:outline-none"
+        />
+        <span className="text-ink-muted">
+          Để trống thì quạt in "Làng quạt Chàng Sơn". Tối đa {TITLE_MAX} ký tự.
+        </span>
+      </label>
+      {allowed ? (
+        <div className="grid gap-1">
+          <Button type="button" onClick={onRequest} className="justify-self-start">
+            Yêu cầu báo giá theo mẫu này
+          </Button>
+          <p className="text-sm text-ink-muted">
+            Ảnh mẫu và mô tả được điền sẵn vào form. Cần tài khoản người mua sỉ.
+          </p>
+        </div>
+      ) : (
+        status !== 'loading' && (
+          <p className="text-sm text-ink-muted">
+            Chỉ tài khoản người mua sỉ mới gửi được yêu cầu báo giá.
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
 export default function FanStudio() {
+  const navigate = useNavigate();
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<FanScene>();
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [mode, setMode] = useState<'learn' | 'design'>('learn');
+  const [design, setDesign] = useState<FanDesign>(DEFAULT_DESIGN);
   const [spread, setSpread] = useState(SPREAD_OPEN);
   const [explode, setExplode] = useState(0);
   const [light, setLight] = useState(-35);
   const [backlit, setBacklit] = useState(false);
   const [spin, setSpin] = useState(() => !reducedMotion());
+  const [tilt, setTilt] = useState(false);
   const [preset, setPreset] = useState<PresetId>('overview');
   const [selected, setSelected] = useState<LayerId>('ribs');
   const [hovered, setHovered] = useState<LayerId | null>(null);
@@ -92,7 +246,7 @@ export default function FanStudio() {
         scene.current = s;
         s.goTo(PRESETS[0]!.pose, false);
         s.setAutoRotate(!reduced);
-        // The fan opens in the visitor's hands the first time it comes into view.
+        // The first time it comes into view the fan opens, then the ink runs in stroke by stroke.
         s.setSpread(SPREAD_MIN, false);
         let opened = false;
         observer = new IntersectionObserver(([entry]) => {
@@ -101,6 +255,7 @@ export default function FanStudio() {
           if (visible && !opened) {
             opened = true;
             s.setSpread(SPREAD_OPEN, true);
+            s.reveal(2600, 900);
           }
         });
         observer.observe(el);
@@ -120,7 +275,49 @@ export default function FanStudio() {
   useEffect(() => scene.current?.setAutoRotate(spin), [spin, ready]);
   useEffect(() => scene.current?.setLight(light), [light, ready]);
   useEffect(() => scene.current?.setBacklit(backlit), [backlit, ready]);
-  useEffect(() => scene.current?.setSelected(selected), [selected, ready]);
+  useEffect(
+    () => scene.current?.setSelected(mode === 'learn' ? selected : null),
+    [selected, mode, ready],
+  );
+
+  // Gyroscope: tilt the phone to turn the fan.
+  useEffect(() => {
+    if (!tilt) return;
+    const onTurn = (event: DeviceOrientationEvent) =>
+      scene.current?.setTilt(event.beta, event.gamma);
+    window.addEventListener('deviceorientation', onTurn);
+    return () => {
+      window.removeEventListener('deviceorientation', onTurn);
+      scene.current?.setTilt(null, null);
+    };
+  }, [tilt]);
+
+  const toggleTilt = async () => {
+    if (tilt) {
+      setTilt(false);
+      return;
+    }
+    // iOS asks the visitor first, and only from a tap.
+    const request = (window.DeviceOrientationEvent as unknown as OrientationPermission)
+      .requestPermission;
+    if (request && (await request().catch(() => 'denied')) !== 'granted') return;
+    setSpin(false);
+    setTilt(true);
+  };
+
+  const changeDesign = (next: FanDesign) => {
+    // A new picture is painted again stroke by stroke; paper, tassel and words switch at once.
+    const repaint = next.pattern !== design.pattern;
+    setDesign(next);
+    scene.current?.setDesign(next, repaint);
+  };
+
+  const requestQuote = () => {
+    const s = scene.current;
+    if (!s) return;
+    saveDraft({ summary: designSummary(design), image: s.snapshot() });
+    navigate('/mua-si/yeu-cau/moi?mau=thiet-ke');
+  };
 
   const choosePreset = (id: PresetId) => {
     const p = PRESETS.find((item) => item.id === id);
@@ -138,47 +335,80 @@ export default function FanStudio() {
   const layer = LAYERS.find((item) => item.id === focus) ?? LAYERS[0]!;
 
   return (
-    <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center">
+    <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
       <div className="order-2 grid min-w-0 content-start gap-4 lg:order-1">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lớp cấu tạo">
-          {LAYERS.map((item) => (
+        <div
+          role="tablist"
+          aria-label="Chế độ"
+          className="grid grid-cols-2 rounded-control border border-paper-edge bg-paper-dark p-1"
+        >
+          {(
+            [
+              ['learn', 'Tìm hiểu cấu tạo'],
+              ['design', 'Thiết kế quạt của bạn'],
+            ] as const
+          ).map(([id, label]) => (
             <button
-              key={item.id}
+              key={id}
+              role="tab"
               type="button"
-              aria-pressed={selected === item.id}
-              onClick={() => {
-                setSelected(item.id);
-                if (explode < 0.3) {
-                  setExplode(0.55);
-                  scene.current?.setExplode(0.55);
-                }
-              }}
-              className={chip(focus === item.id)}
+              aria-selected={mode === id}
+              onClick={() => setMode(id)}
+              className={cn(
+                'min-h-touch rounded-control px-3 text-sm font-semibold motion-safe:transition-colors',
+                mode === id ? 'bg-paper-light text-brand-dark shadow-card' : 'text-ink-muted',
+              )}
             >
-              {item.label}
+              {label}
             </button>
           ))}
         </div>
-        <section
-          aria-live="polite"
-          className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-5 shadow-card"
-        >
-          <h3 className="font-display text-2xl font-semibold text-brand-dark">{layer.label}</h3>
-          <p>{layer.note}</p>
-          <p className="text-sm text-ink-muted">
-            Công đoạn: <span className="font-medium text-ink">{layer.stages.join(' · ')}</span>
-          </p>
-          <Link
-            to="#cong-doan"
-            className="inline-flex min-h-touch items-center text-sm font-medium text-brand underline hover:text-brand-dark"
-          >
-            Xem 9 công đoạn làm quạt
-          </Link>
-        </section>
-        <p className="text-sm text-ink-muted">
-          Rê chuột lên quạt để xem từng lớp; kéo để xoay. Quạt là mô hình minh họa, ảnh thật của
-          từng sản phẩm có ở trang sản phẩm.
-        </p>
+
+        {mode === 'learn' ? (
+          <>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Lớp cấu tạo">
+              {LAYERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={selected === item.id}
+                  onClick={() => {
+                    setSelected(item.id);
+                    if (explode < 0.3) {
+                      setExplode(0.55);
+                      scene.current?.setExplode(0.55);
+                    }
+                  }}
+                  className={chip(focus === item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <section
+              aria-live="polite"
+              className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-5 shadow-card"
+            >
+              <h3 className="font-display text-2xl font-semibold text-brand-dark">{layer.label}</h3>
+              <p>{layer.note}</p>
+              <p className="text-sm text-ink-muted">
+                Công đoạn: <span className="font-medium text-ink">{layer.stages.join(' · ')}</span>
+              </p>
+              <Link
+                to="#cong-doan"
+                className="inline-flex min-h-touch items-center text-sm font-medium text-brand underline hover:text-brand-dark"
+              >
+                Xem 9 công đoạn làm quạt
+              </Link>
+            </section>
+            <p className="text-sm text-ink-muted">
+              Rê chuột lên quạt để xem từng lớp; kéo để xoay. Quạt là mô hình minh họa, ảnh thật của
+              từng sản phẩm có ở trang sản phẩm.
+            </p>
+          </>
+        ) : (
+          <DesignPanel design={design} onChange={changeDesign} onRequest={requestQuote} />
+        )}
       </div>
 
       <div className="order-1 grid min-w-0 gap-3 lg:order-2">
@@ -270,6 +500,23 @@ export default function FanStudio() {
             >
               Tự xoay: {spin ? 'bật' : 'tắt'}
             </button>
+            <button
+              type="button"
+              onClick={() => scene.current?.reveal(2600)}
+              className={chip(false, true)}
+            >
+              Vẽ lại tranh
+            </button>
+            {canTilt() && (
+              <button
+                type="button"
+                aria-pressed={tilt}
+                onClick={() => void toggleTilt()}
+                className={chip(tilt, true)}
+              >
+                Nghiêng máy để xoay: {tilt ? 'bật' : 'tắt'}
+              </button>
+            )}
           </div>
         </div>
       </div>

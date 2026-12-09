@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
@@ -36,6 +36,8 @@ import {
   type RequestFormState,
   type RequestIntent,
 } from './requestForm';
+import { readDraft } from '../home/fan3d/design';
+import { DesignDraftCard } from './DesignDraftCard';
 import { SizeHelper } from './SizeHelper';
 
 type MediaInput = Schemas['MediaInput'];
@@ -139,14 +141,25 @@ function RequestForm({
   initialProduct?: Schemas['ProductPublic'];
 }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // A fan designed on the home page (?mau=thiet-ke): its summary fills an empty description.
+  const [draft, setDraft] = useState(() =>
+    !request && searchParams.get('mau') === 'thiet-ke' ? readDraft() : null,
+  );
   const [current, setCurrent] = useState(request);
-  const [form, setForm] = useState(() => initialState(request, initialProduct));
+  const [form, setForm] = useState(() => {
+    const state = initialState(request, initialProduct);
+    return draft && !state.description ? { ...state, description: draft.summary } : state;
+  });
   const existingFiles = request?.attachments ?? [];
   const fixedAttachmentIds = existingFiles.filter(({ image }) => !image).map(({ id }) => id);
-  const initialImages = existingFiles.flatMap(({ image }) => (image ? [image] : []));
+  const savedImages = existingFiles.flatMap(({ image }) => (image ? [image] : []));
+  const [draftImages, setDraftImages] = useState<Schemas['ImageRef'][]>([]);
   const [images, setImages] = useState<MediaInput[]>(() =>
-    initialImages.map(({ id, alt }) => ({ mediaId: id, alt })),
+    savedImages.map(({ id, alt }) => ({ mediaId: id, alt })),
   );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- saved images only change with the request
+  const initialImages = useMemo(() => [...savedImages, ...draftImages], [request, draftImages]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState<RequestIntent>();
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -202,6 +215,17 @@ function RequestForm({
         <form noValidate className="grid gap-4">
           <fieldset disabled={Boolean(saving)} className="grid min-w-0 gap-4">
             {error != null && <ErrorBanner error={error} />}
+            {draft && (
+              <DesignDraftCard
+                draft={draft}
+                canAttach={images.length + fixedAttachmentIds.length < 5}
+                onAttached={(media, image) => {
+                  setDraftImages((previous) => [...previous, image]);
+                  setImages((previous) => [...previous, media]);
+                }}
+                onDismiss={() => setDraft(null)}
+              />
+            )}
             <FormField label="Tiêu đề" required error={fields.title} hint="Khi đăng: 10–150 ký tự">
               <Input
                 value={form.title}
