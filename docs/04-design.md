@@ -821,6 +821,16 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | Phương án bị loại | Xếp vào `OPEN` (trái định nghĩa "Đang nhận báo giá" của FR-RFQ-06 (2)); xếp vào `CLOSED` (yêu cầu chưa kết thúc) |
 | Hệ quả | Nhóm đã xác nhận (đóng OI-DES-01). Web hiện nhãn "Đã hết hạn nhận báo giá – chờ Buyer chốt" cho yêu cầu này. Đổi cách xếp chỉ sửa một điều kiện trong repository, không đổi hợp đồng |
 
+### ADR-16 · three.js cho khối "Cấu tạo chiếc quạt" ở trang chủ
+
+| | |
+|---|---|
+| Trạng thái | Đề xuất (Trí, 10/12/2026), chờ nhóm duyệt cùng PR |
+| Bối cảnh | Trang chủ cần một mô hình quạt 3D tự xoay, xếp nếp thật, có ánh sáng và bóng đổ để giới thiệu cấu tạo quạt Chàng Sơn (nan tre, giấy bồi, tranh vẽ, đinh chốt). Bản dựng bằng CSS 3D chỉ có các mặt phẳng chồng lên nhau, trông phẳng và không tự nhiên |
+| Quyết định | Dùng **three.js 0.187** (WebGL) với `OrbitControls` và `RoomEnvironment` từ `three/examples`. Hình học nếp gấp và texture (canvas 2D) tự sinh trong code, không tải model hay ảnh ngoài. Toàn bộ nằm trong `features/home/fan3d/`; chunk chứa three.js chỉ được tải khi khối cách màn hình 400 px (`React.lazy` + `IntersectionObserver`), vòng render dừng khi khối ra khỏi màn hình |
+| Phương án bị loại | CSS 3D (không có khối, ánh sáng, bóng). `@react-three/fiber` / `drei` (thêm hai thư viện nữa, không cần cho một cảnh tĩnh). Model glTF dựng sẵn (phải có công cụ 3D, khó chỉnh nếp quạt theo thanh trượt) |
+| Hệ quả | Thêm khoảng 150 KB gzip vào một chunk riêng, không nằm trên đường tải hero nên không ảnh hưởng LCP trang chủ. Trình duyệt không có WebGL thấy dòng thông báo thay cho mô hình. Tắt hiệu ứng chuyển động trong hệ điều hành thì quạt không tự xoay, không chạy hoạt cảnh mở quạt |
+
 ---
 
 ## 15. Ma trận truy vết FR → operation → entity

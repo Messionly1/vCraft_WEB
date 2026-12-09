@@ -19,9 +19,8 @@ import {
 } from '../../shared/ui';
 import { Loupe } from '../../shared/ui/Loupe';
 import { getProduct, productKey } from './api';
-import { FanViewer } from './fanViewer/FanViewer';
-import { SizePreview } from './fanViewer/SizePreview';
-import { parseLengthCm } from './fanViewer/size';
+import { SizePreview } from './size/SizePreview';
+import { parseLengthCm } from './size/size';
 import { canRequestQuoteFromProduct } from './productQuoteAction';
 
 const catalogPath = '/san-pham';
@@ -140,17 +139,6 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
           )}
         </Card>
       </div>
-      <Card as="section" padded className="grid gap-4" aria-labelledby="fan-anatomy">
-        <div>
-          <h2 id="fan-anatomy" className="text-xl font-semibold">
-            Cấu tạo chiếc quạt
-          </h2>
-          <p className="text-ink-muted">
-            Xoay, xòe và tách từng lớp; mỗi lớp dẫn tới công đoạn trong nhật ký lô gần nhất.
-          </p>
-        </div>
-        <FanViewer material={material} batchCode={recentBatches[0]?.code} />
-      </Card>
       {recentBatches.length > 0 && (
         <Card as="section" padded>
           <h2 className="text-xl font-semibold">Lô gần đây</h2>

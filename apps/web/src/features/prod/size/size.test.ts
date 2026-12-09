@@ -1,44 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loupeBackground, loupeZoom } from '../../../shared/ui/loupeMath';
-import { layerGap, layerOfStage, leafLabel, ribAngles } from './model';
 import { parseLengthCm, withSizeSentence } from './size';
-
-describe('layerOfStage', () => {
-  it('maps the nine template stages to the layer they build', () => {
-    expect(layerOfStage('Chọn tre / nứa')).toBe('ribs');
-    expect(layerOfStage('Chẻ & vót nan')).toBe('ribs');
-    expect(layerOfStage('Phơi / sấy nan')).toBe('ribs');
-    expect(layerOfStage('Khoan lỗ, xâu chốt, ghép khung')).toBe('rivet');
-    expect(layerOfStage('Bồi giấy / vải')).toBe('leaf');
-    expect(layerOfStage('Vẽ / in hoa văn')).toBe('art');
-    expect(layerOfStage('Hoàn thiện')).toBeNull();
-    expect(layerOfStage('Kiểm phẩm')).toBeNull();
-    expect(layerOfStage('Thành phẩm')).toBeNull();
-  });
-
-  it('reads custom stage names too', () => {
-    expect(layerOfStage('Căng lụa lên khung nan')).toBe('leaf');
-    expect(layerOfStage('Xâu chốt đồng')).toBe('rivet');
-  });
-});
-
-describe('fan geometry', () => {
-  it('spreads ribs evenly and symmetrically', () => {
-    expect(ribAngles(3, 120)).toEqual([-60, 0, 60]);
-    expect(ribAngles(1, 120)).toEqual([0]);
-  });
-
-  it('opens the layers apart with the slider', () => {
-    expect(layerGap(0)).toBeLessThan(layerGap(1));
-    expect(layerGap(5)).toBe(layerGap(1));
-  });
-
-  it('names the leaf after the material', () => {
-    expect(leafLabel('Lụa nhuộm, nan tre')).toBe('Lụa căng');
-    expect(leafLabel('Giấy dó, nan tre')).toBe('Giấy bồi');
-    expect(leafLabel(undefined)).toBe('Giấy bồi');
-  });
-});
 
 describe('size', () => {
   it('parses the length from free text', () => {

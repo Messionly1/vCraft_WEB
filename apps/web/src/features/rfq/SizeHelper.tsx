@@ -2,14 +2,14 @@
 // vào mô tả. Hợp đồng RFQ không có trường kích thước nên thông tin đi theo mô tả.
 import { useState } from 'react';
 import { Button } from '../../shared/ui';
-import { SizePreview } from '../prod/fanViewer/SizePreview';
+import { SizePreview } from '../prod/size/SizePreview';
 import {
   SIZE_MAX,
   SIZE_MIN,
   parseLengthCm,
   sizeSentence,
   withSizeSentence,
-} from '../prod/fanViewer/size';
+} from '../prod/size/size';
 
 export function SizeHelper({
   description,
