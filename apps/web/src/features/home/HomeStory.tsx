@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { cn } from '../../shared/ui';
+import { BuildingFan } from './fan/BuildingFan';
+import { currentStep, progressFromCentres } from './fan/build';
 import step01s from './assets/steps/01-480.webp';
 import step01 from './assets/steps/01-800.webp';
 import step02s from './assets/steps/02-480.webp';
@@ -153,7 +156,38 @@ export function VillageStory() {
   );
 }
 
+/** Scroll progress through the steps (0 … 9), updated at most once per frame. */
+function useStepProgress(items: RefObject<(HTMLLIElement | null)[]>) {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const centres = (items.current ?? []).map((item) => {
+        const rect = item?.getBoundingClientRect();
+        return rect ? rect.top + rect.height / 2 : 0;
+      });
+      setProgress(progressFromCentres(centres, window.innerHeight * 0.5));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [items]);
+  return progress;
+}
+
 export function FanSteps() {
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const progress = useStepProgress(items);
+  const step = currentStep(progress);
   return (
     <section
       id="cong-doan"
@@ -172,41 +206,79 @@ export function FanSteps() {
             </h2>
           </div>
           <p className="self-end text-lg leading-relaxed text-paper-light/85">
-            Từ cây tre già ngoài bãi đến chiếc quạt xòe tròn trên tay khách. Trên vCraft, mỗi lô
-            hàng ghi lại các công đoạn này kèm ảnh; quét mã QR trên lô để xem lô đó đã đi qua những
-            bước nào.
+            Từ cây tre già ngoài bãi đến chiếc quạt xòe tròn trên tay khách. Cuộn xuống để xem chiếc
+            quạt thành hình qua từng bước. Trên vCraft, mỗi lô hàng ghi lại các công đoạn này kèm
+            ảnh; quét mã QR trên lô để xem lô đó đã đi qua những bước nào.
           </p>
         </div>
-        <ol className="mt-12 space-y-14 sm:space-y-20">
-          {STEPS.map(([title, text, small, large, alt], index) => (
-            <li key={title} className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
-              <img
-                src={small}
-                srcSet={`${small} 480w, ${large} 800w`}
-                sizes="(min-width: 768px) 540px, 100vw"
-                width={800}
-                height={600}
-                loading="lazy"
-                decoding="async"
-                alt={alt}
-                className={cn(
-                  'aspect-[4/3] w-full rounded-card object-cover',
-                  index % 2 === 1 && 'md:order-last',
-                )}
-              />
-              <div>
-                <p className="font-display text-5xl text-brand-300 sm:text-6xl" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </p>
-                <h3 className="mt-2 text-2xl font-semibold text-paper-light sm:text-3xl">
-                  <span className="sr-only">Công đoạn {index + 1}: </span>
-                  {title}
-                </h3>
-                <p className="mt-3 text-lg leading-relaxed text-paper-light/85">{text}</p>
+        <div className="mt-12 lg:grid lg:grid-cols-[5fr_6fr] lg:gap-14">
+          {/* The fan builds itself while the steps scroll past (decorative; the list carries the content) */}
+          <div className="hidden lg:block">
+            <div className="sticky top-[max(6rem,calc(50vh-16rem))] flex flex-col items-center">
+              <BuildingFan progress={progress} />
+              <p
+                className="mt-4 min-h-[1.75rem] font-display text-lg text-brand-200"
+                aria-hidden="true"
+              >
+                {step === 0
+                  ? 'Cuộn để xem chiếc quạt thành hình'
+                  : `Công đoạn ${String(step).padStart(2, '0')} · ${STEPS[step - 1]![0]}`}
+              </p>
+              <div className="mt-3 flex gap-1.5" aria-hidden="true">
+                {STEPS.map(([title], index) => (
+                  <span
+                    key={title}
+                    className={cn(
+                      'h-1.5 w-6 rounded-pill transition-colors duration-base',
+                      index < step ? 'bg-brand-300' : 'bg-paper-light/15',
+                    )}
+                  />
+                ))}
               </div>
-            </li>
-          ))}
-        </ol>
+            </div>
+          </div>
+          <ol className="space-y-14 sm:space-y-20 lg:space-y-28 lg:py-[20vh]">
+            {STEPS.map(([title, text, small, large, alt], index) => (
+              <li
+                key={title}
+                ref={(element) => {
+                  items.current[index] = element;
+                }}
+                className={cn(
+                  'grid gap-5 transition-opacity duration-base',
+                  step > 0 && step !== index + 1 && 'lg:opacity-50',
+                )}
+              >
+                <img
+                  src={small}
+                  srcSet={`${small} 480w, ${large} 800w`}
+                  sizes="(min-width: 1024px) 600px, 100vw"
+                  width={800}
+                  height={600}
+                  loading="lazy"
+                  decoding="async"
+                  alt={alt}
+                  className="aspect-[4/3] w-full rounded-card object-cover"
+                />
+                <div className="flex gap-5">
+                  <p
+                    className="font-display text-5xl leading-none text-brand-300 sm:text-6xl"
+                    aria-hidden="true"
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </p>
+                  <div>
+                    <h3 className="text-2xl font-semibold text-paper-light sm:text-3xl">
+                      <span className="sr-only">Công đoạn {index + 1}: </span>
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-lg leading-relaxed text-paper-light/85">{text}</p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
         <p className="mt-12 text-xs text-paper-light/70">Ảnh: Quạt Chàng Sơn</p>
       </div>
     </section>

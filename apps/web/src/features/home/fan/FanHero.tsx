@@ -10,6 +10,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth/AuthProvider';
 import { homeFor } from '../../../shared/auth/workspace';
+import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
 import { ButtonLink, FanPattern, cn } from '../../../shared/ui';
 import { CHAPTERS, type FanChapter } from './chapters';
 import { FanArt } from './FanArt';
@@ -70,7 +71,7 @@ export function FanHero() {
   const stop = () => cancelAnimationFrame(frame.current);
 
   const animateTo = useCallback(
-    (target: number, then?: () => void) => {
+    (target: number, then?: () => void, speed = 1) => {
       stop();
       const from = openRef.current;
       if (reduced.current || from === target) {
@@ -78,7 +79,7 @@ export function FanHero() {
         then?.();
         return;
       }
-      const duration = 250 + 650 * Math.abs(target - from);
+      const duration = (250 + 650 * Math.abs(target - from)) / speed;
       const start = performance.now();
       const step = (now: number) => {
         const t = Math.min(1, (now - start) / duration);
@@ -125,8 +126,38 @@ export function FanHero() {
         .getElementById(chapter.to.slice(1))
         ?.scrollIntoView({ behavior: reduced.current ? 'auto' : 'smooth', block: 'start' });
     } else {
-      navigate(chapter.to);
+      leaveTo(chapter.to);
     }
+  };
+
+  /**
+   * Leaving for another page: the fan folds, then shrinks into the logo of the header while the
+   * next page fades in (View Transitions; the logo takes the name `vc-fan`, see index.css).
+   */
+  const leaveTo = (to: string) => {
+    const box = svgBox.current;
+    if (!box || reduced.current || !supportsViewTransitions()) {
+      navigate(to);
+      return;
+    }
+    setActive(-1);
+    animateTo(
+      0,
+      () => {
+        const root = document.documentElement;
+        box.style.viewTransitionName = 'vc-fan';
+        const transition = document.startViewTransition(async () => {
+          navigate(to);
+          // Resolve once the home page (and so the fan) is gone, then let the logo take the name.
+          for (let i = 0; i < 60 && box.isConnected; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+          root.dataset.vt = 'fan';
+        });
+        transition.finished.finally(() => delete root.dataset.vt);
+      },
+      2.2,
+    );
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -332,7 +363,24 @@ export function FanHero() {
                       {content}
                     </a>
                   ) : (
-                    <Link to={chapter.to} className={className} {...events}>
+                    <Link
+                      to={chapter.to}
+                      className={className}
+                      {...events}
+                      onClick={(event) => {
+                        if (
+                          event.button ||
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey
+                        ) {
+                          return;
+                        }
+                        event.preventDefault();
+                        leaveTo(chapter.to);
+                      }}
+                    >
                       {content}
                     </Link>
                   )}

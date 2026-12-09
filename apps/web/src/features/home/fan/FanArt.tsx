@@ -11,7 +11,7 @@ const PAPER = '#FCF9F2';
 const ACCENT = '#B3261E';
 
 /** The painting on the leaf, drawn once in the open-fan frame and reused by every fold. */
-const Painting = memo(function Painting({ id }: { id: string }) {
+export const Painting = memo(function Painting({ id }: { id: string }) {
   const leaves = [
     [-300, -120, -35],
     [-290, -150, 20],

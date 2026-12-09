@@ -26,6 +26,35 @@
   }
 }
 
+/* Chuyển trang bằng View Transitions (shared/lib/viewTransition.ts). Trình duyệt chưa hỗ trợ thì chuyển thẳng.
+   Ảnh của thẻ "bay" sang ảnh chính của trang chi tiết; quạt trang chủ thu vào logo khi mở một chương. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+::view-transition-group(*.vc-media) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(*.vc-media),
+::view-transition-new(*.vc-media) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+::view-transition-group(vc-fan) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+::view-transition-old(vc-fan),
+::view-transition-new(vc-fan) {
+  height: 100%;
+  object-fit: contain;
+}
+html[data-vt='fan'] [data-vt-logo] {
+  view-transition-name: vc-fan;
+}
+
 /* Người dùng bật "giảm chuyển động" thì tắt hiệu ứng (NFR-18.2: hiệu ứng nhẹ, không cản thao tác) */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -34,5 +63,10 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

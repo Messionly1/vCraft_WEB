@@ -25,6 +25,7 @@ export function AppLayout() {
           <Link
             to="/"
             aria-label="vCraft – Trang chủ"
+            data-vt-logo
             className="flex min-h-touch items-center text-brand-dark"
           >
             <Logo variant="mark" size={24} className="sm:hidden" />

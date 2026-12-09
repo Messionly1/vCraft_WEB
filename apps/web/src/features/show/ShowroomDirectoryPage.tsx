@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { ApiError } from '../../shared/api/client';
+import { mediaName, mediaStyle, type MediaHandoff } from '../../shared/lib/viewTransition';
 import {
   Card,
   CardBody,
@@ -32,13 +33,19 @@ export function DirectoryCard({
   /** Card titles sit one level under the section title of the page that lists them. */
   headingLevel?: 'h2' | 'h3';
 }) {
+  const to = `/showroom/${encodeURIComponent(showroom.slug)}`;
+  const opening = useViewTransitionState(to);
   return (
     <Card as="li" interactive className="overflow-visible">
       <Link
-        to={`/showroom/${encodeURIComponent(showroom.slug)}`}
+        to={to}
+        viewTransition
+        state={{ media: showroom.coverImage } satisfies MediaHandoff}
         className="group block h-full min-h-touch overflow-hidden rounded-card"
       >
-        <ImageFrame image={showroom.coverImage} alt={showroom.name} variant="thumb" ratio="1/1" />
+        <div style={mediaStyle(opening && mediaName('showroom', showroom.slug))}>
+          <ImageFrame image={showroom.coverImage} alt={showroom.name} variant="thumb" ratio="1/1" />
+        </div>
         <CardBody>
           <Heading
             className="line-clamp-2 break-words text-lg font-semibold leading-tight text-brand-dark group-hover:underline"

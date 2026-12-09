@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
+import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
 import { Card, CardBody, ErrorBanner, ImageFrame, Skeleton, StatusBadge } from '../../shared/ui';
 import { getShowroom } from './api';
 import {
@@ -138,15 +139,17 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
         <Link to="/showroom" className={linkClass}>
           Về danh bạ hộ
         </Link>
-        <ImageFrame
-          image={coverImage}
-          alt={name}
-          variant="large"
-          ratio="16/9"
-          priority
-          sizes="(min-width: 1152px) 1120px, 100vw"
-          className="rounded-card"
-        />
+        <div style={mediaStyle(mediaName('showroom', showroom.slug))}>
+          <ImageFrame
+            image={coverImage}
+            alt={name}
+            variant="large"
+            ratio="16/9"
+            priority
+            sizes="(min-width: 1152px) 1120px, 100vw"
+            className="rounded-card"
+          />
+        </div>
         <h1 className="break-words text-3xl font-bold text-brand-dark sm:text-5xl">{name}</h1>
         <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
       </header>
@@ -318,6 +321,7 @@ export default function ShowroomDetailPage() {
   const { slug = '' } = useParams();
   const load = useCallback((signal: AbortSignal) => getShowroom(slug, signal), [slug]);
   const { result, retry } = useShowroomLoad(load);
+  const media = handoffMedia(useLocation().state);
   if (result?.data) return <WorkshopContent showroom={result.data} />;
   const unavailable = result?.error instanceof ApiError && result.error.code === 'ERR-SHOW-06';
   return (
@@ -343,7 +347,24 @@ export default function ShowroomDetailPage() {
       ) : (
         <>
           <h1 className="sr-only">Showroom</h1>
-          <ShowroomSkeleton detail />
+          <ShowroomSkeleton
+            detail
+            cover={
+              <div style={mediaStyle(mediaName('showroom', slug))}>
+                {media ? (
+                  <ImageFrame
+                    image={media}
+                    variant="thumb"
+                    alt=""
+                    ratio="16/9"
+                    className="rounded-card"
+                  />
+                ) : (
+                  <Skeleton className="aspect-video rounded-card" />
+                )}
+              </div>
+            }
+          />
         </>
       )}
     </section>
