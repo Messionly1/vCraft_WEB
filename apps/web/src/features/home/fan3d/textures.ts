@@ -16,6 +16,8 @@ export const SWALLOW_SPOTS: [number, number, number, number][] = [
   [0.84, -6, 1, -0.2],
   [0.9, 6, 0.82, 0.15],
   [0.79, 14, 0.7, -0.05],
+  [0.92, -16, 0.62, -0.3],
+  [0.74, -14, 0.56, 0.2],
 ];
 
 export function makeCanvas() {
@@ -269,7 +271,7 @@ function leaf(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number
   ctx.restore();
 }
 
-/** A barn swallow: blue-black back, red throat, white belly, long forked tail. */
+/** A barn swallow in gilded colours: cobalt back, gold wing tips, red throat, cream belly. */
 export function drawSwallow(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -281,37 +283,51 @@ export function drawSwallow(
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(s, s);
-  ctx.fillStyle = '#1D2B4F';
+  const wingPaint = (dir: 1 | -1) => {
+    const g = ctx.createLinearGradient(0, 0, dir * 82, -22);
+    g.addColorStop(0, '#2F56E0');
+    g.addColorStop(0.55, '#1A2A8C');
+    g.addColorStop(0.85, '#B88A2A');
+    g.addColorStop(1, '#F2C14E');
+    return g;
+  };
   // Wings, swept back.
-  ctx.beginPath();
-  ctx.moveTo(-4, -2);
-  ctx.quadraticCurveTo(-38, -30, -78, -22);
-  ctx.quadraticCurveTo(-44, -12, -10, 6);
-  ctx.closePath();
-  ctx.moveTo(4, -2);
-  ctx.quadraticCurveTo(38, -30, 78, -22);
-  ctx.quadraticCurveTo(44, -12, 10, 6);
-  ctx.closePath();
-  ctx.fill();
-  // Tail streamers.
+  for (const dir of [-1, 1] as const) {
+    ctx.fillStyle = wingPaint(dir);
+    ctx.beginPath();
+    ctx.moveTo(dir * 4, -2);
+    ctx.quadraticCurveTo(dir * 38, -32, dir * 82, -24);
+    ctx.quadraticCurveTo(dir * 44, -12, dir * 10, 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Tail streamers, gold-tipped.
+  const tailPaint = ctx.createLinearGradient(0, 18, 0, 58);
+  tailPaint.addColorStop(0, '#1A2A8C');
+  tailPaint.addColorStop(1, '#F2C14E');
+  ctx.fillStyle = tailPaint;
   ctx.beginPath();
   ctx.moveTo(-5, 18);
-  ctx.lineTo(-16, 52);
+  ctx.lineTo(-18, 58);
   ctx.lineTo(-2, 22);
   ctx.lineTo(2, 22);
-  ctx.lineTo(16, 52);
+  ctx.lineTo(18, 58);
   ctx.lineTo(5, 18);
   ctx.closePath();
   ctx.fill();
-  // Body and head.
+  // Body and head with a glossy sheen.
+  const body = ctx.createRadialGradient(-3, -2, 1, 0, 6, 18);
+  body.addColorStop(0, '#5C86FF');
+  body.addColorStop(1, '#1B2C99');
+  ctx.fillStyle = body;
   ctx.beginPath();
   ctx.ellipse(0, 6, 9, 17, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#F7F1E6';
+  ctx.fillStyle = '#FFF6E8';
   ctx.beginPath();
   ctx.ellipse(0, 10, 6, 10, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#C4442F';
+  ctx.fillStyle = '#F0462A';
   ctx.beginPath();
   ctx.ellipse(0, -6, 5.5, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
