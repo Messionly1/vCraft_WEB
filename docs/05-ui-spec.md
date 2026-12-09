@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.7 |
+| Phiên bản | 0.8 |
 | Ngày | 09/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -21,6 +21,7 @@
 | 0.5 | 25/11/2026 | Trí | §3 thêm useConfirm (hộp xác nhận) thay window.confirm (TASK-MEDIA-07). |
 | 0.6 | 09/12/2026 | Trí | §4.1 SCR-01: thay ảnh bìa và 5 lối vào bằng quạt mở tay có 7 chương, thêm phần Câu chuyện làng và Chín công đoạn có quạt tự dựng theo cuộn trang; chuyển trang bằng View Transitions: quạt thu vào logo, ảnh thẻ sản phẩm / hộ chuyển thành ảnh chính của trang chi tiết (TASK-SHOW-05, FR-SHOW-11). |
 | 0.7 | 09/12/2026 | Trí | §3 thêm `FanLoader` (biểu tượng tải hình quạt, dùng trong `Button` khi `loading`), thanh tiến trình chuyển trang, tải trước khi rê chuột / focus liên kết; §4.1 SCR-06 thêm quạt theo mốc sản xuất (TASK-QR-01, TASK-MEDIA-05). |
+| 0.8 | 10/12/2026 | Trí | SCR-01: quạt nghiêng nhẹ theo chuột, nút bật / tắt tiếng "xoạt" (mặc định tắt, lưu localStorage); §3 thêm `celebrate()` (mưa quạt khi Buyer chốt báo giá, SCR-12); thông báo: "Đánh dấu tất cả đã đọc" cập nhật ngay, làm mới nền không hiện lại khung xương. Số đo Lighthouse ở `docs/perf/ux-lighthouse.md` (TASK-MEDIA-05, TASK-MEDIA-06). |
 
 ---
 

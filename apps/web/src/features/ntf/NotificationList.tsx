@@ -30,16 +30,30 @@ export function NotificationList({ preview = false, unreadOnly = false }: Props)
   useEffect(() => {
     mounted.current = true;
     const refresh = () => setRevision((value) => value + 1);
+    // Optimistic "mark all read" (NotificationsPage): show the result before the server answers.
+    const readAll = () =>
+      setData((current) => {
+        if (!current) return current;
+        const now = new Date().toISOString();
+        const items = current.items.map((item) => (item.readAt ? item : { ...item, readAt: now }));
+        return { ...current, items: unreadOnly ? [] : items };
+      });
     inboxChanges.addEventListener('change', refresh);
+    inboxChanges.addEventListener('read-all', readAll);
     return () => {
       mounted.current = false;
       inboxChanges.removeEventListener('change', refresh);
+      inboxChanges.removeEventListener('read-all', readAll);
     };
-  }, []);
+  }, [unreadOnly]);
 
+  // A new page or filter shows the skeleton; a background refresh keeps the current list on screen.
+  const shown = useRef('');
   useEffect(() => {
     const controller = new AbortController();
-    setData(null);
+    const key = `${page}-${unreadOnly}`;
+    if (shown.current !== key) setData(null);
+    shown.current = key;
     setLoadFailed(false);
     listNotifications({ page, unreadOnly }, controller.signal)
       .then((result) => {

@@ -6,6 +6,7 @@ import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
 import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge, useConfirm } from '../../shared/ui';
 import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, listRequestAllotments, listRequestBids } from './api';
+import { celebrate } from '../../shared/ui/celebrate';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -52,6 +53,7 @@ export default function QuoteRequestManagementPage() {
         selections: selected.map(({ id, currentVersion }) => ({ bidId: id, seenVersion: currentVersion })),
       });
       setSelectedIds(new Set());
+      celebrate();
       reload();
     } catch (error) {
       setActionError(error);
