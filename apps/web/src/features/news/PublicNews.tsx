@@ -29,7 +29,7 @@ export function NewsList() {
     ),
   );
   return (
-    <section className="grid gap-6">
+    <section className="mx-auto grid w-full max-w-page min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader title="Tin tức cộng đồng" />
       <div aria-label="Lọc theo loại tin" className="flex flex-wrap gap-2">
         {[['', 'Tất cả'], ...Object.entries(types)].map(([key, label]) => (
@@ -87,7 +87,7 @@ export function NewsDetail() {
     );
   const item = resource.data;
   return (
-    <article className="mx-auto grid max-w-3xl gap-6">
+    <article className="mx-auto grid w-full max-w-3xl min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
         title={item.title}
         description={types[item.type] + ' · ' + formatDateTimeVN(item.publishedAt).slice(0, 10)}

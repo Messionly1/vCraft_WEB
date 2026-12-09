@@ -67,7 +67,7 @@ export const articles = [
     'Hà Nội hỗ trợ nghệ nhân và làng nghề từ năm 2026',
     'Chiều 26/11/2025, HĐND thành phố Hà Nội thông qua nghị quyết về chính sách hỗ trợ bảo tồn và phát triển làng nghề, có hiệu lực từ 1/1/2026 (VnEconomy, 27/11/2025). Nghệ nhân được hỗ trợ một lần: Nghệ nhân nhân dân 40 triệu đồng, Nghệ nhân ưu tú 30 triệu đồng, Nghệ nhân Hà Nội 20 triệu đồng.',
     'Nghệ nhân truyền dạy nghề được bồi dưỡng 300.000–500.000 đồng mỗi buổi. Cơ sở mua máy móc, dây chuyền được hỗ trợ 50%, tối đa 500 triệu đồng; cơ sở di dời khỏi khu dân cư được hỗ trợ 50.000 đồng/m² nhà xưởng, tối đa 500 triệu đồng.',
-    ['milestone/11-qcs-5.jpg'],
+    ['milestone/12-qcs-2.jpg'],
   ),
   article(
     'ke-hoach-161-nganh-nghe-nong-thon',
