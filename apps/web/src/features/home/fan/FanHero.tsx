@@ -10,7 +10,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth/AuthProvider';
 import { homeFor } from '../../../shared/auth/workspace';
-import { playFanSound, useSoundSetting } from '../../../shared/lib/fanSound';
+import { playFanSound } from '../../../shared/lib/fanSound';
 import { prefetchRoute } from '../../../shared/lib/prefetch';
 import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
 import { ButtonLink, cn } from '../../../shared/ui';
@@ -257,39 +257,7 @@ export function FanHero() {
   }, [active]);
 
   const isOpen = open === 1;
-  const [soundOn, toggleSound] = useSoundSetting();
   const shown = active >= 0 ? CHAPTERS[active] : undefined;
-
-  const soundButton = (
-    <button
-      type="button"
-      aria-pressed={soundOn}
-      onClick={() => {
-        toggleSound();
-        if (!soundOn) window.setTimeout(() => playFanSound('open'), 0);
-      }}
-      className="inline-flex min-h-touch items-center gap-2 rounded-control px-3 text-sm text-paper-light/85 hover:text-paper-light"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M4 10v4h4l5 4V6L8 10Z" />
-        {soundOn ? (
-          <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
-        ) : (
-          <path d="m17 9 5 6m0-6-5 6" />
-        )}
-      </svg>
-      {soundOn ? 'Tắt tiếng quạt' : 'Bật tiếng quạt'}
-    </button>
-  );
 
   return (
     <section
@@ -383,7 +351,6 @@ export function FanHero() {
                 Khu vực làm việc
               </ButtonLink>
             )}
-            {soundButton}
           </div>
         </div>
 

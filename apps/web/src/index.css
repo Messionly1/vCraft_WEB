@@ -302,6 +302,22 @@ html[data-vt='fan'] [data-vt-logo] {
   animation: vc-scroll-cue 2.2s ease-in-out infinite;
 }
 
+/* SoundToggle: bốn vạch nhảy khi âm thanh đang bật */
+@keyframes vc-sound-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.vc-sound-bar {
+  height: 1.25rem;
+  transform-origin: bottom;
+  animation: vc-sound-bar 0.9s ease-in-out infinite;
+}
+
 /* Người dùng bật "giảm chuyển động" thì tắt hiệu ứng (NFR-18.2: hiệu ứng nhẹ, không cản thao tác) */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -6,6 +6,7 @@ export { Card, CardBody, CardMedia } from './Card';
 export { FormField, Input, Select, Textarea, controlClasses } from './FormField';
 export { ErrorBanner, errorMessage } from './ErrorBanner';
 export { Skeleton, SkeletonCard, SkeletonGrid, SkeletonText } from './Skeleton';
+export { SoundToggle } from './SoundToggle';
 export { EmptyState } from './EmptyState';
 export { ConfirmProvider, useConfirm } from './ConfirmDialog';
 export type { ConfirmFn, ConfirmOptions } from './ConfirmDialog';
