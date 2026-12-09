@@ -256,6 +256,7 @@ export default function FanStudio() {
             opened = true;
             s.setSpread(SPREAD_OPEN, true);
             s.reveal(2600, 900);
+            window.setTimeout(() => s.armBirds(), 1800);
           }
         });
         observer.observe(el);
@@ -402,8 +403,8 @@ export default function FanStudio() {
               </Link>
             </section>
             <p className="text-sm text-ink-muted">
-              Rê chuột lên quạt để xem từng lớp; kéo để xoay. Quạt là mô hình minh họa, ảnh thật của
-              từng sản phẩm có ở trang sản phẩm.
+              Rê chuột lên quạt để xem từng lớp; kéo để xoay. Khép quạt lại, chim én sẽ bay ra. Quạt
+              là mô hình minh họa, ảnh thật của từng sản phẩm có ở trang sản phẩm.
             </p>
           </>
         ) : (
@@ -499,6 +500,18 @@ export default function FanStudio() {
               className={chip(spin, true)}
             >
               Tự xoay: {spin ? 'bật' : 'tắt'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                // Closing lets the swallows fly out of the painting; opening calls them home.
+                const next = spread < 90 ? SPREAD_OPEN : SPREAD_MIN;
+                setSpread(next);
+                scene.current?.setSpread(next, true);
+              }}
+              className={chip(spread < 90, true)}
+            >
+              {spread < 90 ? 'Mở quạt' : 'Khép quạt'}
             </button>
             <button
               type="button"

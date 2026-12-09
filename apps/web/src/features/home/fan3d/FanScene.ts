@@ -48,7 +48,8 @@ import {
 } from './geometry';
 import type { CameraPose, LayerId } from './layers';
 import { DEFAULT_DESIGN, paperOf, tasselOf, type FanDesign } from './design';
-import { drawArt, drawBack, drawPaper, makeCanvas } from './textures';
+import { Flock } from './birds';
+import { SWALLOW_SPOTS, drawArt, drawBack, drawPaper, makeCanvas } from './textures';
 
 export interface FanSceneEvents {
   onHover: (layer: LayerId | null) => void;
@@ -101,6 +102,13 @@ export class FanScene {
   private backCanvas = makeCanvas();
   private paperTex!: CanvasTexture;
   private artTex!: CanvasTexture;
+  private maskCanvas = makeCanvas();
+  private maskTex!: CanvasTexture;
+  private artProgress = 1;
+  private birdsPainted = true;
+  private birdsArmed = false;
+  private flock = new Flock(SWALLOW_SPOTS.length);
+  private lastFrame = 0;
   private backTex!: CanvasTexture;
   private tasselMat!: MeshStandardMaterial;
   private design: FanDesign = DEFAULT_DESIGN;
@@ -149,7 +157,7 @@ export class FanScene {
     this.scene.add(floor);
 
     drawPaper(this.paperCanvas, paperOf(this.design.paper));
-    drawArt(this.artCanvas, this.design, 1);
+    drawArt(this.artCanvas, this.maskCanvas, this.design, 1);
     drawBack(this.backCanvas, this.design);
     const texture = (canvas: HTMLCanvasElement) => {
       const t = new CanvasTexture(canvas);
@@ -187,11 +195,18 @@ export class FanScene {
         polygonOffsetUnits: -2,
       });
     const artMat = overlay((this.artTex = texture(this.artCanvas)), FrontSide);
+    // Gold leaf: the mask's blue channel makes it metal, green sets how rough it is.
+    this.maskTex = new CanvasTexture(this.maskCanvas);
+    artMat.metalnessMap = this.maskTex;
+    artMat.roughnessMap = this.maskTex;
+    artMat.metalness = 1;
+    artMat.roughness = 1;
     const backMat = overlay((this.backTex = texture(this.backCanvas)), BackSide);
     this.layers.leaf.add(paperMesh, new Mesh(this.leafGeometry, backMat));
     const artMesh = new Mesh(this.leafGeometry, artMat);
     artMesh.receiveShadow = true;
     this.layers.art.add(artMesh);
+    this.scene.add(this.flock.root);
 
     // Ribs behind every valley fold; the outer two are lacquered guard sticks in front.
     const bamboo = new MeshStandardMaterial({ color: '#C99A5C', roughness: 0.5, metalness: 0 });
@@ -299,6 +314,34 @@ export class FanScene {
     for (const { mesh, fold } of this.ribs) {
       mesh.rotation.z = -MathUtils.degToRad(foldAngle(fold, this.spread));
     }
+    this.checkBirds();
+  }
+
+  /** Where painted swallow i sits on the leaf right now, in world space. */
+  private homeOf = (i: number, out: Vector3) => {
+    const [r, deg] = SWALLOW_SPOTS[i] ?? [0.85, 0];
+    const fold = ((deg + 89) / 178) * PANELS;
+    const a = MathUtils.degToRad(foldAngle(fold, this.spread));
+    out.set(r * Math.sin(a), r * Math.cos(a), 0.015);
+    this.layers.art.updateWorldMatrix(true, false);
+    return this.layers.art.localToWorld(out);
+  };
+
+  /** Closing the fan lets the swallows fly out; opening it calls them back. */
+  private checkBirds() {
+    if (!this.birdsArmed || this.reduced) return;
+    if (this.spread < 75 && this.flock.home) {
+      this.birdsPainted = false;
+      this.paintArt(this.artProgress);
+      this.flock.release(this.homeOf);
+    } else if (this.spread > 115 && this.flock.airborne) {
+      this.flock.recall();
+    }
+  }
+
+  /** Let the swallows react to the spread from now on (after the opening animation). */
+  armBirds() {
+    this.birdsArmed = true;
   }
 
   private applyExplode() {
@@ -449,9 +492,11 @@ export class FanScene {
     this.tween('reveal', 0, 1, ms, (v) => this.paintArt(v), delay);
   }
 
-  private paintArt(progress: number) {
-    drawArt(this.artCanvas, this.design, progress);
+  private paintArt(progress: number, birds = this.birdsPainted) {
+    this.artProgress = progress;
+    drawArt(this.artCanvas, this.maskCanvas, this.design, progress, birds);
     this.artTex.needsUpdate = true;
+    this.maskTex.needsUpdate = true;
     this.render();
   }
 
@@ -468,7 +513,11 @@ export class FanScene {
   /** Front view of the finished fan as a JPEG data URL, for the quote request. */
   snapshot(): string {
     this.tweens.delete('reveal');
-    this.paintArt(1);
+    this.paintArt(1, true);
+    this.flock.setVisible(false);
+    // Moving the leaf for the picture must not send the swallows anywhere.
+    const armed = this.birdsArmed;
+    this.birdsArmed = false;
     const saved = {
       position: this.camera.position.clone(),
       target: this.controls.target.clone(),
@@ -496,7 +545,9 @@ export class FanScene {
     this.applyExplode();
     this.spread = saved.spread;
     this.applySpread();
-    this.render();
+    this.flock.setVisible(true);
+    this.birdsArmed = armed;
+    this.paintArt(1);
     return url;
   }
 
@@ -504,11 +555,18 @@ export class FanScene {
   setRunning(on: boolean) {
     if (on === this.running) return;
     this.running = on;
+    this.lastFrame = 0;
     if (on) this.frame = requestAnimationFrame(this.loop);
     else cancelAnimationFrame(this.frame);
   }
 
   private loop = (now: number) => {
+    const dt = this.lastFrame ? Math.min(0.05, (now - this.lastFrame) / 1000) : 0;
+    this.lastFrame = now;
+    if (this.flock.update(dt, this.homeOf)) {
+      this.birdsPainted = true;
+      this.paintArt(this.artProgress);
+    }
     for (const [name, t] of this.tweens) {
       if (now < t.start) continue;
       const k = Math.min(1, (now - t.start) / t.ms);
