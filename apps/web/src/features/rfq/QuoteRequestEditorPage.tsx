@@ -36,6 +36,7 @@ import {
   type RequestFormState,
   type RequestIntent,
 } from './requestForm';
+import { SizeHelper } from './SizeHelper';
 
 type MediaInput = Schemas['MediaInput'];
 type ProductOption = { id: string; name: string; showroomName?: string };
@@ -260,6 +261,11 @@ function RequestForm({
                 onChange={(event) => update('description', event.target.value)}
               />
             </FormField>
+            <SizeHelper
+              description={form.description}
+              referenceDimensions={initialProduct?.dimensions}
+              onApply={(text) => update('description', text.slice(0, 5000))}
+            />
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">Công đoạn cần gia công</legend>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
