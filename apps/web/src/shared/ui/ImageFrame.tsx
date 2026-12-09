@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Schemas } from '../api/client';
 import { ProtectedImage } from './ProtectedImage';
 import { Skeleton } from './Skeleton';
@@ -67,25 +67,87 @@ function useNearViewport(eager: boolean) {
   return [anchor, inView] as const;
 }
 
+// Cạnh dài (px) của từng bản ảnh: Sharp thu `fit: inside`, không phóng to (design §7.1, media.processing.ts).
+const VARIANT_EDGE = { thumb: 300, medium: 800, large: 1600 } as const;
+// Phóng tối đa 15 % (mắt không thấy mờ); quá mức đó thì lấy bản lớn hơn.
+const UPSCALE_TOLERANCE = 1.15;
+
+type Size = { width: number; height: number };
+
+/** Kích thước thật của một bản ảnh, suy từ tỉ lệ ảnh gốc. Không biết tỉ lệ thì coi là vuông. */
+function variantSize(variant: keyof typeof VARIANT_EDGE, image: Partial<Size>): Size {
+  const width = image.width || 1;
+  const height = image.height || 1;
+  const longest = Math.max(width, height);
+  const scale = image.width && image.height ? Math.min(1, VARIANT_EDGE[variant] / longest) : 1;
+  return image.width && image.height
+    ? { width: width * scale, height: height * scale }
+    : { width: VARIANT_EDGE[variant], height: VARIANT_EDGE[variant] };
+}
+
+/**
+ * Bản nhỏ nhất đủ nét để phủ khung `frame` (CSS px, `object-cover`) trên màn hình hiện tại,
+ * không nhỏ hơn bản trang chọn. Thumb 300 px kéo giãn trong thẻ rộng 550 px trên desktop thì mờ;
+ * ở 360 px thẻ khoảng 330 px vẫn dùng thumb (NFR-02.4).
+ */
+export function sharpVariant(
+  variant: 'thumb' | 'medium',
+  frame: Size,
+  image: Partial<Size>,
+  pixelRatio: number,
+): 'thumb' | 'medium' | 'large' {
+  const ratio = (pixelRatio || 1) / UPSCALE_TOLERANCE;
+  const order = ['thumb', 'medium', 'large'] as const;
+  for (const candidate of order.slice(order.indexOf(variant))) {
+    const size = variantSize(candidate, image);
+    if (size.width >= frame.width * ratio && size.height >= frame.height * ratio) return candidate;
+  }
+  return 'large';
+}
+
 function FramePicture({
   image,
-  src,
+  variant,
   alt,
   priority,
   sizes,
 }: {
   image: Schemas['ImageRef'];
-  src: string;
+  variant: 'thumb' | 'medium' | 'large';
   alt: string;
   priority: boolean;
   sizes?: string;
 }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [anchor, inView] = useNearViewport(priority || image.isPrivate);
+  // Bề rộng thật của khung, đo trước khi gắn <img> để không tải nhầm bản nhỏ rồi tải lại.
+  const measures = !image.isPrivate && variant !== 'large';
+  const [frame, setFrame] = useState<Size | null>(null);
+  useLayoutEffect(() => {
+    if (measures && inView && frame === null && anchor.current) {
+      setFrame({ width: anchor.current.clientWidth, height: anchor.current.clientHeight });
+    }
+  }, [measures, inView, frame, anchor]);
   if (status === 'error') return <ImageFallback />;
 
+  const shown =
+    measures && frame !== null
+      ? sharpVariant(variant, frame, image, window.devicePixelRatio)
+      : variant;
+  // Bản large 1.600 px chỉ cần khi khung đủ rộng; màn hẹp lấy medium 800 px (NFR-02.5).
+  const srcSet =
+    variant === 'large' && !image.isPrivate
+      ? {
+          // Bề rộng thật của từng bản (ảnh dọc hẹp hơn cạnh dài), để trình duyệt chọn đúng.
+          srcSet: `${image.urls.medium} ${Math.round(variantSize('medium', image).width)}w, ${image.urls.large} ${Math.round(variantSize('large', image).width)}w`,
+          sizes: sizes ?? '100vw',
+        }
+      : undefined;
+  // Không có IntersectionObserver (render tĩnh, môi trường cũ): không đo được, dùng bản trang chọn.
+  const ready = !measures || frame !== null || typeof IntersectionObserver === 'undefined';
+
   const imageProps = {
-    src,
+    src: image.urls[shown],
     alt: image.alt?.trim() || alt,
     width: image.width,
     height: image.height,
@@ -103,10 +165,10 @@ function FramePicture({
       <div ref={anchor} className="absolute inset-0">
         {image.isPrivate ? (
           <ProtectedImage {...imageProps} priority={priority} />
-        ) : !inView ? null : (
+        ) : !inView || !ready ? null : (
           <img
             {...imageProps}
-            {...(sizes ? { srcSet: `${image.urls.medium} 800w, ${src} 1600w`, sizes } : {})}
+            {...srcSet}
             loading={priority ? 'eager' : 'lazy'}
             {...(priority ? { fetchpriority: 'high' } : {})}
             decoding="async"
@@ -124,7 +186,7 @@ export function ImageFrame({
   ratio = '4/3',
   alt,
   priority = false,
-  sizes = '100vw',
+  sizes,
   className,
 }: ImageFrameProps) {
   const size =
@@ -146,11 +208,10 @@ export function ImageFrame({
         <FramePicture
           key={`${image.isPrivate}:${src}`}
           image={image}
-          src={src}
+          variant={variant}
           alt={alt}
           priority={priority}
-          // Bản large 1.600 px chỉ cần khi khung đủ rộng; màn hẹp lấy medium 800 px (NFR-02.5)
-          sizes={variant === 'large' && !image.isPrivate ? sizes : undefined}
+          sizes={sizes}
         />
       ) : (
         <ImageFallback />
