@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { sharpVariant } from './ImageFrame';
+import { coverWidth, sharpVariant } from './ImageFrame';
 
 const landscape = { width: 1600, height: 1200 };
 const portrait = { width: 1200, height: 1600 };
 const card = (width: number, height = width) => ({ width, height });
 
 describe('sharpVariant', () => {
-  it('keeps the thumbnail for a one-column card at 360 px (NFR-02.4)', () => {
-    expect(sharpVariant('thumb', card(328, 246), landscape, 1)).toBe('thumb');
+  it('keeps the thumbnail while it covers the card (NFR-02.4)', () => {
+    expect(sharpVariant('thumb', card(296, 222), landscape, 1)).toBe('thumb');
+  });
+
+  it('never upscales, not even slightly', () => {
+    // 328 × 246 card at 360 px: the 300 × 225 thumb would be stretched 1.09×.
+    expect(sharpVariant('thumb', card(328, 246), landscape, 1)).toBe('medium');
+    // Showroom square tile 229 px: a 3:2 thumb is only 200 px tall.
+    expect(sharpVariant('thumb', card(229), { width: 1600, height: 1067 }, 1)).toBe('medium');
   });
 
   it('switches to medium when the card is wider or taller than the thumbnail covers', () => {
@@ -25,6 +32,13 @@ describe('sharpVariant', () => {
   it('takes large only for very wide frames, never below the chosen variant', () => {
     expect(sharpVariant('thumb', card(1000, 750), landscape, 1.25)).toBe('large');
     expect(sharpVariant('medium', card(200, 150), landscape, 1)).toBe('medium');
+  });
+
+  it('asks for a wider image when object-cover crops the sides', () => {
+    // 16:9 photo in a 648 × 486 (4:3) frame needs 864 px of width.
+    expect(coverWidth(card(648, 486), { width: 1600, height: 900 })).toBe(864);
+    // Portrait photo in the same frame: the width is the limit.
+    expect(coverWidth(card(648, 486), portrait)).toBe(648);
   });
 
   it('treats an image without dimensions as square', () => {

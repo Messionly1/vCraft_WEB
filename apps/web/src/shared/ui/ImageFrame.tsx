@@ -69,8 +69,9 @@ function useNearViewport(eager: boolean) {
 
 // Cạnh dài (px) của từng bản ảnh: Sharp thu `fit: inside`, không phóng to (design §7.1, media.processing.ts).
 const VARIANT_EDGE = { thumb: 300, medium: 800, large: 1600 } as const;
-// Phóng tối đa 15 % (mắt không thấy mờ); quá mức đó thì lấy bản lớn hơn.
-const UPSCALE_TOLERANCE = 1.15;
+// Không phóng ảnh: bản nào thiếu điểm ảnh so với khung (kể cả 10-15 %) là nhìn thấy mờ ở ảnh có chữ,
+// hoa văn nhỏ. Thà tải bản lớn hơn.
+const UPSCALE_TOLERANCE = 1;
 
 type Size = { width: number; height: number };
 
@@ -105,6 +106,15 @@ export function sharpVariant(
   return 'large';
 }
 
+/**
+ * Bề rộng ảnh (CSS px) cần có để phủ kín khung với `object-cover`: ảnh ngang hơn khung bị cắt hai bên,
+ * nên cần rộng hơn khung. Dùng làm `sizes` để trình duyệt chọn đúng bản trong `srcSet`.
+ */
+export function coverWidth(frame: Size, image: Partial<Size>): number {
+  const aspect = image.width && image.height ? image.width / image.height : 1;
+  return Math.ceil(Math.max(frame.width, frame.height * aspect));
+}
+
 function FramePicture({
   image,
   variant,
@@ -121,7 +131,8 @@ function FramePicture({
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [anchor, inView] = useNearViewport(priority || image.isPrivate);
   // Bề rộng thật của khung, đo trước khi gắn <img> để không tải nhầm bản nhỏ rồi tải lại.
-  const measures = !image.isPrivate && variant !== 'large';
+  // useLayoutEffect chạy trước khi vẽ, nên ảnh ưu tiên (LCP) không bị trễ.
+  const measures = !image.isPrivate;
   const [frame, setFrame] = useState<Size | null>(null);
   useLayoutEffect(() => {
     if (measures && inView && frame === null && anchor.current) {
@@ -131,7 +142,7 @@ function FramePicture({
   if (status === 'error') return <ImageFallback />;
 
   const shown =
-    measures && frame !== null
+    measures && frame !== null && variant !== 'large'
       ? sharpVariant(variant, frame, image, window.devicePixelRatio)
       : variant;
   // Bản large 1.600 px chỉ cần khi khung đủ rộng; màn hẹp lấy medium 800 px (NFR-02.5).
@@ -140,7 +151,8 @@ function FramePicture({
       ? {
           // Bề rộng thật của từng bản (ảnh dọc hẹp hơn cạnh dài), để trình duyệt chọn đúng.
           srcSet: `${image.urls.medium} ${Math.round(variantSize('medium', image).width)}w, ${image.urls.large} ${Math.round(variantSize('large', image).width)}w`,
-          sizes: sizes ?? '100vw',
+          // Đã đo khung thì khai đúng bề rộng cần (ảnh 16:9 trong khung 4:3 cần rộng hơn khung).
+          sizes: frame !== null ? `${coverWidth(frame, image)}px` : (sizes ?? '100vw'),
         }
       : undefined;
   // Không có IntersectionObserver (render tĩnh, môi trường cũ): không đo được, dùng bản trang chọn.
