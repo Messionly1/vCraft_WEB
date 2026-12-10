@@ -12,12 +12,15 @@ import {
   TASSELS,
   TITLE_MAX,
   designSummary,
+  paperOf,
   type FanDesign,
 } from './design';
 import { saveDraft } from '../../../shared/lib/designDraft';
+import { playCraftSound } from '../../../shared/lib/fanSound';
 import { FanScene } from './FanScene';
 import {
   LAYERS,
+  LAYER_SOUND,
   PRESETS,
   SPREAD_MAX,
   SPREAD_MIN,
@@ -25,7 +28,9 @@ import {
   type LayerId,
   type PresetId,
 } from './layers';
-import { fontsReady } from './textures';
+import { fontsReady, makeCanvas } from './textures';
+import { craftHours, formatHours, totalHours, type Stroke } from './craft';
+import { InkPad, renderStrokes } from './InkPad';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -119,7 +124,11 @@ function DesignPanel({
   onRequest,
   sceneReady,
   saveFailed,
+  strokes,
+  onStrokes,
 }: {
+  strokes: Stroke[];
+  onStrokes: (strokes: Stroke[]) => void;
   design: FanDesign;
   onChange: (design: FanDesign) => void;
   onRequest: () => void;
@@ -196,6 +205,8 @@ function DesignPanel({
           Để trống thì quạt in "Làng quạt Chàng Sơn". Tối đa {TITLE_MAX} ký tự.
         </span>
       </label>
+      <InkPad paper={paperOf(design.paper).base} strokes={strokes} onChange={onStrokes} />
+      <HoursEstimate design={design} inked={strokes.length > 0} />
       {allowed ? (
         <div className="grid gap-1">
           <Button
@@ -222,6 +233,41 @@ function DesignPanel({
         )
       )}
     </div>
+  );
+}
+
+/** Hand-work hours for one fan of the chosen design, layer by layer. */
+function HoursEstimate({ design, inked }: { design: FanDesign; inked: boolean }) {
+  const lines = craftHours(design, inked);
+  return (
+    <details className="group rounded-card border border-paper-edge bg-paper p-4">
+      <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3">
+        <span>
+          <span className="block text-sm font-semibold">Công làm tay ước tính</span>
+          <span className="text-sm text-ink-muted">
+            Cho một chiếc, chưa tính 2–3 ngày phơi nắng
+          </span>
+        </span>
+        <span
+          className="shrink-0 whitespace-nowrap font-display text-2xl font-semibold text-cham sm:text-3xl"
+          aria-live="polite"
+        >
+          ~{formatHours(totalHours(lines))} giờ
+        </span>
+      </summary>
+      <ul className="mt-3 grid gap-1 border-t border-paper-edge pt-3 text-sm">
+        {lines.map((line) => (
+          <li key={line.label} className="flex justify-between gap-3">
+            <span>{line.label}</span>
+            <span className="tabular-nums text-ink-muted">{formatHours(line.hours)} giờ</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-ink-muted">
+        Số ước lượng theo cách làm thủ công hoàn toàn; khi đặt sỉ, xưởng chia công cho nhiều thợ và
+        báo thời gian giao trong báo giá.
+      </p>
+    </details>
   );
 }
 
@@ -254,7 +300,14 @@ export default function FanStudio() {
         const reduced = reducedMotion();
         const s = new FanScene(
           el,
-          { onHover: setHovered, onSelect: setSelected, onGrab: () => setSpin(false) },
+          {
+            onHover: setHovered,
+            onSelect: (id) => {
+              setSelected(id);
+              playCraftSound(LAYER_SOUND[id]);
+            },
+            onGrab: () => setSpin(false),
+          },
           reduced,
         );
         scene.current = s;
@@ -327,11 +380,28 @@ export default function FanStudio() {
     scene.current?.setDesign(next, repaint);
   };
 
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const inkCanvas = useRef<HTMLCanvasElement>();
+  useEffect(() => {
+    const s = scene.current;
+    if (!s) return;
+    if (!strokes.length) {
+      s.setInk(null);
+      return;
+    }
+    inkCanvas.current ??= makeCanvas();
+    const ctx = inkCanvas.current.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, inkCanvas.current.width, inkCanvas.current.height);
+    renderStrokes(ctx, strokes);
+    s.setInk(inkCanvas.current);
+  }, [strokes, ready]);
+
   const [saveFailed, setSaveFailed] = useState(false);
   const requestQuote = () => {
     const s = scene.current;
     if (!s || failed) return;
-    if (!saveDraft({ summary: designSummary(design), image: s.snapshot() })) {
+    if (!saveDraft({ summary: designSummary(design, strokes.length > 0), image: s.snapshot() })) {
       setSaveFailed(true);
       return;
     }
@@ -393,6 +463,7 @@ export default function FanStudio() {
                   aria-pressed={selected === item.id}
                   onClick={() => {
                     setSelected(item.id);
+                    playCraftSound(LAYER_SOUND[item.id]);
                     if (explode < 0.3) {
                       setExplode(0.55);
                       scene.current?.setExplode(0.55);
@@ -433,6 +504,8 @@ export default function FanStudio() {
             onRequest={requestQuote}
             sceneReady={ready && !failed}
             saveFailed={saveFailed}
+            strokes={strokes}
+            onStrokes={setStrokes}
           />
         )}
       </div>

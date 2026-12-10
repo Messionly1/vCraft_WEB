@@ -108,6 +108,7 @@ export class FanScene {
   private fan = new Group();
   private paperCanvas = makeCanvas();
   private artCanvas = makeCanvas();
+  private ink: HTMLCanvasElement | null = null;
   private backCanvas = makeCanvas();
   private paperTex!: CanvasTexture;
   private artTex!: CanvasTexture;
@@ -621,6 +622,12 @@ export class FanScene {
     else this.paintArt(1);
   }
 
+  /** The visitor's own brush strokes (InkPad), laid over the painting; null removes them. */
+  setInk(ink: HTMLCanvasElement | null) {
+    this.ink = ink;
+    this.paintArt(this.artProgress);
+  }
+
   /** Draw the painting stroke by stroke over `ms`, after `delay`. */
   reveal(ms = 2600, delay = 0) {
     if (this.reduced) {
@@ -644,6 +651,8 @@ export class FanScene {
       progress,
       hide,
     );
+    const image = art.image as HTMLCanvasElement;
+    if (this.ink) image.getContext('2d')?.drawImage(this.ink, 0, 0, image.width, image.height);
     art.needsUpdate = true;
     mask.needsUpdate = true;
     this.artMat.map = art;

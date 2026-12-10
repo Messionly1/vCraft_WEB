@@ -46,6 +46,12 @@ export default {
           muted: '#6B5E50', // chữ phụ (vẫn ≥ 4,5:1 trên paper / paper-dark)
           faint: '#9C8E7D', // CHỈ dùng cho viền, biểu tượng trang trí; không dùng cho chữ
         },
+        // Xanh chàm: màu nhấn thứ hai (mực chàm nhuộm vải, nét bút vẽ tay), dùng tiết chế cạnh sơn son
+        cham: {
+          DEFAULT: '#24477A',
+          dark: '#1A3358',
+          soft: '#E4EAF3',
+        },
         // Màu trạng thái (StatusBadge, ErrorBanner, thông báo). fg dùng cho chữ, soft cho nền
         success: { DEFAULT: '#2F6B3A', soft: '#E6F1E4' },
         warning: { DEFAULT: '#8A5A00', soft: '#FBF0D5' },
