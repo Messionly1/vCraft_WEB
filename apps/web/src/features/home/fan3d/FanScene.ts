@@ -379,11 +379,15 @@ export class FanScene {
     // Cutting the painting up takes a moment: do it bit by bit in idle time, before the
     // visitor closes the fan, and never while the ink is running in (that needs every frame).
     cancelIdle(this.idle);
+    // With reduced motion nothing ever flies, so there is nothing to cut or upload.
+    if (this.reduced) return;
     let uploads: Texture[] | undefined;
     const step = (deadline?: IdleDeadline) => {
       const until = performance.now() + Math.max(3, Math.min(deadline?.timeRemaining() ?? 8, 10));
       if (!this.tweens.has('reveal') && motifs.prepareSome(until)) {
         if (!uploads) {
+          // A fan already closed while the cutting ran can let its painting fly now.
+          this.checkBirds();
           uploads = [];
           motifs.root.traverse((o) => {
             if (o instanceof Mesh && o.material instanceof MeshStandardMaterial && o.material.map)
@@ -405,8 +409,10 @@ export class FanScene {
   private checkBirds() {
     if (!this.birdsArmed || this.reduced) return;
     if (this.spread < 75 && !this.out) {
+      // Cut a slice per frame rather than the whole painting at once (e.g. a design changed
+      // while the fan is closed); the idle cutting above calls back here once it is done.
+      if (!this.motifs.prepareSome(performance.now() + 4)) return;
       this.out = true;
-      this.motifs.prepare();
       // Swallows still on their way home from the last time finish landing first.
       const birds = this.flock.home;
       this.hidden = new Set([...(birds ? ['swallows'] : []), ...this.motifs.ids]);
