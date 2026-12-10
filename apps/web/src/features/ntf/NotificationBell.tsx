@@ -3,6 +3,12 @@ import { Link, useLocation } from 'react-router-dom';
 import { getUnreadNotificationCount, inboxChanges } from './api';
 import { badgeLabel } from './notification';
 import { NotificationList } from './NotificationList';
+import { playChime } from '../../shared/lib/fanSound';
+
+/** Counts a new ring each time the unread count goes UP after the first load (not on page load). */
+export function nextRing(previous: number | null, count: number, ring: number) {
+  return previous !== null && count > previous ? ring + 1 : ring;
+}
 
 function useUnreadCount(locationKey: string) {
   const [count, setCount] = useState(0);
@@ -49,6 +55,17 @@ export function NotificationBell() {
   const { key } = useLocation();
   const count = useUnreadCount(key);
   const label = badgeLabel(count);
+  // A new reply (e.g. an artisan's quote) shakes the bell and splashes a little ink.
+  const [ring, setRing] = useState(0);
+  const seen = useRef<number | null>(null);
+  useEffect(() => {
+    const next = nextRing(seen.current, count, 0);
+    seen.current = count;
+    if (next) {
+      setRing((value) => value + 1);
+      playChime(2);
+    }
+  }, [count]);
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -85,8 +102,21 @@ export function NotificationBell() {
         onClick={() => setOpen((value) => !value)}
         className="relative flex h-11 w-11 items-center justify-center rounded-full text-brand-dark hover:bg-paper-dark"
       >
+        {ring > 0 && (
+          <span
+            key={ring}
+            aria-hidden="true"
+            className="vc-ink-splash pointer-events-none absolute inset-0"
+          >
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span key={i} style={{ '--a': `${i * 60 + 15}deg` } as React.CSSProperties} />
+            ))}
+          </span>
+        )}
         <svg
+          key={ring}
           aria-hidden="true"
+          className={ring > 0 ? 'vc-bell-ring' : undefined}
           width="24"
           height="24"
           viewBox="0 0 24 24"

@@ -434,3 +434,65 @@ html[data-vt='fan'] [data-vt-logo] {
     display: none;
   }
 }
+
+/* Chuông thông báo: lắc như chuông gió và tóe mực (nan quạt nhỏ) khi số chưa đọc tăng (NotificationBell). */
+@keyframes vc-bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-13deg);
+  }
+  45% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+.vc-bell-ring {
+  transform-origin: 50% 8%;
+  animation: vc-bell-ring 1s ease-out 2;
+}
+@keyframes vc-ink-blade {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-4px) scaleY(0.3);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-22px) scaleY(1);
+  }
+}
+.vc-ink-splash > span {
+  position: absolute;
+  left: calc(50% - 2px);
+  top: calc(50% - 7px);
+  width: 4px;
+  height: 14px;
+  border-radius: 50% 50% 40% 40%;
+  background: theme('colors.accent.DEFAULT');
+  transform-origin: 50% 100%;
+  animation: vc-ink-blade 900ms ease-out forwards;
+}
+.vc-ink-splash > span:nth-child(even) {
+  background: theme('colors.ink.DEFAULT');
+  animation-delay: 80ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-bell-ring,
+  .vc-ink-splash > span {
+    animation: none;
+    opacity: 0;
+  }
+}
