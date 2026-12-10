@@ -1,0 +1,260 @@
+/* SCR-05 · Gian trưng bày một chiếc quạt: quạt xòe, dấu son, bàn tính sỉ, thẻ QR treo. */
+
+/* ── Opening fan over the main photo ── */
+.vc-open {
+  position: relative;
+}
+.vc-open-photo {
+  will-change: clip-path;
+}
+.vc-open-ribs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+}
+.vc-open-ribs line {
+  stroke: #b8925a;
+  stroke-width: 3.5;
+  opacity: 0.9;
+  stroke-linecap: round;
+  transform: rotate(0deg);
+}
+.vc-open-ribs .is-guard {
+  stroke: #6e4622;
+  stroke-width: 6;
+}
+.vc-open-ribs .is-rivet {
+  fill: #523419;
+  stroke: #d3ac72;
+  stroke-width: 2;
+}
+.vc-open.is-opening .vc-open-ribs {
+  animation: vc-ribs-life 2050ms ease both;
+}
+.vc-open.is-opening .vc-open-ribs line {
+  animation: vc-rib-spread 2050ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes vc-ribs-life {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vc-rib-spread {
+  0%,
+  18% {
+    transform: rotate(0deg);
+  }
+  72%,
+  100% {
+    transform: rotate(var(--a));
+  }
+}
+
+/* ── Info card: the seal sits in the corner like a maker's mark ── */
+.vc-detail-info {
+  position: relative;
+}
+.vc-detail-seal {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 4.75rem;
+  height: 4.75rem;
+  filter: drop-shadow(0 2px 2px rgb(140 28 22 / 0.25));
+}
+
+/* ── Wholesale estimator ── */
+.vc-estimator {
+  border: 1px solid #dccba8;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background:
+    radial-gradient(ellipse 60% 70% at 85% 50%, rgb(255 244 214 / 0.9), transparent 70%),
+    linear-gradient(135deg, #f4e9d0, #ede0c2);
+}
+.vc-range {
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+.vc-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f0dca4, #c9a45e 50%, #9c7a3c);
+  box-shadow: inset 0 1px 2px rgb(43 33 24 / 0.3);
+}
+.vc-range::-moz-range-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f0dca4, #c9a45e 50%, #9c7a3c);
+}
+.vc-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -10px;
+  border-radius: 50%;
+  border: 3px solid #fcf9f2;
+  background: radial-gradient(circle at 40% 35%, #e35d4f, #b3261e 60%, #8c1c16);
+  box-shadow: 0 2px 6px rgb(43 33 24 / 0.4);
+}
+.vc-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #fcf9f2;
+  background: radial-gradient(circle at 40% 35%, #e35d4f, #b3261e 60%, #8c1c16);
+}
+.vc-range:focus-visible {
+  outline: 2px solid #6e4622;
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+
+/* The pile: bundles stack from the bottom like goods on a warehouse floor. */
+.vc-pile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 10rem;
+  border-radius: 0.75rem;
+  padding: 1rem 1rem 2.5rem;
+  background:
+    linear-gradient(180deg, transparent 75%, rgb(110 70 34 / 0.12) 75%),
+    repeating-linear-gradient(90deg, rgb(139 90 43 / 0.05) 0 2px, transparent 2px 40px), #f7efdc;
+  box-shadow: inset 0 0 0 1px #dccba8;
+  overflow: hidden;
+}
+.vc-pile-grid {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: 2px;
+}
+.vc-bundle {
+  width: clamp(1.5rem, 3.6vw, 2.25rem);
+  height: clamp(1.5rem, 3.6vw, 2.25rem);
+  animation: vc-bundle-drop 380ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes vc-bundle-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-12deg);
+  }
+}
+.vc-pile-legend {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 0.6rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #6b5e50;
+}
+
+/* ── QR tags hanging on a rail ── */
+.vc-qr-rack {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid #dccba8;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background:
+    repeating-linear-gradient(0deg, rgb(139 90 43 / 0.035) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, #f1e6cc, #ead9b6);
+}
+@media (min-width: 768px) {
+  .vc-pile {
+    min-height: 16rem;
+  }
+  .vc-qr-rack {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 2rem;
+  }
+}
+.vc-qr-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 13rem));
+  gap: 1.25rem;
+  padding-top: 2.25rem;
+}
+.vc-qr-list::before {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: -0.5rem;
+  right: -0.5rem;
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f0dca4 0%, #d6b46d 38%, #b18942 72%, #8a6630 100%);
+  box-shadow: 0 3px 4px -2px rgb(43 33 24 / 0.35);
+}
+.vc-qr-tag {
+  position: relative;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% -2rem;
+  transition: transform 300ms ease;
+}
+.vc-qr-tag::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.75px);
+  top: -2rem;
+  width: 1.5px;
+  height: 2.4rem;
+  background: #6e4622;
+}
+.vc-qr-tag:hover,
+.vc-qr-tag:focus-within {
+  transform: rotate(0deg) translateY(3px);
+}
+.vc-qr-card {
+  position: relative;
+  display: block;
+  padding: 1.1rem 0.85rem 0.85rem;
+  border: 1px solid #dccba8;
+  border-radius: 0.5rem;
+  background: #fcf9f2;
+  box-shadow: 0 4px 10px rgb(43 33 24 / 0.14);
+  text-align: center;
+}
+.vc-qr-card .vc-tag-hole {
+  position: absolute;
+  left: calc(50% - 3.5px);
+  top: 0.3rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e4cba0;
+}
+.vc-qr-code {
+  display: block;
+  width: 100%;
+  max-width: 9rem;
+  aspect-ratio: 1;
+  margin: 0.25rem auto 0.5rem;
+}
+.vc-qr-code svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-open-ribs {
+    display: none;
+  }
+}

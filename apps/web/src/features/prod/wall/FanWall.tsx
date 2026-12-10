@@ -123,8 +123,10 @@ function WallFan({
   priority,
   swatch,
   register,
+  headingLevel: Heading = 'h2',
 }: {
   product: Schemas['ProductCard'];
+  headingLevel?: 'h2' | 'h3';
   priority: boolean;
   swatch?: Swatch | null;
   register: (element: HTMLElement | null, give?: number) => void;
@@ -163,12 +165,12 @@ function WallFan({
             />
             <div className="vc-tag">
               <span className="vc-tag-hole" aria-hidden="true" />
-              <h2
+              <Heading
                 className="line-clamp-2 text-[0.95rem] font-semibold leading-5"
                 title={product.name}
               >
                 {product.name}
-              </h2>
+              </Heading>
               <span className="mt-1 block text-sm leading-5 text-ink-muted">
                 <strong className="text-ink">{formatVnd(product.referencePrice)}</strong>
                 {swatch && (
@@ -222,6 +224,8 @@ export interface FanWallProps {
   /** Number of fans above the fold that load their photo at once (LCP). */
   priorityCount?: number;
   className?: string;
+  /** Fan titles sit one level under the section title of the page that shows the wall. */
+  headingLevel?: 'h2' | 'h3';
   wallRef?: React.RefObject<HTMLDivElement>;
 }
 
@@ -230,6 +234,7 @@ export function FanWall({
   swatches,
   priorityCount = 2,
   className,
+  headingLevel,
   wallRef,
 }: FanWallProps) {
   const own = useRef<HTMLDivElement>(null);
@@ -264,6 +269,7 @@ export function FanWall({
             priority={index < priorityCount}
             swatch={swatches?.get(product.id)}
             register={register}
+            headingLevel={headingLevel}
           />
         ))}
       </ul>

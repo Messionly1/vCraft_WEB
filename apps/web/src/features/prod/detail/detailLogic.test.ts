@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import {
+  QTY_MAX,
+  QTY_MIN,
+  SLIDER_MAX,
+  bundles,
+  niceQuantity,
+  quantityToSlider,
+  sealLines,
+  sliderToQuantity,
+} from './detailLogic';
+import { parseQuantityParam } from '../../../shared/lib/quoteQuantity';
+
+describe('sealLines', () => {
+  it('puts two words on each line', () => {
+    expect(sealLines('Xưởng quạt Hòa An')).toEqual([
+      ['Xưởng', 'quạt'],
+      ['Hòa', 'An'],
+    ]);
+  });
+
+  it('drops dashes and generic words of long names, keeps at most 3 lines', () => {
+    const lines = sealLines('Cơ sở quạt bà Nguyễn Thị Thuận – Chàng Sơn');
+    expect(lines.length).toBeLessThanOrEqual(3);
+    expect(lines.flat()).toContain('Thuận');
+    expect(lines.flat()).not.toContain('–');
+  });
+
+  it('handles a one-word name', () => {
+    expect(sealLines('Từ')).toEqual([['Từ']]);
+  });
+});
+
+describe('wholesale estimator', () => {
+  it('maps the slider ends to 100 and 10.000', () => {
+    expect(sliderToQuantity(0)).toBe(QTY_MIN);
+    expect(sliderToQuantity(SLIDER_MAX)).toBe(QTY_MAX);
+  });
+
+  it('round-trips a quantity through the slider', () => {
+    for (const q of [100, 500, 1000, 2000, 5000, 10000]) {
+      expect(Math.abs(sliderToQuantity(quantityToSlider(q)) - q) / q).toBeLessThan(0.06);
+    }
+  });
+
+  it('rounds to friendly steps', () => {
+    expect(niceQuantity(437)).toBe(450);
+    expect(niceQuantity(2340)).toBe(2300);
+    expect(niceQuantity(7777)).toBe(8000);
+    expect(niceQuantity(50_000)).toBe(QTY_MAX);
+  });
+
+  it('counts bundles of 100', () => {
+    expect(bundles(100)).toBe(1);
+    expect(bundles(150)).toBe(2);
+    expect(bundles(0)).toBe(0);
+  });
+});
+
+describe('parseQuantityParam', () => {
+  it('accepts whole numbers within the RFQ limits only', () => {
+    expect(parseQuantityParam('2000')).toBe(2000);
+    expect(parseQuantityParam('0')).toBeNull();
+    expect(parseQuantityParam('1000001')).toBeNull();
+    expect(parseQuantityParam('12.5')).toBeNull();
+    expect(parseQuantityParam('-3')).toBeNull();
+    expect(parseQuantityParam(null)).toBeNull();
+  });
+});

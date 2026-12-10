@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.10 |
+| Phiên bản | 0.11 |
 | Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -23,6 +23,7 @@
 | 0.7 | 09/12/2026 | Trí | §3 thêm `FanLoader` (biểu tượng tải hình quạt, dùng trong `Button` khi `loading`), thanh tiến trình chuyển trang, tải trước khi rê chuột / focus liên kết; §4.1 SCR-06 thêm quạt theo mốc sản xuất (TASK-QR-01, TASK-MEDIA-05). |
 | 0.8 | 10/12/2026 | Trí | SCR-01: quạt nghiêng nhẹ theo chuột, nút bật / tắt tiếng "xoạt" (mặc định tắt, lưu localStorage); §3 thêm `celebrate()` (mưa quạt khi Buyer chốt báo giá, SCR-12); thông báo: "Đánh dấu tất cả đã đọc" cập nhật ngay, làm mới nền không hiện lại khung xương. Số đo Lighthouse ở `docs/perf/ux-lighthouse.md` (TASK-MEDIA-05, TASK-MEDIA-06). |
 | 0.10 | 10/12/2026 | Trí | §4.1 SCR-04: kiểu trưng bày "Tường quạt" (mặc định) bên cạnh "Lưới", quạt "Mới treo lên sạp", nút "Xếp theo màu"; SCR-04 / SCR-05 thêm "Sổ mẫu" thay giỏ hàng (TASK-PROD-03, FR-RFQ-01). Đánh số 0.10 để không trùng 0.9 của đợt UX 6 (#137). |
+| 0.11 | 10/12/2026 | Trí | §4.1 SCR-05: quạt xòe khi mở trang, dấu son của hộ, "Bàn tính sỉ" (`?soLuong=` điền sẵn SCR-13), lô gần đây thành thẻ QR treo quét được trên màn hình, "Cùng treo ở …" (TASK-PROD-03, FR-PROD-07, FR-RFQ-01). |
 
 ---
 
@@ -234,6 +235,14 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 - **Mới treo lên sạp:** trang 1, không lọc, sắp "Mới nhất": sản phẩm mới nhất treo lớn ở đầu kèm nút "Xem chi tiết", "Thêm vào sổ mẫu". Ảnh này là LCP (`priority`, bản medium).
 - **Xếp theo màu:** đọc màu chủ đạo của ảnh thumb ngay trên trình duyệt (canvas 32 × 32, histogram sắc độ), xếp các sản phẩm **của trang đang xem** từ đỏ → vàng → xanh → lam, ảnh trung tính để cuối; dải màu hiện trên tường, thẻ giá có chấm màu. Quạt trượt về chỗ mới bằng View Transitions. Không cần API hay hợp đồng mới.
 - **Sổ mẫu** (thay giỏ hàng, BRULE-10): nút "+" trên thẻ giá, nút ở SCR-05, hoặc kéo quạt thả vào cuốn sổ ở góc phải dưới (quạt bay vào sổ). Tối đa 6 mẫu, lưu `localStorage` `vcraft:so-mau` trên máy. Bảng "So sánh": giá (đánh dấu thấp nhất), hộ, phân loại, chất liệu, kích thước, số lô có QR. Buyer / Guest có nút "Gửi yêu cầu báo giá cho cả sổ": mở SCR-13 với `referenceProductId` = mẫu đầu, `?mau=so-mau` điền sẵn mô tả liệt kê mọi mẫu (tên, hộ, giá, link).
+
+#### SCR-05 · Gian trưng bày một chiếc quạt (v0.11)
+
+- **Quạt xòe:** ảnh chính hiện như quạt gập, nan tre xòe ra rồi giấy mở thành ảnh đầy đủ (Web Animations, `clip-path` cùng số điểm với tường quạt; khoảng 2 giây, đổi ảnh trong thư viện thì xòe nhanh 0,65 giây). Đi từ tường quạt sang, View Transitions đặt ảnh đúng chỗ quạt gập. Kính lúp vẫn dùng như cũ. Giảm chuyển động: không chạy.
+- **Dấu son của hộ:** tên hộ khắc trong ấn đỏ ở góc thẻ thông tin (1–2 từ một dòng, tối đa 3 dòng, bỏ bớt từ chung "Xưởng", "Cơ sở"… khi tên dài), đóng xuống khi cuộn tới.
+- **Bàn tính sỉ:** thanh kéo 100 – 10.000 chiếc (thang log), nút nhanh 500 / 1.000 / 2.000 / 5.000, ô nhập tới 1.000.000. Hiện số lượng, tổng theo giá tham khảo và ghi rõ chỉ là ước lượng; bên phải là đống bó quạt (mỗi hình 100 chiếc). Buyer / Guest có nút "Yêu cầu báo giá cho N chiếc": mở SCR-13 với `referenceProductId` và `?soLuong=N`, form điền sẵn số lượng.
+- **Lô gần đây:** mỗi lô là một thẻ giấy treo trên sào, có mã QR thật (`publicUrl`, cùng mã in trên lô), mã lô, tên sản phẩm, trạng thái. Quét màn hình bằng điện thoại mở SCR-06; bấm thẻ mở SCR-06 trong trang.
+- **Cùng treo ở {hộ}:** tối đa 5 sản phẩm khác của hộ trên một sào (tường quạt, tiêu đề thẻ `h3`), liên kết "Xem cả sạp của hộ" tới SCR-04 lọc theo hộ.
 
 ### 4.2. Khu vực Artisan
 
