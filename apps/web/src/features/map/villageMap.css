@@ -112,3 +112,56 @@
     animation: none;
   }
 }
+
+/* Nét khắc gỗ: gạch chéo rất mảnh phủ trên nền bản đồ, như tranh in ván gỗ trên giấy dó. */
+.vc-woodcut {
+  position: absolute;
+  inset: -200vmax;
+  background-image:
+    repeating-linear-gradient(118deg, rgb(58 36 18 / 0.05) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(28deg, rgb(58 36 18 / 0.03) 0 1px, transparent 1px 11px);
+  mix-blend-mode: multiply;
+}
+
+/* Thẻ rê chuột trên ghim xưởng: giấy dó, dải lụa đỏ bay trong gió. */
+.leaflet-tooltip.vc-silk-tip {
+  position: absolute;
+  width: 15rem;
+  white-space: normal;
+  padding: 0.75rem 0.85rem 0.6rem;
+  border: 1px solid theme('colors.paper.edge');
+  border-radius: 0.6rem;
+  background: theme('colors.paper.light');
+  color: theme('colors.ink.DEFAULT');
+  box-shadow: 0 6px 18px rgb(43 33 24 / 0.18);
+  font-family: inherit;
+}
+.leaflet-tooltip.vc-silk-tip::before {
+  border-top-color: theme('colors.paper.light');
+}
+.vc-silk {
+  position: absolute;
+  top: 0.4rem;
+  right: -0.5rem;
+  width: 0.7rem;
+  height: 2.6rem;
+  border-radius: 0 0 40% 60%;
+  background: linear-gradient(180deg, theme('colors.accent.DEFAULT'), theme('colors.accent.light'));
+  transform-origin: 50% 0;
+  animation: vc-silk-wave 1.6s ease-in-out infinite;
+  opacity: 0.9;
+}
+@keyframes vc-silk-wave {
+  0%,
+  100% {
+    transform: rotate(8deg) skewX(-6deg);
+  }
+  50% {
+    transform: rotate(-14deg) skewX(10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-silk {
+    animation: none;
+  }
+}
