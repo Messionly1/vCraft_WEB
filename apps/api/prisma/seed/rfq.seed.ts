@@ -7,6 +7,7 @@ import {
 import { fixtureId } from './seed.data';
 import { CATEGORIES, STAGES } from './prod.seed';
 import { K7_WORKSHOP } from './seed.workshops';
+import { addDays, bidClosesAt, vnDate } from '../../src/shared/time/vn';
 
 type Tx = Prisma.TransactionClient;
 type RequestState =
@@ -25,6 +26,8 @@ type RequestFixture = {
   bidCount: number;
   allotmentCount: number;
   cancelledBy?: 'BUYER' | 'ADMIN';
+  deadlineDaysFromNow?: number;
+  postedDaysAgo?: number;
 };
 
 const REQUESTS: RequestFixture[] = [
@@ -62,6 +65,10 @@ const REQUESTS: RequestFixture[] = [
   },
   { key: 'expired-sent', status: 'EXPIRED', bidCount: 1, allotmentCount: 0 },
   { key: 'expired-bidding', status: 'EXPIRED', bidCount: 1, allotmentCount: 0 },
+  { key: 'board-1-day', status: 'SENT', bidCount: 0, allotmentCount: 0, deadlineDaysFromNow: 1, postedDaysAgo: 4 },
+  { key: 'board-3-days', status: 'SENT', bidCount: 0, allotmentCount: 0, deadlineDaysFromNow: 3, postedDaysAgo: 4 },
+  { key: 'board-7-days', status: 'SENT', bidCount: 0, allotmentCount: 0, deadlineDaysFromNow: 7, postedDaysAgo: 4 },
+  { key: 'board-10-days', status: 'SENT', bidCount: 0, allotmentCount: 0, deadlineDaysFromNow: 10, postedDaysAgo: 4 },
 ];
 
 const EXPECTED_BIDS = REQUESTS.reduce((total, request) => total + request.bidCount, 0);
@@ -111,6 +118,10 @@ const TITLES: Record<string, string> = {
   'cancelled-admin': 'Quạt giấy số lượng lớn giao gấp trong tuần',
   'expired-sent': 'Quạt vải in họa tiết cho cửa hàng lưu niệm',
   'expired-bidding': 'Quạt nan tre cho lễ hội làng',
+  'board-1-day': 'Quạt giấy dó cho hội nghị cuối tuần',
+  'board-3-days': 'Quạt vải in họa tiết cho ngày hội làng',
+  'board-7-days': 'Quạt nan tre làm quà tặng doanh nghiệp',
+  'board-10-days': 'Quạt lụa vẽ hoa cho sự kiện mùa xuân',
 };
 
 function requestTitle(key: string): string {
@@ -158,10 +169,16 @@ async function createRequest(
   now: Date,
 ): Promise<void> {
   const id = requestId(fixture.key);
-  const deadline = new Date(
+  const boardDeadline = fixture.deadlineDaysFromNow === undefined
+    ? undefined
+    : addDays(vnDate(now), fixture.deadlineDaysFromNow);
+  const deadline = boardDeadline ? new Date(`${boardDeadline}T00:00:00.000Z`) : new Date(
     now.getTime() +
       (fixture.status === 'EXPIRED' || fixture.key === 'sent-4' ? -86_400_000 : 14 * 86_400_000),
   );
+  const postedAt = fixture.postedDaysAgo === undefined
+    ? now
+    : new Date(now.getTime() - fixture.postedDaysAgo * 86_400_000);
   const isDraft = fixture.status === 'DRAFT';
   const isK3 = fixture.key === 'k3-5000';
   const quantity = isK3
@@ -183,9 +200,9 @@ async function createRequest(
         : `Đơn sỉ ${quantity} chiếc. Xưởng ghi rõ chất liệu nan, thời gian làm và cách đóng gói khi báo giá.`,
       budget: BigInt(quantity * 120_000),
       bidDeadline: deadline,
-      bidClosesAt: new Date(deadline.getTime() + 86_400_000),
+      bidClosesAt: boardDeadline ? bidClosesAt(boardDeadline) : new Date(deadline.getTime() + 86_400_000),
       deliveryDeadline: new Date(deadline.getTime() + 30 * 86_400_000),
-      postedAt: isDraft ? null : now,
+      postedAt: isDraft ? null : postedAt,
       acceptedAt: ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED'].includes(fixture.status) ? now : null,
       cancelledBy: fixture.cancelledBy,
       cancelReason:
@@ -198,9 +215,18 @@ async function createRequest(
       stages: { connect: stageIds.map((stageId) => ({ id: stageId })) },
     },
   });
-  await recordTransition(tx, 'ST-01', 'QUOTE_REQUEST', id, id, buyer);
-  if (fixture.status !== 'DRAFT') {
-    await recordTransition(tx, 'ST-02', 'QUOTE_REQUEST', id, id, buyer);
+  if (fixture.postedDaysAgo !== undefined) {
+    // Preserve the historical posting time in immutable seed history.
+    await tx.statusHistory.createMany({ data: [
+      { quoteRequestId: id, entityType: 'QUOTE_REQUEST', entityId: id, fromStatus: null, toStatus: 'DRAFT', transitionCode: 'ST-01', actorId: buyer, createdAt: new Date(postedAt.getTime() - 3_600_000) },
+      { quoteRequestId: id, entityType: 'QUOTE_REQUEST', entityId: id, fromStatus: 'DRAFT', toStatus: 'SENT', transitionCode: 'ST-02', actorId: buyer, createdAt: postedAt },
+    ] });
+    await tx.quoteRequest.update({ where: { id }, data: { status: 'SENT', version: { increment: 1 } } });
+  } else {
+    await recordTransition(tx, 'ST-01', 'QUOTE_REQUEST', id, id, buyer);
+    if (fixture.status !== 'DRAFT') {
+      await recordTransition(tx, 'ST-02', 'QUOTE_REQUEST', id, id, buyer);
+    }
   }
 
   const quantities = isK3

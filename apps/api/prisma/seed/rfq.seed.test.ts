@@ -3,15 +3,15 @@ import { fixtureId } from './seed.data';
 import { rfqSeedPlan } from './rfq.seed';
 
 describe('TASK-RFQ-12 seed plan', () => {
-  it('covers 22 requests across the required lifecycle states', () => {
+  it('covers 26 requests across the required lifecycle states', () => {
     const counts = rfqSeedPlan.requests.reduce<Record<string, number>>((result, { status }) => {
       result[status] = (result[status] ?? 0) + 1;
       return result;
     }, {});
-    expect(rfqSeedPlan.requests).toHaveLength(22);
+    expect(rfqSeedPlan.requests).toHaveLength(26);
     expect(counts).toEqual({
       DRAFT: 2,
-      SENT: 4,
+      SENT: 8,
       BIDDING: 5,
       ACCEPTED: 2,
       IN_PRODUCTION: 3,
@@ -19,6 +19,15 @@ describe('TASK-RFQ-12 seed plan', () => {
       CANCELLED: 2,
       EXPIRED: 2,
     });
+  });
+
+  it('adds four open notice-board deadlines without changing bid fixtures', () => {
+    expect(rfqSeedPlan.requests.filter(({ key }) => key.startsWith('board-'))).toEqual([
+      { key: 'board-1-day', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+      { key: 'board-3-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+      { key: 'board-7-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+      { key: 'board-10-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+    ]);
   });
 
   it('plans about 45 bids, 70 versions and 12 allotments', () => {

@@ -8,6 +8,7 @@ import { describeDb, resetDb } from '../../test/db';
 import { fixtureId } from './seed.data';
 import { runSeed } from './index';
 import { rfqSeedPlan } from './rfq.seed';
+import { addDays, bidClosesAt, diffDays, vnDate } from '../../src/shared/time/vn';
 
 const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) => fixtureId(`rfq:request:${key}`));
 const fixtureScope = { quoteRequestId: { in: fixtureRequestIds } };
@@ -114,9 +115,27 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     await runSeed(prisma);
   }, 180_000);
 
+  it('keeps board deadlines and posting history consistent with Vietnam calendar days', async () => {
+    const today = vnDate();
+    for (const days of [1, 3, 7, 10]) {
+      const id = fixtureId(`rfq:request:board-${days}-${days === 1 ? 'day' : 'days'}`);
+      const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id } });
+      const history = await prisma.statusHistory.findMany({
+        where: { quoteRequestId: id }, orderBy: { createdAt: 'asc' },
+      });
+      expect(row.status).toBe('SENT');
+      expect(row.bidCount).toBe(0);
+      expect(row.bidDeadline?.toISOString().slice(0, 10)).toBe(addDays(today, days));
+      expect(row.bidClosesAt).toEqual(bidClosesAt(addDays(today, days)));
+      expect(history.map(({ transitionCode }) => transitionCode)).toEqual(['ST-01', 'ST-02']);
+      expect(history[1]?.createdAt).toEqual(row.postedAt);
+      expect(diffDays(vnDate(row.postedAt!), addDays(today, days))).toBeGreaterThanOrEqual(days + 3);
+    }
+  });
+
   it('recreates the same fixture when seeded repeatedly', async () => {
     const initial = await fixtureSnapshot();
-    expect(initial.requests).toHaveLength(22);
+    expect(initial.requests).toHaveLength(26);
     expect(initial.bids).toHaveLength(rfqSeedPlan.bidCount);
     expect(initial.versions).toHaveLength(rfqSeedPlan.versionCount);
     expect(initial.allotments).toHaveLength(rfqSeedPlan.allotmentCount);
@@ -127,6 +146,7 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       },
       include: { batches: { include: { batch: { include: { showroom: true } } } } },
     });
+
     expect(handedOverOrDeliveredAllotments).toHaveLength(5);
     expect(
       handedOverOrDeliveredAllotments.every(
