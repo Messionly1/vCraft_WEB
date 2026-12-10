@@ -267,7 +267,7 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 
 ## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
 
-Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân không có ảnh được bỏ khỏi danh sách (26/11): Nguyễn Thị Tuyết Nhung (Từ Tâm), cố nghệ nhân Dương Văn Mơ (xưởng Dương Văn Đoàn; câu chuyện của cụ vẫn nằm trong phần lịch sử gia đình).
+Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý của xưởng), thu về 600×600 px. Nghệ nhân không có ảnh được bỏ khỏi danh sách (26/11), thêm lại 9/12 với ảnh công việc hoặc tác phẩm thay chân dung (tìm lại trên báo và mạng xã hội không có ảnh chân dung; không dùng mặt người khác): Nguyễn Thị Tuyết Nhung (Từ Tâm), cố nghệ nhân Dương Văn Mơ (xưởng Dương Văn Đoàn; câu chuyện của cụ vẫn nằm trong phần lịch sử gia đình).
 
 | Tệp | Cắt từ |
 |---|---|
@@ -276,6 +276,8 @@ Cắt vuông từ ảnh đã có trong repo (cùng nguồn và sự đồng ý c
 | `workshops/quat-chang-son/portraits/nguyen-thi-tuan.jpg` | `workshops/quat-chang-son/press/01-co-tuan.jpg` (Hà Nội Online) |
 | `workshops/quat-ba-thuan/portraits/nguyen-thi-thuan.jpg` | `workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg` (Dân Việt, ảnh NVCC; bà Thuận ngồi bên trái theo chú thích) |
 | `workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-doan.jpg` | `workshops/quat-nghe-thuat-duong-van-doan/gallery/01-ve-quat.jpg` |
+| `workshops/quat-tu-tam/portraits/nguyen-thi-tuyet-nhung.jpg` | `workshops/quat-tu-tam/press/12-quet-ho.jpg` (9/12: chỉ có đôi tay quét hồ tại xưởng, không phải chân dung chị Nhung) |
+| `workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-mo.jpg` | `workshops/quat-nghe-thuat-duong-van-doan/gallery/03-quat-ky-luc.jpg` (9/12: chiếc quạt kỷ lục do cụ Mơ làm, không phải chân dung) |
 
 ## Ảnh tin tức (26/11/2026)
 
