@@ -8,26 +8,46 @@ export interface DesignDraft {
 }
 
 const KEY = 'vcraft:fan-design';
+/** A draft older than this is stale (the buyer came back much later): do not prefill the form. */
+export const DRAFT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+/** RFQ description is at most 5.000 characters. */
+const SUMMARY_MAX = 5000;
+/** The snapshot is a ~100 KB JPEG; anything far larger did not come from the fan studio. */
+const IMAGE_MAX = 3_000_000;
+const DATA_IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 
-export function saveDraft(draft: DesignDraft) {
+/** Saved form of a draft: the draft plus when it was made. */
+type StoredDraft = DesignDraft & { savedAt: number };
+
+export function saveDraft(draft: DesignDraft, now = Date.now()) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(draft));
+    sessionStorage.setItem(KEY, JSON.stringify({ ...draft, savedAt: now } satisfies StoredDraft));
     return true;
   } catch {
     return false;
   }
 }
 
+/** Validate a stored draft: shape, size, image format and age. Pure, so it can be tested. */
+export function parseDraft(raw: string | null, now = Date.now()): DesignDraft | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<StoredDraft>;
+    const { summary, image, savedAt } = value;
+    if (typeof summary !== 'string' || typeof image !== 'string' || typeof savedAt !== 'number')
+      return null;
+    if (!summary.trim() || summary.length > SUMMARY_MAX) return null;
+    if (image.length > IMAGE_MAX || !DATA_IMAGE.test(image)) return null;
+    if (savedAt > now || now - savedAt > DRAFT_MAX_AGE_MS) return null;
+    return { summary, image };
+  } catch {
+    return null;
+  }
+}
+
 export function readDraft(): DesignDraft | null {
   try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as Partial<DesignDraft>;
-    return typeof value.summary === 'string' &&
-      typeof value.image === 'string' &&
-      value.image.startsWith('data:image/')
-      ? { summary: value.summary, image: value.image }
-      : null;
+    return parseDraft(sessionStorage.getItem(KEY));
   } catch {
     return null;
   }
