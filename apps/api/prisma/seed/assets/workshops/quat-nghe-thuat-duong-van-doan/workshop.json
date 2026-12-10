@@ -1,6 +1,6 @@
 {
   "slug": "quat-nghe-thuat-duong-van-doan",
-  "source": "Báo Xây dựng (30/03/2018), Báo Quốc tế, Làng nghề Việt",
+  "source": "Báo Xây dựng (30/03/2018), Báo Quốc tế, Làng nghề Việt; giờ mở cửa: nhóm giả định (không có nguồn công khai)",
   "name": "Quạt nghệ thuật Dương Văn Đoàn",
   "ownerName": "Dương Văn Đoàn",
   "address": "Làng Chàng Sơn, xã Tây Phương, Hà Nội",
@@ -12,12 +12,48 @@
   "acceptsVisitors": false,
   "story": "Nghệ nhân Dương Văn Đoàn là con trai và người nối nghiệp duy nhất của cố nghệ nhân Dương Văn Mơ, người có công nghiên cứu, phục chế quạt cổ Chàng Sơn. Gia đình chuyên làm quạt nghệ thuật, quạt trang trí kích thước rất lớn: tranh quạt in trên lụa, mây tre hoặc vẽ tay lên giấy, từ phong cảnh làng quê, sông nước đến rồng bay phượng múa kèm câu đối do chính anh viết. Tác phẩm của xưởng được trưng bày ở nhiều triển lãm và xuất sang Nhật Bản, Hàn Quốc, Pháp, Anh, Đức; khách sạn lớn ở Hà Nội đặt quạt trang trí và quạt kê thực đơn làm quà cho khách nước ngoài.",
   "familyHistory": "Gia đình có bốn thế hệ làm quạt; quạt do cụ nội anh Đoàn làm từng được người Pháp mang sang Paris triển lãm. Năm 2009, nghệ nhân Dương Văn Mơ cùng ông Phí Quang Bộ làm chiếc quạt gỗ lớn nhất Việt Nam (rộng 9 m, cao 4,5 m), trưng bày tại lễ hội phố hoa Tết Kỷ Sửu. Ông Mơ mất năm 2018, anh Đoàn tiếp tục giữ nghề.",
-  "hours": [],
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 2,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    }
+  ],
   "artisans": [
     {
       "name": "Dương Văn Đoàn",
       "bio": "Nghệ nhân vẽ tranh quạt, viết thư pháp; làm quạt trang trí cỡ lớn, có chiếc dài tới 5 m.",
       "portrait": "workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-doan.jpg"
+    },
+    {
+      "name": "Cố nghệ nhân Dương Văn Mơ (1935–2018)",
+      "bio": "Cha của anh Đoàn, người có công khôi phục nghề quạt làng Chàng; làm chiếc quạt giấy lớn nhất Việt Nam (dài 9 m, cao 4,5 m). Ảnh: chiếc quạt kỷ lục do cụ làm, không phải chân dung.",
+      "portrait": "workshops/quat-nghe-thuat-duong-van-doan/portraits/duong-van-mo.jpg"
     }
   ],
   "certificates": [

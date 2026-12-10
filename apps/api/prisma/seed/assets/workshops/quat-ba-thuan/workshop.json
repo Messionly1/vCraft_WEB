@@ -1,6 +1,6 @@
 {
   "slug": "quat-ba-thuan",
-  "source": "Báo Dân Việt, bài \"Giữa thời quạt máy, làng quạt Chàng Sơn vẫn bền bỉ giữ hồn nghề xuyên thế kỷ\"",
+  "source": "Báo Dân Việt, bài \"Giữa thời quạt máy, làng quạt Chàng Sơn vẫn bền bỉ giữ hồn nghề xuyên thế kỷ\"; giờ mở cửa: nhóm giả định (không có nguồn công khai)",
   "name": "Cơ sở quạt bà Nguyễn Thị Thuận",
   "ownerName": "Nguyễn Thị Thuận",
   "address": "Thôn Chàng Sơn 2, xã Tây Phương, Hà Nội",
@@ -12,7 +12,43 @@
   "acceptsVisitors": true,
   "story": "Bà Nguyễn Thị Thuận (sinh năm 1968) ở thôn Chàng Sơn 2 đã dành gần trọn cuộc đời cho những nan tre, tờ giấy; ký ức tuổi thơ của bà gắn với mùi hồ dán, mùi tre nứa. Nhờ công ty của con gái, quạt của gia đình đến được với nhiều khách hơn: quà tặng quảng cáo cho doanh nghiệp, quạt cho khách du lịch, quạt trang trí. Mọi giao dịch, quảng bá được thế hệ trẻ đưa lên website và mạng xã hội. Bà thường hướng dẫn các bé trải nghiệm làm quạt.",
   "familyHistory": "Bà Thuận làm quen với công việc làm quạt giấy từ năm 10 tuổi. Thế hệ con cháu tiếp nối bằng cách đưa quạt Chàng Sơn lên các kênh bán hàng trực tuyến.",
-  "hours": [],
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 2,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 3,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 4,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 5,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 6,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 7,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    }
+  ],
   "artisans": [
     {
       "name": "Nguyễn Thị Thuận",
