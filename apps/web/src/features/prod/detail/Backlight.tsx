@@ -54,7 +54,7 @@ export function Backlight({ children }: { children: ReactNode }) {
               top: hole.top,
               width: hole.width,
               height: hole.height,
-              boxShadow: '0 0 0 200vmax rgb(30 22 15 / 0.8)',
+              boxShadow: '0 0 0 200vmax rgb(18 12 7 / 0.9)',
             }}
           />,
           document.body,

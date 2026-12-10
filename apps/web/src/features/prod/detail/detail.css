@@ -260,8 +260,13 @@
 }
 
 /* "Soi đèn" (Backlight.tsx): đèn ấm sau mặt quạt, vân giấy, viền tối; đèn theo con trỏ (--lx, --ly). */
+/* The room goes dark: the photo is only a dim brown shape until the lamp reaches it. */
 .vc-backlit img {
-  filter: brightness(1.12) contrast(1.1) saturate(1.08) sepia(0.12);
+  filter: brightness(0.22) sepia(0.6) saturate(0.85) contrast(1.15);
+  transition: filter 500ms ease;
+}
+.vc-backlit img[aria-hidden='true'] {
+  filter: blur(24px) brightness(0.18) sepia(0.6);
 }
 .vc-backlit-glow,
 .vc-backlit-fiber {
@@ -271,21 +276,24 @@
   border-radius: 0.75rem;
 }
 .vc-backlit-glow {
+  /* color-dodge: thin, light paper flares up warm, while ribs and dark ink stay dark, as when
+     a fan is held up to a lamp. */
   background: radial-gradient(
     circle at var(--lx, 50%) var(--ly, 62%),
-    rgb(255 222 160 / 0.62),
-    rgb(255 176 84 / 0.22) 38%,
-    transparent 70%
+    rgb(255 200 120) 0%,
+    rgb(240 150 70 / 0.85) 22%,
+    rgb(160 80 30 / 0.45) 45%,
+    transparent 72%
   );
-  mix-blend-mode: screen;
-  box-shadow: inset 0 0 90px rgb(20 12 6 / 0.55);
+  mix-blend-mode: color-dodge;
+  box-shadow: inset 0 0 110px rgb(8 5 2 / 0.8);
   animation: vc-lamp-flicker 3.2s ease-in-out infinite;
   transition: background-position 120ms;
 }
 .vc-backlit-fiber {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.22' numOctaves='3' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.6 0 0 0 1.4 -0.55'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.22' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.6 0 0 0 1.4 -0.55'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
-  opacity: 0.75;
+  opacity: 0.5;
 }
 .vc-backlit-dim {
   animation: vc-dim-in 300ms ease-out;
