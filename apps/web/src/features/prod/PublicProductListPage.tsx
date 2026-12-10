@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useRef, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
 import { usePrefetch, warm } from '../../shared/lib/prefetch';
-import { mediaName, mediaStyle, type MediaHandoff } from '../../shared/lib/viewTransition';
+import {
+  mediaName,
+  mediaStyle,
+  supportsViewTransitions,
+  type MediaHandoff,
+} from '../../shared/lib/viewTransition';
 import {
   Button,
   ButtonLink,
   Card,
+  cn,
   CardBody,
   EmptyState,
   ErrorBanner,
@@ -31,6 +38,9 @@ import {
   parseProductSort,
   type ProductFilters,
 } from './publicProductFilters';
+import { FanWall, FeaturedFan, WallPalette } from './wall/FanWall';
+import { SampleBookDock } from './wall/SampleBook';
+import { loadSwatch, sortByColour, type Swatch } from './wall/swatch';
 
 const path = '/san-pham';
 const grid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4';
@@ -94,6 +104,44 @@ export function ProductCard({
   );
 }
 
+type View = 'wall' | 'grid';
+const VIEW_KEY = 'vcraft:prod-view';
+
+function readView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'wall';
+  } catch {
+    return 'wall';
+  }
+}
+
+/** Run a DOM update as a View Transition (items glide to their new place) when the browser can. */
+function glide(root: HTMLElement | null, update: () => void) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!root || reduce || !supportsViewTransitions()) {
+    update();
+    return;
+  }
+  root.classList.add('is-sorting');
+  const transition = document.startViewTransition(() => flushSync(update));
+  void transition.finished.finally(() => root.classList.remove('is-sorting'));
+}
+
+async function swatchesFor(items: Schemas['ProductCard'][]) {
+  const pairs = await Promise.all(
+    items.map(
+      async (p) => [p.id, p.thumbnail ? await loadSwatch(p.thumbnail.urls.thumb) : null] as const,
+    ),
+  );
+  return new Map<string, Swatch | null>(pairs);
+}
+
+const toggleClass = (active: boolean) =>
+  cn(
+    'min-h-touch rounded-pill px-4 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast',
+    active ? 'bg-brand text-white' : 'text-ink hover:bg-brand-50',
+  );
+
 export default function PublicProductListPage() {
   const [params, setParams] = useSearchParams();
   const filters = parseProductFilters(params);
@@ -114,11 +162,72 @@ export default function PublicProductListPage() {
   );
   const { resource, reload } = useLoad(loadProducts);
   const { resource: categories, reload: reloadCategories } = useLoad(listCategories);
+  const [view, setView] = useState<View>(readView);
+  const [colourOn, setColourOn] = useState(false);
+  const [mixing, setMixing] = useState(false);
+  const [swatches, setSwatches] = useState<ReadonlyMap<string, Swatch | null>>(new Map());
+  const wall = useRef<HTMLDivElement>(null);
   const categoryItems = categories.status === 'ready' ? categories.data.items : [];
   const results = resource.status === 'ready' ? resource.data : null;
   const showroomName = results?.items.find((item) => item.showroom.id === showroomId)?.showroom
     .name;
   const error = resource.status === 'error' ? resource.error : undefined;
+  const items = results?.items;
+
+  // A new page while sorted by colour: read the new photos, keep the colour order.
+  useEffect(() => {
+    if (!colourOn || !items || items.every((p) => swatches.has(p.id))) return;
+    let live = true;
+    void swatchesFor(items).then((map) => live && setSwatches(map));
+    return () => {
+      live = false;
+    };
+  }, [colourOn, items, swatches]);
+
+  function chooseView(next: View) {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Storage off: the choice lasts for this visit.
+    }
+  }
+
+  async function toggleColour() {
+    if (colourOn) {
+      glide(wall.current, () => setColourOn(false));
+      return;
+    }
+    if (!items) return;
+    setMixing(true);
+    const map = await swatchesFor(items);
+    setMixing(false);
+    glide(wall.current, () => {
+      setSwatches(map);
+      setColourOn(true);
+    });
+  }
+
+  const shown = items && colourOn ? sortByColour(items, (p) => swatches.get(p.id)) : items;
+  const featured =
+    view === 'wall' &&
+    !colourOn &&
+    page === 1 &&
+    !q &&
+    !categoryId &&
+    !showroomId &&
+    sort === 'newest' &&
+    shown &&
+    shown.length > 4
+      ? shown[0]
+      : undefined;
+  const onWall = featured ? shown?.slice(1) : shown;
+  const palette = colourOn
+    ? (shown ?? []).flatMap((p) => {
+        const css = swatches.get(p.id)?.css;
+        return css ? [css] : [];
+      })
+    : [];
   const searchError = error instanceof ApiError && error.code === 'ERR-PROD-01';
 
   function updateFilters(changes: Partial<Omit<ProductFilters, 'page'>>) {
@@ -242,19 +351,70 @@ export default function PublicProductListPage() {
               action={<ButtonLink to={path}>Xóa bộ lọc</ButtonLink>}
             />
           ) : (
-            <ul className={grid}>
-              {results.items.map((product, index) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  priority={index < ABOVE_FOLD_CARDS}
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div
+                  role="group"
+                  aria-label="Kiểu trưng bày"
+                  className="flex rounded-pill border border-paper-edge bg-paper-light p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={view === 'wall'}
+                    className={toggleClass(view === 'wall')}
+                    onClick={() => chooseView('wall')}
+                  >
+                    Tường quạt
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={view === 'grid'}
+                    className={toggleClass(view === 'grid')}
+                    onClick={() => chooseView('grid')}
+                  >
+                    Lưới
+                  </button>
+                </div>
+                <Button
+                  variant={colourOn ? 'primary' : 'secondary'}
+                  className="rounded-pill"
+                  aria-pressed={colourOn}
+                  loading={mixing}
+                  onClick={() => void toggleColour()}
+                  title="Xếp các sản phẩm của trang này thành dải màu"
+                >
+                  <span aria-hidden="true" className="vc-rainbow-dot" />
+                  {colourOn ? 'Bỏ xếp theo màu' : 'Xếp theo màu'}
+                </Button>
+              </div>
+              {colourOn && <WallPalette colours={palette} />}
+              {featured && <FeaturedFan product={featured} />}
+              {view === 'wall' ? (
+                <FanWall
+                  products={onWall ?? []}
+                  swatches={colourOn ? swatches : undefined}
+                  priorityCount={featured ? 0 : ABOVE_FOLD_CARDS}
+                  wallRef={wall}
                 />
-              ))}
-            </ul>
+              ) : (
+                <div ref={wall} className="vc-grid-host">
+                  <ul className={grid}>
+                    {(shown ?? []).map((product, index) => (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        priority={index < ABOVE_FOLD_CARDS}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
           )}
           <Pagination meta={results.meta} />
         </>
       )}
+      <SampleBookDock />
     </section>
   );
 }

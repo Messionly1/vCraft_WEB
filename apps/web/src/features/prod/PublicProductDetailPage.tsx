@@ -22,6 +22,8 @@ import { getProduct, productKey } from './api';
 import { SizePreview } from './size/SizePreview';
 import { parseLengthCm } from './size/size';
 import { canRequestQuoteFromProduct } from './productQuoteAction';
+import { sampleFromProduct } from '../../shared/lib/sampleBook';
+import { SampleBookDock, SampleButton } from './wall/SampleBook';
 
 const catalogPath = '/san-pham';
 const detailColumns = 'grid min-w-0 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]';
@@ -129,14 +131,17 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
             )}
           </div>
           {/* Truyền sản phẩm mẫu sang form tạo yêu cầu (trường referenceProductId của API RFQ). */}
-          {canRequestQuoteFromProduct(authStatus, user?.role ?? null) && (
-            <ButtonLink
-              to={`/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`}
-              className="justify-self-start text-center"
-            >
-              Yêu cầu báo giá theo mẫu này
-            </ButtonLink>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {canRequestQuoteFromProduct(authStatus, user?.role ?? null) && (
+              <ButtonLink
+                to={`/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`}
+                className="text-center"
+              >
+                Yêu cầu báo giá theo mẫu này
+              </ButtonLink>
+            )}
+            <SampleButton sample={sampleFromProduct(product)} />
+          </div>
         </Card>
       </div>
       {recentBatches.length > 0 && (
@@ -240,6 +245,7 @@ export default function PublicProductDetailPage() {
         </>
       )}
       {resource.status === 'ready' && <ProductDetail key={productId} product={resource.data} />}
+      <SampleBookDock />
     </section>
   );
 }

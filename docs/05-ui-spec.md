@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.8 |
-| Ngày | 09/12/2026 |
+| Phiên bản | 0.10 |
+| Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -22,6 +22,7 @@
 | 0.6 | 09/12/2026 | Trí | §4.1 SCR-01: thay ảnh bìa và 5 lối vào bằng quạt mở tay có 7 chương, thêm phần Câu chuyện làng và Chín công đoạn có quạt tự dựng theo cuộn trang; chuyển trang bằng View Transitions: quạt thu vào logo, ảnh thẻ sản phẩm / hộ chuyển thành ảnh chính của trang chi tiết (TASK-SHOW-05, FR-SHOW-11). |
 | 0.7 | 09/12/2026 | Trí | §3 thêm `FanLoader` (biểu tượng tải hình quạt, dùng trong `Button` khi `loading`), thanh tiến trình chuyển trang, tải trước khi rê chuột / focus liên kết; §4.1 SCR-06 thêm quạt theo mốc sản xuất (TASK-QR-01, TASK-MEDIA-05). |
 | 0.8 | 10/12/2026 | Trí | SCR-01: quạt nghiêng nhẹ theo chuột, nút bật / tắt tiếng "xoạt" (mặc định tắt, lưu localStorage); §3 thêm `celebrate()` (mưa quạt khi Buyer chốt báo giá, SCR-12); thông báo: "Đánh dấu tất cả đã đọc" cập nhật ngay, làm mới nền không hiện lại khung xương. Số đo Lighthouse ở `docs/perf/ux-lighthouse.md` (TASK-MEDIA-05, TASK-MEDIA-06). |
+| 0.10 | 10/12/2026 | Trí | §4.1 SCR-04: kiểu trưng bày "Tường quạt" (mặc định) bên cạnh "Lưới", quạt "Mới treo lên sạp", nút "Xếp theo màu"; SCR-04 / SCR-05 thêm "Sổ mẫu" thay giỏ hàng (TASK-PROD-03, FR-RFQ-01). Đánh số 0.10 để không trùng 0.9 của đợt UX 6 (#137). |
 
 ---
 
@@ -226,6 +227,13 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 | SCR-08 · Danh sách tin tức  | Tiêu đề → lọc loại → tin ghim → lưới tin 2 cột → phân trang.                                                                                                                  | Thanh lọc ngang, tin ghim ở hàng riêng, lưới tin 4 cột.                                                                                   | `Select`, `Card`, `Pagination`. Trạng thái nằm ở khối tin ghim và kết quả dưới bộ lọc.                                                                               |
 | SCR-10 · Sàn yêu cầu        | Tiêu đề, nút đăng → lọc trạng thái và danh mục → thẻ tóm tắt 1 cột → phân trang.                                                                                              | Nút đăng cạnh tiêu đề, lọc cùng hàng, thẻ 2 cột.                                                                                          | `ButtonLink`, `Select`, `Card`, `StatusBadge`, `Pagination`. Hiện nhãn phù hợp và đã báo giá theo quyền; trạng thái thay kết quả dưới bộ lọc.                        |
 | SCR-11 · Chi tiết yêu cầu   | Một cột: tóm tắt → số báo giá và số hộ được chia → chi tiết, tệp và ngân sách theo quyền → hành động theo quyền.                                                              | Tóm tắt toàn hàng; chi tiết bên trái, số liệu và hành động bên phải (2:1).                                                                | `Card`, `StatusBadge`, `Button` / `ButtonLink`. Khung xương và lỗi dưới tiêu đề; phần tệp trống hiển thị trong vùng tệp nếu người xem có quyền.                      |
+
+#### SCR-04 · Tường quạt và sổ mẫu (v0.10)
+
+- **Tường quạt** (mặc định, lưu lựa chọn trong `localStorage` `vcraft:prod-view`; nút "Lưới" trả về lưới thẻ cũ). Mỗi hàng là một sào tre, sản phẩm treo bằng dây; ảnh cắt theo hình quạt (`clip-path` đa giác, cùng số điểm với khung chữ nhật). Rê chuột hoặc focus bằng bàn phím thì quạt mở ra thành ảnh đầy đủ; trên màn cảm ứng, quạt nằm ở dải giữa màn hình tự mở. Thẻ giá giấy dưới quạt luôn hiện tên, giá tham khảo, tên hộ. Quạt đung đưa nhẹ, chuột lướt nhanh hoặc cuộn trang tạo "gió" (con lắc tắt dần, một vòng `requestAnimationFrame`, ngủ khi đứng yên). `prefers-reduced-motion` tắt đung đưa, gió và hiệu ứng mở.
+- **Mới treo lên sạp:** trang 1, không lọc, sắp "Mới nhất": sản phẩm mới nhất treo lớn ở đầu kèm nút "Xem chi tiết", "Thêm vào sổ mẫu". Ảnh này là LCP (`priority`, bản medium).
+- **Xếp theo màu:** đọc màu chủ đạo của ảnh thumb ngay trên trình duyệt (canvas 32 × 32, histogram sắc độ), xếp các sản phẩm **của trang đang xem** từ đỏ → vàng → xanh → lam, ảnh trung tính để cuối; dải màu hiện trên tường, thẻ giá có chấm màu. Quạt trượt về chỗ mới bằng View Transitions. Không cần API hay hợp đồng mới.
+- **Sổ mẫu** (thay giỏ hàng, BRULE-10): nút "+" trên thẻ giá, nút ở SCR-05, hoặc kéo quạt thả vào cuốn sổ ở góc phải dưới (quạt bay vào sổ). Tối đa 6 mẫu, lưu `localStorage` `vcraft:so-mau` trên máy. Bảng "So sánh": giá (đánh dấu thấp nhất), hộ, phân loại, chất liệu, kích thước, số lô có QR. Buyer / Guest có nút "Gửi yêu cầu báo giá cho cả sổ": mở SCR-13 với `referenceProductId` = mẫu đầu, `?mau=so-mau` điền sẵn mô tả liệt kê mọi mẫu (tên, hộ, giá, link).
 
 ### 4.2. Khu vực Artisan
 

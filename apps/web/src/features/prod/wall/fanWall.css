@@ -1,0 +1,418 @@
+/* Bức tường quạt (SCR-04): vách giấy dó, sào tre, quạt treo dây, thẻ giá giấy. */
+
+.vc-wall,
+.vc-feature {
+  --rail: 11px;
+}
+.vc-wall {
+  --gap-x: clamp(0.5rem, 2vw, 1.5rem);
+  --rail: 11px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #dccba8;
+  border-radius: 1rem;
+  padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 1.5rem;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgb(255 246 222 / 0.9), transparent 70%),
+    repeating-linear-gradient(0deg, rgb(139 90 43 / 0.035) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, rgb(139 90 43 / 0.025) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #f1e6cc, #ead9b6);
+  box-shadow: inset 0 2px 18px rgb(82 52 25 / 0.12);
+}
+
+.vc-wall-list {
+  display: grid;
+  grid-template-columns: repeat(var(--per-rail), minmax(0, 1fr));
+  column-gap: var(--gap-x);
+  row-gap: 0.75rem;
+  align-items: start;
+}
+
+/* ── Rail: each cell draws its piece of the bamboo pole, so a row reads as one pole ── */
+.vc-wall-item {
+  position: relative;
+  min-width: 0;
+  padding-top: calc(var(--drop) + var(--rail) + 4px);
+}
+.vc-wall-item::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: calc(var(--gap-x) / -2 - 1px);
+  right: calc(var(--gap-x) / -2 - 1px);
+  height: var(--rail);
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 14%,
+      rgb(92 62 22 / 0.5) 14% 15.4%,
+      transparent 15.4% 84.6%,
+      rgb(92 62 22 / 0.5) 84.6% 86%,
+      transparent 86%
+    ),
+    linear-gradient(180deg, #f0dca4 0%, #d6b46d 38%, #b18942 72%, #8a6630 100%);
+  box-shadow: 0 3px 4px -2px rgb(43 33 24 / 0.35);
+}
+
+/* ── Hanging: idle sway (CSS) + gust (JS) both pivot on the rail ── */
+.vc-hang,
+.vc-gust {
+  position: relative;
+  transform-origin: 50% calc(-1 * var(--drop));
+}
+.vc-hang {
+  animation: vc-sway var(--sway-dur, 6s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+}
+.vc-gust {
+  transform: rotate(var(--gust, 0deg));
+  will-change: transform;
+}
+@keyframes vc-sway {
+  from {
+    transform: rotate(-1.1deg);
+  }
+  to {
+    transform: rotate(1.1deg);
+  }
+}
+
+.vc-wall-link {
+  display: block;
+  border-radius: 0.75rem;
+  outline-offset: 4px;
+  -webkit-user-drag: element;
+}
+
+/* ── Leaf: photo clipped to a fan, ribs on top ── */
+.vc-leaf {
+  position: relative;
+  margin-inline: 3%;
+  filter: drop-shadow(0 6px 6px rgb(43 33 24 / 0.22));
+}
+/* String from the rail to the top of the fan, with a knot on the pole. */
+.vc-leaf::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.75px);
+  top: calc(-1 * var(--drop) - 2px);
+  width: 1.5px;
+  height: calc(var(--drop) + var(--tie) + 2px);
+  background: linear-gradient(180deg, #6e4622, #8b5a2b);
+  border-radius: 1px;
+}
+.vc-leaf::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 3px);
+  top: calc(-1 * var(--drop) - 6px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6e4622;
+}
+.vc-leaf-photo {
+  position: relative;
+  clip-path: var(--fan-clip);
+  transition: clip-path 520ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.vc-leaf-photo img {
+  transition: transform 520ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.vc-leaf-ribs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.vc-leaf-ribs line,
+.vc-leaf-ribs polyline,
+.vc-leaf-ribs circle {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.vc-leaf-ribs .is-ridge {
+  stroke: rgb(255 250 235 / 0.35);
+  stroke-width: 1;
+}
+.vc-leaf-ribs .is-valley {
+  stroke: rgb(43 33 24 / 0.22);
+  stroke-width: 1;
+}
+.vc-leaf-ribs .is-bamboo {
+  stroke: #b8925a;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.vc-leaf-ribs .is-guard {
+  stroke: #6e4622;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.vc-leaf-ribs .is-edge {
+  stroke: rgb(110 70 34 / 0.55);
+  stroke-width: 1.4;
+}
+.vc-leaf-ribs .is-rivet {
+  fill: #523419;
+  stroke: #d3ac72;
+  stroke-width: 1;
+}
+
+/* Open: hover / keyboard focus / (touch) scrolled to the middle. */
+.vc-wall-link:hover .vc-leaf-photo,
+.vc-wall-link:focus-visible .vc-leaf-photo,
+.vc-wall-item.is-near .vc-leaf-photo {
+  clip-path: var(--frame-clip);
+}
+.vc-wall-link:hover .vc-leaf-photo img,
+.vc-wall-link:focus-visible .vc-leaf-photo img {
+  transform: scale(1.04);
+}
+.vc-wall-link:hover .vc-leaf-ribs,
+.vc-wall-link:focus-visible .vc-leaf-ribs,
+.vc-wall-item.is-near .vc-leaf-ribs {
+  opacity: 0;
+}
+
+/* ── Price tag: a paper slip on a thread under the rivet ── */
+.vc-tag {
+  position: relative;
+  display: block;
+  width: 88%;
+  margin: 0.9rem auto 0;
+  padding: 0.7rem 0.7rem 0.55rem;
+  border: 1px solid #dccba8;
+  border-radius: 0.35rem 0.35rem 0.5rem 0.5rem;
+  background:
+    repeating-linear-gradient(0deg, rgb(139 90 43 / 0.03) 0 1px, transparent 1px 4px), #fcf9f2;
+  box-shadow: 0 2px 5px rgb(43 33 24 / 0.12);
+  transform: rotate(var(--tag-tilt, 0deg));
+  transform-origin: 50% -0.9rem;
+  transition: transform 300ms ease;
+  text-align: left;
+}
+.vc-tag::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -0.95rem;
+  width: 1px;
+  height: 1.25rem;
+  background: rgb(110 70 34 / 0.6);
+}
+.vc-tag-hole {
+  position: absolute;
+  left: calc(50% - 3.5px);
+  top: 0.25rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e4cba0;
+  box-shadow: inset 0 1px 1px rgb(43 33 24 / 0.3);
+}
+.vc-wall-link:hover .vc-tag,
+.vc-wall-link:focus-visible .vc-tag {
+  transform: rotate(0deg) translateY(2px);
+}
+.vc-tag-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: 0.4rem;
+  border-radius: 50%;
+  vertical-align: -1px;
+  box-shadow:
+    0 0 0 1.5px #fcf9f2,
+    0 0 0 2.5px rgb(43 33 24 / 0.25);
+}
+.vc-tag-pin {
+  position: absolute;
+  right: 2%;
+  bottom: -0.35rem;
+}
+
+/* ── Re-sorting by colour: items glide to their new place (View Transitions) ── */
+.vc-wall.is-sorting .vc-wall-item {
+  view-transition-name: var(--vt);
+  view-transition-class: vc-wall-fan;
+}
+::view-transition-group(*.vc-wall-fan) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.4, 0.1, 0.2, 1);
+}
+
+.vc-palette {
+  display: flex;
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px rgb(43 33 24 / 0.1);
+}
+.vc-palette > span {
+  flex: 1;
+}
+
+/* ── Featured fan ("Mới treo lên sạp") ── */
+.vc-feature {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  border: 1px solid #dccba8;
+  border-radius: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem) 1.5rem;
+  background:
+    radial-gradient(ellipse 50% 80% at 25% 40%, rgb(255 244 214 / 0.95), transparent 70%),
+    linear-gradient(135deg, #f4e9d0, #ead9b6);
+}
+@media (min-width: 768px) {
+  .vc-feature {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+.vc-feature .vc-wall-item {
+  --drop: 26px;
+}
+.vc-feature .vc-wall-item::before {
+  left: 4%;
+  right: 4%;
+}
+
+/* ── Sample book dock ── */
+.vc-dock {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 40;
+}
+.vc-dock-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 1rem;
+  background: #523419;
+  color: #f7f1e3;
+  box-shadow: 0 8px 22px rgb(43 33 24 / 0.35);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+.vc-dock-button:hover {
+  transform: translateY(-2px);
+}
+.vc-dock.is-over .vc-dock-button {
+  transform: scale(1.12) rotate(-4deg);
+  box-shadow:
+    0 0 0 4px #d3ac72,
+    0 10px 26px rgb(43 33 24 / 0.4);
+}
+.vc-dock.is-bumped .vc-dock-button {
+  animation: vc-dock-bump 520ms cubic-bezier(0.3, 1.6, 0.4, 1);
+}
+@keyframes vc-dock-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.vc-dock-count {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}
+.vc-dock-hint {
+  position: absolute;
+  right: 4.6rem;
+  bottom: 1rem;
+  white-space: nowrap;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.5rem;
+  background: #fcf9f2;
+  border: 1px solid #dccba8;
+  color: #2b2118;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 12px rgb(43 33 24 / 0.12);
+  pointer-events: none;
+}
+
+.vc-book {
+  margin: 0 0 0 auto;
+  width: min(100%, 30rem);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: #f7f1e3;
+  color: #2b2118;
+  box-shadow: -12px 0 40px rgb(43 33 24 / 0.25);
+}
+.vc-book[open] {
+  animation: vc-book-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.vc-book::backdrop {
+  background: rgb(43 33 24 / 0.4);
+}
+.vc-book.is-wide {
+  width: min(100%, 60rem);
+}
+@keyframes vc-book-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+/* Binding stitches down the spine of the book. */
+.vc-book-spine {
+  background:
+    radial-gradient(circle at 50% 50%, #f7f1e3 0 2px, transparent 2.5px) 50% 0 / 100% 22px repeat-y,
+    #523419;
+}
+
+.vc-fly {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-hang {
+    animation: none;
+  }
+  .vc-gust {
+    transform: none;
+  }
+  .vc-leaf-photo {
+    transition: none;
+  }
+}
+
+.vc-rainbow-dot {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: conic-gradient(#b3261e, #d98a1f, #e3c34a, #5b8a3a, #2e5a88, #6b4a8a, #b3261e);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.8);
+}
