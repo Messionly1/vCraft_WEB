@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.5 |
-| Ngày | 20/11/2026 |
+| Phiên bản | 0.6 |
+| Ngày | 09/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -19,6 +19,7 @@
 | 0.3 | 21/11/2026 | Trí | Hoàn thiện logo, họa tiết nan quạt và đặc tả bố cục màn hình chính (TASK-MEDIA-05, phần 1). |
 | 0.4 | 23/11/2026 | Trí | Bổ sung danh mục rà soát ảnh và trạng thái trong §5 (TASK-MEDIA-05, phần 2). |
 | 0.5 | 25/11/2026 | Trí | §3 thêm useConfirm (hộp xác nhận) thay window.confirm (TASK-MEDIA-07). |
+| 0.6 | 09/12/2026 | Trí | §4.1 SCR-01: thay ảnh bìa và 5 lối vào bằng quạt mở tay có 7 chương, thêm phần Câu chuyện làng và Chín công đoạn có quạt tự dựng theo cuộn trang; chuyển trang bằng View Transitions: quạt thu vào logo, ảnh thẻ sản phẩm / hộ chuyển thành ảnh chính của trang chi tiết (TASK-SHOW-05, FR-SHOW-11). |
 
 ---
 
@@ -213,7 +214,7 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 
 | Màn hình                    | Di động (360 px)                                                                                                                                                              | Máy tính (≥ 1024 px)                                                                                                                      | Thành phần và trạng thái                                                                                                                                             |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SCR-01 · Trang chủ          | Ảnh bìa và lời giới thiệu → 5 lối vào → hộ tiêu biểu → sản phẩm mới → tin mới → yêu cầu đang nhận báo giá. Lối vào, hộ, sản phẩm và tin dùng 2 cột, yêu cầu 1 cột.            | Giữ thứ tự; ảnh bìa toàn hàng, 5 lối vào cùng hàng, các lưới ảnh 4 cột, yêu cầu 2 cột.                                                    | `FanPattern` sau phần giới thiệu, `ButtonLink` cho lối vào, `Card` và `StatusBadge` cho yêu cầu. Trạng thái nằm trong từng khối dữ liệu.                             |
+| SCR-01 · Trang chủ          | Quạt gập trên nền mực → người xem kéo sang hai bên (hoặc bấm, hoặc dùng phím mũi tên) để mở; mở hết thì 7 nhóm nếp quạt là 7 chương (câu chuyện, công đoạn, danh bạ hộ, sản phẩm, bản đồ, tin tức, sàn yêu cầu) → danh sách 7 chương dạng nút (thay 5 lối vào) → Câu chuyện làng → Chín công đoạn (ảnh trên, chữ dưới) → hộ tiêu biểu → sản phẩm mới → tin mới → yêu cầu đang nhận báo giá. Trên di động lá quạt chỉ ghi số chương. | Giữ thứ tự; quạt rộng tối đa 768 px, tên chương ghi trên lá quạt; câu chuyện chia 2 : 3 cột; công đoạn có cột trái là quạt dính (sticky) tự dựng theo vị trí cuộn (ống tre → nan → khung → giấy → tranh → nan cái → gập thử → dấu Hoàn thành), cột phải là 9 bước; các lưới ảnh 4 cột, yêu cầu 2 cột. | `FanHero` (`features/home/fan/`): vai trò `slider` 0–100, có nút Mở / Gập quạt và liên kết "Bỏ qua, xem nội dung". Bật giảm chuyển động thì quạt mở sẵn; đã mở trong phiên thì giữ trạng thái mở (`sessionStorage`). `FanPattern` sau quạt, `Card` và `StatusBadge` cho yêu cầu. Trạng thái nằm trong từng khối dữ liệu. |
 | SCR-02 · Danh bạ hộ         | Tiêu đề → lọc danh mục và công đoạn xếp dọc → lưới hộ 2 cột → phân trang.                                                                                                     | Hai bộ lọc cùng hàng, lưới hộ 4 cột, phân trang dưới lưới.                                                                                | `FormField`, `Select`, `Card`, `Pagination`. Trạng thái thay lưới dưới bộ lọc.                                                                                       |
 | SCR-03 · Showroom           | Ảnh bìa → tên hộ và nhãn mở cửa → lần lượt các khối giới thiệu, chuyên môn, chứng nhận, ảnh, sản phẩm, lô gần đây, vị trí, giờ mở cửa và liên hệ. Lưới ảnh và sản phẩm 2 cột. | Bìa và phần nhận diện toàn hàng. Nội dung chính và cột bản đồ, giờ mở cửa, liên hệ chia 2:1; lưới ảnh và sản phẩm 4 cột trong vùng chính. | `ImageFrame`, `Card`, `ButtonLink`. Khung xương giữ chỗ bìa và nội dung; lỗi showroom dưới tiêu đề; các danh sách sản phẩm, ảnh và lô có trạng thái trong từng khối. |
 | SCR-04 · Danh sách sản phẩm | Tiêu đề → tìm kiếm, lọc hộ và phân loại, sắp xếp xếp dọc → lưới 2 cột → phân trang.                                                                                           | Tìm kiếm và các bộ lọc cùng thanh; lưới 4 cột, phân trang dưới lưới.                                                                      | `Input`, `Select`, `Card`, `Pagination`. Trạng thái thay lưới dưới thanh tìm lọc.                                                                                    |

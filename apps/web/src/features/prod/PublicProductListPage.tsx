@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
+import { mediaName, mediaStyle, type MediaHandoff } from '../../shared/lib/viewTransition';
 import {
   Button,
   ButtonLink,
@@ -47,19 +48,25 @@ export function ProductCard({
   /** First cards of a page are above the fold: load their thumbnail at once (LCP). */
   priority?: boolean;
 }) {
+  const to = `${path}/${encodeURIComponent(product.id)}`;
+  const opening = useViewTransitionState(to);
   return (
     <Card as="li" interactive className="min-w-0 overflow-visible">
       <Link
-        to={`${path}/${encodeURIComponent(product.id)}`}
+        to={to}
+        viewTransition
+        state={{ media: product.thumbnail } satisfies MediaHandoff}
         className="block h-full min-h-touch overflow-hidden rounded-card"
       >
-        <ImageFrame
-          image={product.thumbnail}
-          alt={product.name}
-          variant="thumb"
-          ratio="1/1"
-          priority={priority}
-        />
+        <div style={mediaStyle(opening && mediaName('product', product.id))}>
+          <ImageFrame
+            image={product.thumbnail}
+            alt={product.name}
+            variant="thumb"
+            ratio="1/1"
+            priority={priority}
+          />
+        </div>
         <CardBody className="break-words sm:!p-3">
           <Heading className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
             {product.name}

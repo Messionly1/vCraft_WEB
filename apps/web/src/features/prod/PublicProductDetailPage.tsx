@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
+import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
 import {
   ButtonLink,
   Card,
@@ -21,19 +22,25 @@ import { canRequestQuoteFromProduct } from './productQuoteAction';
 const catalogPath = '/san-pham';
 const detailColumns = 'grid min-w-0 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]';
 
-function ProductGallery({ images, name }: Pick<Schemas['ProductPublic'], 'images' | 'name'>) {
+function ProductGallery({
+  id,
+  images,
+  name,
+}: Pick<Schemas['ProductPublic'], 'id' | 'images' | 'name'>) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
     <div className="grid min-w-0 content-start gap-3">
-      <ImageFrame
-        image={images[activeIndex]}
-        variant="medium"
-        alt={name}
-        ratio="4/3"
-        priority={activeIndex === 0}
-        className="rounded-card"
-      />
+      <div style={mediaStyle(mediaName('product', id))}>
+        <ImageFrame
+          image={images[activeIndex]}
+          variant="medium"
+          alt={name}
+          ratio="4/3"
+          priority={activeIndex === 0}
+          className="rounded-card"
+        />
+      </div>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Ảnh sản phẩm">
           {images.map((image, index) => (
@@ -74,7 +81,7 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
     <>
       <PageHeader title={name} className="pb-0" />
       <div className={detailColumns}>
-        <ProductGallery images={product.images} name={name} />
+        <ProductGallery id={product.id} images={product.images} name={name} />
         <Card padded className="grid min-w-0 content-start gap-4 break-words">
           <p className="text-ink-muted">{category.name}</p>
           <div>
@@ -156,6 +163,8 @@ export default function PublicProductDetailPage() {
     [productId],
   );
   const { resource, reload } = useLoad(loadProduct);
+  // The card the visitor came from hands over its thumbnail, so the image is there at once.
+  const media = handoffMedia(useLocation().state);
 
   if (
     resource.status === 'error' &&
@@ -183,7 +192,19 @@ export default function PublicProductDetailPage() {
           <Skeleton className="h-8 w-2/3" />
           <div className={detailColumns}>
             <div className="grid content-start gap-3">
-              <Skeleton className="aspect-[4/3] w-full rounded-card" />
+              <div style={mediaStyle(mediaName('product', productId))}>
+                {media ? (
+                  <ImageFrame
+                    image={media}
+                    variant="thumb"
+                    alt=""
+                    ratio="4/3"
+                    className="rounded-card"
+                  />
+                ) : (
+                  <Skeleton className="aspect-[4/3] w-full rounded-card" />
+                )}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {[0, 1, 2].map((item) => (
                   <Skeleton key={item} className="aspect-[4/3] w-16" />

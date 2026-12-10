@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Schemas } from '../../shared/api/client';
 
 import { Skeleton, SkeletonGrid, SkeletonText } from '../../shared/ui';
@@ -41,7 +42,14 @@ export function ShowroomTags({
   );
 }
 
-export function ShowroomSkeleton({ detail = false }: { detail?: boolean }) {
+export function ShowroomSkeleton({
+  detail = false,
+  cover,
+}: {
+  detail?: boolean;
+  /** Replaces the cover placeholder, e.g. with the image handed over by the card (detail only). */
+  cover?: ReactNode;
+}) {
   if (!detail) {
     return (
       <SkeletonGrid count={6} className={gridClass} mediaClassName="aspect-square">
@@ -54,7 +62,7 @@ export function ShowroomSkeleton({ detail = false }: { detail?: boolean }) {
     <div role="status" aria-label="Đang tải showroom" className="space-y-8">
       <div className="space-y-4">
         <Skeleton className="h-11 w-32" />
-        <Skeleton className="aspect-video rounded-card" />
+        {cover ?? <Skeleton className="aspect-video rounded-card" />}
         <SkeletonText lines={2} />
       </div>
       <div className={showroomColumns}>
