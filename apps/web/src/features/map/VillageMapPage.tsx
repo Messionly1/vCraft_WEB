@@ -155,7 +155,7 @@ export default function VillageMapPage() {
           </h1>
           <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
             Tìm xưởng đang mở cửa, xưởng đón khách tham quan, hoặc để vCraft dẫn bạn đi một vòng qua
-            các hộ làm quạt theo đường ngắn nhất.
+            các hộ làm quạt theo tuyến gợi ý.
           </p>
         </div>
         {workshops.resource.status === 'ready' && (
@@ -240,7 +240,8 @@ export default function VillageMapPage() {
                 {formatMinutes(tourMinutes(route))}
               </p>
               <p className="mt-1 text-sm text-paper-light/80">
-                Đi bộ qua các xưởng theo đường ngắn nhất từ đầu làng, mỗi xưởng dừng chừng 20 phút.
+                Đi bộ qua các xưởng theo tuyến gợi ý từ đầu làng (lần lượt tới xưởng gần nhất), mỗi
+                xưởng dừng chừng 20 phút.
               </p>
               {current ? (
                 <div className="mt-3 grid gap-2">

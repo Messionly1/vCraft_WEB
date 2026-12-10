@@ -10,8 +10,8 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.9 |
-| Ngày phát hành | 03/12/2026 |
+| Phiên bản | 1.10 |
+| Ngày phát hành | 10/12/2026 |
 | Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
@@ -40,6 +40,7 @@
 | 1.7 | 24/11/2026 | Trí | §12.1: seed tách 2 chế độ. `npm run seed` (demo) chỉ hiện các xưởng thật của làng (dữ liệu và ảnh ở `prisma/seed/assets/workshops/`, hiện có Quạt Chàng Sơn – Cô Tuấn và Xưởng Quạt Từ Tâm), tên sản phẩm khớp với ảnh. `npm run seed -- --perf` giữ nguyên số lượng của bảng §12.1 để đo NFR-01.1. Ảnh demo là ảnh thật của làng (nguồn ở `prisma/seed/assets/CREDITS.md`). Đóng OI-DES-06: `VILLAGE_CENTER_*` = 21.0346, 105.6054 (Đình Chàng Sơn). Không đổi hợp đồng |
 | 1.8 | 29/11/2026 | Huy | §12: ghi rõ ngoại lệ reseed `StatusHistory` chỉ cho fixture RFQ-12 ở database demo/test; AuditLog và trigger bất biến được giữ. Không đổi hợp đồng |
 | 1.9 | 03/12/2026 | Huy | §12.1: làm rõ profile perf gồm số lượng trong bảng cộng các xưởng thật; không đổi hợp đồng |
+| 1.10 | 10/12/2026 | Trí | Thêm ADR-16 (three.js cho khối "Cấu tạo chiếc quạt" ở trang chủ, PR #133), trạng thái Đề xuất, chờ cả nhóm duyệt vì là thư viện lớn ngoài stack đã chốt. Không đổi hợp đồng |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -829,7 +830,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | Bối cảnh | Trang chủ cần một mô hình quạt 3D tự xoay, xếp nếp thật, có ánh sáng và bóng đổ để giới thiệu cấu tạo quạt Chàng Sơn (nan tre, giấy bồi, tranh vẽ, đinh chốt). Bản dựng bằng CSS 3D chỉ có các mặt phẳng chồng lên nhau, trông phẳng và không tự nhiên |
 | Quyết định | Dùng **three.js 0.187** (WebGL) với `OrbitControls` và `RoomEnvironment` từ `three/examples`. Hình học nếp gấp và texture (canvas 2D) tự sinh trong code, không tải model hay ảnh ngoài. Toàn bộ nằm trong `features/home/fan3d/`; chunk chứa three.js chỉ được tải khi khối cách màn hình 400 px (`React.lazy` + `IntersectionObserver`), vòng render dừng khi khối ra khỏi màn hình |
 | Phương án bị loại | CSS 3D (không có khối, ánh sáng, bóng). `@react-three/fiber` / `drei` (thêm hai thư viện nữa, không cần cho một cảnh tĩnh). Model glTF dựng sẵn (phải có công cụ 3D, khó chỉnh nếp quạt theo thanh trượt) |
-| Hệ quả | Thêm khoảng 150 KB gzip vào một chunk riêng, không nằm trên đường tải hero nên không ảnh hưởng LCP trang chủ. Trình duyệt không có WebGL thấy dòng thông báo thay cho mô hình. Tắt hiệu ứng chuyển động trong hệ điều hành thì quạt không tự xoay, không chạy hoạt cảnh mở quạt |
+| Hệ quả | Thêm khoảng 160 KB gzip (Thắng đo khi gộp thử chuỗi PR) vào một chunk riêng (`FanStudio`), không nằm trên đường tải hero nên không ảnh hưởng LCP trang chủ. Trình duyệt không có WebGL thấy dòng thông báo thay cho mô hình. Tắt hiệu ứng chuyển động trong hệ điều hành thì quạt không tự xoay, không chạy hoạt cảnh mở quạt |
 
 ---
 

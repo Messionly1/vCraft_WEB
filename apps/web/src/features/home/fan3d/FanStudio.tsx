@@ -12,9 +12,9 @@ import {
   TASSELS,
   TITLE_MAX,
   designSummary,
-  saveDraft,
   type FanDesign,
 } from './design';
+import { saveDraft } from '../../../shared/lib/designDraft';
 import { FanScene } from './FanScene';
 import {
   LAYERS,
