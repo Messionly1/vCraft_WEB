@@ -47,7 +47,7 @@ export function ImagePicker({
       />
       <label
         htmlFor={field}
-        className="inline-block cursor-pointer rounded-md bg-paper-dark px-3 py-2 text-sm font-medium peer-focus-visible:outline"
+        className="inline-flex min-h-touch cursor-pointer items-center rounded-md bg-paper-dark px-3 py-2 text-sm font-medium peer-focus-visible:outline"
       >
         Chọn ảnh
       </label>

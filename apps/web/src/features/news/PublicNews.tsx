@@ -1,109 +1,171 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { NotFoundPage } from '../../shared/pages/ErrorPages';
-import {
-  Button,
-  Card,
-  CardBody,
-  EmptyState,
-  ErrorBanner,
-  ImageFrame,
-  PageHeader,
-  Pagination,
-  parsePageParam,
-  SkeletonGrid,
-} from '../../shared/ui';
+import { cn, EmptyState, ErrorBanner, Pagination, parsePageParam, SkeletonText } from '../../shared/ui';
 import { getNews, listNews, types } from './api';
+import {
+  LeadStory,
+  Masthead,
+  NewsListSkeleton,
+  ReadingFan,
+  RelatedStories,
+  ScrapbookPhotos,
+  StoryCard,
+} from './public/NewsParts';
+import { markRead, readIds, readingTime, splitParagraphs } from './public/newsText';
+
+const chipClass =
+  'min-h-touch rounded-pill border px-4 text-sm font-semibold transition-colors duration-fast';
 
 export function NewsList() {
   const [params, setParams] = useSearchParams();
   const type = params.get('type') as Schemas['NewsType'] | null;
   const page = parsePageParam(params.get('page'));
+  const front = !type && page === 1;
+  const read = useMemo(() => readIds(), []);
   const { resource, reload } = useLoad(
     useCallback(
       (signal: AbortSignal) => listNews({ type: type ?? undefined, page }, signal),
       [type, page],
     ),
   );
+  const items = resource.status === 'ready' ? resource.data.items : [];
+  const lead = front ? (items.find(({ isPinned }) => isPinned) ?? items[0]) : undefined;
+  const rest = lead ? items.filter((item) => item !== lead) : items;
   return (
-    <section className="mx-auto grid w-full max-w-page min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader title="Tin tức cộng đồng" />
-      <div aria-label="Lọc theo loại tin" className="flex flex-wrap gap-2">
-        {[['', 'Tất cả'], ...Object.entries(types)].map(([key, label]) => (
-          <Button
-            key={key}
-            aria-pressed={key === (type ?? '')}
-            variant={key === (type ?? '') ? 'primary' : 'secondary'}
-            onClick={() => setParams(key ? { type: key } : {})}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      {resource.status === 'loading' && <SkeletonGrid />}
+    <section className="mx-auto grid w-full max-w-page min-w-0 gap-8 px-4 py-6 sm:px-6 sm:py-10">
+      <Masthead />
+      <nav aria-label="Lọc theo loại tin" className="-mt-4 flex flex-wrap justify-center gap-2">
+        {[['', 'Tất cả'], ...Object.entries(types)].map(([key, label]) => {
+          const active = key === (type ?? '');
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={active}
+              onClick={() => setParams(key ? { type: key } : {})}
+              className={cn(
+                chipClass,
+                active
+                  ? 'border-ink bg-ink text-paper-light'
+                  : 'border-paper-edge bg-paper-light text-ink hover:border-ink',
+              )}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+      {resource.status === 'loading' && <NewsListSkeleton front={front} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && (
         <>
-          {resource.data.items.length === 0 && <EmptyState title="Chưa có tin tức" />}
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {resource.data.items.map((item) => (
-              <Card key={item.id} interactive>
-                <Link to={'/tin-tuc/' + item.id} className="block">
-                  <ImageFrame image={item.coverImage} alt={item.title} variant="thumb" />
-                  <CardBody>
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-                      {item.isPinned && (
-                        <span className="rounded-pill bg-brand-100 px-2 text-brand-dark">Ghim</span>
-                      )}
-                      {types[item.type]} · {formatDateTimeVN(item.publishedAt).slice(0, 10)}
-                    </div>
-                    <h2 className="mt-2 text-xl font-semibold">{item.title}</h2>
-                    <p className="mt-2 break-words text-ink-muted">{item.excerpt}</p>
-                  </CardBody>
-                </Link>
-              </Card>
-            ))}
-          </div>
+          {items.length === 0 && <EmptyState title="Chưa có tin tức" />}
+          {lead && <LeadStory item={lead} read={read.has(lead.id)} />}
+          {rest.length > 0 && (
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {rest.map((item) => (
+                <StoryCard key={item.id} item={item} read={read.has(item.id)} />
+              ))}
+            </div>
+          )}
           <Pagination meta={resource.data.meta} />
         </>
       )}
     </section>
   );
 }
+
+function useRelated(item: Schemas['NewsDetail'] | undefined) {
+  const [related, setRelated] = useState<Schemas['NewsListItem'][]>([]);
+  useEffect(() => {
+    setRelated([]);
+    if (!item) return;
+    const controller = new AbortController();
+    // After the article has painted: related stories never compete with it.
+    const timer = window.setTimeout(() => {
+      listNews({ type: item.type, page: 1 }, controller.signal)
+        .then((result) => setRelated(result.items.filter(({ id }) => id !== item.id).slice(0, 3)))
+        .catch(() => undefined);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [item]);
+  return related;
+}
+
 export function NewsDetail() {
   const { newsId = '' } = useParams();
   const { resource, reload } = useLoad(
     useCallback((signal: AbortSignal) => getNews(newsId, signal), [newsId]),
   );
-  if (resource.status === 'loading') return <SkeletonGrid count={1} />;
+  const item = resource.status === 'ready' ? resource.data : undefined;
+  const related = useRelated(item);
+  const [read] = useState(() => readIds());
+  const body = useRef<HTMLDivElement>(null);
+  const onDone = useCallback(() => markRead(newsId), [newsId]);
+
+  if (resource.status === 'loading')
+    return (
+      <div
+        role="status"
+        aria-label="Đang tải bài viết"
+        className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-10"
+      >
+        <SkeletonText lines={2} />
+        <SkeletonText lines={10} />
+      </div>
+    );
   if (resource.status === 'error')
     return resource.error instanceof ApiError && resource.error.status === 404 ? (
       <NotFoundPage />
     ) : (
       <ErrorBanner error={resource.error} onRetry={reload} />
     );
-  const item = resource.data;
+  const article = resource.data;
+  const { minutes, ribs } = readingTime(article.content);
+  const paragraphs = splitParagraphs(article.content);
   return (
-    <article className="mx-auto grid w-full max-w-3xl min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader
-        title={item.title}
-        description={types[item.type] + ' · ' + formatDateTimeVN(item.publishedAt).slice(0, 10)}
-      />
-      <p className="whitespace-pre-line break-words">{item.content}</p>
-      {item.images.map((image, index) => (
-        <a
-          key={image.id}
-          href={image.urls.large}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={'Xem ảnh lớn ' + (index + 1)}
-        >
-          <ImageFrame image={image} variant="medium" ratio="auto" alt={image.alt || item.title} />
-        </a>
-      ))}
+    <article className="mx-auto grid w-full max-w-3xl min-w-0 gap-8 px-4 py-6 sm:px-6 sm:py-10">
+      <header className="grid gap-3 border-b-4 border-double border-ink pb-6">
+        <nav aria-label="Đường dẫn" className="text-sm">
+          <Link to="/tin-tuc" className="font-semibold text-brand-dark hover:underline">
+            Tin làng
+          </Link>
+          <span className="text-ink-muted"> / {types[article.type]}</span>
+        </nav>
+        <h1 className="font-display text-3xl font-bold leading-tight text-ink sm:text-5xl">
+          {article.title}
+        </h1>
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
+          <span>{formatDateTimeVN(article.publishedAt).slice(0, 10)}</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Đọc trong {minutes} phút · bằng thời gian chẻ {ribs} nan quạt
+          </span>
+        </p>
+      </header>
+      <div ref={body} className="grid gap-5 text-lg leading-relaxed text-ink [max-width:68ch]">
+        {paragraphs.map((paragraph, index) => (
+          <p
+            key={index}
+            className={cn('whitespace-pre-line break-words', index === 0 && 'vc-dropcap')}
+          >
+            {paragraph}
+          </p>
+        ))}
+        <ScrapbookPhotos images={article.images} title={article.title} />
+        <p aria-hidden="true" className="text-center text-xl tracking-[0.6em] text-brand-light">
+          • • •
+        </p>
+      </div>
+      <RelatedStories items={related} read={read} />
+      <ReadingFan key={newsId} target={body} onDone={onDone} />
     </article>
   );
 }

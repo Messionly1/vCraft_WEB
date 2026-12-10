@@ -40,7 +40,7 @@ export default function NotificationsPage() {
               type="button"
               aria-pressed={unreadOnly === unread}
               onClick={() => setUnreadOnly(unread)}
-              className="rounded-md border border-brand px-3 py-1.5 text-brand-dark aria-pressed:bg-brand-dark aria-pressed:text-paper"
+              className="min-h-touch rounded-md border border-brand px-3 py-1.5 text-brand-dark aria-pressed:bg-brand-dark aria-pressed:text-paper"
             >
               {unread ? 'Chưa đọc' : 'Tất cả'}
             </button>

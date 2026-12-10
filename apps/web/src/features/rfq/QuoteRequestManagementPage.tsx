@@ -8,6 +8,10 @@ import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge, useCo
 import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, getQuoteRequestHistory, listRequestAllotments, listRequestBids } from './api';
 import { StatusHistoryList } from './StatusHistoryList';
 import { celebrate } from '../../shared/ui/celebrate';
+import { IncenseCountdown } from './visual/IncenseCountdown';
+import { RequestStatusFan } from './visual/RequestStatusFan';
+import { Envelope } from './visual/SealedEnvelopes';
+import { useUnsealed } from './visual/useUnsealed';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -15,6 +19,14 @@ type ManagementData = {
   allotments: Schemas['Allotment'][];
   history: Schemas['StatusHistoryItem'][];
 };
+
+function bidStatusText(status: Schemas['BidCompareRow']['status']): string {
+  if (status === 'SUBMITTED') return 'Đang gửi';
+  if (status === 'WITHDRAWN') return 'Đã rút';
+  if (status === 'ACCEPTED') return 'Đã chọn';
+  if (status === 'REJECTED') return 'Không được chọn';
+  return 'Không còn hiệu lực';
+}
 
 export default function QuoteRequestManagementPage() {
   const { requestId = '' } = useParams();
@@ -33,6 +45,7 @@ export default function QuoteRequestManagementPage() {
     return { request, bids: result.items, allotments: allotments.items, history: history.items };
   }, [requestId, sort]);
   const { resource, reload } = useLoad(load);
+  const unsealed = useUnsealed(resource.status === 'ready' ? resource.data.bids : undefined);
   const selected = useMemo(() => {
     if (resource.status !== 'ready') return [];
     return resource.data.bids.filter((bid) => selectedIds.has(bid.id) && bid.status === 'SUBMITTED');
@@ -131,6 +144,15 @@ export default function QuoteRequestManagementPage() {
               {resource.data.request.bidDeadline && <div><dt className="text-ink-muted">Hạn nhận báo giá</dt><dd className="font-semibold">{formatCalendarDate(resource.data.request.bidDeadline)}</dd></div>}
               <div><dt className="text-ink-muted">Báo giá hiện có</dt><dd className="font-semibold">{resource.data.bids.length}</dd></div>
             </dl>
+            <div className="grid items-center gap-5 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-[minmax(0,18rem)_1fr]">
+              <RequestStatusFan status={resource.data.request.status} />
+              {resource.data.request.bidDeadline && resource.data.request.isAcceptingBids ? (
+                <div className="grid gap-2">
+                  <p className="text-sm text-ink-muted">Thời gian còn nhận báo giá</p>
+                  <IncenseCountdown bidDeadline={resource.data.request.bidDeadline} postedAt={resource.data.request.postedAt} className="pl-4" />
+                </div>
+              ) : <span />}
+            </div>
           </Card>
 
           {resource.data.allotments.length > 0 && (
@@ -144,7 +166,7 @@ export default function QuoteRequestManagementPage() {
                       <StatusBadge kind="allotment" status={allotment.status} />
                     </div>
                     <p className="text-sm">Tiến độ: <strong>{allotment.progressPercent}%</strong> · Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
-                    {allotment.batches.length > 0 && <ul className="grid gap-1 text-sm">{allotment.batches.map((batch) => <li key={batch.id}><Link className="text-brand underline" to={batch.publicUrl}>Lô {batch.code} · {batch.productName}</Link></li>)}</ul>}
+                    {allotment.batches.length > 0 && <ul className="grid gap-1 text-sm">{allotment.batches.map((batch) => <li key={batch.id}><Link className="inline-flex min-h-touch items-center text-brand underline" to={batch.publicUrl}>Lô {batch.code} · {batch.productName}</Link></li>)}</ul>}
                     {allotment.progressUpdates.length > 0 && (
                       <div className="grid gap-1 text-sm text-ink-muted">
                         <p className="font-semibold text-ink">Lịch sử tiến độ</p>
@@ -179,28 +201,64 @@ export default function QuoteRequestManagementPage() {
                 <option value="total_amount">Thành tiền</option>
               </select>
             </label>
+            {unsealed.size > 0 && (
+              <p className="flex items-center gap-2 text-sm font-semibold text-accent-dark" role="status">
+                <Envelope className="h-5 w-7" broken />
+                Đã mở niêm phong {unsealed.size} báo giá mới. Chỉ bạn và hộ gửi báo giá xem được nội dung.
+              </p>
+            )}
             {resource.data.bids.length === 0 ? (
               <p className="rounded-control bg-paper-muted p-4 text-sm text-ink-muted">Chưa có báo giá nào.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* < 640 px: mỗi báo giá là một thẻ, ô chọn nằm trong label cao ≥ 44 px (NFR-14, issue #93) */}
+              <ul className="grid gap-3 sm:hidden">
+                {resource.data.bids.map((bid) => {
+                  const selectable = bid.status === 'SUBMITTED' && resource.data.request.status === 'BIDDING';
+                  return (
+                    <li key={bid.id} className={`grid gap-2 rounded-control border border-paper-edge p-3 text-sm ${bid.status === 'WITHDRAWN' ? 'text-ink-muted opacity-60' : ''}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                        <span className="min-w-0 break-words">{bid.artisan.slug ? <Link className="inline-flex min-h-touch items-center text-brand underline" to={`/showroom/${encodeURIComponent(bid.artisan.slug)}`}>{bid.artisan.name}</Link> : bid.artisan.name}</span>
+                        <span className="font-normal text-ink-muted">{bidStatusText(bid.status)}</span>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                        <dt className="text-ink-muted">Đơn giá</dt><dd>{formatVnd(bid.unitPrice)}</dd>
+                        <dt className="text-ink-muted">Số lượng nhận</dt><dd>{formatThousands(bid.quantity)} chiếc</dd>
+                        <dt className="text-ink-muted">Thành tiền</dt><dd>{formatVnd(bid.totalAmount)}</dd>
+                        <dt className="text-ink-muted">Ngày hoàn thành</dt><dd>{formatCalendarDate(bid.completionDate)}{bid.isLate && <span className="block text-xs text-accent">Trễ hạn giao</span>}</dd>
+                        <dt className="text-ink-muted">Phiên bản</dt><dd>{bid.currentVersion}</dd>
+                      </dl>
+                      <label className={`flex min-h-touch items-center gap-3 rounded-control border border-paper-edge px-3 font-semibold ${selectable ? 'cursor-pointer' : 'cursor-not-allowed text-ink-muted'}`}>
+                        <input className="h-5 w-5" type="checkbox" checked={selectedIds.has(bid.id)} disabled={!selectable} onChange={() => toggle(bid)} />
+                        Chọn báo giá của {bid.artisan.name}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[900px] border-collapse text-left text-sm">
                   <thead><tr className="border-b border-paper-edge text-ink-muted"><th className="p-3">Chọn</th><th className="p-3">Hộ</th><th className="p-3">Đơn giá</th><th className="p-3">Số lượng nhận</th><th className="p-3">Thành tiền</th><th className="p-3">Ngày hoàn thành</th><th className="p-3">Phiên bản</th><th className="p-3">Trạng thái</th></tr></thead>
                   <tbody>
-                    {resource.data.bids.map((bid) => (
-                      <tr key={bid.id} className={`border-b border-paper-edge align-top ${bid.status === 'WITHDRAWN' ? 'text-ink-muted opacity-60' : ''}`}>
-                        <td className="p-3"><input aria-label={`Chọn báo giá của ${bid.artisan.name}`} type="checkbox" checked={selectedIds.has(bid.id)} disabled={bid.status !== 'SUBMITTED' || resource.data.request.status !== 'BIDDING'} onChange={() => toggle(bid)} /></td>
-                        <td className="p-3 font-semibold">{bid.artisan.slug ? <Link className="text-brand underline" to={`/showroom/${encodeURIComponent(bid.artisan.slug)}`}>{bid.artisan.name}</Link> : bid.artisan.name}</td>
+                    {resource.data.bids.map((bid, index) => {
+                      const fresh = unsealed.has(`${bid.id}:${bid.currentVersion}`);
+                      return (
+                      <tr key={bid.id} style={fresh ? { ['--i' as string]: index } : undefined} className={`border-b border-paper-edge align-top ${bid.status === 'WITHDRAWN' ? 'text-ink-muted opacity-60' : ''} ${fresh ? 'vc-unseal' : ''}`}>
+                        <td className="p-1"><label className="flex min-h-touch min-w-touch cursor-pointer items-center justify-center"><input className="h-5 w-5" aria-label={`Chọn báo giá của ${bid.artisan.name}`} type="checkbox" checked={selectedIds.has(bid.id)} disabled={bid.status !== 'SUBMITTED' || resource.data.request.status !== 'BIDDING'} onChange={() => toggle(bid)} /></label></td>
+                        <td className="p-3 font-semibold">{fresh && <span aria-hidden="true" className="vc-unseal-seal" />}{bid.artisan.slug ? <Link className="inline-flex min-h-touch items-center text-brand underline" to={`/showroom/${encodeURIComponent(bid.artisan.slug)}`}>{bid.artisan.name}</Link> : bid.artisan.name}</td>
                         <td className="p-3">{formatVnd(bid.unitPrice)}</td>
                         <td className="p-3">{formatThousands(bid.quantity)} chiếc</td>
                         <td className="p-3">{formatVnd(bid.totalAmount)}</td>
                         <td className="p-3">{formatCalendarDate(bid.completionDate)}{bid.isLate && <span className="block text-xs text-accent">Trễ hạn giao</span>}</td>
                         <td className="p-3">{bid.currentVersion}</td>
-                        <td className="p-3">{bid.status === 'SUBMITTED' ? 'Đang gửi' : bid.status === 'WITHDRAWN' ? 'Đã rút' : bid.status === 'ACCEPTED' ? 'Đã chọn' : bid.status === 'REJECTED' ? 'Không được chọn' : 'Không còn hiệu lực'}</td>
+                        <td className="p-3">{bidStatusText(bid.status)}</td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+              </>
             )}
             {/* Thanh tổng và nút chốt chỉ có nghĩa khi còn nhận báo giá; sau chốt phần việc đã nằm ở khối trên */}
             {resource.data.request.status === 'BIDDING' && (

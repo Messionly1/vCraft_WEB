@@ -63,7 +63,7 @@ function Review({ id }: { id: string }) {
   return (
     <Page title="Chi tiết hồ sơ xét duyệt">
       <Link
-        className="inline-block text-brand-dark underline"
+        className="inline-flex min-h-touch items-center text-brand-dark underline"
         to={{ pathname: '/quan-tri/ho-so', search: location.state?.queueSearch ?? '' }}
       >
         Quay lại hàng chờ
