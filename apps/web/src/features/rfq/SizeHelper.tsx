@@ -3,13 +3,8 @@
 import { useState } from 'react';
 import { Button } from '../../shared/ui';
 import { SizePreview } from '../prod/size/SizePreview';
-import {
-  SIZE_MAX,
-  SIZE_MIN,
-  parseLengthCm,
-  sizeSentence,
-  withSizeSentence,
-} from '../prod/size/size';
+import { SIZE_MAX, SIZE_MIN, parseLengthCm, sizeSentence } from '../prod/size/size';
+import { describeWithSize } from './designDraftForm';
 
 export function SizeHelper({
   description,
@@ -26,6 +21,9 @@ export function SizeHelper({
     return Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(start)));
   });
   const applied = description.includes(sizeSentence(cm));
+  // Never cut the sentence to fit 5.000 characters: refuse and say why instead.
+  const next = applied ? null : describeWithSize(description, cm);
+  const tooLong = !applied && next === null;
 
   return (
     <details className="group rounded-control border border-paper-edge bg-paper-light">
@@ -53,11 +51,16 @@ export function SizeHelper({
           <Button
             type="button"
             variant="secondary"
-            disabled={applied}
-            onClick={() => onApply(withSizeSentence(description, cm))}
+            disabled={applied || tooLong}
+            onClick={() => next && onApply(next)}
           >
             {applied ? 'Đã ghi vào mô tả' : 'Ghi kích thước vào mô tả'}
           </Button>
+          {tooLong && (
+            <p className="text-sm text-ink-muted" role="status">
+              Mô tả đã gần 5.000 ký tự, chưa thêm được câu kích thước. Hãy rút gọn mô tả trước.
+            </p>
+          )}
         </div>
       </div>
     </details>

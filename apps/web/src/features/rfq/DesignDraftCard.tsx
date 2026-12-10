@@ -1,5 +1,5 @@
 // Mẫu quạt người mua vừa thiết kế ở trang chủ: hiện ảnh, cho đính kèm vào yêu cầu (RFQ_ATTACHMENT).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Schemas } from '../../shared/api/client';
 import { uploadMedia } from '../../shared/api/media';
 import { Button, ErrorBanner } from '../../shared/ui';
@@ -10,35 +10,70 @@ export function DesignDraftCard({
   canAttach,
   onAttached,
   onDismiss,
+  onUploadingChange,
 }: {
   draft: DesignDraft;
-  /** False when the five attachment slots are full. */
+  /** False when no attachment slot is free (counting files still uploading). */
   canAttach: boolean;
   onAttached: (media: Schemas['MediaInput'], image: Schemas['ImageRef']) => void;
   onDismiss: () => void;
+  /** The form blocks Save / Publish while this is true. */
+  onUploadingChange: (uploading: boolean) => void;
 }) {
   const [state, setState] = useState<'idle' | 'uploading' | 'done'>('idle');
   const [error, setError] = useState<unknown>();
+  const upload = useRef<AbortController | null>(null);
+
+  // Leaving the page cancels an upload in flight; its result must not reach a form that is gone.
+  useEffect(
+    () => () => {
+      upload.current?.abort();
+    },
+    [],
+  );
+
+  const setUploading = (value: boolean) => {
+    setState(value ? 'uploading' : 'idle');
+    onUploadingChange(value);
+  };
 
   const attach = async () => {
-    setState('uploading');
+    if (!canAttach || upload.current) return;
+    const controller = new AbortController();
+    upload.current = controller;
+    setUploading(true);
     setError(undefined);
     try {
       const [result] = await uploadMedia(
         [draftFile(draft)],
         'RFQ_ATTACHMENT',
         () => undefined,
-        new AbortController().signal,
+        controller.signal,
       );
+      // Dismissed (or unmounted) while uploading: drop the result.
+      if (controller.signal.aborted) return;
       const media = result?.ok ? result.media : undefined;
       if (!media?.image) throw result?.error ?? new Error('Không tải được ảnh mẫu.');
       onAttached({ mediaId: media.id, alt: 'Ảnh mẫu quạt thiết kế trên vCraft' }, media.image);
       clearDraft();
       setState('done');
+      onUploadingChange(false);
     } catch (caught) {
+      if (controller.signal.aborted) return;
       setError(caught);
-      setState('idle');
+      setUploading(false);
+    } finally {
+      if (upload.current === controller) upload.current = null;
     }
+  };
+
+  const dismiss = () => {
+    const pending = upload.current;
+    upload.current = null;
+    pending?.abort();
+    if (pending) onUploadingChange(false);
+    clearDraft();
+    onDismiss();
   };
 
   return (
@@ -74,15 +109,8 @@ export function DesignDraftCard({
             </Button>
           )}
           {state !== 'done' && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                clearDraft();
-                onDismiss();
-              }}
-            >
-              Bỏ mẫu
+            <Button type="button" variant="ghost" onClick={dismiss}>
+              {state === 'uploading' ? 'Hủy và bỏ mẫu' : 'Bỏ mẫu'}
             </Button>
           )}
         </div>

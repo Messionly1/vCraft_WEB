@@ -38,6 +38,13 @@ import {
 } from './requestForm';
 import { readDraft } from '../../shared/lib/designDraft';
 import { DesignDraftCard } from './DesignDraftCard';
+import {
+  attachmentIdsFor,
+  attachmentSlotsLeft,
+  canSaveRequest,
+  draftForNewRequest,
+  uploaderMax,
+} from './designDraftForm';
 import { SizeHelper } from './SizeHelper';
 
 type MediaInput = Schemas['MediaInput'];
@@ -144,7 +151,7 @@ function RequestForm({
   const [searchParams] = useSearchParams();
   // A fan designed on the home page (?mau=thiet-ke): its summary fills an empty description.
   const [draft, setDraft] = useState(() =>
-    !request && searchParams.get('mau') === 'thiet-ke' ? readDraft() : null,
+    draftForNewRequest(!request, searchParams.get('mau'), readDraft),
   );
   const [current, setCurrent] = useState(request);
   const [form, setForm] = useState(() => {
@@ -160,7 +167,10 @@ function RequestForm({
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps -- saved images only change with the request
   const initialImages = useMemo(() => [...savedImages, ...draftImages], [request, draftImages]);
-  const [uploading, setUploading] = useState(false);
+  const [uploaderUploading, setUploaderUploading] = useState(false);
+  const [uploaderInFlight, setUploaderInFlight] = useState(0);
+  const [draftUploading, setDraftUploading] = useState(false);
+  const uploading = uploaderUploading || draftUploading;
   const [saving, setSaving] = useState<RequestIntent>();
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>();
@@ -172,7 +182,7 @@ function RequestForm({
   }
 
   async function save(intent: RequestIntent) {
-    if (saving || uploading) return;
+    if (!canSaveRequest({ saving: Boolean(saving), uploaderUploading, draftUploading })) return;
     const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent);
     setFields(validation);
     if (Object.keys(validation).length) {
@@ -182,7 +192,11 @@ function RequestForm({
     setSaving(intent);
     setError(undefined);
     try {
-      const attachmentIds = [...fixedAttachmentIds, ...images.map(({ mediaId }) => mediaId)];
+      const attachmentIds = attachmentIdsFor(
+        fixedAttachmentIds,
+        images.map(({ mediaId }) => mediaId),
+      );
+      if (!attachmentIds) throw new Error('Chỉ đính kèm được tối đa 5 tệp. Hãy bỏ bớt tệp.');
       const saved = await saveQuoteRequest(
         current,
         form,
@@ -218,7 +232,15 @@ function RequestForm({
             {draft && (
               <DesignDraftCard
                 draft={draft}
-                canAttach={images.length + fixedAttachmentIds.length < 5}
+                canAttach={
+                  attachmentSlotsLeft({
+                    fixed: fixedAttachmentIds.length,
+                    images: images.length,
+                    uploading: uploaderInFlight,
+                    draftUploading,
+                  }) > 0
+                }
+                onUploadingChange={setDraftUploading}
                 onAttached={(media, image) => {
                   setDraftImages((previous) => [...previous, image]);
                   setImages((previous) => [...previous, media]);
@@ -288,7 +310,7 @@ function RequestForm({
             <SizeHelper
               description={form.description}
               referenceDimensions={initialProduct?.dimensions}
-              onApply={(text) => update('description', text.slice(0, 5000))}
+              onApply={(text) => update('description', text)}
             />
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">Công đoạn cần gia công</legend>
@@ -353,9 +375,10 @@ function RequestForm({
               context="RFQ_ATTACHMENT"
               value={images}
               initialImages={initialImages}
-              onUploadingChange={setUploading}
+              onUploadingChange={setUploaderUploading}
+              onStateChange={({ uploading: inFlight }) => setUploaderInFlight(inFlight)}
               onChange={setImages}
-              max={Math.max(0, 5 - fixedAttachmentIds.length)}
+              max={uploaderMax(fixedAttachmentIds.length, draftUploading)}
               accept="image/jpeg,image/png,image/webp,application/pdf"
               label="Tệp đính kèm"
               hint="Tối đa 5 tệp ảnh hoặc PDF, mỗi tệp tối đa 10 MB."
