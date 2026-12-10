@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
-import { Button, Card, CardBody, ErrorBanner, FormField, PageHeader, SkeletonGrid, StatusBadge, statusInfo } from '../../shared/ui';
+import { Button, Card, CardBody, ErrorBanner, FormField, PageHeader, SkeletonGrid, StatusBadge, statusInfo, useConfirm } from '../../shared/ui';
 import { StatusHistoryList } from './StatusHistoryList';
 import { adminCancelQuoteRequest, adminGetClosedRequestBids, adminListBidMessages, getQuoteRequest, getQuoteRequestHistory } from './api';
 
@@ -30,6 +30,7 @@ export default function AdminRequestDetailPage() {
     return { request, history: await historyPromise };
   }, [requestId]);
   const { resource, reload } = useLoad(load);
+  const askConfirm = useConfirm();
   const [reason, setReason] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -38,6 +39,8 @@ export default function AdminRequestDetailPage() {
 
   async function cancel() {
     if (pending || reason.trim().length < 10) return;
+    // Cancelling hides the request from the floor for good: ask first, like every other destructive action.
+    if (!await askConfirm({ message: 'Hủy yêu cầu này vì vi phạm? Buyer và các xưởng đã báo giá sẽ nhận thông báo kèm lý do.', confirmLabel: 'Hủy yêu cầu', tone: 'danger' })) return;
     setPending(true); setError(undefined);
     try { await adminCancelQuoteRequest(requestId, reason.trim()); reload(); }
     catch (caught) { setError(caught); }
