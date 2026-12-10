@@ -63,6 +63,7 @@ export function AppLayout() {
             </ul>
           </nav>
           <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
+            <SoundToggle placement="inline" />
             {status === 'authenticated' && user ? (
               <>
                 <NotificationBell key={user.id} />

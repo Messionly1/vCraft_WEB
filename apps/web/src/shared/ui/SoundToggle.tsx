@@ -7,11 +7,16 @@ import { cn } from './cn';
  * Corner switch for every sound of the site (fan rustle, walk chimes, village soundscape).
  * Off by default. When it was left on, the soundscape waits for the first tap or key press,
  * because browsers block sound that starts by itself.
+ *
+ * `floating` (from sm up) sits in the bottom-left corner and owns the soundscape; `inline`
+ * (phones) sits in the header, where a floating pill would cover the page's content.
  */
-export function SoundToggle() {
+export function SoundToggle({ placement = 'floating' }: { placement?: 'floating' | 'inline' }) {
   const [on, toggle] = useSoundSetting();
+  const floating = placement === 'floating';
 
   useEffect(() => {
+    if (!floating) return;
     if (!on) {
       stopAmbience();
       return;
@@ -23,7 +28,7 @@ export function SoundToggle() {
       window.removeEventListener('pointerdown', start);
       window.removeEventListener('keydown', start);
     };
-  }, [on]);
+  }, [on, floating]);
 
   return (
     <button
@@ -40,10 +45,17 @@ export function SoundToggle() {
         }
       }}
       className={cn(
-        'group fixed bottom-4 left-4 z-40 [body:has([data-dock-bar])_&]:bottom-[5.5rem] lg:[body:has([data-dock-bar])_&]:bottom-4 inline-flex min-h-touch min-w-touch items-center gap-2 rounded-pill border px-3 text-sm font-medium shadow-raised backdrop-blur transition-colors duration-fast print:hidden',
-        on
-          ? 'border-brand-dark bg-brand-dark/95 text-paper-light'
-          : 'border-paper-edge bg-paper-light/95 text-ink hover:border-brand',
+        'group min-h-touch min-w-touch items-center justify-center gap-2 rounded-pill text-sm font-medium transition-colors duration-fast print:hidden',
+        floating
+          ? 'fixed bottom-4 left-4 z-40 hidden border px-3 shadow-raised backdrop-blur sm:inline-flex [body:has([data-dock-bar])_&]:bottom-[5.5rem] lg:[body:has([data-dock-bar])_&]:bottom-4'
+          : 'inline-flex sm:hidden',
+        !floating
+          ? on
+            ? 'text-brand-dark'
+            : 'text-ink-muted'
+          : on
+            ? 'border-brand-dark bg-brand-dark/95 text-paper-light'
+            : 'border-paper-edge bg-paper-light/95 text-ink hover:border-brand',
       )}
     >
       <span aria-hidden="true" className="flex h-5 items-end gap-[3px]">
@@ -58,7 +70,7 @@ export function SoundToggle() {
           />
         ))}
       </span>
-      <span className="max-sm:sr-only">Âm thanh làng</span>
+      {floating && <span>Âm thanh làng</span>}
     </button>
   );
 }
