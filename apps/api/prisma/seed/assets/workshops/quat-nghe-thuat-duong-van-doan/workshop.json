@@ -24,7 +24,8 @@
     {
       "name": "Kỷ lục chiếc quạt gỗ lớn nhất Việt Nam (rộng 9 m, cao 4,5 m)",
       "issuer": "Kỷ lục Việt Nam",
-      "issuedYear": 2009
+      "issuedYear": 2009,
+      "image": "workshops/quat-nghe-thuat-duong-van-doan/gallery/03-quat-ky-luc.jpg"
     }
   ],
   "gallery": [
@@ -42,9 +43,7 @@
       "referencePrice": 3500000,
       "featured": true,
       "description": "Quạt trang trí cỡ lớn, nghệ nhân vẽ tay tranh thủy mặc núi non trực tiếp lên mặt quạt.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg"]
     },
     {
       "key": "song-nuoc",
@@ -55,9 +54,7 @@
       "referencePrice": 2500000,
       "featured": true,
       "description": "Quạt trang trí vẽ sơn dầu cảnh sông nước, thuyền và làng quê bình dị.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg"]
     },
     {
       "key": "rong-phuong",
@@ -67,9 +64,7 @@
       "dimensions": "Đường kính hơn 1 m",
       "referencePrice": 2500000,
       "description": "Quạt trang trí cỡ lớn vẽ rồng trên nền vàng, viền họa tiết truyền thống.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg"]
     }
   ],
   "batches": []

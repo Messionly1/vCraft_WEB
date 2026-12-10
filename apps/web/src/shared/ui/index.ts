@@ -25,6 +25,7 @@ export { PageHeader } from './PageHeader';
 export type { Crumb } from './PageHeader';
 export { cn } from './cn';
 export { ImageFrame } from './ImageFrame';
+export { Lightbox } from './Lightbox';
 export type { ImageFrameProps } from './ImageFrame';
 export { ProtectedImage } from './ProtectedImage';
 export type { ProtectedImageProps } from './ProtectedImage';

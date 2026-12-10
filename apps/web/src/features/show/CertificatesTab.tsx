@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { z } from 'zod';
 import type { Schemas } from '../../shared/api/client';
-import { Button, EmptyState, ErrorBanner, FormField, ImageFrame, Input, useConfirm } from '../../shared/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorBanner,
+  FormField,
+  ImageFrame,
+  Input,
+  useConfirm,
+} from '../../shared/ui';
 import {
   addShowroomCertificate,
   deleteShowroomCertificate,
@@ -142,7 +150,14 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
   }
 
   async function remove(certificate: Certificate) {
-    if (!await askConfirm({ message: `Xóa chứng nhận “${certificate.name}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
+    if (
+      !(await askConfirm({
+        message: `Xóa chứng nhận “${certificate.name}”?`,
+        confirmLabel: 'Xóa',
+        tone: 'danger',
+      }))
+    )
+      return;
     setNotice(undefined);
     void actions.submit(
       async () => {
@@ -197,6 +212,7 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
               alt={certificate.name}
               variant="thumb"
               ratio="1/1"
+              fit="contain"
               className="w-28"
             />
             <div className="grid min-w-0 content-start gap-2">

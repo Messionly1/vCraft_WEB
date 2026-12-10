@@ -6,7 +6,12 @@ import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
 import { distanceKm } from '../../src/modules/show/show.geo';
 import { slugify } from '../../src/modules/show/show.slug';
 import { CATEGORIES, STAGES } from './prod.seed';
-import { ASSET_DIR, loadWorkshops, RETIRED_WORKSHOPS } from './seed.workshops';
+import {
+  ASSET_DIR,
+  DEMO_CERTIFICATE_IMAGES,
+  loadWorkshops,
+  RETIRED_WORKSHOPS,
+} from './seed.workshops';
 
 export const DEMO_SEED = 3306;
 const DAY_MS = 86_400_000;
@@ -237,6 +242,7 @@ export function buildShowrooms(seed: number, asOf: Date, village: Village) {
         name: certificate,
         issuer: 'Ban tổ chức hội nghề thủ công (demo)',
         issuedYear: asOf.getUTCFullYear() - position - 1,
+        imageId: workshopImageId(DEMO_CERTIFICATE_IMAGES[position]!) as string | null,
       })),
     };
   });
@@ -464,7 +470,10 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
         portraitImageId: portrait ? workshopImageId(portrait) : null,
         sortOrder,
       })),
-      certificates: workshop.certificates,
+      certificates: workshop.certificates.map(({ image, ...certificate }) => ({
+        ...certificate,
+        imageId: image ? workshopImageId(image) : null,
+      })),
     });
 
     const productIds = new Map<string, string>();

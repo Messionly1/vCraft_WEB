@@ -8,6 +8,11 @@ export interface ImageFrameProps {
   image?: Schemas['ImageRef'] | null;
   variant?: 'thumb' | 'medium' | 'large';
   ratio?: '1/1' | '4/3' | '3/2' | '16/9' | 'auto';
+  /**
+   * `cover` (mặc định) cắt ảnh cho kín khung. `contain` hiện trọn ảnh, phần thừa phủ bằng chính ảnh làm mờ:
+   * dùng cho ảnh sản phẩm, chứng nhận, nơi ảnh ngang 2:1 trong khung vuông bị cắt mất nửa.
+   */
+  fit?: 'cover' | 'contain';
   alt: string;
   priority?: boolean;
   /** Chỉ cho `variant="large"`: bề rộng hiển thị để màn hẹp tự chọn bản medium (mặc định 100vw). */
@@ -106,6 +111,13 @@ export function sharpVariant(
   return 'large';
 }
 
+/** Kích thước ảnh khi nằm trọn trong khung (`object-contain`). */
+export function containSize(frame: Size, image: Partial<Size>): Size {
+  if (!image.width || !image.height) return frame;
+  const scale = Math.min(frame.width / image.width, frame.height / image.height);
+  return { width: image.width * scale, height: image.height * scale };
+}
+
 /**
  * Bề rộng ảnh (CSS px) cần có để phủ kín khung với `object-cover`: ảnh ngang hơn khung bị cắt hai bên,
  * nên cần rộng hơn khung. Dùng làm `sizes` để trình duyệt chọn đúng bản trong `srcSet`.
@@ -121,12 +133,14 @@ function FramePicture({
   alt,
   priority,
   sizes,
+  fit,
 }: {
   image: Schemas['ImageRef'];
   variant: 'thumb' | 'medium' | 'large';
   alt: string;
   priority: boolean;
   sizes?: string;
+  fit: 'cover' | 'contain';
 }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [anchor, inView] = useNearViewport(priority || image.isPrivate);
@@ -141,9 +155,11 @@ function FramePicture({
   }, [measures, inView, frame, anchor]);
   if (status === 'error') return <ImageFallback />;
 
+  // Ảnh nằm trọn trong khung chỉ cần đủ nét cho phần ảnh hiện ra, không phải cả khung.
+  const target = frame !== null && fit === 'contain' ? containSize(frame, image) : frame;
   const shown =
-    measures && frame !== null && variant !== 'large'
-      ? sharpVariant(variant, frame, image, window.devicePixelRatio)
+    measures && target !== null && variant !== 'large'
+      ? sharpVariant(variant, target, image, window.devicePixelRatio)
       : variant;
   // Bản large 1.600 px chỉ cần khi khung đủ rộng; màn hẹp lấy medium 800 px (NFR-02.5).
   const srcSet =
@@ -152,7 +168,10 @@ function FramePicture({
           // Bề rộng thật của từng bản (ảnh dọc hẹp hơn cạnh dài), để trình duyệt chọn đúng.
           srcSet: `${image.urls.medium} ${Math.round(variantSize('medium', image).width)}w, ${image.urls.large} ${Math.round(variantSize('large', image).width)}w`,
           // Đã đo khung thì khai đúng bề rộng cần (ảnh 16:9 trong khung 4:3 cần rộng hơn khung).
-          sizes: frame !== null ? `${coverWidth(frame, image)}px` : (sizes ?? '100vw'),
+          sizes:
+            target !== null
+              ? `${fit === 'contain' ? Math.ceil(target.width) : coverWidth(target, image)}px`
+              : (sizes ?? '100vw'),
         }
       : undefined;
   // Không có IntersectionObserver (render tĩnh, môi trường cũ): không đo được, dùng bản trang chọn.
@@ -164,7 +183,8 @@ function FramePicture({
     width: image.width,
     height: image.height,
     className: cn(
-      'h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-base',
+      'relative h-full w-full motion-safe:transition-opacity motion-safe:duration-base',
+      fit === 'contain' ? 'object-contain' : 'object-cover',
       status === 'loaded' ? 'opacity-100' : 'opacity-0',
     ),
     onLoad: () => setStatus('loaded'),
@@ -175,6 +195,16 @@ function FramePicture({
     <>
       {status === 'loading' && <Skeleton className="absolute inset-0 rounded-none" />}
       <div ref={anchor} className="absolute inset-0">
+        {fit === 'contain' && status === 'loaded' && !image.isPrivate && (
+          // Nền: chính ảnh bản thumb (đã có trong cache), phóng to và làm mờ để lấp hai bên.
+          <img
+            src={image.urls.thumb}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
+          />
+        )}
         {image.isPrivate ? (
           <ProtectedImage {...imageProps} priority={priority} />
         ) : !inView || !ready ? null : (
@@ -199,6 +229,7 @@ export function ImageFrame({
   alt,
   priority = false,
   sizes,
+  fit = 'cover',
   className,
 }: ImageFrameProps) {
   const size =
@@ -224,6 +255,7 @@ export function ImageFrame({
           alt={alt}
           priority={priority}
           sizes={sizes}
+          fit={fit}
         />
       ) : (
         <ImageFallback />

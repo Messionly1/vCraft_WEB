@@ -56,11 +56,19 @@ export type Workshop = {
   hours: Hours[];
   /** `portrait`: ảnh chân dung, tương đối với thư mục assets/. */
   artisans: Array<{ name: string; bio: string; portrait?: string }>;
-  certificates: Array<{ name: string; issuer: string; issuedYear: number }>;
+  /** `image`: ảnh giấy chứng nhận, tương đối với thư mục assets/. */
+  certificates: Array<{ name: string; issuer: string; issuedYear: number; image?: string }>;
   gallery: string[];
   products: WorkshopProduct[];
   batches: WorkshopBatch[];
 };
+
+/** Ảnh minh họa giấy chứng nhận cho các hộ sinh tự động, theo thứ tự chứng nhận demo trong seed.data.ts. */
+export const DEMO_CERTIFICATE_IMAGES = [
+  'certificates/demo-1.jpg',
+  'certificates/demo-2.jpg',
+  'certificates/demo-3.jpg',
+];
 
 let cache: Workshop[] | undefined;
 
@@ -88,10 +96,12 @@ export function workshopImages(workshops = loadWorkshops()) {
   for (const workshop of workshops) {
     workshop.gallery.forEach((file) => add(file, 'SHOWROOM'));
     workshop.artisans.forEach(({ portrait }) => portrait && add(portrait, 'SHOWROOM'));
+    workshop.certificates.forEach(({ image }) => image && add(image, 'SHOWROOM'));
     workshop.products.forEach(({ images }) => images.forEach((file) => add(file, 'PRODUCT')));
     workshop.batches.forEach(({ milestones }) =>
       milestones.forEach(({ images }) => images.forEach((file) => add(file, 'MILESTONE'))),
     );
   }
+  DEMO_CERTIFICATE_IMAGES.forEach((file) => add(file, 'SHOWROOM'));
   return [...seen.values()];
 }

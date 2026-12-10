@@ -59,7 +59,13 @@ export function ProductCard({
         className="block h-full min-h-touch overflow-hidden rounded-card"
       >
         <div style={mediaStyle(opening && mediaName('product', product.id))}>
-          <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
+          <ImageFrame
+            image={product.thumbnail}
+            alt={product.name}
+            variant="thumb"
+            ratio="1/1"
+            fit="contain"
+          />
         </div>
         <CardBody className="break-words sm:!p-3">
           <Heading className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
