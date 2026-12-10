@@ -11,7 +11,7 @@
 - Deadline **14/12/2026**, demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
-## 2. Trạng thái hiện tại (cập nhật: 03/12/2026)
+## 2. Trạng thái hiện tại (cập nhật: 09/12/2026)
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -20,11 +20,11 @@
 | `docs/05-ui-spec.md` | v0.5: §1 bảng route; §2 design token, logo / họa tiết; §3 thành phần `shared/ui` (gồm `useConfirm`, #103); §4 bố cục màn hình chính; §5 quy tắc responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
 | Code | Trên `main`: SYS-01 … 08 (SYS-08 kịch bản demo K1–K8, #102), AUTH-01 … 04, ADM-01 … 08, NTF-01 … 03, NEWS-01, MAP-01; SHOW-01 … 05, PROD-01 … 04, BATCH-01, 02, 04, QR-01, 02, MEDIA-01 … 05, 07 (MEDIA-06 đã đo cục bộ và qua tunnel HTTPS #117, chờ đo lại trên VPS); RFQ-01 … 14, BID-01 … 06. Seed demo và các ca hồi quy RFQ/BID đã merge ở #111 … #114, #116. CI chạy migrate và integration test trên PostgreSQL. |
-| PR (03/12) | **Đã merge:** #1 … #43, #45 … #85, #88 … #90, #92, #94 … #104, #108 … #120. **Đã đóng:** #44, #91, #105 … #107 (thay bởi #111). **Nên sửa (ghi từ #85):** `adm.invalidatePublicCaches` chưa xóa `cache:rfq:guest:*` khi khóa hộ (sàn Guest giữ `bidCount` cũ tối đa 30 giây); nit #74: kết quả `/home` thiếu một phần vẫn gửi `max-age=30`; ~~nit #103: `useConfirm` gọi `resolve` trong hàm cập nhật của `setOpen`~~ (đã sửa ở #119). |
+| PR (03/12) | **Đã merge:** #1 … #43, #45 … #85, #88 … #90, #92, #94 … #104, #108 … #120. **Đã đóng:** #44, #91, #105 … #107 (thay bởi #111). **Đang mở:** #122 (prefetch, đã approve, chờ CI), #124 (sửa 2 mục "Nên sửa" ghi từ #85 và nit #74). |
 | Seed demo | 4 xưởng thật (#81), dữ liệu nghệ nhân và ảnh thực tế bổ sung ở #109, #110, lô K2 có 9 mốc × 2 ảnh. Dữ liệu ở `apps/api/prisma/seed/assets/workshops/<slug>/workshop.json`, nguồn ảnh ở `assets/CREDITS.md`. Tin tức đã có seed (#99, #109); K7 dùng xưởng `xuong-quat-hoa-an` (#104, #109). Seed RFQ/BID phục vụ demo đã vào `main` (#111, #113). `npm run seed -w apps/api -- --perf` tạo 50 hộ và 500 sản phẩm để đo NFR-01.1; từ #116 (03/12) profile perf nạp kèm các xưởng fixture nên chạy được trên DB trống. |
 | Tiến độ task (03/12) | **Trí:** đã đối chiếu route phần M3, rà MEDIA-07, chạy K1/K2 cục bộ; đo MEDIA-06 qua tunnel HTTPS và quét QR in 2 cm bằng 2 iPhone + 1 Android đạt (#117). Nhóm tạm dùng quick tunnel thay VPS (03/12, đang test): link đổi thì in lại QR bằng `tools/demo/print-qr.mjs` (#120). Bấm giờ quét QR (iPhone, Chrome): 5,0 s khi Chrome tắt, 4,1 s khi Chrome mở sẵn, đều vượt 3 s; tải trang chỉ 2,1 / 1,8 s, phần còn lại là iOS chuyển sang Chrome. Upload NFR-03.1 chốt dùng số đo trên máy Trí ngày 02/12 (0,84 / 3,33 s). **Huy:** RFQ-10, 12–14, BID-04, 05 đã merge; lỗi seed RFQ với `--perf` đã sửa ở #116. **Thắng:** SYS-08 đã merge (#102), còn triển khai thật SYS-09; tạm có HTTPS qua quick tunnel trên laptop Thắng (xem §8 03/12). **M1, M2 đạt** (Huy chạy K3 Draft → Delivered ngày 28/11). Còn đối chiếu M3 toàn nhóm ngày 05/12 và chạy thử đủ K1–K8. |
 | Code của Thắng | Sprint 1 đã merge hết (#7 … #15, #42). Sprint 2: NEWS-01 #69, MAP-01 #70, AUTH-04 #71, NTF-03 #72, ADM-04 #73 (gồm ADM-06, 07), ADM-05 #75, SHOW-05 #74, cấu hình SYS-09 #95 đã merge. Sprint 3: SYS-05 #98, SYS-06 #99, SYS-07 #100, ADM-08 #101, SYS-08 #102 đã merge. Chốt VPS và tên miền trước 05/12 (RISK-08), chạy HTTPS và kiểm tra QR bằng hai điện thoại trước 10/12. |
-| Sprint hiện tại | Sprint 2 (29/11–05/12) |
+| Sprint hiện tại | Sprint 3 (06–12/12). M4 (quét QR trên bản triển khai) hạn 10/12, M5 diễn tập 12/12, 13/12 đóng băng code |
 
 ## 3. Lịch
 
@@ -96,6 +96,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 09/12 | Trí | #122 (prefetch) gộp `main`, giải conflict `media-06.md` theo comment của Thắng. #124 sửa 2 mục "Nên sửa": khóa / mở khóa hộ xóa `cache:rfq:guest:*`, `/home` thiếu khối gửi `no-store` (nit #74); test home + ADM 15/15. Rà §9: #57 … #60 đã sửa trong code. |
 | 03/12 | Trí | **K2 bấm giờ (video iPhone, Chrome đang tắt, Wi-Fi):** nhận mã → thấy tên hộ và tóm tắt 5,0 s, vượt 3 s của NFR-01.2; tải trang chỉ 2,1 s, 2,9 s còn lại là iOS chuyển ứng dụng và Chrome khởi động. Lần 2 Chrome mở sẵn: 4,1 s, tải trang 1,8 s, 2,3 s là iOS chuyển sang Chrome. |
 | 03/12 | Trí | **Quick tunnel thay VPS (tạm, Thắng):** link `*.trycloudflare.com` đổi mỗi lần khởi động lại tunnel, nên #120 thêm `tools/demo/print-qr.mjs` tạo trang in QR K2 từ URL mới (báo lỗi nếu API chưa đặt `PUBLIC_BASE_URL`). #119 sửa nit #103 (`useConfirm`). |
 | 03/12 | Trí | **MEDIA-06 qua tunnel HTTPS (#117, laptop Thắng):** 6 trang công khai, 3 lượt 4G, nội dung chính và ảnh bìa đều ≤ 3 s theo trung vị; lần chậm 3,4–4,8 s rơi vào lần chạy đầu do tunnel. LCP SCR-04 / SCR-06 khoảng 3,0–3,4 s, theo dõi khi lên VPS. |
@@ -188,7 +189,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ~~TASK-SYS-07: khung chung test phân quyền~~ → #51. Ô P34: không cần sửa, SRS §6.1 đã ghi "Theo ngữ cảnh ở FR-MEDIA-01".
 - ~~TASK-SYS-09: `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`~~ → #95.
 - NTF-03 (rà phát thông báo, 24/11): kiểm lại danh sách NTF đã phát sau khi #83, #85 merge.
-- ADM-05: `lockUser` hủy phiên **sau** commit (`auth.revokeSessions`) thay vì trong transaction như design §5 A6; trạng thái LOCKED đã chặn mọi request ngay. Sau #85: xóa cache Guest của các yêu cầu bị rút báo giá sau commit của `lockUser` (Thắng).
+- ADM-05: `lockUser` hủy phiên **sau** commit (`auth.revokeSessions`) thay vì trong transaction như design §5 A6; trạng thái LOCKED đã chặn mọi request ngay. ~~Sau #85: xóa cache Guest của các yêu cầu bị rút báo giá sau commit của `lockUser`~~ (#124). Hủy phiên sau commit được giữ: LOCKED chặn mọi request, và Redis không được gọi trong callback `withTx`.
 
 **Nhỏ, chưa sửa (đã approve)**: ~~#18, #21, #36~~ xong ở #46 (#18 giữ `ERR-PROD-05`, Trí giải thích FR-PROD-09 đã hủy).
 
@@ -201,10 +202,10 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 **RFQ / BID (Huy)**: #23, #24, #43 đã sửa hết, approve 23/11. Còn mở:
 - #43 (nhỏ): hủy nháp ra `ERR-RFQ-15` vì `cancelQuoteRequest` chưa có `ERR-RFQ-06`; NTF-08 viết cứng; `withRequestAndUserLock` lặp phần hết hạn của `withRequestLock`.
-- #57: đã sửa thông báo `ERR-BID-09`, nguồn mã lỗi và cách xử lý lỗi `showroomRef`. Review 24/11 của Trí yêu cầu bổ sung quyền ADMIN đọc ảnh mẫu sau khi yêu cầu đóng, và kiểm tra lại trạng thái Artisan trong transaction sửa / rút báo giá.
-- #58: form không đọc `?referenceProductId=` (CTA #33); ô chọn sản phẩm chỉ có trang 1 `/products`, khi sửa thì sản phẩm cũ có thể không hiện; chưa kiểm trên trình duyệt.
-- #59: `acceptBids` phải dùng `withRequestAndUserLock`; tách kiểm Submitted (3) trước phiên bản (4); `details.bids` dùng mapper `BidCompareRow` thật.
-- #60: `lockedAllotment` cũng khóa `User` trước; đổi sang `batch.lockBatchForShowroom` (#62); `invalidateGuestReads` sau ST-10 / ST-11; Buyer thấy mọi `progressUpdates` (FR-RFQ-16).
+- ~~#57: đã sửa thông báo `ERR-BID-09`, nguồn mã lỗi và cách xử lý lỗi `showroomRef`. Review 24/11 của Trí yêu cầu bổ sung quyền ADMIN đọc ảnh mẫu sau khi yêu cầu đóng, và kiểm tra lại trạng thái Artisan trong transaction sửa / rút báo giá.~~ (đã sửa trong code, kiểm 09/12)
+- ~~#58: form không đọc `?referenceProductId=` (CTA #33); ô chọn sản phẩm chỉ có trang 1 `/products`, khi sửa thì sản phẩm cũ có thể không hiện; chưa kiểm trên trình duyệt.~~ (đã sửa trong code, kiểm 09/12)
+- ~~#59: `acceptBids` phải dùng `withRequestAndUserLock`; tách kiểm Submitted (3) trước phiên bản (4); `details.bids` dùng mapper `BidCompareRow` thật.~~ (đã sửa trong code, kiểm 09/12)
+- ~~#60: `lockedAllotment` cũng khóa `User` trước; đổi sang `batch.lockBatchForShowroom` (#62); `invalidateGuestReads` sau ST-10 / ST-11; Buyer thấy mọi `progressUpdates` (FR-RFQ-16).~~ (đã sửa trong code, kiểm 09/12)
 - #61 (không chặn): lọc ứng viên sát điều kiện thật (BIDDING chỉ khi quá hạn 7 ngày hoặc không còn Submitted); `try/catch` từng dòng.
 
 **Ghi lại cho lần sửa hợp đồng tới (PR `contract:`)**: `cancelQuoteRequest` thêm `ERR-RFQ-06`; `unlinkAllotmentBatch` thêm `ERR-RFQ-19`; mô tả `listRequestBids` ghi Artisan / Admin nhận ERR-RFQ-15, nhưng `x-roles: [BUYER]` + design §4.2 cho ERR-AUTH-03 (code theo design). SRS §6.1 lệch `x-roles` (test SYS-07 theo `x-roles`, sửa SRS lần tới): P08 Admin ✖ nhưng `registerBuyer` / `registerArtisan` không khai báo 403 (test: không tạo được tài khoản ADMIN qua đăng ký); P10 Artisan Đã duyệt ✖ nhưng `getMyArtisanProfile` cho phép.
