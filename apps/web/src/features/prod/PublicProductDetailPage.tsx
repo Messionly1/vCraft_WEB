@@ -98,7 +98,7 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
 
   return (
     <>
-      <PageHeader title={name} className="pb-0" />
+      <PageHeader eyebrow="Làng quạt Chàng Sơn" title={name} className="pb-0" />
       <div className={detailColumns}>
         <ProductGallery id={product.id} images={product.images} name={name} />
         <Card padded className="vc-detail-info grid min-w-0 content-start gap-4 break-words">

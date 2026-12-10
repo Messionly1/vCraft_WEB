@@ -249,7 +249,7 @@ export default function PublicProductListPage() {
 
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader title="Sản phẩm" className="pb-0" />
+      <PageHeader eyebrow="Làng quạt Chàng Sơn" title="Sản phẩm" className="pb-0" />
       <Card padded>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <form noValidate role="search" onSubmit={submitSearch} className="col-span-2 min-w-0">

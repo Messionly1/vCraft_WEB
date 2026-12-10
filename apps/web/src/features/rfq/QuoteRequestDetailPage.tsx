@@ -254,6 +254,7 @@ export default function QuoteRequestDetailPage() {
     <section className="mx-auto grid w-full max-w-5xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
         breadcrumbs={[{ label: 'Sàn yêu cầu', to: '/san-yeu-cau' }]}
+        eyebrow="Yêu cầu đặt làm sỉ"
         title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'}
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
