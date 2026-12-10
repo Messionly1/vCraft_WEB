@@ -1,6 +1,6 @@
 {
   "slug": "quat-chang-son",
-  "source": "https://quatchangson.vn; Hà Nội Online (\"Nghệ nhân Hà Nội: Quạt Chàng Sơn - Nếp gấp thời gian\"); Báo Nhân Dân",
+  "source": "https://quatchangson.vn; Hà Nội Online (\"Nghệ nhân Hà Nội: Quạt Chàng Sơn - Nếp gấp thời gian\"); Báo Nhân Dân; giờ mở cửa: nhóm giả định (không có nguồn công khai)",
   "name": "Quạt Chàng Sơn – Cô Tuấn",
   "ownerName": "Nguyễn Thị Tuấn",
   "address": "Số 37 Xóm Đình, thôn Chàng Sơn, xã Tây Phương, Hà Nội",
@@ -12,7 +12,43 @@
   "acceptsVisitors": true,
   "story": "Cơ sở quạt giấy của nghệ nhân Nguyễn Thị Tuấn (sinh năm 1960) ở Xóm Đình, thôn 3, làng Chàng Sơn. Gắn bó với quạt giấy từ nhỏ, đến năm 50 tuổi cô mới thực sự khởi nghiệp với nghề. Khoảng năm 2010, khi làng nghề chạy theo số lượng khiến chất lượng giảm sút, cô cùng con trai tìm tòi, cải tiến từ khung, vải, chốt quạt đến màu nan để nâng giá trị chiếc quạt Chàng Sơn. Xưởng đưa danh lam thắng cảnh Hà Nội lên mặt quạt, nhận làm quạt đặt riêng (quạt gỗ ngọc am, quạt khổ lớn phối mây tre đan và vẽ tay), thiết kế lại không gian trưng bày ngay tại làng và đón học sinh, du khách trong và ngoài nước đến trải nghiệm làm quạt.",
   "familyHistory": "Cô Tuấn xuất thân từ gia đình nhiều đời làm quạt giấy ở Chàng Sơn. Sau nhiều năm làm việc khác, cô quay về giữ nghề của gia đình và đưa quạt Chàng Sơn đến với du khách qua các buổi trải nghiệm tại xưởng.",
-  "hours": [],
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 2,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 3,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 4,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 5,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 6,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 7,
+      "openTime": "08:00",
+      "closeTime": "17:30"
+    }
+  ],
   "artisans": [
     {
       "name": "Nguyễn Thị Tuấn",
