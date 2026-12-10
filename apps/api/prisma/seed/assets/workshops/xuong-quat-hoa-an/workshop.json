@@ -12,7 +12,38 @@
   "acceptsVisitors": false,
   "story": "Xưởng nhỏ của gia đình ông An, chuyên quạt giấy vẽ tranh và quạt múa cho các đoàn văn nghệ. Nan tre được chọn từ tre bánh tẻ, ngâm và phơi kỹ trước khi vót, nên quạt giữ dáng lâu và không cong vênh. Xưởng nhận đơn sỉ theo mẫu có sẵn hoặc vẽ theo yêu cầu.",
   "familyHistory": null,
-  "hours": [],
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "07:30",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 2,
+      "openTime": "07:30",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "07:30",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "07:30",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "07:30",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "07:30",
+      "closeTime": "17:00"
+    }
+  ],
   "artisans": [],
   "certificates": [],
   "gallery": [

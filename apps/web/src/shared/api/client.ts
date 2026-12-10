@@ -10,6 +10,12 @@ type ErrorBody = Schemas['Error'];
 
 export const API_BASE = '/api/v1';
 
+declare global {
+  interface Window {
+    __vcPrefetch?: Partial<Record<string, Promise<Response>>>;
+  }
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -134,13 +140,33 @@ export async function apiFetch<T>(
     body = JSON.stringify(opts.body);
   }
 
-  const res = await fetch(buildUrl(path, opts.query), {
-    method: opts.method ?? 'GET',
-    headers,
-    body,
-    signal: opts.signal,
-    credentials: 'same-origin',
-  });
+  const url = buildUrl(path, opts.query);
+  const method = opts.method ?? 'GET';
+  let prefetched: Response | undefined;
+  // Chỉ dùng một lần kết quả tải sớm của khách; phiên đăng nhập có thể thấy dữ liệu khác.
+  if (
+    method === 'GET' &&
+    opts.body === undefined &&
+    token === null &&
+    typeof window !== 'undefined'
+  ) {
+    const prefetch = window.__vcPrefetch;
+    const pending = prefetch?.[url];
+    if (prefetch && pending) {
+      delete prefetch[url];
+      prefetched = await pending.catch(() => undefined);
+    }
+  }
+
+  const res =
+    prefetched ??
+    (await fetch(url, {
+      method,
+      headers,
+      body,
+      signal: opts.signal,
+      credentials: 'same-origin',
+    }));
 
   if (res.status === 401 && !retried && !NO_RETRY.some((p) => path.startsWith(p))) {
     const session = await refreshSession();

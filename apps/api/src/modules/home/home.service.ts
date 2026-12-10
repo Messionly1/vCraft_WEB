@@ -7,7 +7,8 @@ import { listFeaturedShowrooms } from '../show';
 
 type HomeData = Schema<'HomeData'>;
 
-export function loadHome(): Promise<HomeData> {
+/** `partial` is true when a block failed: the caller must not let browsers cache it either. */
+export async function loadHome(): Promise<{ data: HomeData; partial: boolean }> {
   // A failed block is returned as [] so the other blocks still render, but the partial
   // result is not cached: the next request retries the failed source.
   let failed = false;
@@ -20,7 +21,7 @@ export function loadHome(): Promise<HomeData> {
       return [];
     }
   }
-  return cached(
+  const data = await cached(
     'cache:home:public',
     async () => {
       const [featuredShowrooms, latestProducts, news, openRequests] = await Promise.all([
@@ -34,4 +35,5 @@ export function loadHome(): Promise<HomeData> {
     PUBLIC_TTL_SECONDS,
     () => !failed,
   );
+  return { data, partial: failed };
 }

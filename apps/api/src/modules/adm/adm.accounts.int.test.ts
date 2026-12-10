@@ -31,6 +31,8 @@ const publicKeys = (slug: string) => [
   'cache:home:public',
   'cache:showrooms:test',
   'cache:products:test',
+  'cache:rfq:guest:test',
+  'cache:rfq:guest:list:test',
 ];
 async function seedPublicCache(slug: string) {
   for (const key of publicKeys(slug)) await redis.set(key, '{}', 'EX', 30);
