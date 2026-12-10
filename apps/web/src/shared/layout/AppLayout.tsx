@@ -5,7 +5,7 @@ import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
 import { WORKSPACE } from '../auth/workspace';
 import { usePrefetch } from '../lib/prefetch';
-import { ButtonLink, Logo } from '../ui';
+import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { NavigationProgress } from './NavigationProgress';
 
 const NAV = [
@@ -92,6 +92,7 @@ export function AppLayout() {
       <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
       </footer>
+      <SoundToggle />
       <NavigationProgress />
       <ScrollRestoration />
     </div>

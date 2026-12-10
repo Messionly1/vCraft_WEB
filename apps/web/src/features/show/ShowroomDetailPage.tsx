@@ -4,7 +4,15 @@ import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
 import { take } from '../../shared/lib/prefetch';
 import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
-import { Card, CardBody, ErrorBanner, ImageFrame, Skeleton, StatusBadge } from '../../shared/ui';
+import {
+  Card,
+  CardBody,
+  ErrorBanner,
+  ImageFrame,
+  Lightbox,
+  Skeleton,
+  StatusBadge,
+} from '../../shared/ui';
 import { getShowroom, showroomKey } from './api';
 import {
   gridClass,
@@ -64,7 +72,13 @@ function ProductGrid({ products }: { products: Schemas['ProductCard'][] }) {
             to={`/san-pham/${product.id}`}
             className="group block h-full min-h-touch overflow-hidden rounded-card"
           >
-            <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
+            <ImageFrame
+              image={product.thumbnail}
+              alt={product.name}
+              variant="thumb"
+              ratio="1/1"
+              fit="contain"
+            />
             <CardBody>
               <h4
                 className="line-clamp-2 break-words font-semibold text-brand-dark group-hover:underline"
@@ -108,6 +122,41 @@ function OpeningHours({ showroom }: { showroom: Schemas['ShowroomPublic'] }) {
         })}
       </dl>
     </Block>
+  );
+}
+
+function Gallery({ images, name }: { images: Schemas['ImageRef'][]; name: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <>
+      <ul className={gridClass}>
+        {images.map((image, index) => (
+          <li key={image.id}>
+            <button
+              type="button"
+              onClick={() => setOpen(index)}
+              aria-label={`Xem ảnh ${index + 1} cỡ lớn`}
+              className="group block w-full overflow-hidden rounded-card focus-visible:shadow-focus"
+            >
+              <ImageFrame
+                image={image}
+                alt={name}
+                variant="medium"
+                ratio="4/3"
+                className="motion-safe:transition-transform motion-safe:duration-base group-hover:scale-105"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Lightbox
+        images={images}
+        index={open}
+        onIndexChange={setOpen}
+        onClose={() => setOpen(null)}
+        alt={name}
+      />
+    </>
   );
 }
 
@@ -200,6 +249,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
                       alt={certificate.name}
                       variant="thumb"
                       ratio="4/3"
+                      fit="contain"
                     />
                     <div className="space-y-1 p-4">
                       <h3 className="break-words font-semibold text-brand-dark">
@@ -218,18 +268,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
           )}
           {gallery.length > 0 && (
             <Block title="Thư viện ảnh">
-              <div className={gridClass}>
-                {gallery.map((image) => (
-                  <ImageFrame
-                    key={image.id}
-                    image={image}
-                    alt={name}
-                    variant="medium"
-                    ratio="4/3"
-                    className="rounded-card"
-                  />
-                ))}
-              </div>
+              <Gallery images={gallery} name={name} />
             </Block>
           )}
           {(featuredProducts.length > 0 || products.length > 0) && (

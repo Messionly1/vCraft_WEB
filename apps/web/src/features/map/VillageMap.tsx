@@ -1,7 +1,8 @@
-import { divIcon, latLngBounds } from 'leaflet';
+import { divIcon, latLngBounds, type DivIcon, type Marker as LeafletMarker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import './villageMap.css';
+import { useEffect, useRef } from 'react';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { todayHoursLabel } from '../../shared/lib/openingHours';
@@ -9,85 +10,246 @@ import { ImageFrame } from '../../shared/ui';
 import { ReducedMotionMapKeyboard } from '../show/LocationMap';
 import { linkClass, showroomMapControls } from '../show/showroomUi';
 
-const openIcon = divIcon({
-  className: 'grid place-items-center',
-  html: '<span aria-hidden="true" class="grid h-8 w-8 place-items-center rounded-full border-2 border-paper-light bg-success text-lg font-bold text-white shadow-card">✓</span>',
-  iconSize: [44, 44],
-});
-
-const closedIcon = divIcon({
-  className: 'grid place-items-center',
-  // Đồng hồ (không dùng "−": trông giống nút thu nhỏ bản đồ).
-  html: '<span aria-hidden="true" class="grid h-8 w-8 place-items-center rounded-full border-2 border-paper-light bg-ink-muted text-white shadow-card"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>',
-  iconSize: [44, 44],
-});
-
-/** Căn khung vừa các xưởng đang hiển thị; không có xưởng thì giữ tâm / zoom của cấu hình. */
-function FitWorkshops({ workshops }: { workshops: Schemas['MapWorkshop'][] }) {
-  const map = useMap();
-  // Chỉ căn lại khi tập xưởng đổi (lọc), không phải mỗi lần render (đồng hồ 60 giây của trang).
-  const key = workshops.map(({ showroomId }) => showroomId).join(',');
-  useEffect(() => {
-    if (workshops.length === 0) return;
-    const bounds = latLngBounds(workshops.map((pin) => [pin.latitude, pin.longitude]));
-    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16, animate: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` đại diện cho `workshops`
-  }, [map, key]);
-  return null;
-}
+export type Pin = Schemas['MapWorkshop'];
 
 export function openStatus(open: boolean) {
   return open ? 'Đang mở cửa' : 'Đã đóng cửa';
 }
 
+// Pin: a small fan. Open now = spread vermilion fan with a gold edge and a soft pulse;
+// closed = folded fan in ink. The number is the stop on the one-morning walk.
+const OPEN_FAN =
+  '<path d="M0 4L-19 -7A22 22 0 0 1 19 -7Z" fill="#C4362A" stroke="#F6CF5A" stroke-width="2" stroke-linejoin="round"/>' +
+  '<path d="M0 4L-14 -12M0 4L-5 -17M0 4L5 -17M0 4L14 -12" stroke="#F6CF5A" stroke-width="1.2" opacity=".8"/>' +
+  '<path d="M-7 0A8 8 0 0 1 7 0" fill="none" stroke="#FCF9F2" stroke-width="3"/>';
+const CLOSED_FAN =
+  '<path d="M-3 4L3 4L6 -18L-6 -18Z" fill="#6B5E50" stroke="#FCF9F2" stroke-width="1.6" stroke-linejoin="round"/>' +
+  '<path d="M0 3L0 -17" stroke="#D3AC72" stroke-width="1"/>';
+
+const icons = new Map<string, DivIcon>();
+function fanIcon(open: boolean, stop: number, active: boolean) {
+  const key = `${open}-${stop}-${active}`;
+  let icon = icons.get(key);
+  if (!icon) {
+    icon = divIcon({
+      className: 'vc-pin-icon',
+      html:
+        `<span aria-hidden="true" class="vc-pin${open ? ' is-open' : ''}${active ? ' is-active' : ''}">` +
+        (open ? '<span class="vc-pin-pulse"></span>' : '') +
+        `<svg viewBox="-24 -24 48 34" width="48" height="34">${open ? OPEN_FAN : CLOSED_FAN}` +
+        '<circle r="3" cy="4" fill="#3A2412" stroke="#F6CF5A" stroke-width="1.2"/></svg>' +
+        `<span class="vc-pin-num">${stop}</span></span>`,
+      iconSize: [48, 48],
+      iconAnchor: [24, 36],
+      popupAnchor: [0, -30],
+    });
+    icons.set(key, icon);
+  }
+  return icon;
+}
+
+/** Frame every shown workshop; refit only when the set changes (filters), not every render. */
+function FitWorkshops({ workshops, paused }: { workshops: Pin[]; paused: boolean }) {
+  const map = useMap();
+  const key = workshops.map(({ showroomId }) => showroomId).join(',');
+  useEffect(() => {
+    if (paused || workshops.length === 0) return;
+    const bounds = latLngBounds(workshops.map((pin) => [pin.latitude, pin.longitude]));
+    map.fitBounds(bounds, { padding: [56, 56], maxZoom: 16, animate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `workshops`
+  }, [map, key]);
+  return null;
+}
+
+/** Fly to the focused workshop and open its card. */
+function FlyTo({
+  target,
+  markers,
+  reduced,
+}: {
+  target: Pin | undefined;
+  markers: Map<string, LeafletMarker>;
+  reduced: boolean;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (!target) return;
+    const open = () => markers.get(target.showroomId)?.openPopup();
+    const zoom = Math.max(map.getZoom(), 17);
+    if (reduced) {
+      map.setView([target.latitude, target.longitude], zoom, { animate: false });
+      open();
+      return;
+    }
+    map.once('moveend', open);
+    map.flyTo([target.latitude, target.longitude], zoom, { duration: 1.3 });
+    return () => {
+      map.off('moveend', open);
+    };
+  }, [map, target, markers, reduced]);
+  return null;
+}
+
 interface Props {
   config: Schemas['MapConfig'];
-  workshops: Schemas['MapWorkshop'][];
+  /** Workshops in walking order (stop number = index + 1). */
+  route: Pin[];
   now: Date;
+  /** Highlighted pin (hovered card or current tour stop). */
+  activeId: string | undefined;
+  /** Workshop to fly to and open. */
+  focus: Pin | undefined;
+  /** Whether a guided walk is running (the view then follows it). */
+  touring: boolean;
+  showRoute: boolean;
+  onSelect: (pin: Pin) => void;
   onTileError: () => void;
 }
 
-export function VillageMap({ config, workshops, now, onTileError }: Props) {
+export function VillageMap({
+  config,
+  route,
+  now,
+  activeId,
+  focus,
+  touring,
+  showRoute,
+  onSelect,
+  onTileError,
+}: Props) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const markers = useRef(new Map<string, LeafletMarker>());
+  const path = route.map((pin) => [pin.latitude, pin.longitude] as [number, number]);
   return (
-    <MapContainer
-      center={[config.center.latitude, config.center.longitude]}
-      zoom={config.defaultZoom}
-      zoomAnimation={!reducedMotion}
-      inertia={!reducedMotion}
-      className={`isolate h-[65vh] rounded-card bg-paper-dark [&_.leaflet-popup-close-button]:!h-11 [&_.leaflet-popup-close-button]:!w-11 ${showroomMapControls}`}
-    >
-      <ReducedMotionMapKeyboard />
-      <FitWorkshops workshops={workshops} />
-      <TileLayer
-        url={config.tileUrl}
-        attribution={config.tileAttribution}
-        eventHandlers={{ tileerror: onTileError }}
+    <div className="vc-village-map relative isolate overflow-hidden rounded-card border border-paper-edge shadow-raised">
+      <MapContainer
+        center={[config.center.latitude, config.center.longitude]}
+        zoom={config.defaultZoom}
+        zoomAnimation={!reducedMotion}
+        inertia={!reducedMotion}
+        className={`h-[62vh] min-h-[26rem] bg-paper-dark lg:h-[72vh] [&_.leaflet-popup-close-button]:!h-11 [&_.leaflet-popup-close-button]:!w-11 ${showroomMapControls}`}
+      >
+        <ReducedMotionMapKeyboard />
+        <FitWorkshops workshops={route} paused={touring} />
+        <FlyTo target={focus} markers={markers.current} reduced={reducedMotion} />
+        <TileLayer
+          url={config.tileUrl}
+          attribution={config.tileAttribution}
+          eventHandlers={{ tileerror: onTileError }}
+        />
+        {showRoute && path.length > 1 && (
+          <>
+            <Polyline
+              positions={path}
+              pathOptions={{ color: '#FCF9F2', weight: 9, opacity: 0.85, lineCap: 'round' }}
+              interactive={false}
+            />
+            <Polyline
+              positions={path}
+              pathOptions={{
+                color: '#B3261E',
+                weight: 4,
+                dashArray: '1 11',
+                lineCap: 'round',
+                className: 'vc-route',
+              }}
+              interactive={false}
+            />
+          </>
+        )}
+        {route.map((pin, i) => (
+          <Marker
+            key={pin.showroomId}
+            ref={(marker) => {
+              if (marker) markers.current.set(pin.showroomId, marker);
+              else markers.current.delete(pin.showroomId);
+            }}
+            position={[pin.latitude, pin.longitude]}
+            icon={fanIcon(pin.isOpenNow, i + 1, pin.showroomId === activeId)}
+            zIndexOffset={pin.showroomId === activeId ? 1000 : 0}
+            title={`${i + 1}. ${pin.name}: ${openStatus(pin.isOpenNow)}`}
+            eventHandlers={{ click: () => onSelect(pin) }}
+          >
+            <Popup minWidth={240} maxWidth={260}>
+              <article className="grid gap-2 text-sm text-ink">
+                <div className="-mx-1 overflow-hidden rounded-control">
+                  <ImageFrame image={pin.coverImage} alt={pin.name} variant="thumb" ratio="16/9" />
+                </div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-dark">
+                  Điểm {i + 1} trên hành trình
+                </p>
+                <h2 className="font-display text-lg font-semibold leading-snug">{pin.name}</h2>
+                <p className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-xs font-semibold ${
+                      pin.isOpenNow
+                        ? 'bg-success-soft text-success'
+                        : 'bg-paper-dark text-ink-muted'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${pin.isOpenNow ? 'bg-success' : 'bg-ink-faint'}`}
+                    />
+                    {openStatus(pin.isOpenNow)}
+                  </span>
+                  <span className="text-ink-muted">{todayHoursLabel(pin.openingHours, now)}</span>
+                </p>
+                {pin.acceptsVisitors && (
+                  <p className="text-brand-dark">Nhận khách tham quan, trải nghiệm làm quạt</p>
+                )}
+                <div className="flex flex-wrap gap-x-3">
+                  <Link to={`/showroom/${encodeURIComponent(pin.slug)}`} className={linkClass}>
+                    Xem showroom
+                  </Link>
+                  <a href={`tel:${pin.contactPhone}`} className={linkClass}>
+                    Gọi {pin.contactPhone}
+                  </a>
+                  <a
+                    href={`https://www.openstreetmap.org/directions?route=%3B${pin.latitude}%2C${pin.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={linkClass}
+                  >
+                    Chỉ đường
+                  </a>
+                </div>
+              </article>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+
+      {/* Old-map dressing: paper vignette, cartouche and compass (decoration only) */}
+      <div
+        aria-hidden="true"
+        className="vc-map-vignette pointer-events-none absolute inset-0 z-[400]"
       />
-      {workshops.map((pin) => (
-        <Marker
-          key={pin.showroomId}
-          position={[pin.latitude, pin.longitude]}
-          icon={pin.isOpenNow ? openIcon : closedIcon}
-          title={`${pin.name}: ${openStatus(pin.isOpenNow)}`}
-        >
-          <Popup>
-            <article className="grid w-44 gap-1 text-sm text-ink">
-              <ImageFrame image={pin.coverImage} alt={pin.name} variant="thumb" ratio="16/9" />
-              <h2 className="text-lg font-semibold">{pin.name}</h2>
-              <span>{todayHoursLabel(pin.openingHours, now)}</span>
-              <strong>{openStatus(pin.isOpenNow)}</strong>
-              {pin.acceptsVisitors && <span>Nhận khách tham quan / trải nghiệm</span>}
-              <a href={`tel:${pin.contactPhone}`} className={linkClass}>
-                {pin.contactPhone}
-              </a>
-              <Link to={`/showroom/${encodeURIComponent(pin.slug)}`} className={linkClass}>
-                Xem showroom
-              </Link>
-            </article>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 top-3 z-[450] hidden rounded-control sm:block border border-brand-300/60 bg-paper-light/90 px-4 py-2 text-center shadow-card backdrop-blur-sm"
+      >
+        <p className="font-display text-lg font-semibold italic leading-tight text-ink">
+          Làng Chàng Sơn
+        </p>
+        <p className="text-[0.65rem] uppercase tracking-[0.18em] text-brand-dark">
+          Tây Phương · Hà Nội
+        </p>
+      </div>
+      <svg
+        aria-hidden="true"
+        viewBox="-50 -50 100 100"
+        className="pointer-events-none absolute bottom-6 left-3 z-[450] hidden h-20 w-20 sm:block"
+      >
+        <circle r="44" fill="#FCF9F2" fillOpacity="0.85" stroke="#A8733A" strokeWidth="1.5" />
+        <circle r="36" fill="none" stroke="#D3AC72" strokeWidth="0.8" strokeDasharray="2 3" />
+        <path d="M0 -40L7 0L0 40L-7 0Z" fill="#2B2118" />
+        <path d="M0 -40L7 0L-7 0Z" fill="#B3261E" />
+        <path d="M-40 0L0 -6L40 0L0 6Z" fill="#A8733A" opacity="0.75" />
+        <text y="-28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#B3261E">
+          B
+        </text>
+      </svg>
+    </div>
   );
 }

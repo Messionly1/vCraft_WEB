@@ -10,12 +10,14 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth/AuthProvider';
 import { homeFor } from '../../../shared/auth/workspace';
-import { playFanSound, useSoundSetting } from '../../../shared/lib/fanSound';
+import { loadBrushFont } from '../../../shared/lib/brushFont';
+import { playFanSound } from '../../../shared/lib/fanSound';
 import { prefetchRoute } from '../../../shared/lib/prefetch';
 import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
-import { ButtonLink, FanPattern, cn } from '../../../shared/ui';
+import { ButtonLink, cn } from '../../../shared/ui';
 import { CHAPTERS, type FanChapter } from './chapters';
 import { FanArt } from './FanArt';
+import { HeroBackdrop } from './HeroBackdrop';
 import { chapterAt, clamp01, easeOutCubic, openFromDrag, settleTarget, toPolar } from './geometry';
 
 const STORAGE_KEY = 'vcraft:fan-open';
@@ -56,6 +58,8 @@ interface Drag {
 export function FanHero() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  // Tiêu đề thư pháp (.vc-brush-title) cần font Water Brush, chỉ tải ở trang chủ.
+  useEffect(() => void loadBrushFont(), []);
   const uid = useId();
   const reduced = useRef(prefersReducedMotion());
   const [open, setOpenState] = useState(() => (reduced.current || wasOpened() ? 1 : 0));
@@ -256,133 +260,169 @@ export function FanHero() {
   }, [active]);
 
   const isOpen = open === 1;
-  const [soundOn, toggleSound] = useSoundSetting();
   const shown = active >= 0 ? CHAPTERS[active] : undefined;
 
   return (
     <section
       aria-labelledby={`${uid}-title`}
-      className="relative isolate overflow-hidden bg-ink text-paper-light"
+      className="relative isolate overflow-hidden text-paper-light"
     >
-      <FanPattern density="sparse" opacity={0.06} className="-z-10 text-brand-300" />
-      <div className="mx-auto flex max-w-page flex-col items-center px-4 pb-12 pt-8 text-center sm:px-6 sm:pt-12">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-300 sm:text-sm">
-          Làng nghề quạt Chàng Sơn · Xã Tây Phương · Hà Nội
-        </p>
-        <h1
-          id={`${uid}-title`}
-          className="mt-4 text-4xl font-semibold text-paper-light sm:text-6xl"
-        >
-          Làng quạt Chàng Sơn
-        </h1>
-        <p className="mt-3 font-display text-lg italic text-brand-200 sm:text-2xl">
-          “Mỗi nếp gấp là một câu chuyện”
-        </p>
-        <p className="mt-4 max-w-xl leading-relaxed text-paper-light/85">
-          Khám phá các hộ làm quạt, xem mẫu quạt thủ công và gửi yêu cầu báo giá cho đơn hàng sỉ.
-        </p>
-
-        <div
-          ref={svgBox}
-          role="slider"
-          tabIndex={0}
-          aria-label="Độ mở của quạt. Mở hết để xem các chương"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(open * 100)}
-          aria-valuetext={
-            isOpen ? 'Quạt đã mở' : open === 0 ? 'Quạt đang gập' : `Mở ${Math.round(open * 100)}%`
-          }
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onPointerLeave={() => {
-            tilt();
-            if (!drag.current) setActive(-1);
-          }}
-          onKeyDown={onKeyDown}
-          className={cn(
-            'mt-4 w-full max-w-3xl touch-pan-y rounded-card outline-offset-4 focus-visible:outline-brand-300',
-            drag.current
-              ? 'cursor-grabbing'
-              : isOpen && active >= 0
-                ? 'cursor-pointer'
-                : 'cursor-grab',
-          )}
-        >
-          <FanArt open={open} active={active} uid={uid} />
-        </div>
-
-        <div className="mt-4 min-h-[7.5rem] max-w-xl" aria-live="polite">
-          {shown ? (
-            <>
-              <p className="font-display text-xl font-semibold text-paper-light sm:text-2xl">
-                {shown.name}
-              </p>
-              <p className="mt-2 leading-relaxed text-paper-light/85">{shown.text}</p>
-            </>
-          ) : isOpen ? (
-            <p className="leading-relaxed text-paper-light/85">
-              Rê chuột hoặc chạm vào một nhóm nếp quạt để mở chương đó.
-            </p>
-          ) : (
-            <p className="leading-relaxed text-paper-light/85">
-              Kéo sang hai bên hoặc bấm vào chiếc quạt để mở.
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => settle(isOpen ? 0 : 1)}
-            className="inline-flex min-h-touch items-center rounded-control border border-paper-light/40 px-4 text-sm font-semibold text-paper-light transition-colors duration-fast hover:bg-paper-light/10"
-          >
-            {isOpen ? 'Gập quạt' : 'Mở quạt'}
-          </button>
-          <button
-            type="button"
-            aria-pressed={soundOn}
-            onClick={() => {
-              toggleSound();
-              if (!soundOn) window.setTimeout(() => playFanSound('open'), 0);
-            }}
-            className="inline-flex min-h-touch items-center gap-2 rounded-control px-3 text-sm text-paper-light/85 hover:text-paper-light"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
+      <HeroBackdrop uid={uid} />
+      <div className="mx-auto grid max-w-[84rem] items-center gap-6 px-4 pb-16 pt-8 sm:px-6 sm:pb-24 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-2 lg:pb-32 lg:pt-6">
+        {/* Words: the village written with a brush, in gold */}
+        <div className="relative z-10 text-center lg:text-left">
+          <p className="vc-rise text-xs font-semibold uppercase tracking-[0.24em] text-brand-300 sm:text-sm">
+            Làng nghề · Xã Tây Phương · Hà Nội
+          </p>
+          <h1 id={`${uid}-title`} className="mt-3">
+            <span className="vc-rise block font-display text-2xl italic text-brand-200 [animation-delay:120ms] sm:text-3xl">
+              Làng quạt
+            </span>
+            <span className="relative mt-1 inline-block sm:mt-3">
+              <span className="vc-brush-title block pb-2 pr-4 text-[3.6rem] sm:text-[7rem] lg:text-[8.5rem]">
+                Chàng Sơn
+              </span>
+              <span
+                aria-hidden="true"
+                className="vc-stamp absolute -right-4 -top-8 grid h-12 w-12 sm:top-1 place-items-center rounded-[6px] border-2 border-paper-light/30 bg-accent text-center font-display text-[0.6rem] font-bold leading-tight text-paper-light shadow-raised sm:-right-6 sm:h-16 sm:w-16 sm:text-xs"
+              >
+                Quạt
+                <br />
+                thủ công
+              </span>
+            </span>
+          </h1>
+          <p className="mt-1 font-display text-xl italic text-brand-100 sm:text-2xl">
+            “Mỗi nếp gấp là một câu chuyện”
+          </p>
+          <p className="mx-auto mt-4 max-w-md leading-relaxed text-paper-light/85 lg:mx-0">
+            Khám phá các hộ làm quạt, xem mẫu quạt thủ công và gửi yêu cầu báo giá cho đơn hàng sỉ.
+          </p>
+          <ul className="vc-rise mt-5 flex flex-wrap justify-center gap-2 text-xs text-paper-light/90 [animation-delay:500ms] sm:text-sm lg:justify-start">
+            {['9 công đoạn thủ công', 'Truy xuất từng lô bằng QR', 'Báo giá kín cho đơn sỉ'].map(
+              (item) => (
+                <li
+                  key={item}
+                  className="inline-flex items-center gap-2 rounded-pill border border-brand-300/30 bg-paper-light/5 px-3 py-1.5 backdrop-blur-sm"
+                >
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-brand-300" />
+                  {item}
+                </li>
+              ),
+            )}
+          </ul>
+          <div className="vc-rise mt-6 flex flex-wrap items-center justify-center gap-3 [animation-delay:650ms] lg:justify-start">
+            <button
+              type="button"
+              onClick={() => settle(isOpen ? 0 : 1)}
+              className="inline-flex min-h-touch items-center gap-2 rounded-control bg-gradient-to-r from-brand-300 via-brand-200 to-brand-300 px-5 text-sm font-semibold text-ink shadow-raised transition-transform duration-fast hover:-translate-y-0.5"
             >
-              <path d="M4 10v4h4l5 4V6L8 10Z" />
-              {soundOn ? (
-                <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
-              ) : (
-                <path d="m17 9 5 6m0-6-5 6" />
-              )}
-            </svg>
-            {soundOn ? 'Tắt tiếng quạt' : 'Bật tiếng quạt'}
-          </button>
-          <a
-            href="#cau-chuyen"
-            className="inline-flex min-h-touch items-center rounded-control px-4 text-sm text-paper-light/85 underline-offset-4 hover:underline"
-          >
-            Bỏ qua, xem nội dung
-          </a>
-          {user && (
-            <ButtonLink variant="secondary" to={homeFor(user)}>
-              Khu vực làm việc
-            </ButtonLink>
-          )}
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20 4 8m8 12V6m0 14 8-12M4 8q8-6 16 0" />
+              </svg>
+              {isOpen ? 'Gập quạt' : 'Mở quạt khám phá'}
+            </button>
+            <Link
+              to="/san-yeu-cau"
+              onClick={(event) => {
+                if (
+                  event.button ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                leaveTo('/san-yeu-cau');
+              }}
+              className="inline-flex min-h-touch items-center rounded-control border border-paper-light/40 px-4 text-sm font-semibold text-paper-light transition-colors duration-fast hover:bg-paper-light/10"
+            >
+              Đặt hàng sỉ
+            </Link>
+            {user && (
+              <ButtonLink variant="secondary" to={homeFor(user)}>
+                Khu vực làm việc
+              </ButtonLink>
+            )}
+          </div>
         </div>
 
-        <nav aria-label="Khám phá làng nghề" className="mt-8 w-full">
+        {/* The fan, spread by hand in front of the rising sun */}
+        <div className="relative">
+          <div className="relative">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[46%]">
+              <div className="vc-hero-sun" />
+            </div>
+            <div
+              ref={svgBox}
+              role="slider"
+              tabIndex={0}
+              aria-label="Độ mở của quạt. Mở hết để xem các chương"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(open * 100)}
+              aria-valuetext={
+                isOpen
+                  ? 'Quạt đã mở'
+                  : open === 0
+                    ? 'Quạt đang gập'
+                    : `Mở ${Math.round(open * 100)}%`
+              }
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerCancel}
+              onPointerLeave={() => {
+                tilt();
+                if (!drag.current) setActive(-1);
+              }}
+              onKeyDown={onKeyDown}
+              className={cn(
+                'relative mx-auto w-full max-w-4xl touch-pan-y rounded-card outline-offset-4 focus-visible:outline-brand-300',
+                drag.current
+                  ? 'cursor-grabbing'
+                  : isOpen && active >= 0
+                    ? 'cursor-pointer'
+                    : 'cursor-grab',
+              )}
+            >
+              <FanArt open={open} active={active} uid={uid} />
+            </div>
+          </div>
+          <div
+            className="relative mx-auto mt-2 min-h-[5.5rem] max-w-xl text-center"
+            aria-live="polite"
+          >
+            {shown ? (
+              <>
+                <p className="font-display text-xl font-semibold text-brand-100 sm:text-2xl">
+                  {shown.name}
+                </p>
+                <p className="mt-1 leading-relaxed text-paper-light/85">{shown.text}</p>
+              </>
+            ) : isOpen ? (
+              <p className="leading-relaxed text-paper-light/85">
+                Rê chuột hoặc chạm vào một nhóm nếp quạt để mở chương đó.
+              </p>
+            ) : (
+              <p className="leading-relaxed text-paper-light/85">
+                Kéo sang hai bên hoặc bấm vào chiếc quạt để mở.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <nav aria-label="Khám phá làng nghề" className="relative z-10 lg:col-span-2">
           <ol className="flex flex-wrap justify-center gap-2">
             {CHAPTERS.map((chapter, index) => {
               const content = (
@@ -394,10 +434,10 @@ export function FanHero() {
                 </>
               );
               const className = cn(
-                'inline-flex min-h-touch items-center gap-2 rounded-control border px-3 text-sm transition-colors duration-fast',
+                'inline-flex min-h-touch items-center gap-2 rounded-pill border px-4 text-sm backdrop-blur-sm transition-colors duration-fast',
                 index === active
-                  ? 'border-brand-300 bg-brand-300/15 text-paper-light'
-                  : 'border-paper-light/20 text-paper-light/85 hover:border-brand-300',
+                  ? 'border-brand-300 bg-brand-300/20 text-paper-light'
+                  : 'border-paper-light/20 bg-ink/30 text-paper-light/85 hover:border-brand-300',
               );
               const events = {
                 onMouseEnter: () => isOpen && setActive(index),
@@ -447,6 +487,21 @@ export function FanHero() {
           </ol>
         </nav>
       </div>
+
+      {/* Scroll cue, also the skip link past the fan */}
+      <a
+        href="#cau-chuyen"
+        className="absolute bottom-12 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-xs uppercase tracking-[0.2em] text-paper-light/70 hover:text-paper-light lg:flex"
+      >
+        Bỏ qua, xem nội dung
+        <span aria-hidden="true" className="vc-scroll-cue block h-8 w-px bg-brand-300" />
+      </a>
+      <a
+        href="#cau-chuyen"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-control focus:bg-paper-light focus:px-3 focus:py-2 focus:text-ink lg:hidden"
+      >
+        Bỏ qua, xem nội dung
+      </a>
     </section>
   );
 }

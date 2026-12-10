@@ -17,7 +17,10 @@ import {
   StatusBadge,
   cn,
 } from '../../shared/ui';
+import { Loupe } from '../../shared/ui/Loupe';
 import { getProduct, productKey } from './api';
+import { SizePreview } from './size/SizePreview';
+import { parseLengthCm } from './size/size';
 import { canRequestQuoteFromProduct } from './productQuoteAction';
 
 const catalogPath = '/san-pham';
@@ -33,14 +36,16 @@ function ProductGallery({
   return (
     <div className="grid min-w-0 content-start gap-3">
       <div style={mediaStyle(mediaName('product', id))}>
-        <ImageFrame
-          image={images[activeIndex]}
-          variant="medium"
-          alt={name}
-          ratio="4/3"
-          priority={activeIndex === 0}
-          className="rounded-card"
-        />
+        <Loupe image={images[activeIndex]}>
+          <ImageFrame
+            image={images[activeIndex]}
+            variant="medium"
+            alt={name}
+            ratio="4/3"
+            priority={activeIndex === 0}
+            className="rounded-card"
+          />
+        </Loupe>
       </div>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Ảnh sản phẩm">
@@ -77,6 +82,7 @@ function ProductGallery({
 function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
   const { status: authStatus, user } = useAuth();
   const { name, category, description, material, dimensions, showroom, recentBatches } = product;
+  const lengthCm = parseLengthCm(dimensions);
 
   return (
     <>
@@ -104,6 +110,7 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
                 <div>
                   <dt className="text-sm font-medium text-ink-muted">Kích thước</dt>
                   <dd>{dimensions}</dd>
+                  {lengthCm && <SizePreview lengthCm={lengthCm} className="mt-2 grid gap-1" />}
                 </div>
               )}
             </dl>

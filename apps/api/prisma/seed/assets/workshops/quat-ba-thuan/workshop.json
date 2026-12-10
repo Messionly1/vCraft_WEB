@@ -58,16 +58,16 @@
   ],
   "certificates": [
     {
-      "name": "Chứng nhận của Hiệp hội Thủ công Mỹ nghệ và Làng nghề TP. Hà Nội",
-      "issuer": "Hiệp hội Thủ công Mỹ nghệ và Làng nghề TP. Hà Nội",
-      "issuedYear": 2023
+      "name": "Trình diễn nghề tại Chương trình giao lưu tôn vinh nữ nghệ nhân làng nghề Hà Nội năm 2023",
+      "issuer": "Hội LHPN TP Hà Nội và Hiệp hội Thủ công Mỹ nghệ và Làng nghề TP Hà Nội",
+      "issuedYear": 2023,
+      "image": "workshops/quat-ba-thuan/gallery/05-chung-nhan.jpg"
     }
   ],
   "gallery": [
     "workshops/quat-ba-thuan/gallery/01-ba-thuan.jpg",
     "workshops/quat-ba-thuan/gallery/02-xuong.jpg",
-    "workshops/quat-ba-thuan/gallery/03-lam-quat.jpg",
-    "workshops/quat-ba-thuan/gallery/05-chung-nhan.jpg"
+    "workshops/quat-ba-thuan/gallery/03-lam-quat.jpg"
   ],
   "products": [
     {
@@ -92,9 +92,7 @@
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 25000,
       "description": "Quạt vải đỏ in chữ, dán tay tại xưởng, đóng bó theo đơn số lượng lớn cho lễ hội và sự kiện.",
-      "images": [
-        "workshops/quat-ba-thuan/products/vai-do.jpg"
-      ]
+      "images": ["workshops/quat-ba-thuan/products/vai-do.jpg"]
     },
     {
       "key": "trai-nghiem",
@@ -104,9 +102,7 @@
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 15000,
       "description": "Quạt giấy trắng để các bé tự vẽ, tô màu trong buổi trải nghiệm làm quạt.",
-      "images": [
-        "workshops/quat-ba-thuan/gallery/04-tre-em.jpg"
-      ]
+      "images": ["workshops/quat-ba-thuan/gallery/04-tre-em.jpg"]
     }
   ],
   "batches": []

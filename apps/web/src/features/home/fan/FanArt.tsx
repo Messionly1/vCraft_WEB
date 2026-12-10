@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
+import { loadBrushFont } from '../../../shared/lib/brushFont';
 import { CHAPTERS } from './chapters';
 import { R_INNER, R_OUTER, SPAN, clamp01, panelAngle, panelWidth, sectorPath } from './geometry';
 
@@ -9,6 +10,7 @@ const W = panelWidth(PANELS);
 const INK = '#2B2118';
 const PAPER = '#FCF9F2';
 const ACCENT = '#B3261E';
+const GOLD = '#D9A520';
 
 /** The painting on the leaf, drawn once in the open-fan frame and reused by every fold. */
 export const Painting = memo(function Painting({ id }: { id: string }) {
@@ -28,6 +30,17 @@ export const Painting = memo(function Painting({ id }: { id: string }) {
         d={sectorPath(-SPAN / 2 - 2, SPAN / 2 + 2, R_INNER - 2, R_OUTER + 2)}
         fill={`url(#${id}-paper)`}
       />
+      {/* Gold leaf border along the rim */}
+      <path
+        d={sectorPath(-SPAN / 2 - 2, SPAN / 2 + 2, R_OUTER - 16, R_OUTER - 11)}
+        fill={GOLD}
+        opacity="0.85"
+      />
+      <path
+        d={sectorPath(-SPAN / 2 - 2, SPAN / 2 + 2, R_OUTER - 7, R_OUTER - 5)}
+        fill={GOLD}
+        opacity="0.6"
+      />
       {/* Sun and mountains: ink wash in the centre of the leaf, fading out towards the sticks */}
       <linearGradient
         id={`${id}-fade`}
@@ -40,29 +53,86 @@ export const Painting = memo(function Painting({ id }: { id: string }) {
         <stop offset="0.6" stopColor={INK} />
         <stop offset="1" stopColor={INK} stopOpacity="0" />
       </linearGradient>
-      <circle cx="118" cy="-322" r="34" fill={ACCENT} opacity="0.82" />
+      <radialGradient id={`${id}-sun`} cx="108" cy="-332" r="40" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stopColor="#FF8A4C" />
+        <stop offset="0.6" stopColor="#E2442A" />
+        <stop offset="1" stopColor="#A3160F" />
+      </radialGradient>
+      <linearGradient
+        id={`${id}-jade`}
+        x1="0"
+        y1="-300"
+        x2="0"
+        y2="-120"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop offset="0" stopColor="#7BC2B2" />
+        <stop offset="1" stopColor="#7BC2B2" stopOpacity="0" />
+      </linearGradient>
+      <linearGradient
+        id={`${id}-deep`}
+        x1="0"
+        y1="-250"
+        x2="0"
+        y2="-112"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop offset="0" stopColor="#2F7468" />
+        <stop offset="1" stopColor="#2F7468" stopOpacity="0" />
+      </linearGradient>
+      <circle cx="118" cy="-322" r="44" fill="none" stroke={GOLD} strokeWidth="3" opacity="0.9" />
+      <circle cx="118" cy="-322" r="36" fill={`url(#${id}-sun)`} />
+      {/* Gold clouds */}
+      <g fill="none" stroke={GOLD} strokeWidth="3" strokeLinecap="round" opacity="0.9">
+        <path d="M150 -300q14 -14 28 0q14 -14 28 0m-42 0q8 10 20 6" />
+        <path d="M-150 -330q10 -10 20 0q10 -10 20 0" />
+      </g>
       <path
         d="M-340 -175Q-265 -268-190 -205Q-118 -305-36 -214Q34 -286 104 -208Q172 -258 252 -182Q312 -220 370 -150L370 -120L-340 -120Z"
-        fill={`url(#${id}-fade)`}
-        opacity="0.13"
+        fill={`url(#${id}-jade)`}
+        opacity="0.75"
       />
       <path
         d="M-262 -150Q-186 -222-112 -160Q-44 -238 40 -152Q118 -196 206 -142L206 -112L-262 -112Z"
-        fill={`url(#${id}-fade)`}
-        opacity="0.24"
+        fill={`url(#${id}-deep)`}
+        opacity="0.8"
       />
-      {/* Birds */}
-      <g stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.55">
-        <path d="M-60 -352q8 -7 14 0q6 -7 14 0" />
-        <path d="M-22 -372q6 -5 10 0q5 -5 10 0" />
-        <path d="M-96 -330q5 -4 9 0q4 -4 9 0" />
-      </g>
+      {/* Swallows: cobalt with gold wing tips */}
+      {[
+        [-60, -352, 0.42, -10],
+        [-18, -374, 0.32, 8],
+        [-98, -330, 0.28, -4],
+      ].map(([x, y, k, r]) => (
+        <g key={`${x}`} transform={`translate(${x} ${y}) rotate(${r}) scale(${k})`}>
+          <path
+            d="M-4 -2Q-38 -32-82 -24Q-44 -12-10 6ZM4 -2Q38 -32 82 -24Q44 -12 10 6Z"
+            fill={`url(#${id}-wing)`}
+          />
+          <path d="M-5 18L-18 58L-2 22L2 22L18 58L5 18Z" fill="#1A2A8C" />
+          <ellipse cx="0" cy="6" rx="9" ry="17" fill="#2443C4" />
+          <ellipse cx="0" cy="-6" rx="5.5" ry="4.5" fill="#F0462A" />
+        </g>
+      ))}
+      <linearGradient
+        id={`${id}-wing`}
+        x1="-82"
+        y1="0"
+        x2="82"
+        y2="0"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop offset="0" stopColor={GOLD} />
+        <stop offset="0.2" stopColor="#1A2A8C" />
+        <stop offset="0.5" stopColor="#4F7BFF" />
+        <stop offset="0.8" stopColor="#1A2A8C" />
+        <stop offset="1" stopColor={GOLD} />
+      </linearGradient>
       {/* Bamboo on the left */}
-      <g stroke={INK} strokeLinecap="round" fill="none" opacity="0.6">
+      <g stroke="#24432C" strokeLinecap="round" fill="none" opacity="0.8">
         <path d="M-345 -60Q-318 -200-262 -340" strokeWidth="6" />
         <path d="M-310 -40Q-298 -150-240 -250" strokeWidth="4" />
       </g>
-      <g fill={INK} opacity="0.62">
+      <g fill="#2E5A36" opacity="0.8">
         {leaves.map(([x, y, r]) => (
           <path
             key={`${x}${y}`}
@@ -75,11 +145,10 @@ export const Painting = memo(function Painting({ id }: { id: string }) {
       <text
         transform="rotate(48) translate(0 -296)"
         textAnchor="middle"
-        fontFamily="Lora, Georgia, serif"
-        fontStyle="italic"
-        fontSize="32"
+        fontFamily="'Water Brush', Lora, Georgia, serif"
+        fontSize="44"
         fill={INK}
-        opacity="0.8"
+        opacity="0.9"
       >
         Chàng Sơn
       </text>
@@ -104,11 +173,16 @@ export interface FanArtProps {
 
 /** The fan drawing only; all interaction lives in FanHero. */
 export function FanArt({ open, active, uid }: FanArtProps) {
+  useEffect(() => void loadBrushFont(), []);
   const labels = clamp01((open - 0.85) / 0.15);
   const edge = (SPAN / 2) * open + W * (1 - open) * 0.5;
   const chapterSpan = SPAN / CHAPTERS.length;
   return (
-    <svg viewBox="-445 -440 890 545" className="h-auto w-full select-none transition-transform duration-base ease-out" aria-hidden="true">
+    <svg
+      viewBox="-445 -440 890 545"
+      className="h-auto w-full select-none transition-transform duration-base ease-out"
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient
           id={`${uid}-art-paper`}
@@ -117,8 +191,8 @@ export function FanArt({ open, active, uid }: FanArtProps) {
           r={R_OUTER}
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0.35" stopColor="#F7EEDB" />
-          <stop offset="1" stopColor="#E9D5AE" />
+          <stop offset="0.35" stopColor="#FBF1DC" />
+          <stop offset="1" stopColor="#EBCF9A" />
         </radialGradient>
         <clipPath id={`${uid}-wedge`}>
           <path d={sectorPath(-W / 2 - 0.25, W / 2 + 0.25)} />

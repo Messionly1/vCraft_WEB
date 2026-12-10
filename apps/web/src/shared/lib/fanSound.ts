@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-// Tiếng "xoạt" giấy khi mở / gập quạt, tổng hợp bằng Web Audio (tiếng ồn qua bộ lọc), không cần tệp
-// âm thanh. Mặc định TẮT; người dùng bật bằng nút trên trang chủ, lựa chọn lưu trong localStorage.
+// Âm thanh của trang, tổng hợp bằng Web Audio, không cần tệp âm thanh: tiếng "xoạt" giấy khi mở /
+// gập quạt, tiếng chuông ở mỗi điểm của hành trình trên bản đồ, và nền âm thanh làng nghề
+// (ambience.ts). Mặc định TẮT; người dùng bật bằng nút ở góc trang, lựa chọn lưu trong localStorage.
 
 const KEY = 'vcraft:sound';
 const listeners = new Set<() => void>();
@@ -43,13 +44,20 @@ export function useSoundSetting() {
   return [on, toggle] as const;
 }
 
+/** The shared audio context, created on first use (after a user gesture). */
+export function audioContext() {
+  if (typeof window === 'undefined' || !('AudioContext' in window)) return undefined;
+  context ??= new AudioContext();
+  void context.resume();
+  return context;
+}
+
 /** Paper rustle: a short noise burst, band-passed, rising when opening and falling when folding. */
 export function playFanSound(kind: 'open' | 'fold') {
-  if (!read() || typeof window === 'undefined' || !('AudioContext' in window)) return;
+  if (!read()) return;
   try {
-    context ??= new AudioContext();
-    const ctx = context;
-    void ctx.resume();
+    const ctx = audioContext();
+    if (!ctx) return;
     const duration = kind === 'open' ? 0.34 : 0.22;
     const length = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -73,6 +81,38 @@ export function playFanSound(kind: 'open' | 'fold') {
     gain.gain.value = 0.22;
     source.connect(filter).connect(gain).connect(ctx.destination);
     source.start();
+  } catch {
+    // Audio is decoration only.
+  }
+}
+
+/** Pentatonic notes (Hz) for the walk's chimes: each stop rings the next note. */
+const CHIME = [523.25, 587.33, 659.25, 783.99, 880];
+
+/** A soft bamboo-and-bell chime, pitched by `step`. */
+export function playChime(step = 0) {
+  if (!read()) return;
+  try {
+    const ctx = audioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const base = CHIME[((step % CHIME.length) + CHIME.length) % CHIME.length]!;
+    for (const [ratio, level, decay] of [
+      [1, 0.09, 1.6],
+      [2.76, 0.03, 0.7],
+      [5.4, 0.012, 0.35],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = base * ratio;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(level, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + decay + 0.05);
+    }
   } catch {
     // Audio is decoration only.
   }

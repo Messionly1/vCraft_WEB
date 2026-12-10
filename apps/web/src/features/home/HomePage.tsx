@@ -15,6 +15,7 @@ import {
 } from '../../shared/ui';
 import { ProductCard } from '../prod/PublicProductListPage';
 import { DirectoryCard } from '../show/ShowroomDirectoryPage';
+import { FanShowcase } from './fan3d/FanShowcase';
 import { FanHero } from './fan/FanHero';
 import { FanSteps, VillageStory } from './HomeStory';
 
@@ -78,6 +79,7 @@ export default function HomePage() {
   return (
     <>
       <FanHero />
+      <FanShowcase />
       <VillageStory />
       <FanSteps />
       <div className="mx-auto w-full max-w-page space-y-12 px-4 py-14 sm:px-6 sm:py-20">

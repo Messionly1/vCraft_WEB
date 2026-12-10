@@ -18,7 +18,7 @@ import {
 } from '../../shared/ui';
 import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/MilestoneTimeline';
 import { getBatchTrace } from './api';
-import { TraceFan } from './TraceFan';
+import { TracePassport, TraceSeal } from './TracePassport';
 
 const productColumns = 'grid min-w-0 gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]';
 const pageWidth = 'mx-auto w-full max-w-3xl min-w-0 px-4 py-6 sm:px-6 sm:py-8';
@@ -136,7 +136,13 @@ export default function BatchTracePage() {
       </header>
       <Card>
         <CardBody className={productColumns}>
-          <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="4/3" />
+          <ImageFrame
+            image={product.thumbnail}
+            alt={product.name}
+            variant="thumb"
+            ratio="4/3"
+            fit="contain"
+          />
           <div className="min-w-0">
             <h2 className="break-words text-xl font-semibold">
               {productPath ? (
@@ -182,35 +188,31 @@ export default function BatchTracePage() {
         </h2>
         {milestones.length ? (
           <>
-            {/* Mỗi mốc là một nếp quạt; cuộn tới mốc nào, nếp đó mở (trang trí, nội dung ở danh sách). */}
-            <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-4 border-b border-paper-edge bg-paper/95 px-4 py-2 backdrop-blur sm:top-16 sm:mx-0 sm:rounded-card sm:border">
-              <div className="w-32 shrink-0 sm:w-40">
-                <TraceFan
-                  milestones={milestones.length}
-                  completed={batch.status === 'COMPLETED'}
-                  progress={progress}
-                />
-              </div>
-              <p className="min-w-0 text-sm" aria-hidden="true">
-                <span className="block font-semibold text-brand-dark">
-                  Mốc {Math.min(milestones.length, Math.max(1, Math.round(progress)))} /{' '}
-                  {milestones.length}
-                </span>
-                <span className="block truncate text-ink-muted">
-                  {
-                    milestones[Math.min(milestones.length, Math.max(1, Math.round(progress))) - 1]
-                      ?.stageName
-                  }
-                </span>
-              </p>
+            {/* Hộ chiếu chiếc quạt: quạt 3D dựng dần theo các mốc đã đọc; desktop đặt cạnh nhật ký. */}
+            <div className="lg:-mx-32 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+              <TracePassport
+                milestones={milestones}
+                completed={batch.status === 'COMPLETED'}
+                progress={progress}
+                workshop={showroom.name}
+              />
+              <MilestoneTimeline
+                milestones={milestones}
+                itemRef={(index, element) => {
+                  items.current[index] = element;
+                }}
+                activeIndex={progress >= 0.5 ? Math.round(progress) - 1 : undefined}
+              />
             </div>
-            <MilestoneTimeline
-              milestones={milestones}
-              itemRef={(index, element) => {
-                items.current[index] = element;
-              }}
-              activeIndex={progress >= 0.5 ? Math.round(progress) - 1 : undefined}
-            />
+            <div className="mt-6">
+              <TraceSeal
+                batchCode={batch.code}
+                milestones={milestones}
+                completed={batch.status === 'COMPLETED'}
+                completedDate={batch.completedDate}
+                workshop={showroom.name}
+              />
+            </div>
           </>
         ) : (
           <EmptyState title="Lô đang được chuẩn bị" />

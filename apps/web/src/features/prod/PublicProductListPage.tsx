@@ -69,6 +69,7 @@ export function ProductCard({
             alt={product.name}
             variant="thumb"
             ratio="1/1"
+            fit="contain"
             priority={priority}
           />
         </div>

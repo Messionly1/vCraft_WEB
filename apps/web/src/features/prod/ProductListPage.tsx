@@ -46,7 +46,15 @@ function ProductList() {
 
   async function change(item: Product, action: 'delete' | 'status') {
     if (pending) return;
-    if (action === 'delete' && !await askConfirm({ message: `Xóa sản phẩm “${item.name}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
+    if (
+      action === 'delete' &&
+      !(await askConfirm({
+        message: `Xóa sản phẩm “${item.name}”?`,
+        confirmLabel: 'Xóa',
+        tone: 'danger',
+      }))
+    )
+      return;
     setPending(item.id);
     setError(undefined);
     try {
@@ -149,6 +157,7 @@ function ProductList() {
                         alt={item.name}
                         variant="thumb"
                         ratio="4/3"
+                        fit="contain"
                       />
                       <CardBody className="grid gap-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
