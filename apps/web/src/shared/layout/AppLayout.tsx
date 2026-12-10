@@ -45,14 +45,14 @@ export function AppLayout() {
             to="/"
             aria-label="vCraft – Trang chủ"
             data-vt-logo
-            className="flex min-h-touch items-center text-brand-dark"
+            className="flex min-h-touch min-w-touch items-center justify-center text-brand-dark sm:justify-start"
           >
             <Logo variant="mark" size={24} className="sm:hidden" />
             <Logo variant="full" size={96} className="hidden sm:block" />
           </Link>
           <nav
             aria-label="Menu chính"
-            className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-2 sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0"
+            className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-2 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:order-none sm:[mask-image:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0"
           >
             <ul className="flex gap-1 whitespace-nowrap text-sm">
               {NAV.map((n) => (

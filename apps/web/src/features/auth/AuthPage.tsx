@@ -57,7 +57,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         <input
           id={name} name={name} type={type} autoComplete={autoComplete} required={name !== 'phone'}
           aria-invalid={Boolean(message)} aria-describedby={message ? `${name}-error` : undefined}
-          className={`w-full rounded-md border bg-paper px-3 py-2 focus:outline-brand ${message ? 'border-accent' : 'border-brand-light'}`}
+          className={`min-h-touch w-full rounded-md border bg-paper px-3 py-2 focus:outline-brand ${message ? 'border-accent' : 'border-brand-light'}`}
         />
         {message && <p id={`${name}-error`} className="mt-1 text-sm text-accent">{message}</p>}
       </div>
@@ -77,18 +77,18 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         </>}
         <button
           type="submit" disabled={submitting || status === 'loading'}
-          className="w-full rounded-md bg-brand px-4 py-2 font-semibold text-paper hover:bg-brand-dark disabled:opacity-60"
+          className="min-h-touch w-full rounded-md bg-brand px-4 py-2 font-semibold text-paper hover:bg-brand-dark disabled:opacity-60"
         >
           {submitting ? 'Đang gửi…' : registering ? 'Đăng ký' : 'Đăng nhập'}
         </button>
       </form>
-      <nav aria-label="Tài khoản" className="mt-6 flex flex-col gap-2 text-sm text-brand-dark underline">
+      <nav aria-label="Tài khoản" className="mt-6 flex flex-col items-start gap-1 text-sm text-brand-dark underline">
         {registering ? (
-          <Link to={`/dang-nhap${search}`}>Đã có tài khoản? Đăng nhập</Link>
+          <Link className="inline-flex min-h-touch items-center" to={`/dang-nhap${search}`}>Đã có tài khoản? Đăng nhập</Link>
         ) : (
           <>
-            <Link to={`/dang-ky${search}`}>Đăng ký tài khoản người mua</Link>
-            <Link to={`/dang-ky/nghe-nhan${search}`}>Đăng ký tài khoản nghệ nhân</Link>
+            <Link className="inline-flex min-h-touch items-center" to={`/dang-ky${search}`}>Đăng ký tài khoản người mua</Link>
+            <Link className="inline-flex min-h-touch items-center" to={`/dang-ky/nghe-nhan${search}`}>Đăng ký tài khoản nghệ nhân</Link>
           </>
         )}
       </nav>
