@@ -8,6 +8,11 @@ export interface ImageFrameProps {
   image?: Schemas['ImageRef'] | null;
   variant?: 'thumb' | 'medium' | 'large';
   ratio?: '1/1' | '4/3' | '3/2' | '16/9' | 'auto';
+  /**
+   * `cover` (mặc định) cắt ảnh cho kín khung. `contain` hiện trọn ảnh, phần thừa phủ bằng chính ảnh làm mờ:
+   * dùng cho ảnh sản phẩm, chứng nhận, nơi ảnh ngang 2:1 trong khung vuông bị cắt mất nửa.
+   */
+  fit?: 'cover' | 'contain';
   alt: string;
   priority?: boolean;
   /** Chỉ cho `variant="large"`: bề rộng hiển thị để màn hẹp tự chọn bản medium (mặc định 100vw). */
@@ -72,11 +77,14 @@ const VARIANT_EDGE = { thumb: 300, medium: 800, large: 1600 } as const;
 // Không phóng ảnh: bản nào thiếu điểm ảnh so với khung (kể cả 10-15 %) là nhìn thấy mờ ở ảnh có chữ,
 // hoa văn nhỏ. Thà tải bản lớn hơn.
 const UPSCALE_TOLERANCE = 1;
+// Màn DPR 3 (iPhone) nhân khung lên 3 lần thì thẻ 1 cột 358 px cần ~1.074 px, tức bản large 1.600 px
+// cho mọi thẻ qua 4G (NFR-02.4). Từ 1,5x trở lên mắt khó thấy khác biệt, nên giới hạn ở đó.
+export const MAX_PIXEL_RATIO = 1.5;
 
 type Size = { width: number; height: number };
 
 /** Kích thước thật của một bản ảnh, suy từ tỉ lệ ảnh gốc. Không biết tỉ lệ thì coi là vuông. */
-function variantSize(variant: keyof typeof VARIANT_EDGE, image: Partial<Size>): Size {
+export function variantSize(variant: keyof typeof VARIANT_EDGE, image: Partial<Size>): Size {
   const width = image.width || 1;
   const height = image.height || 1;
   const longest = Math.max(width, height);
@@ -97,13 +105,20 @@ export function sharpVariant(
   image: Partial<Size>,
   pixelRatio: number,
 ): 'thumb' | 'medium' | 'large' {
-  const ratio = (pixelRatio || 1) / UPSCALE_TOLERANCE;
+  const ratio = Math.min(pixelRatio || 1, MAX_PIXEL_RATIO) / UPSCALE_TOLERANCE;
   const order = ['thumb', 'medium', 'large'] as const;
   for (const candidate of order.slice(order.indexOf(variant))) {
     const size = variantSize(candidate, image);
     if (size.width >= frame.width * ratio && size.height >= frame.height * ratio) return candidate;
   }
   return 'large';
+}
+
+/** Kích thước ảnh khi nằm trọn trong khung (`object-contain`). */
+export function containSize(frame: Size, image: Partial<Size>): Size {
+  if (!image.width || !image.height) return frame;
+  const scale = Math.min(frame.width / image.width, frame.height / image.height);
+  return { width: image.width * scale, height: image.height * scale };
 }
 
 /**
@@ -121,12 +136,14 @@ function FramePicture({
   alt,
   priority,
   sizes,
+  fit,
 }: {
   image: Schemas['ImageRef'];
   variant: 'thumb' | 'medium' | 'large';
   alt: string;
   priority: boolean;
   sizes?: string;
+  fit: 'cover' | 'contain';
 }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [anchor, inView] = useNearViewport(priority || image.isPrivate);
@@ -141,9 +158,11 @@ function FramePicture({
   }, [measures, inView, frame, anchor]);
   if (status === 'error') return <ImageFallback />;
 
+  // Ảnh nằm trọn trong khung chỉ cần đủ nét cho phần ảnh hiện ra, không phải cả khung.
+  const target = frame !== null && fit === 'contain' ? containSize(frame, image) : frame;
   const shown =
-    measures && frame !== null && variant !== 'large'
-      ? sharpVariant(variant, frame, image, window.devicePixelRatio)
+    measures && target !== null && variant !== 'large'
+      ? sharpVariant(variant, target, image, window.devicePixelRatio)
       : variant;
   // Bản large 1.600 px chỉ cần khi khung đủ rộng; màn hẹp lấy medium 800 px (NFR-02.5).
   const srcSet =
@@ -152,7 +171,10 @@ function FramePicture({
           // Bề rộng thật của từng bản (ảnh dọc hẹp hơn cạnh dài), để trình duyệt chọn đúng.
           srcSet: `${image.urls.medium} ${Math.round(variantSize('medium', image).width)}w, ${image.urls.large} ${Math.round(variantSize('large', image).width)}w`,
           // Đã đo khung thì khai đúng bề rộng cần (ảnh 16:9 trong khung 4:3 cần rộng hơn khung).
-          sizes: frame !== null ? `${coverWidth(frame, image)}px` : (sizes ?? '100vw'),
+          sizes:
+            target !== null
+              ? `${fit === 'contain' ? Math.ceil(target.width) : coverWidth(target, image)}px`
+              : (sizes ?? '100vw'),
         }
       : undefined;
   // Không có IntersectionObserver (render tĩnh, môi trường cũ): không đo được, dùng bản trang chọn.
@@ -163,9 +185,13 @@ function FramePicture({
     alt: image.alt?.trim() || alt,
     width: image.width,
     height: image.height,
+    // A priority image is the LCP element: Chrome only counts it once it is visible, so it
+    // skips the fade-in (opacity 0 until onLoad + re-render costs ~0.3 s at 4× CPU, NFR-01.1).
     className: cn(
-      'h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-base',
-      status === 'loaded' ? 'opacity-100' : 'opacity-0',
+      'relative h-full w-full',
+      fit === 'contain' ? 'object-contain' : 'object-cover',
+      !priority && 'motion-safe:transition-opacity motion-safe:duration-base',
+      priority || status === 'loaded' ? 'opacity-100' : 'opacity-0',
     ),
     onLoad: () => setStatus('loaded'),
     onError: () => setStatus('error'),
@@ -175,6 +201,16 @@ function FramePicture({
     <>
       {status === 'loading' && <Skeleton className="absolute inset-0 rounded-none" />}
       <div ref={anchor} className="absolute inset-0">
+        {fit === 'contain' && status === 'loaded' && !image.isPrivate && (
+          // Nền: chính ảnh bản thumb (đã có trong cache), phóng to và làm mờ để lấp hai bên.
+          <img
+            src={image.urls.thumb}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
+          />
+        )}
         {image.isPrivate ? (
           <ProtectedImage {...imageProps} priority={priority} />
         ) : !inView || !ready ? null : (
@@ -199,6 +235,7 @@ export function ImageFrame({
   alt,
   priority = false,
   sizes,
+  fit = 'cover',
   className,
 }: ImageFrameProps) {
   const size =
@@ -224,6 +261,7 @@ export function ImageFrame({
           alt={alt}
           priority={priority}
           sizes={sizes}
+          fit={fit}
         />
       ) : (
         <ImageFallback />

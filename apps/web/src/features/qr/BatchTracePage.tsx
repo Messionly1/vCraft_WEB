@@ -169,7 +169,13 @@ export default function BatchTracePage() {
       </header>
       <Card>
         <CardBody className={productColumns}>
-          <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="4/3" />
+          <ImageFrame
+            image={product.thumbnail}
+            alt={product.name}
+            variant="thumb"
+            ratio="4/3"
+            fit="contain"
+          />
           <div className="min-w-0">
             <h2 className="break-words text-xl font-semibold">
               {productPath ? (

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOpenNow, todayHoursLabel } from './openingHours';
+import { isOpenNow, todayHours, todayHoursLabel } from './openingHours';
 
 const monday = [{ weekday: 1, isClosed: false, openTime: '08:00', closeTime: '17:00' }];
 
@@ -26,5 +26,12 @@ describe('Vietnam opening hours', () => {
     expect(isOpenNow(rest, midnight)).toBe(false);
     expect(todayHoursLabel([], midnight)).toBe('Chưa cập nhật');
     expect(isOpenNow([], midnight)).toBe(false);
+  });
+
+  it('returns the hours alone, without the label wording', () => {
+    const midnight = new Date('2026-11-22T17:00:00Z');
+    expect(todayHours(monday, midnight)).toBe('08:00–17:00');
+    expect(todayHours([{ weekday: 1, isClosed: true }], midnight)).toBe('closed');
+    expect(todayHours([], midnight)).toBeNull();
   });
 });

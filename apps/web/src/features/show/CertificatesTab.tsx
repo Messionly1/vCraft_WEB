@@ -212,6 +212,7 @@ export function CertificatesTab({ showroom }: { showroom: Showroom }) {
               alt={certificate.name}
               variant="thumb"
               ratio="1/1"
+              fit="contain"
               className="w-28"
             />
             <div className="grid min-w-0 content-start gap-2">

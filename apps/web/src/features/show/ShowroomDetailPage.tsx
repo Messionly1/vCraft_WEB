@@ -81,7 +81,13 @@ function ProductGrid({ products }: { products: Schemas['ProductCard'][] }) {
             to={`/san-pham/${product.id}`}
             className="group block h-full min-h-touch overflow-hidden rounded-card"
           >
-            <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
+            <ImageFrame
+              image={product.thumbnail}
+              alt={product.name}
+              variant="thumb"
+              ratio="1/1"
+              fit="contain"
+            />
             <CardBody>
               <h4
                 className="line-clamp-2 break-words font-semibold text-brand-dark group-hover:underline"
@@ -270,6 +276,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
                           alt={certificate.name}
                           variant="thumb"
                           ratio="4/3"
+                          fit="contain"
                         />
                       )}
                       <div className="space-y-1 p-4">

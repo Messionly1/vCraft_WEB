@@ -2,6 +2,7 @@
 // Toạ độ: lá quạt trải phẳng là nửa hình tròn, chốt ở giữa cạnh dưới, bán kính = chiều cao canvas.
 // Tranh vẽ theo `progress` 0…1 để quạt "tự vẽ" từng nét khi mới xòe.
 // Phần nhũ vàng được vẽ thêm vào một canvas mặt nạ (kênh G = độ nhám, B = kim loại) để ánh lên khi xoay.
+import { loadBrushFont } from '../../../shared/lib/brushFont';
 import { DEFAULT_TITLE, cleanTitle, paperOf, type FanDesign, type Paper } from './design';
 
 export const TEX_W = 2048;
@@ -808,25 +809,6 @@ export function drawBack(el: HTMLCanvasElement, design: FanDesign) {
   const [px, py] = at(0.56, -22);
   seal(ctx, px, py, 54, (-22 * Math.PI) / 180);
   ctx.restore();
-}
-
-/** Load the brush font on demand (only this chunk needs it). */
-function loadBrushFont(): Promise<void> {
-  const id = 'vcraft-brush-font';
-  const existing = document.getElementById(id) as HTMLLinkElement | null;
-  if (existing?.sheet) return Promise.resolve();
-  return new Promise((resolve) => {
-    const link = existing ?? document.createElement('link');
-    // The @font-face rules exist only once the stylesheet has loaded.
-    link.addEventListener('load', () => resolve(), { once: true });
-    link.addEventListener('error', () => resolve(), { once: true });
-    if (!existing) {
-      link.id = id;
-      link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Water+Brush&display=swap';
-      document.head.appendChild(link);
-    }
-  });
 }
 
 /** Wait for the fonts so the calligraphy does not fall back to Lora. */

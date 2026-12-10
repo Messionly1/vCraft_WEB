@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { Schemas } from '../../../shared/api/client';
+import { useAuth } from '../../../shared/auth/AuthProvider';
 import { cn } from '../../../shared/ui';
+import { canRequestQuoteFromProduct } from '../../prod/productQuoteAction';
 import { directionsUrl } from './sections';
 
 const action =
@@ -30,7 +32,9 @@ const ROUTE =
 const QUOTE = 'M4 5h16v11H8l-4 4V5Zm4 4h8M8 12h5';
 
 /**
- * The three things a visitor comes to do: call, find the way, ask for a wholesale quote.
+ * The three things a visitor comes to do: call, find the way, ask for a wholesale quote. The quote
+ * button follows the product page rule: Guest and Buyer only (Admin never creates requests, GV-01;
+ * an Artisan, including the owner, does not buy).
  * `docked`: fixed to the bottom of the screen (phones and tablets); otherwise a stacked block for the aside.
  */
 export function ActionBar({
@@ -40,6 +44,8 @@ export function ActionBar({
   showroom: Pick<Schemas['ShowroomPublic'], 'contactPhone' | 'latitude' | 'longitude' | 'name'>;
   docked: boolean;
 }) {
+  const { status, user } = useAuth();
+  const canQuote = canRequestQuoteFromProduct(status, user?.role ?? null);
   const actions = (
     <>
       <a
@@ -65,18 +71,20 @@ export function ActionBar({
         Chỉ đường
         <span className="sr-only">(mở OpenStreetMap trong thẻ mới)</span>
       </a>
-      <Link
-        to="/mua-si/yeu-cau/moi"
-        className={cn(
-          action,
-          docked ? 'flex-[1.4]' : 'order-first basis-full',
-          'bg-accent text-paper-light hover:bg-accent-dark',
-        )}
-      >
-        <Icon path={QUOTE} />
-        <span className={docked ? 'sm:hidden' : 'hidden'}>Báo giá sỉ</span>
-        <span className={docked ? 'hidden sm:inline' : undefined}>Gửi yêu cầu báo giá</span>
-      </Link>
+      {canQuote && (
+        <Link
+          to="/mua-si/yeu-cau/moi"
+          className={cn(
+            action,
+            docked ? 'flex-[1.4]' : 'order-first basis-full',
+            'bg-accent text-paper-light hover:bg-accent-dark',
+          )}
+        >
+          <Icon path={QUOTE} />
+          <span className={docked ? 'sm:hidden' : 'hidden'}>Báo giá sỉ</span>
+          <span className={docked ? 'hidden sm:inline' : undefined}>Gửi yêu cầu báo giá</span>
+        </Link>
+      )}
     </>
   );
 

@@ -85,7 +85,7 @@ export function ZoomableImage({
       onClick={() => onOpen(position)}
       aria-label={`Xem ảnh ${item.alt} cỡ lớn`}
     >
-      <ImageFrame image={item.image} alt={item.alt} variant="thumb" ratio="4/3" />
+      <ImageFrame image={item.image} alt={item.alt} variant="thumb" ratio="4/3" fit="contain" />
       <ZoomHint />
     </button>
   );

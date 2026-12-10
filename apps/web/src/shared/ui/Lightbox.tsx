@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Schemas } from '../api/client';
+import { variantSize } from './ImageFrame';
 import { ProtectedImage } from './ProtectedImage';
 import { cn } from './cn';
 
@@ -21,6 +22,17 @@ export interface LightboxProps {
 
 const SWIPE_PX = 48;
 
+/**
+ * srcset with the real width of each variant: a portrait photo's 1.600 px variant is narrower than
+ * 1.600 px, so declaring a fixed `1600w` would make the browser pick the wrong file.
+ */
+export function lightboxSrcSet(image: Schemas['ImageRef']) {
+  const w = (variant: 'medium' | 'large') => Math.round(variantSize(variant, image).width);
+  return `${image.urls.medium} ${w('medium')}w, ${image.urls.large} ${w('large')}w`;
+}
+
+const SIZES = '100vw';
+
 /** Wraps an index into [0, length). */
 export function wrapIndex(index: number, length: number) {
   return ((index % length) + length) % length;
@@ -34,7 +46,12 @@ export function wrapIndex(index: number, length: number) {
 export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  // A swipe that ends on the backdrop must not also count as a click that closes the box.
+  const swiped = useRef(false);
+  const wheelAt = useRef(0);
+  // Id of the photo that has finished loading. A cached photo may be complete before React
+  // attaches onLoad, so the ref callback below checks `complete` too.
+  const [loaded, setLoaded] = useState<string | null>(null);
   const open = index !== null && items.length > 0;
   const current = open ? items[wrapIndex(index, items.length)] : undefined;
   const count = items.length;
@@ -49,18 +66,22 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
   const go = useCallback(
     (step: number) => {
       if (index === null || count < 2) return;
-      setLoaded(false);
       onIndexChange(wrapIndex(index + step, count));
     },
     [count, index, onIndexChange],
   );
 
-  // Warm the two neighbours so arrows feel instant on a slow network.
+  // Warm the two neighbours so arrows feel instant on a slow network. Same srcset and sizes as the
+  // <img>, so a phone preloads the 800 px file it will actually show, not the 1.600 px one.
   useEffect(() => {
     if (index === null || count < 2) return;
     for (const step of [1, -1]) {
       const image = items[wrapIndex(index + step, count)]?.image;
-      if (image && !image.isPrivate) new Image().src = image.urls.large;
+      if (!image || image.isPrivate) continue;
+      const preload = new Image();
+      preload.sizes = SIZES;
+      preload.srcset = lightboxSrcSet(image);
+      preload.src = image.urls.large;
     }
   }, [count, index, items]);
 
@@ -80,7 +101,19 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
     if (!start) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
-    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      swiped.current = true;
+      go(dx < 0 ? 1 : -1);
+    }
+  }
+
+  // Two-finger horizontal swipe on a touchpad: one photo per gesture.
+  function onWheel(event: React.WheelEvent) {
+    if (Math.abs(event.deltaX) < 30 || Math.abs(event.deltaX) < Math.abs(event.deltaY)) return;
+    const now = Date.now();
+    if (now - wheelAt.current < 400) return;
+    wheelAt.current = now;
+    go(event.deltaX > 0 ? 1 : -1);
   }
 
   const image = current?.image;
@@ -104,11 +137,17 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
         <div
           className="relative flex h-full w-full touch-pan-y select-none flex-col items-center justify-center gap-3 p-4 sm:p-10"
           onClick={(event) => {
-            if (event.target === event.currentTarget) onIndexChange(null);
+            if (swiped.current) swiped.current = false;
+            else if (event.target === event.currentTarget) onIndexChange(null);
           }}
           onPointerDown={(event) => {
-            swipeStart.current = { x: event.clientX, y: event.clientY };
+            // A press on a button (close, prev, next) is not the start of a swipe.
+            swiped.current = false;
+            swipeStart.current = (event.target as Element).closest('button')
+              ? null
+              : { x: event.clientX, y: event.clientY };
           }}
+          onWheel={onWheel}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
             swipeStart.current = null;
@@ -153,16 +192,19 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
               <img
                 key={image.id}
                 src={image.urls.large}
-                srcSet={`${image.urls.medium} 800w, ${image.urls.large} 1600w`}
-                sizes="100vw"
+                srcSet={lightboxSrcSet(image)}
+                sizes={SIZES}
                 width={image.width}
                 height={image.height}
                 alt={current.alt}
-                onLoad={() => setLoaded(true)}
+                ref={(node) => {
+                  if (node?.complete) setLoaded(image.id);
+                }}
+                onLoad={() => setLoaded(image.id)}
                 draggable={false}
                 className={cn(
                   'max-h-[80dvh] w-auto max-w-full rounded-card object-contain transition-opacity duration-300 motion-reduce:transition-none',
-                  loaded ? 'opacity-100' : 'opacity-60',
+                  loaded === image.id ? 'opacity-100' : 'opacity-60',
                 )}
               />
             )}

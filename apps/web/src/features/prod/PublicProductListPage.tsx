@@ -35,14 +35,19 @@ import {
 const path = '/san-pham';
 const grid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4';
 const metadata = 'line-clamp-2 text-sm leading-5 text-ink-muted';
+/** First card is the LCP at 360 px (1 column); the 2nd covers wider rows without competing much. */
+const ABOVE_FOLD_CARDS = 2;
 
 export function ProductCard({
   product,
   headingLevel: Heading = 'h2',
+  priority = false,
 }: {
   product: Schemas['ProductCard'];
   /** Card titles sit one level under the section title of the page that lists them. */
   headingLevel?: 'h2' | 'h3';
+  /** First cards of a page are above the fold: load their thumbnail at once (LCP). */
+  priority?: boolean;
 }) {
   const to = `${path}/${encodeURIComponent(product.id)}`;
   const opening = useViewTransitionState(to);
@@ -59,7 +64,14 @@ export function ProductCard({
         className="block h-full min-h-touch overflow-hidden rounded-card"
       >
         <div style={mediaStyle(opening && mediaName('product', product.id))}>
-          <ImageFrame image={product.thumbnail} alt={product.name} variant="thumb" ratio="1/1" />
+          <ImageFrame
+            image={product.thumbnail}
+            alt={product.name}
+            variant="thumb"
+            ratio="1/1"
+            fit="contain"
+            priority={priority}
+          />
         </div>
         <CardBody className="break-words sm:!p-3">
           <Heading className="line-clamp-2 text-base font-semibold leading-5" title={product.name}>
@@ -231,8 +243,12 @@ export default function PublicProductListPage() {
             />
           ) : (
             <ul className={grid}>
-              {results.items.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {results.items.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  priority={index < ABOVE_FOLD_CARDS}
+                />
               ))}
             </ul>
           )}

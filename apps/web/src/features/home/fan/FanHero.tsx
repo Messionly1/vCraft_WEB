@@ -10,6 +10,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth/AuthProvider';
 import { homeFor } from '../../../shared/auth/workspace';
+import { loadBrushFont } from '../../../shared/lib/brushFont';
 import { playFanSound } from '../../../shared/lib/fanSound';
 import { prefetchRoute } from '../../../shared/lib/prefetch';
 import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
@@ -57,6 +58,8 @@ interface Drag {
 export function FanHero() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  // Tiêu đề thư pháp (.vc-brush-title) cần font Water Brush, chỉ tải ở trang chủ.
+  useEffect(() => void loadBrushFont(), []);
   const uid = useId();
   const reduced = useRef(prefersReducedMotion());
   const [open, setOpenState] = useState(() => (reduced.current || wasOpened() ? 1 : 0));

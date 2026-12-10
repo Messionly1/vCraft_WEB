@@ -36,7 +36,7 @@ import {
   type RequestFormState,
   type RequestIntent,
 } from './requestForm';
-import { readDraft } from '../home/fan3d/design';
+import { readDraft } from '../../shared/lib/designDraft';
 import { DesignDraftCard } from './DesignDraftCard';
 import { SizeHelper } from './SizeHelper';
 

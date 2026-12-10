@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Schemas } from '../../shared/api/client';
 import { uploadMedia } from '../../shared/api/media';
 import { Button, ErrorBanner } from '../../shared/ui';
-import { clearDraft, draftFile, type DesignDraft } from '../home/fan3d/design';
+import { clearDraft, draftFile, type DesignDraft } from '../../shared/lib/designDraft';
 
 export function DesignDraftCard({
   draft,

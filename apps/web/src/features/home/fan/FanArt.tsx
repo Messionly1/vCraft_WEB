@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
+import { loadBrushFont } from '../../../shared/lib/brushFont';
 import { CHAPTERS } from './chapters';
 import { R_INNER, R_OUTER, SPAN, clamp01, panelAngle, panelWidth, sectorPath } from './geometry';
 
@@ -172,6 +173,7 @@ export interface FanArtProps {
 
 /** The fan drawing only; all interaction lives in FanHero. */
 export function FanArt({ open, active, uid }: FanArtProps) {
+  useEffect(() => void loadBrushFont(), []);
   const labels = clamp01((open - 0.85) / 0.15);
   const edge = (SPAN / 2) * open + W * (1 - open) * 0.5;
   const chapterSpan = SPAN / CHAPTERS.length;

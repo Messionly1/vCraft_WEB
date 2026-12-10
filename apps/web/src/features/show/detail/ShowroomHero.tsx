@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Schemas } from '../../../shared/api/client';
-import { isOpenNow, todayHoursLabel } from '../../../shared/lib/openingHours';
+import { isOpenNow, todayHours } from '../../../shared/lib/openingHours';
 import { mediaName, mediaStyle } from '../../../shared/lib/viewTransition';
 import { ImageFrame } from '../../../shared/ui';
 import { ShowroomTags } from '../showroomUi';
@@ -17,7 +17,7 @@ function useOpenNow(showroom: Schemas['ShowroomPublic']) {
   if (!hasHours) return { open: showroom.isOpenNow, today: undefined };
   return {
     open: isOpenNow(showroom.openingHours, now),
-    today: todayHoursLabel(showroom.openingHours, now),
+    today: todayHours(showroom.openingHours, now),
   };
 }
 
@@ -50,8 +50,8 @@ export function ShowroomHero({ showroom }: { showroom: Schemas['ShowroomPublic']
               className={`h-2 w-2 rounded-pill ${open ? 'animate-pulse bg-success motion-reduce:animate-none' : 'bg-ink-muted'}`}
             />
             {open ? 'Đang mở cửa' : 'Đã đóng cửa'}
-            {today && today !== 'Chưa cập nhật' && (
-              <span className="font-normal">· Hôm nay {today.replace('Hôm nay ', '')}</span>
+            {today && (
+              <span className="font-normal">· Hôm nay {today === 'closed' ? 'nghỉ' : today}</span>
             )}
           </span>
           {showroom.acceptsVisitors && (
