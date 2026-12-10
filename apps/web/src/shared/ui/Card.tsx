@@ -21,7 +21,7 @@ export function Card({
   return (
     <Tag
       className={cn(
-        'min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-card',
+        'vc-paper min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-card',
         interactive &&
           'vc-reveal motion-safe:transition motion-safe:duration-base motion-safe:hover:-translate-y-0.5 hover:shadow-raised focus-within:shadow-raised',
         padded && 'p-4 sm:p-6',
