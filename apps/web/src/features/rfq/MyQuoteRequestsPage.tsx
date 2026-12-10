@@ -21,6 +21,8 @@ import {
   useConfirm,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, listMyQuoteRequests } from './api';
+import { FoldedFanArt } from './visual/EmptyArt';
+import { RequestStatusFan } from './visual/RequestStatusFan';
 import { CancelRequestDialog } from './CancelRequestDialog';
 import { previousPageAfterRemoval } from './requestForm';
 
@@ -107,7 +109,10 @@ export default function MyQuoteRequestsPage() {
                       >
                         {item.title}
                       </Link>
-                      <StatusBadge kind="quoteRequest" status={item.status} />
+                      <div className="flex items-center gap-1">
+                        <RequestStatusFan status={item.status} size="sm" />
+                        <StatusBadge kind="quoteRequest" status={item.status} />
+                      </div>
                     </div>
                     <p className="text-sm text-ink-muted">
                       {item.category?.name ?? 'Chưa phân loại'}
@@ -161,6 +166,7 @@ export default function MyQuoteRequestsPage() {
             </ul>
           ) : (
             <EmptyState
+              icon={<FoldedFanArt />}
               title={status ? 'Chưa có yêu cầu ở trạng thái này' : 'Bạn chưa có yêu cầu nào'}
               action={<ButtonLink to="/mua-si/yeu-cau/moi">Tạo yêu cầu</ButtonLink>}
             />

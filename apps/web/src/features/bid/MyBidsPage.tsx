@@ -15,6 +15,7 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { listMyBids } from './api';
+import { EmptyEnvelopeArt } from '../rfq/visual/EmptyArt';
 import type { Schemas } from '../../shared/api/client';
 
 const statuses: Array<{ value: Schemas['BidStatus'] | ''; label: string }> = [
@@ -114,7 +115,7 @@ export default function MyBidsPage() {
               ))}
             </ul>
           ) : (
-            <EmptyState title={status ? 'Chưa có báo giá ở trạng thái này' : 'Bạn chưa gửi báo giá'} />
+            <EmptyState icon={<EmptyEnvelopeArt />} title={status ? 'Chưa có báo giá ở trạng thái này' : 'Bạn chưa gửi báo giá'} />
           )}
           <Pagination meta={resource.data.meta} />
         </>

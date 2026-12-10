@@ -17,6 +17,9 @@ import {
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, getQuoteRequest } from './api';
 import { CancelRequestDialog } from './CancelRequestDialog';
+import { IncenseCountdown } from './visual/IncenseCountdown';
+import { RequestStatusFan } from './visual/RequestStatusFan';
+import { SealedEnvelopes } from './visual/SealedEnvelopes';
 
 function ProtectedPdf({ file }: { file: Schemas['FileRef'] }) {
   const [loading, setLoading] = useState(false);
@@ -95,6 +98,18 @@ function RequestDetail({
           </div>
           <StatusBadge kind="quoteRequest" status={request.status} />
         </div>
+        <div className="grid items-center gap-5 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-[minmax(0,18rem)_1fr]">
+          <RequestStatusFan status={request.status} />
+          <div className="grid gap-3">
+            {request.bidDeadline && request.isAcceptingBids && (
+              <div className="grid gap-2">
+                <p className="text-sm text-ink-muted">Thời gian còn nhận báo giá</p>
+                <IncenseCountdown bidDeadline={request.bidDeadline} postedAt={request.postedAt} className="pl-4" />
+              </div>
+            )}
+            <SealedEnvelopes count={request.bidCount} />
+          </div>
+        </div>
         <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {request.quantity !== undefined && (
             <div>
@@ -114,10 +129,6 @@ function RequestDetail({
               <dd className="font-semibold">{formatCalendarDate(request.deliveryDeadline)}</dd>
             </div>
           )}
-          <div>
-            <dt className="text-ink-muted">Báo giá hiệu lực</dt>
-            <dd className="font-semibold">{request.bidCount}</dd>
-          </div>
         </dl>
         {request.description ? (
           <div>

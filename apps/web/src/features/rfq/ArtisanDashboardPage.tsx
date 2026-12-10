@@ -13,17 +13,20 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
+import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
+import { Ledger, MatchSeal } from './visual/Ledger';
 
 async function firstActiveAllotments(signal: AbortSignal) {
   const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
   let page = 1;
-  while (active.length < 4) {
+  // One more than shown, so the ledger can tell "4" from "more than 4".
+  while (active.length < 5) {
     const result = await listMyAllotments({ page }, signal);
     active.push(...result.items.filter(({ status }) => status !== 'DELIVERED'));
     if (page * result.meta.pageSize >= result.meta.total || result.items.length === 0) break;
     page += 1;
   }
-  return active.slice(0, 4);
+  return { items: active.slice(0, 4), more: active.length > 4 };
 }
 
 export default function ArtisanDashboardPage() {
@@ -34,11 +37,15 @@ export default function ArtisanDashboardPage() {
       listMySubmittedBids(signal),
       firstActiveAllotments(signal),
     ]);
+    const matches = requests.items.filter(({ isMatch }) => isMatch);
     return {
       showroom,
-      requests: requests.items.filter(({ isMatch }) => isMatch).slice(0, 4),
+      requests: matches.slice(0, 4),
+      matchCount: matches.length,
       bids: bids.items.slice(0, 4),
-      allotments,
+      bidTotal: bids.meta.total,
+      allotments: allotments.items,
+      moreAllotments: allotments.more,
     };
   }, []);
   const { resource, reload } = useLoad(load);
@@ -70,6 +77,23 @@ export default function ArtisanDashboardPage() {
               Quản lý showroom
             </ButtonLink>
           </Card>
+          <Ledger
+            title="Sổ cái hôm nay"
+            lines={[
+              {
+                label: 'Yêu cầu hợp xưởng trên sàn',
+                value: String(resource.data.matchCount),
+                to: '/san-yeu-cau',
+                seal: resource.data.matchCount > 0 ? <MatchSeal /> : undefined,
+              },
+              { label: 'Báo giá đang chờ', value: String(resource.data.bidTotal), to: '/xuong/bao-gia' },
+              {
+                label: 'Phần việc đang làm',
+                value: `${resource.data.allotments.length}${resource.data.moreAllotments ? '+' : ''}`,
+                to: '/xuong/phan-viec',
+              },
+            ]}
+          />
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
@@ -98,7 +122,7 @@ export default function ArtisanDashboardPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Chưa có yêu cầu phù hợp mới" />
+                <EmptyState icon={<FoldedFanArt />} title="Chưa có yêu cầu phù hợp mới" />
               )}
             </section>
             <section className="grid content-start gap-3">
@@ -129,7 +153,7 @@ export default function ArtisanDashboardPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Chưa có báo giá đang chờ" />
+                <EmptyState icon={<EmptyEnvelopeArt />} title="Chưa có báo giá đang chờ" />
               )}
             </section>
           </div>
@@ -151,7 +175,7 @@ export default function ArtisanDashboardPage() {
                   </Card>
                 ))}
               </ul>
-            ) : <EmptyState title="Chưa có phần việc được giao" />}
+            ) : <EmptyState icon={<FoldedFanArt />} title="Chưa có phần việc được giao" />}
           </section>
         </>
       )}

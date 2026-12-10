@@ -15,6 +15,7 @@ import {
 } from '../../shared/ui';
 import { listCategories, listQuoteRequests } from './api';
 import { RequestCard } from './RequestCard';
+import { FoldedFanArt } from './visual/EmptyArt';
 import { boardState } from './requestForm';
 
 const stateLabels = {
@@ -97,6 +98,7 @@ export default function QuoteRequestBoardPage() {
             </ul>
           ) : (
             <EmptyState
+              icon={<FoldedFanArt />}
               title="Chưa có yêu cầu phù hợp bộ lọc"
               description="Hãy đổi trạng thái hoặc danh mục để xem thêm yêu cầu."
               action={
