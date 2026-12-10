@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.14 |
+| Phiên bản | 0.15 |
 | Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -28,6 +28,7 @@
 | 0.12 | 10/12/2026 | Trí | §4.1 SCR-10: "Loa làng" chạy chữ tin mới (polling 30 giây), ba kiểu xem "Bảng cáo thị" (mặc định), "Bến hạn", "Danh sách" (TASK-RFQ-06, FR-RFQ-06). Đánh số 0.12 vì 0.10, 0.11 đã dùng ở #142, #143. |
 | 0.13 | 10/12/2026 | Trí | §4.1 SCR-07 bản đồ làng: trời đổi theo giờ Việt Nam (ngày giấy dó, hoàng hôn hổ phách, đêm xanh), xưởng đang mở treo đèn lồng sau 18 giờ; thanh "Xem làng lúc…" xem trước trạng thái mở cửa ở giờ khác theo giờ mở cửa thật (FR-MAP-03), nút "Tua một ngày". Hành trình: người đội nón lá đi giữa các điểm, để lại dấu chân; bưu thiếp ở mỗi điểm dừng; "Hộ chiếu làng nghề" đóng dấu son mỗi xưởng đã ghé (lưu localStorage `vcraft:ho-chieu`); cuối hành trình có bưu thiếp vẽ canvas tải về PNG (TASK-MAP-01). |
 | 0.14 | 11/12/2026 | Trí | §2.1 thêm màu nhấn thứ hai `cham` (xanh chàm) và vân sợi dó rất nhạt trên nền trang. §4.1 SCR-01: ảnh Chương 01 phủ "bản nháp" nét mực dựng từ chính ảnh (lọc Sobel trên canvas), rê chuột nhanh hoặc vuốt ngang tạo gió thổi bay giấy nháp, có nút "Quạt một cái" cho bàn phím; Xưởng quạt: lớp cấu tạo phát tiếng tre / giấy / cọ / chốt (Web Audio, theo nút âm thanh chung, mặc định tắt), chế độ Thiết kế thêm cọ mực vẽ tay lên mặt quạt (4 màu mực, 3 cỡ cọ, hoàn tác) hiện ngay trên quạt 3D và vào ảnh mẫu gửi SCR-13, kèm ước lượng giờ công làm tay theo từng lớp (TASK-SHOW-05, FR-SHOW-11, FR-RFQ-01). |
+| 0.15 | 11/12/2026 | Trí | Thanh điều hướng: chuông thông báo lắc và tóe mực khi số chưa đọc tăng (không lắc lúc tải trang, tắt khi giảm chuyển động). SCR-05: nút "Soi đèn" trên ảnh chính, làm tối trang (lớp phủ khoét lỗ quanh ảnh), đèn ấm sau mặt quạt theo con trỏ, ghi rõ "mô phỏng", Esc để tắt. SCR-13: "Phiếu đặt chế tác" với bản vẽ kỹ thuật nền chàm (số nan, chiều dài nan, mặt giấy dó / lụa / vải, vị trí logo), ghi thông số thành một câu trong mô tả vì hợp đồng không có trường riêng; thanh tỉ trọng công theo công đoạn đã chọn, chỉ là tỉ lệ, không hiện giá vì giá đến từ báo giá kín. SCR-07: nét khắc gỗ trên nền bản đồ, thẻ rê chuột có dải lụa bay, danh mục hộ làm, trạng thái mở cửa, đón khách (TASK-NTF-02, TASK-PROD-03, TASK-RFQ-03, TASK-MAP-01). |
 
 ---
 
