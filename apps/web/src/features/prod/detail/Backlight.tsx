@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { playCraftSound } from '../../../shared/lib/fanSound';
 import { cn } from '../../../shared/ui';
@@ -11,22 +11,6 @@ import { cn } from '../../../shared/ui';
 export function Backlight({ children }: { children: ReactNode }) {
   const [on, setOn] = useState(false);
   const [lamp, setLamp] = useState({ x: 50, y: 62 });
-  const box = useRef<HTMLDivElement>(null);
-  const [hole, setHole] = useState<DOMRect | null>(null);
-
-  // The dimming lives in <body> (above the sticky header) and leaves a hole over the photo.
-  useEffect(() => {
-    if (!on) return;
-    const measure = () => setHole(box.current?.getBoundingClientRect() ?? null);
-    measure();
-    window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
-    };
-  }, [on]);
-
   useEffect(() => {
     if (!on) return;
     const onKey = (event: KeyboardEvent) => {
@@ -43,25 +27,19 @@ export function Backlight({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {/* The room: a plain dark sheet over the whole page, under the photo (the photo box is lifted
+          above it). A sheet with a hole (huge box-shadow) made Chrome drop the photo's lamp mask. */}
       {on &&
-        hole &&
         createPortal(
           <div
             aria-hidden="true"
-            className="vc-backlit-dim pointer-events-none fixed z-40 rounded-card"
-            style={{
-              left: hole.left,
-              top: hole.top,
-              width: hole.width,
-              height: hole.height,
-              boxShadow: '0 0 0 200vmax rgb(18 12 7 / 0.9)',
-            }}
+            className="vc-backlit-dim pointer-events-none fixed inset-0 z-40"
+            style={{ background: 'rgb(18 12 7 / 0.9)' }}
           />,
           document.body,
         )}
       <div
-        ref={box}
-        className={cn('relative', on && 'vc-backlit')}
+        className={cn('relative', on && 'vc-backlit z-[41]')}
         onPointerMove={(event) => {
           if (!on) return;
           const rect = event.currentTarget.getBoundingClientRect();
@@ -75,6 +53,7 @@ export function Backlight({ children }: { children: ReactNode }) {
         {children}
         {on && (
           <>
+            <span aria-hidden="true" className="vc-backlit-dark" />
             <span aria-hidden="true" className="vc-backlit-glow" />
             <span aria-hidden="true" className="vc-backlit-fiber" />
           </>

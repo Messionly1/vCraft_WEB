@@ -43,8 +43,10 @@ function ProductGallery({
 
   return (
     <div className="grid min-w-0 content-start gap-3">
-      <div style={mediaStyle(mediaName('product', id))}>
-        <Backlight>
+      {/* Backlight outside the view-transition box: a view-transition-name makes a stacking
+          context, which would keep the lit photo under the dark sheet. */}
+      <Backlight>
+        <div style={mediaStyle(mediaName('product', id))}>
           <FanOpening playKey={activeIndex}>
             <Loupe image={images[activeIndex]}>
               <ImageFrame
@@ -57,8 +59,8 @@ function ProductGallery({
               />
             </Loupe>
           </FanOpening>
-        </Backlight>
-      </div>
+        </div>
+      </Backlight>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Ảnh sản phẩm">
           {images.map((image, index) => (
