@@ -15,6 +15,7 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { listMyBids } from './api';
+import { EmptyEnvelopeArt } from '../rfq/visual/EmptyArt';
 import type { Schemas } from '../../shared/api/client';
 
 const statuses: Array<{ value: Schemas['BidStatus'] | ''; label: string }> = [
@@ -75,7 +76,7 @@ export default function MyBidsPage() {
                   <CardBody className="gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <Link
-                        className="min-w-0 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+                        className="inline-flex min-h-touch items-center min-w-0 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={`/xuong/bao-gia/${bid.id}`}
                       >
                         {bid.quoteRequest.title}
@@ -114,7 +115,7 @@ export default function MyBidsPage() {
               ))}
             </ul>
           ) : (
-            <EmptyState title={status ? 'Chưa có báo giá ở trạng thái này' : 'Bạn chưa gửi báo giá'} />
+            <EmptyState icon={<EmptyEnvelopeArt />} title={status ? 'Chưa có báo giá ở trạng thái này' : 'Bạn chưa gửi báo giá'} />
           )}
           <Pagination meta={resource.data.meta} />
         </>

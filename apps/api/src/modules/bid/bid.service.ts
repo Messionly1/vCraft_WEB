@@ -657,7 +657,7 @@ export async function sendBidMessage(
       await ntf.notify(tx, {
         recipientId: otherId,
         type: 'NTF_05',
-        summary: `Có tin nhắn mới về yêu cầu ${bid.quoteRequest.title}`,
+        summary: bidNotificationSummaries.message(row.sender.displayName, bid.quoteRequest.title),
         targetType: 'BID',
         targetId: bidId,
         quoteRequestId: bid.quoteRequest.id,

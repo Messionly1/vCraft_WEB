@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
-import { Button, ErrorBanner, ImageUploader, useConfirm } from '../../shared/ui';
+import { Button, ErrorBanner, ImageUploader, useConfirm, useToast } from '../../shared/ui';
 
 export type Showroom = Schemas['MyShowroom'];
 export type MediaInput = Schemas['MediaInput'];
@@ -46,6 +46,7 @@ export function useSave() {
   const [error, setError] = useState<unknown>();
   const [fields, setFields] = useState<Fields>({});
   const [saved, setSaved] = useState(false);
+  const toast = useToast();
 
   async function submit(
     request: () => Promise<Showroom>,
@@ -64,6 +65,7 @@ export function useSave() {
       onSaved?.(showroom);
       trackDirty(formId, false);
       setSaved(true);
+      toast.success('Đã lưu showroom');
     } catch (caught) {
       setFields(validationFields(caught));
       setError(caught);

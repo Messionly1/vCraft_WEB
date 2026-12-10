@@ -13,17 +13,20 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
+import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
+import { Ledger, MatchSeal } from './visual/Ledger';
 
 async function firstActiveAllotments(signal: AbortSignal) {
   const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
   let page = 1;
-  while (active.length < 4) {
+  // One more than shown, so the ledger can tell "4" from "more than 4".
+  while (active.length < 5) {
     const result = await listMyAllotments({ page }, signal);
     active.push(...result.items.filter(({ status }) => status !== 'DELIVERED'));
     if (page * result.meta.pageSize >= result.meta.total || result.items.length === 0) break;
     page += 1;
   }
-  return active.slice(0, 4);
+  return { items: active.slice(0, 4), more: active.length > 4 };
 }
 
 export default function ArtisanDashboardPage() {
@@ -34,11 +37,17 @@ export default function ArtisanDashboardPage() {
       listMySubmittedBids(signal),
       firstActiveAllotments(signal),
     ]);
+    const matches = requests.items.filter(({ isMatch }) => isMatch);
     return {
       showroom,
-      requests: requests.items.filter(({ isMatch }) => isMatch).slice(0, 4),
+      requests: matches.slice(0, 4),
+      matchCount: matches.length,
+      // Only the newest page of the floor is read: when there is more, say what was counted.
+      scanned: requests.meta.total > requests.items.length ? requests.items.length : undefined,
       bids: bids.items.slice(0, 4),
-      allotments,
+      bidTotal: bids.meta.total,
+      allotments: allotments.items,
+      moreAllotments: allotments.more,
     };
   }, []);
   const { resource, reload } = useLoad(load);
@@ -70,11 +79,30 @@ export default function ArtisanDashboardPage() {
               Quản lý showroom
             </ButtonLink>
           </Card>
+          <Ledger
+            title="Sổ cái hôm nay"
+            lines={[
+              {
+                label: resource.data.scanned
+                  ? `Hợp xưởng trong ${resource.data.scanned} yêu cầu mới nhất`
+                  : 'Yêu cầu hợp xưởng trên sàn',
+                value: String(resource.data.matchCount),
+                to: '/san-yeu-cau',
+                seal: resource.data.matchCount > 0 ? <MatchSeal /> : undefined,
+              },
+              { label: 'Báo giá đang chờ', value: String(resource.data.bidTotal), to: '/xuong/bao-gia' },
+              {
+                label: 'Phần việc đang làm',
+                value: `${resource.data.allotments.length}${resource.data.moreAllotments ? '+' : ''}`,
+                to: '/xuong/phan-viec',
+              },
+            ]}
+          />
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Yêu cầu phù hợp mới</h2>
-                <Link to="/san-yeu-cau" className="text-sm font-semibold text-brand">
+                <Link to="/san-yeu-cau" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">
                   Xem sàn
                 </Link>
               </div>
@@ -84,7 +112,7 @@ export default function ArtisanDashboardPage() {
                     <Card as="li" key={item.id}>
                       <CardBody>
                         <Link
-                          className="font-semibold text-brand-dark hover:text-accent"
+                          className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
                           to={`/san-yeu-cau/${item.id}`}
                         >
                           {item.title}
@@ -98,13 +126,13 @@ export default function ArtisanDashboardPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Chưa có yêu cầu phù hợp mới" />
+                <EmptyState icon={<FoldedFanArt />} title="Chưa có yêu cầu phù hợp mới" />
               )}
             </section>
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Báo giá đang chờ</h2>
-                <Link to="/xuong/bao-gia" className="text-sm font-semibold text-brand">
+                <Link to="/xuong/bao-gia" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">
                   Xem tất cả
                 </Link>
               </div>
@@ -114,7 +142,7 @@ export default function ArtisanDashboardPage() {
                     <Card as="li" key={bid.id}>
                       <CardBody>
                         <Link
-                          className="font-semibold text-brand-dark hover:text-accent"
+                          className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
                           to={`/xuong/bao-gia/${bid.id}`}
                         >
                           {bid.quoteRequest.title}
@@ -129,21 +157,21 @@ export default function ArtisanDashboardPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Chưa có báo giá đang chờ" />
+                <EmptyState icon={<EmptyEnvelopeArt />} title="Chưa có báo giá đang chờ" />
               )}
             </section>
           </div>
           <section className="grid content-start gap-3">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-xl font-semibold">Phần việc đang làm</h2>
-              <Link to="/xuong/phan-viec" className="text-sm font-semibold text-brand">Xem tất cả</Link>
+              <Link to="/xuong/phan-viec" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">Xem tất cả</Link>
             </div>
             {resource.data.allotments.length ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {resource.data.allotments.map((allotment) => (
                   <Card as="li" key={allotment.id}>
                     <CardBody>
-                      <Link className="font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
+                      <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
                       <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>
                       <p className="text-sm">Tiến độ {allotment.progressPercent}%{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</p>
                       <StatusBadge kind="allotment" status={allotment.status} />
@@ -151,7 +179,7 @@ export default function ArtisanDashboardPage() {
                   </Card>
                 ))}
               </ul>
-            ) : <EmptyState title="Chưa có phần việc được giao" />}
+            ) : <EmptyState icon={<FoldedFanArt />} title="Chưa có phần việc được giao" />}
           </section>
         </>
       )}

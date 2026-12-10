@@ -54,7 +54,7 @@ export default function AdminRequestDetailPage() {
   }
 
   return <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
-    <PageHeader title="Chi tiết yêu cầu (Admin)" actions={<Link className="text-brand hover:underline" to="/quan-tri/dieu-phoi">Về bảng điều phối</Link>} />
+    <PageHeader title="Chi tiết yêu cầu (Admin)" actions={<Link className="inline-flex min-h-touch items-center text-brand hover:underline" to="/quan-tri/dieu-phoi">Về bảng điều phối</Link>} />
     {resource.status === 'loading' && <SkeletonGrid count={3} />}
     {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
     {resource.status === 'ready' && <>
