@@ -256,8 +256,11 @@ function RequestForm({
   return (
     <Card>
       <CardBody>
-        <form noValidate className="grid gap-4">
-          <fieldset disabled={Boolean(saving)} className="grid min-w-0 gap-4">
+        <form noValidate className="grid min-w-0 gap-4">
+          <fieldset
+            disabled={Boolean(saving)}
+            className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
+          >
             {error != null && <ErrorBanner error={error} />}
             {draft && (
               <DesignDraftCard
@@ -355,7 +358,7 @@ function RequestForm({
               ).map(({ name }) => name)}
               onApply={(text) => update('description', text)}
             />
-            <fieldset className="grid gap-2">
+            <fieldset className="grid min-w-0 gap-2">
               <legend className="text-sm font-medium">Công đoạn cần gia công</legend>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {stages.map(({ id, name }) => (

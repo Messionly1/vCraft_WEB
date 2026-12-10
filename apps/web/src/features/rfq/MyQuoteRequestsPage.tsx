@@ -54,7 +54,15 @@ export default function MyQuoteRequestsPage() {
   }, [page, params, resource, setParams]);
 
   async function remove(item: Schemas['MyQuoteRequestItem']) {
-    if (pending || !await askConfirm({ message: `Xóa bản nháp “${item.title}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
+    if (
+      pending ||
+      !(await askConfirm({
+        message: `Xóa bản nháp “${item.title}”?`,
+        confirmLabel: 'Xóa',
+        tone: 'danger',
+      }))
+    )
+      return;
     setPending(item.id);
     setError(undefined);
     try {
@@ -104,7 +112,7 @@ export default function MyQuoteRequestsPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       {/* A draft opens where it is edited and posted; a posted request opens SCR-34. */}
                       <Link
-                        className="inline-flex min-h-touch items-center min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+                        className="inline-flex min-h-touch min-w-[12rem] flex-1 items-center break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={
                           item.status === 'DRAFT'
                             ? `/san-yeu-cau/${item.id}`
