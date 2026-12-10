@@ -4,7 +4,7 @@ import { useAuth } from '../../shared/auth/AuthProvider';
 import { safeReturnTo } from '../../shared/auth/returnTo';
 import { homeFor } from '../../shared/auth/workspace';
 import { submissionError, validate, type AuthMode, type Field, type FormError } from './formValidation';
-import { GATE_MS, gateCanPlay, VillageBanner, VillageGate } from './gate/VillageGate';
+import { VillageBanner, VillagePhoto } from './gate/VillageGate';
 
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const { login, registerBuyer, user, status } = useAuth();
@@ -17,11 +17,6 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const summaryRef = useRef<HTMLParagraphElement>(null);
   const [error, setError] = useState<FormError | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // While the gate swings open the redirect waits (≤ GATE_MS); without motion it never waits.
-  const [holding, setHolding] = useState(false);
-  const [opening, setOpening] = useState(false);
-  const gateTimer = useRef<number>();
-  useEffect(() => () => window.clearTimeout(gateTimer.current), []);
 
   useEffect(() => {
     if (error) {
@@ -43,24 +38,17 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     setError(invalid);
     if (invalid) return;
     setSubmitting(true);
-    const play = gateCanPlay();
-    if (play) setHolding(true);
     try {
       if (registering) await registerBuyer(input);
       else await login({ email, password });
-      if (play) {
-        setOpening(true);
-        gateTimer.current = window.setTimeout(() => setHolding(false), GATE_MS);
-      }
     } catch (cause) {
-      setHolding(false);
       setError(submissionError(cause));
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (user && !holding) return <Navigate to={homeFor(user, returnTo)} replace />;
+  if (user) return <Navigate to={homeFor(user, returnTo)} replace />;
 
   function field(name: Field, label: string, type: string, autoComplete: string) {
     const message = error?.fields[name];
@@ -79,7 +67,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   return (
     <section className="mx-auto grid w-full max-w-page md:min-h-[36rem] md:grid-cols-2 md:gap-10 md:px-6 md:py-10">
-      <VillageGate open={opening} />
+      <VillagePhoto />
       <div className="mx-auto w-full max-w-md px-4 py-8 md:self-center md:px-0">
         <VillageBanner />
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent-dark">vCraft · Làng quạt Chàng Sơn</p>
