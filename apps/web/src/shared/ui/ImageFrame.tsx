@@ -84,7 +84,7 @@ export const MAX_PIXEL_RATIO = 1.5;
 type Size = { width: number; height: number };
 
 /** Kích thước thật của một bản ảnh, suy từ tỉ lệ ảnh gốc. Không biết tỉ lệ thì coi là vuông. */
-function variantSize(variant: keyof typeof VARIANT_EDGE, image: Partial<Size>): Size {
+export function variantSize(variant: keyof typeof VARIANT_EDGE, image: Partial<Size>): Size {
   const width = image.width || 1;
   const height = image.height || 1;
   const longest = Math.max(width, height);

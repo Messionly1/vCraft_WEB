@@ -18,9 +18,16 @@ export function isOpenNow(hours: Hours, now = new Date()): boolean {
   return today.openTime <= clock && clock < today.closeTime;
 }
 
-export function todayHoursLabel(hours: Hours, now = new Date()): string {
+/** Today's hours on their own: `'closed'`, a range such as `08:00–17:00`, or `null` if not set. */
+export function todayHours(hours: Hours, now = new Date()): string | 'closed' | null {
   const today = todaysHours(hours, vietnamTime(now));
-  if (today?.isClosed) return 'Hôm nay nghỉ';
-  if (!today?.openTime || !today.closeTime) return 'Chưa cập nhật';
+  if (today?.isClosed) return 'closed';
+  if (!today?.openTime || !today.closeTime) return null;
   return today.openTime + '–' + today.closeTime;
+}
+
+export function todayHoursLabel(hours: Hours, now = new Date()): string {
+  const today = todayHours(hours, now);
+  if (today === 'closed') return 'Hôm nay nghỉ';
+  return today ?? 'Chưa cập nhật';
 }

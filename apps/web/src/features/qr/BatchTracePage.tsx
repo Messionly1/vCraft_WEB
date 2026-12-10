@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
@@ -11,6 +11,7 @@ import {
   EmptyState,
   ErrorBanner,
   ImageFrame,
+  Lightbox,
   PageHeader,
   Skeleton,
   SkeletonText,
@@ -19,6 +20,32 @@ import {
 import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/MilestoneTimeline';
 import { getBatchTrace } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
+import { ShareBar } from './trace/ShareBar';
+import { dateRangeLabel, tracePhotos, traceSummary } from './trace/summary';
+
+type Milestone = Parameters<typeof traceSummary>[0][number];
+
+/** Three facts above the log: how many stages, over which dates, how many photos. */
+function SummaryStrip({ milestones }: { milestones: readonly Milestone[] }) {
+  const summary = traceSummary(milestones);
+  const facts = [
+    { value: String(summary.stages), label: 'công đoạn đã ghi' },
+    { value: dateRangeLabel(summary), label: 'thời gian làm' },
+    { value: String(summary.photos), label: 'ảnh minh chứng' },
+  ];
+  return (
+    <dl className="mb-4 grid grid-cols-3 divide-x divide-paper-edge overflow-hidden rounded-card border border-paper-edge bg-paper-light text-center">
+      {facts.map(({ value, label }) => (
+        <div key={label} className="flex min-w-0 flex-col-reverse gap-0.5 px-2 py-3">
+          <dt className="text-xs text-ink-muted">{label}</dt>
+          <dd className="break-words font-display text-base font-semibold text-brand-dark sm:text-xl">
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 const productColumns = 'grid min-w-0 gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]';
 const pageWidth = 'mx-auto w-full max-w-3xl min-w-0 px-4 py-6 sm:px-6 sm:py-8';
@@ -30,6 +57,11 @@ export default function BatchTracePage() {
   const items = useRef<(HTMLLIElement | null)[]>([]);
   const count = resource.status === 'ready' ? resource.data.milestones.length : 0;
   const progress = useScrollProgress(items, 0.55, count);
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null);
+  const photos = useMemo(
+    () => (resource.status === 'ready' ? tracePhotos(resource.data.milestones) : undefined),
+    [resource],
+  );
   if (resource.status === 'loading') {
     return (
       <section
@@ -79,6 +111,7 @@ export default function BatchTracePage() {
   }
 
   const { showroom, product, batch, milestones } = resource.data;
+  const activeIndex = progress >= 0.5 ? Math.round(progress) - 1 : undefined;
   const showroomPath =
     !showroom.isSuspended && showroom.slug
       ? `/showroom/${encodeURIComponent(showroom.slug)}`
@@ -179,6 +212,9 @@ export default function BatchTracePage() {
                 {batch.note}
               </p>
             )}
+            <div className="mt-4">
+              <ShareBar code={batch.code} title={`${product.name} · ${showroom.name}`} />
+            </div>
           </div>
         </CardBody>
       </Card>
@@ -188,6 +224,7 @@ export default function BatchTracePage() {
         </h2>
         {milestones.length ? (
           <>
+            <SummaryStrip milestones={milestones} />
             {/* Hộ chiếu chiếc quạt: quạt 3D dựng dần theo các mốc đã đọc; desktop đặt cạnh nhật ký. */}
             <div className="lg:-mx-32 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
               <TracePassport
@@ -201,8 +238,20 @@ export default function BatchTracePage() {
                 itemRef={(index, element) => {
                   items.current[index] = element;
                 }}
-                activeIndex={progress >= 0.5 ? Math.round(progress) - 1 : undefined}
+                activeIndex={activeIndex}
+                reveal
+                onOpenPhoto={(milestoneIndex, imageIndex) =>
+                  setPhotoIndex((photos?.starts[milestoneIndex] ?? 0) + imageIndex)
+                }
               />
+              {photos && (
+                <Lightbox
+                  items={photos.items}
+                  index={photoIndex}
+                  onIndexChange={setPhotoIndex}
+                  label={`Ảnh nhật ký sản xuất lô ${batch.code}`}
+                />
+              )}
             </div>
             <div className="mt-6">
               <TraceSeal
