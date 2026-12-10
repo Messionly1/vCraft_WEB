@@ -21,10 +21,10 @@ export const SWALLOW_SPOTS: [number, number, number, number][] = [
   [0.74, -14, 0.56, 0.2],
 ];
 
-export function makeCanvas() {
+export function makeCanvas(width = W, height = H) {
   const el = document.createElement('canvas');
-  el.width = W;
-  el.height = H;
+  el.width = width;
+  el.height = height;
   return el;
 }
 
@@ -843,6 +843,10 @@ export function drawArt(
 ) {
   const art = context(el);
   const mask = context(maskEl);
+  // A smaller canvas (the draft while the ink runs in) gets the same painting, scaled down.
+  const scale = el.width / W;
+  art.setTransform(scale, 0, 0, scale, 0, 0);
+  mask.setTransform(scale, 0, 0, scale, 0, 0);
   art.clearRect(0, 0, W, H);
   mask.fillStyle = 'rgb(0,235,0)';
   mask.fillRect(0, 0, W, H);
@@ -851,6 +855,8 @@ export function drawArt(
     paintFront({ art, mask }, design, progress);
   } finally {
     hidden = new Set();
+    art.setTransform(1, 0, 0, 1, 0, 0);
+    mask.setTransform(1, 0, 0, 1, 0, 0);
   }
 }
 
@@ -896,8 +902,8 @@ function cutout(
 /** Ids of the elements that fly for this design, in painting order. */
 export function flyingIds(design: FanDesign): string[] {
   marks.clear();
-  const sink = makeCanvas();
-  drawArt(sink, makeCanvas(), design, 1);
+  // Only the marks are wanted: paint nowhere.
+  paintFront(nullPen(), design, 1);
   if (design.pattern === 'thu-phap') return ['word', 'bless:0', 'bless:1', 'title'];
   const prefix = design.pattern === 'hoa-dao' ? /^(sprout|bloom|petal):/ : /^leaf:/;
   return [...marks.keys()].filter((id) => prefix.test(id));
@@ -931,8 +937,13 @@ let wordCanvas: HTMLCanvasElement | undefined;
 /**
  * Break a written word into its strokes: the joined-up pieces of ink (dots and accents
  * on their own), long ones cut where the brush runs on to the next letter.
+ * A generator that pauses between steps, so the cutting can be spread over idle moments.
  */
-export function cutStrokes(design: FanDesign, id: string, order: number): Cutout[] {
+export function* cutStrokes(
+  design: FanDesign,
+  id: string,
+  order: number,
+): Generator<void, Cutout[]> {
   if (!wordCanvas) {
     wordCanvas = makeCanvas();
     wordCanvas.getContext('2d', { willReadFrequently: true });
@@ -947,6 +958,7 @@ export function cutStrokes(design: FanDesign, id: string, order: number): Cutout
   }
   const image = ctx.getImageData(0, 0, W, H);
   const px = image.data;
+  yield;
   // Label 2×2 cells of ink, 8-connected.
   const S = 2;
   const gw = W / S;
@@ -960,6 +972,7 @@ export function cutStrokes(design: FanDesign, id: string, order: number): Cutout
   const ink = new Uint8Array(gw * gh);
   for (let gy = 0; gy < gh; gy++)
     for (let gx = 0; gx < gw; gx++) ink[gy * gw + gx] = inked(gx, gy) ? 1 : 0;
+  yield;
   interface Blob {
     cells: number[];
     x0: number;
@@ -997,6 +1010,7 @@ export function cutStrokes(design: FanDesign, id: string, order: number): Cutout
         }
     }
   }
+  yield;
   // Specks (dry-brush crumbs) join the nearest real stroke.
   const big = blobs.filter((b) => b.cells.length >= 40);
   if (!big.length) return [];
@@ -1052,6 +1066,7 @@ export function cutStrokes(design: FanDesign, id: string, order: number): Cutout
   });
   const out: Cutout[] = [];
   for (const [key, g] of groups) {
+    yield;
     let x0 = gw;
     let x1 = 0;
     let y0 = gh;

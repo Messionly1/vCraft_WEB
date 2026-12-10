@@ -128,6 +128,7 @@ export class Motifs {
   private stream: Stream;
   private time = 0;
   private prepared = false;
+  private work?: Generator<void>;
   private disposables: { dispose(): void }[] = [];
   private v = new Vector3();
   private w = new Vector3();
@@ -141,11 +142,37 @@ export class Motifs {
     this.stream = STREAMS[design.pattern];
   }
 
-  /** Cut the moving parts out of the painting (canvas work: call when the page is idle). */
+  get ready() {
+    return this.prepared;
+  }
+
+  /** Cut the moving parts out of the painting now, all at once (the fan is closing). */
   prepare() {
     if (this.prepared) return;
+    this.work ??= this.cut();
+    while (!this.work.next().done);
     this.prepared = true;
+  }
+
+  /**
+   * Cut a little more of the painting, until `until` (performance.now() time): the cutting is
+   * spread over idle moments so no single frame pays for all of it. True once everything is cut.
+   */
+  prepareSome(until: number) {
+    if (this.prepared) return true;
+    this.work ??= this.cut();
+    while (performance.now() < until) {
+      if (this.work.next().done) {
+        this.prepared = true;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private *cut(): Generator<void> {
     this.ids = flyingIds(this.design);
+    yield;
     const kind: Kind =
       this.design.pattern === 'thu-phap'
         ? 'stroke'
@@ -153,13 +180,13 @@ export class Motifs {
           ? 'bloom'
           : 'leaf';
     const cutouts: Cutout[] = [];
-    if (kind === 'stroke') {
-      this.ids.forEach((id, i) => cutouts.push(...cutStrokes(this.design, id, i * 1000)));
-    } else {
-      this.ids.forEach((id, i) => {
+    for (const [i, id] of this.ids.entries()) {
+      if (kind === 'stroke') cutouts.push(...(yield* cutStrokes(this.design, id, i * 1000)));
+      else {
         const c = cutElement(this.design, id, i);
         if (c) cutouts.push(c);
-      });
+      }
+      yield;
     }
     cutouts.sort((a, b) => a.order - b.order);
     const n = cutouts.length;

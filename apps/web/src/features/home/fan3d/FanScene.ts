@@ -35,6 +35,7 @@ import {
   WebGLRenderer,
   type Material,
   type Object3D,
+  type Texture,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -61,7 +62,7 @@ export interface FanSceneEvents {
 
 const HIGHLIGHT = new Color('#7A1E14');
 const idleApi = window as Partial<Pick<Window, 'requestIdleCallback' | 'cancelIdleCallback'>>;
-const whenIdle = (fn: () => void): number =>
+const whenIdle = (fn: (deadline?: IdleDeadline) => void): number =>
   idleApi.requestIdleCallback
     ? idleApi.requestIdleCallback(fn, { timeout: 3000 })
     : window.setTimeout(fn, 500);
@@ -112,6 +113,12 @@ export class FanScene {
   private artTex!: CanvasTexture;
   private maskCanvas = makeCanvas();
   private maskTex!: CanvasTexture;
+  /** Half-size copies the painting is drawn into while the ink runs in: a quarter of the work. */
+  private artDraft = makeCanvas(TEX_W / 2, TEX_H / 2);
+  private maskDraft = makeCanvas(TEX_W / 2, TEX_H / 2);
+  private artDraftTex!: CanvasTexture;
+  private maskDraftTex!: CanvasTexture;
+  private artMat!: MeshStandardMaterial;
   private artProgress = 1;
   private build: FanBuild = { ...BUILT };
   /** Painted elements that are away from the leaf right now ('swallows', leaf and stroke ids). */
@@ -212,9 +219,11 @@ export class FanScene {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       });
-    const artMat = overlay((this.artTex = texture(this.artCanvas)), FrontSide);
+    const artMat = (this.artMat = overlay((this.artTex = texture(this.artCanvas)), FrontSide));
+    this.artDraftTex = texture(this.artDraft);
     // Gold leaf: the mask's blue channel makes it metal, green sets how rough it is.
     this.maskTex = new CanvasTexture(this.maskCanvas);
+    this.maskDraftTex = new CanvasTexture(this.maskDraft);
     artMat.metalnessMap = this.maskTex;
     artMat.roughnessMap = this.maskTex;
     artMat.metalness = 1;
@@ -311,7 +320,11 @@ export class FanScene {
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerleave', leave);
     canvas.addEventListener('click', click as EventListener);
+    // Build every shader now, in the background, so the first frame and the first time the
+    // swallows fly out do not stall while the GPU driver compiles.
+    this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined);
     this.disposers.push(() => {
+      for (const t of [this.artTex, this.maskTex, this.artDraftTex, this.maskDraftTex]) t.dispose();
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('click', click as EventListener);
@@ -363,9 +376,29 @@ export class FanScene {
     this.flock.reset();
     this.hidden.clear();
     this.out = false;
-    // Cutting the painting up takes a moment: do it before the visitor closes the fan.
+    // Cutting the painting up takes a moment: do it bit by bit in idle time, before the
+    // visitor closes the fan, and never while the ink is running in (that needs every frame).
     cancelIdle(this.idle);
-    this.idle = whenIdle(() => motifs.prepare());
+    let uploads: Texture[] | undefined;
+    const step = (deadline?: IdleDeadline) => {
+      const until = performance.now() + Math.max(3, Math.min(deadline?.timeRemaining() ?? 8, 10));
+      if (!this.tweens.has('reveal') && motifs.prepareSome(until)) {
+        if (!uploads) {
+          uploads = [];
+          motifs.root.traverse((o) => {
+            if (o instanceof Mesh && o.material instanceof MeshStandardMaterial && o.material.map)
+              uploads!.push(o.material.map);
+          });
+          this.renderer.compileAsync(motifs.root, this.camera, this.scene).catch(() => undefined);
+        }
+        // Send the cut pieces to the GPU now, not in the frame the fan closes.
+        while (uploads.length && performance.now() < until)
+          this.renderer.initTexture(uploads.pop()!);
+        if (!uploads.length) return;
+      }
+      this.idle = whenIdle(step);
+    };
+    this.idle = whenIdle(step);
   }
 
   /** Closing the fan lets the swallows and the painting's living parts fly out; opening calls them back. */
@@ -594,10 +627,24 @@ export class FanScene {
 
   private paintArt(progress: number, hide: ReadonlySet<string> = this.hidden) {
     this.artProgress = progress;
-    drawArt(this.artCanvas, this.maskCanvas, this.design, progress, hide);
-    this.artTex.needsUpdate = true;
-    this.maskTex.needsUpdate = true;
-    this.render();
+    // While the ink runs in the painting changes every frame: draw the half-size draft.
+    const draft = progress < 1;
+    const art = draft ? this.artDraftTex : this.artTex;
+    const mask = draft ? this.maskDraftTex : this.maskTex;
+    drawArt(
+      art.image as HTMLCanvasElement,
+      mask.image as HTMLCanvasElement,
+      this.design,
+      progress,
+      hide,
+    );
+    art.needsUpdate = true;
+    mask.needsUpdate = true;
+    this.artMat.map = art;
+    this.artMat.metalnessMap = mask;
+    this.artMat.roughnessMap = mask;
+    // The render loop draws the next frame anyway.
+    if (!this.running) this.render();
   }
 
   /** Tilt from the phone's gyroscope, in degrees: beta front/back, gamma left/right. */
