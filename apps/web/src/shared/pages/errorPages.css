@@ -1,0 +1,57 @@
+/* 404 quạt rách: hai nửa giấy phất phơ quanh trục, nghiêng nhẹ theo con trỏ. */
+.vc-torn-fan {
+  --lean: 0deg;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgb(43 33 24 / 0.15));
+}
+.vc-torn-left,
+.vc-torn-right {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform 0.4s ease-out;
+}
+.vc-torn-left {
+  transform: rotate(calc(-7deg + var(--lean)));
+  animation: vc-flutter-left 3.4s ease-in-out infinite;
+}
+.vc-torn-right {
+  transform: rotate(calc(5deg + var(--lean)));
+  animation: vc-flutter-right 3.9s ease-in-out infinite;
+}
+.vc-torn-rib {
+  stroke: #8b5a2b;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.vc-torn-rib.is-snapped {
+  stroke-dasharray: 5 3;
+}
+.vc-torn-brush {
+  animation: vc-brush-wait 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+@keyframes vc-flutter-left {
+  50% {
+    transform: rotate(calc(-10deg + var(--lean)));
+  }
+}
+@keyframes vc-flutter-right {
+  50% {
+    transform: rotate(calc(8deg + var(--lean)));
+  }
+}
+@keyframes vc-brush-wait {
+  50% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-torn-left,
+  .vc-torn-right,
+  .vc-torn-brush {
+    animation: none;
+    transition: none;
+  }
+}

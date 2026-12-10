@@ -9,6 +9,8 @@ export { Skeleton, SkeletonCard, SkeletonGrid, SkeletonText } from './Skeleton';
 export { SoundToggle } from './SoundToggle';
 export { EmptyState } from './EmptyState';
 export { ConfirmProvider, useConfirm } from './ConfirmDialog';
+export { ToastProvider, useToast } from './Toast';
+export type { ToastApi } from './Toast';
 export type { ConfirmFn, ConfirmOptions } from './ConfirmDialog';
 export { Logo } from './Logo';
 export type { LogoProps } from './Logo';

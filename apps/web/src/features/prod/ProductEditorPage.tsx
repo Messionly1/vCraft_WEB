@@ -20,6 +20,7 @@ import {
   STATUS,
   Textarea,
   useConfirm,
+  useToast,
 } from '../../shared/ui';
 import { createProduct, getMyProduct, listCategories, updateProduct } from './api';
 
@@ -39,6 +40,7 @@ function ProductForm({
 }) {
   const askConfirm = useConfirm();
   const navigate = useNavigate();
+  const toast = useToast();
   const [form, setForm] = useState({
     name: product?.name ?? '',
     categoryId: product?.category.id ?? '',
@@ -117,6 +119,7 @@ function ProductForm({
           status: form.status === 'PUBLIC' ? 'PUBLIC' : 'DRAFT',
         });
       }
+      toast.success(product ? 'Đã lưu sản phẩm' : 'Đã tạo sản phẩm');
       navigate(path);
     } catch (caught) {
       setFields(fieldErrors(caught));

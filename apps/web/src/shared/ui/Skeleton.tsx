@@ -6,7 +6,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('rounded-control bg-paper-dark motion-safe:animate-pulse', className)}
+      className={cn('vc-skeleton rounded-control', className)}
     />
   );
 }

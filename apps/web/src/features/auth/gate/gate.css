@@ -1,0 +1,99 @@
+/* Cổng làng: hai cánh gỗ sơn then, nẹp vàng, khép hờ để lộ ảnh làng; đăng nhập xong thì mở toang. */
+.vc-gate {
+  min-height: 34rem;
+  background: #2b2118;
+}
+.vc-gate-doors {
+  perspective: 1400px;
+}
+.vc-gate-light {
+  /* warm daylight falling through the gap */
+  background: radial-gradient(ellipse 30% 70% at 50% 60%, rgb(246 207 90 / 0.25), transparent 70%);
+}
+.vc-gate-door {
+  position: absolute;
+  top: 18%;
+  bottom: 0;
+  width: 50%;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.6rem;
+  padding: 1.1rem;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #5a2a17, #3a1a0f);
+  box-shadow:
+    inset 0 0 0 3px #b8893f,
+    inset 0 0 0 6px #3a1a0f,
+    0 10px 30px rgb(0 0 0 / 0.35);
+  transition: transform 0.65s cubic-bezier(0.55, 0, 0.25, 1);
+  backface-visibility: hidden;
+}
+.vc-gate-door.is-left {
+  left: 0;
+  transform-origin: left center;
+  transform: rotateY(32deg);
+}
+.vc-gate-door.is-right {
+  right: 0;
+  transform-origin: right center;
+  transform: rotateY(-32deg);
+}
+.vc-gate:hover .vc-gate-door.is-left {
+  transform: rotateY(40deg);
+}
+.vc-gate:hover .vc-gate-door.is-right {
+  transform: rotateY(-40deg);
+}
+.vc-gate.is-open .vc-gate-door.is-left {
+  transform: rotateY(88deg);
+}
+.vc-gate.is-open .vc-gate-door.is-right {
+  transform: rotateY(-88deg);
+}
+.vc-gate-panel {
+  border: 2px solid rgb(184 137 63 / 0.75);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 6px rgb(0 0 0 / 0.12);
+}
+.vc-gate-ring {
+  position: absolute;
+  top: 50%;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 3px solid #d3ac72;
+  border-radius: 50%;
+}
+.is-left .vc-gate-ring {
+  right: 0.9rem;
+}
+.is-right .vc-gate-ring {
+  left: 0.9rem;
+}
+.vc-gate-seal {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  z-index: 1;
+  translate: -50% 0;
+  padding: 0.35rem 0.9rem;
+  border: 2px solid #f6cf5a;
+  background: #b3261e;
+  color: #fcf9f2;
+  font-family: Lora, Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+  transition: opacity 0.3s ease, transform 0.5s ease;
+}
+.vc-gate.is-open .vc-gate-seal {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-gate-door,
+  .vc-gate-seal {
+    transition: none;
+  }
+}

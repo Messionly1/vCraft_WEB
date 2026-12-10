@@ -6,7 +6,7 @@ import { ApiError, type CurrentUser } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { homeFor } from '../../shared/auth/workspace';
-import { Button, Card, CardBody, ErrorBanner, FormField, Input, PageHeader } from '../../shared/ui';
+import { Button, Card, CardBody, ErrorBanner, FormField, Input, PageHeader, useToast } from '../../shared/ui';
 import * as authApi from './api';
 import {
   validatePassword,
@@ -29,6 +29,7 @@ function ProfileForm({ user }: { user: CurrentUser }) {
   const [failure, setFailure] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +43,7 @@ function ProfileForm({ user }: { user: CurrentUser }) {
     try {
       updateUser(await authApi.updateMe(input));
       setSaved(true);
+      toast.success('Đã lưu thông tin tài khoản');
     } catch (error) {
       setErrors(fieldErrors(error));
       setFailure(error);

@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.8 |
-| Ngày | 09/12/2026 |
+| Phiên bản | 0.9 |
+| Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -22,6 +22,7 @@
 | 0.6 | 09/12/2026 | Trí | §4.1 SCR-01: thay ảnh bìa và 5 lối vào bằng quạt mở tay có 7 chương, thêm phần Câu chuyện làng và Chín công đoạn có quạt tự dựng theo cuộn trang; chuyển trang bằng View Transitions: quạt thu vào logo, ảnh thẻ sản phẩm / hộ chuyển thành ảnh chính của trang chi tiết (TASK-SHOW-05, FR-SHOW-11). |
 | 0.7 | 09/12/2026 | Trí | §3 thêm `FanLoader` (biểu tượng tải hình quạt, dùng trong `Button` khi `loading`), thanh tiến trình chuyển trang, tải trước khi rê chuột / focus liên kết; §4.1 SCR-06 thêm quạt theo mốc sản xuất (TASK-QR-01, TASK-MEDIA-05). |
 | 0.8 | 10/12/2026 | Trí | SCR-01: quạt nghiêng nhẹ theo chuột, nút bật / tắt tiếng "xoạt" (mặc định tắt, lưu localStorage); §3 thêm `celebrate()` (mưa quạt khi Buyer chốt báo giá, SCR-12); thông báo: "Đánh dấu tất cả đã đọc" cập nhật ngay, làm mới nền không hiện lại khung xương. Số đo Lighthouse ở `docs/perf/ux-lighthouse.md` (TASK-MEDIA-05, TASK-MEDIA-06). |
+| 0.9 | 10/12/2026 | Trí | Đợt UX 6. §3 thêm `useToast()` (toast đóng dấu son), khung xương vân giấy dó, vòng focus màu sơn son. Danh bạ: chia đôi danh sách và bản đồ, lọc công đoạn bằng nan quạt, chế độ "Tranh cuộn", nhãn "Đang mở cửa". Tin tức kiểu báo làng: măng-sét, bài đinh, quạt tiến độ đọc, ảnh dán sổ tay mở lightbox, tin cùng chuyên mục. RFQ: quạt trạng thái, nén nhang đếm ngược hạn báo giá, phong bì niêm sáp (số báo giá kín; Buyer mở báo giá mới ở SCR-34 thì sáp vỡ một lần), sổ cái ở bảng làm việc xưởng. Đăng nhập / đăng ký: cổng làng mở khi đăng nhập thành công (≤ 650 ms, bỏ khi giảm chuyển động). SCR-15: 404 quạt rách, 403 quạt buộc dây. |
 
 ---
 
@@ -151,6 +152,7 @@ Nhập thành phần từ `shared/ui`, ví dụ `import { Button, Card, FormFiel
 | `FanLoader` | 3 | `size` (px, mặc định 24), `label` | Quạt nhỏ xòe ra rồi gập lại, dùng khi chờ một thao tác (nút `loading`) hoặc chuyển trang (`NavigationProgress` ở `shared/layout`, hiện sau 150 ms). Bật giảm chuyển động thì đứng yên ở trạng thái mở. Khung xương vẫn dùng cho vùng dữ liệu. |
 | `EmptyState` | 2 | `title`, `description`, `action`, `icon` | Dùng khi danh sách trống: nói rõ vì sao trống và gợi ý bước tiếp theo (vd. nút "Tạo sản phẩm") |
 | `useConfirm()`, `ConfirmProvider` | 2 | `message`, `title`, `confirmLabel`, `cancelLabel`, `tone` (`danger` cho xóa / rút / bỏ thay đổi) | Hộp xác nhận cho mọi thao tác khó hoàn tác; **không dùng `window.confirm`**. `const askConfirm = useConfirm(); if (!(await askConfirm({ message, confirmLabel: 'Xóa', tone: 'danger' }))) return;`. Dựng bằng `<dialog>` + `showModal()`: khóa tiêu điểm, Esc hoặc bấm nền là Hủy, nút Hủy nhận tiêu điểm đầu. `ConfirmProvider` đã gắn ở `main.tsx` |
+| `useToast()`, `ToastProvider` | 2 | `toast.success(message)`, `toast.error(message)` | Lời nhắc ngắn sau một thao tác (con dấu son đóng xuống), tự ẩn sau 3,5 giây, tối đa 3 cái, có nút đóng; thành công đọc qua vùng `aria-live="polite"`, lỗi dùng `role="alert"`. **Chỉ là lời nhắc thêm**: thông báo thành công / lỗi chính vẫn hiện trong trang. Dùng sau khi lưu showroom, sản phẩm, thông tin tài khoản. `ToastProvider` đã gắn ở `main.tsx` |
 | `StatusBadge` | 2 | `kind`, `status` | Mỗi trạng thái nghiệp vụ có một nhãn màu thống nhất trên toàn hệ thống (FR-MEDIA-09). Bảng nhãn nằm ở `status.ts`, có test đối chiếu với enum của `openapi.yaml`. Ví dụ: `<StatusBadge kind="batch" status={batch.status} />` |
 | `Pagination` | 2 | `meta` (`PageMeta` của API), `param` (mặc định `page`) | Trang hiện tại nằm trên URL `?page=`, các tham số lọc khác được giữ nguyên. Ở 360 px chỉ hiện "Trang x / y" cùng 2 nút trước / sau. Đọc số trang từ URL bằng `parsePageParam(params.get('page'))` |
 | `PageHeader` | 2 | `title`, `description`, `breadcrumbs`, `actions` | Mỗi trang có đúng một `<h1>`, đặt trong `PageHeader`. Trên màn hình hẹp, các nút hành động xuống dòng dưới tiêu đề |
