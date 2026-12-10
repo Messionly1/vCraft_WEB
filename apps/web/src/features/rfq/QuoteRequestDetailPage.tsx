@@ -73,7 +73,15 @@ function RequestDetail({
   const [error, setError] = useState<unknown>();
 
   async function remove() {
-    if (pending || !await askConfirm({ message: `Xóa bản nháp “${request.title}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
+    if (
+      pending ||
+      !(await askConfirm({
+        message: `Xóa bản nháp “${request.title}”?`,
+        confirmLabel: 'Xóa',
+        tone: 'danger',
+      }))
+    )
+      return;
     setPending(true);
     setError(undefined);
     try {
@@ -104,7 +112,11 @@ function RequestDetail({
             {request.bidDeadline && request.isAcceptingBids && (
               <div className="grid gap-2">
                 <p className="text-sm text-ink-muted">Thời gian còn nhận báo giá</p>
-                <IncenseCountdown bidDeadline={request.bidDeadline} postedAt={request.postedAt} className="pl-4" />
+                <IncenseCountdown
+                  bidDeadline={request.bidDeadline}
+                  postedAt={request.postedAt}
+                  className="pl-4"
+                />
               </div>
             )}
             <SealedEnvelopes count={request.bidCount} />
@@ -136,9 +148,20 @@ function RequestDetail({
             <p className="whitespace-pre-wrap break-words text-ink-muted">{request.description}</p>
           </div>
         ) : request.viewerClass === 'V8' ? (
-          <p className="rounded-control bg-brand-50 p-3 text-sm text-brand-800">
-            Đăng nhập để xem mô tả và hạn giao của yêu cầu.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-dashed border-brand-300 bg-brand-50 p-4">
+            <p className="min-w-0 text-sm text-brand-800">
+              <span className="block font-semibold">
+                Mô tả và hạn giao chỉ hiện với thành viên.
+              </span>
+              Đăng nhập để đọc đầy đủ yêu cầu.
+            </p>
+            <ButtonLink
+              to={`/dang-nhap?returnTo=${encodeURIComponent(`/san-yeu-cau/${request.id}`)}`}
+              size="sm"
+            >
+              Đăng nhập
+            </ButtonLink>
+          </div>
         ) : null}
         {request.stages?.length ? (
           <p className="text-sm">
