@@ -138,7 +138,7 @@ function DesignPanel({
   }, [text, design, onChange]);
 
   return (
-    <div className="grid gap-4 rounded-card border border-paper-edge bg-paper-light p-5 shadow-card">
+    <div className="grid gap-4 rounded-card border border-paper-edge bg-paper-light p-5 text-ink shadow-card">
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-semibold">Mẫu tranh</legend>
         <div className="flex flex-wrap gap-2">
@@ -359,7 +359,7 @@ export default function FanStudio() {
         <div
           role="tablist"
           aria-label="Chế độ"
-          className="grid grid-cols-2 rounded-control border border-paper-edge bg-paper-dark p-1"
+          className="grid grid-cols-2 rounded-control border border-paper-light/20 bg-paper-light/10 p-1"
         >
           {(
             [
@@ -375,7 +375,7 @@ export default function FanStudio() {
               onClick={() => setMode(id)}
               className={cn(
                 'min-h-touch rounded-control px-3 text-sm font-semibold motion-safe:transition-colors',
-                mode === id ? 'bg-paper-light text-brand-dark shadow-card' : 'text-ink-muted',
+                mode === id ? 'bg-paper-light text-brand-dark shadow-card' : 'text-paper-light/80 hover:text-paper-light',
               )}
             >
               {label}
@@ -398,7 +398,7 @@ export default function FanStudio() {
                       scene.current?.setExplode(0.55);
                     }
                   }}
-                  className={chip(focus === item.id)}
+                  className={chip(focus === item.id, true)}
                 >
                   {item.label}
                 </button>
@@ -406,7 +406,7 @@ export default function FanStudio() {
             </div>
             <section
               aria-live="polite"
-              className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-5 shadow-card"
+              className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-5 text-ink shadow-card"
             >
               <h3 className="font-display text-2xl font-semibold text-brand-dark">{layer.label}</h3>
               <p>{layer.note}</p>
@@ -420,7 +420,7 @@ export default function FanStudio() {
                 Xem 9 công đoạn làm quạt
               </Link>
             </section>
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm text-paper-light/70">
               Rê chuột lên quạt để xem từng lớp; kéo để xoay. Khép quạt lại, chim én cùng lá trúc,
               hoa đào hay nét chữ trong tranh sẽ bay ra. Quạt là mô hình minh họa, ảnh thật của từng
               sản phẩm có ở trang sản phẩm.
@@ -441,7 +441,7 @@ export default function FanStudio() {
         <div className="relative aspect-[5/4] w-full">
           <div
             aria-hidden="true"
-            className="absolute left-1/2 top-[3%] aspect-square w-[72%] -translate-x-1/2 rounded-full border border-brand-200/70 bg-brand-50"
+            className="vc-lantern absolute left-1/2 top-[3%] aspect-square w-[72%] -translate-x-1/2 rounded-full"
           />
           <canvas
             ref={canvas}
@@ -453,14 +453,14 @@ export default function FanStudio() {
             )}
           />
           {failed && (
-            <p className="absolute inset-0 grid place-items-center p-6 text-center text-ink-muted">
+            <p className="absolute inset-0 grid place-items-center p-6 text-center text-paper-light/80">
               Trình duyệt này không hiển thị được mô hình 3D.
             </p>
           )}
         </div>
 
         {/* Controls sit under the fan so they never cover it. */}
-        <div className="grid gap-3 rounded-card bg-ink p-4 text-paper-light">
+        <div className="grid gap-3 rounded-card border border-paper-light/10 bg-black/30 p-4 text-paper-light backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Góc nhìn">
             <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-200">
               Góc nhìn

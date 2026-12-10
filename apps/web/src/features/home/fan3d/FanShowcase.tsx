@@ -35,20 +35,20 @@ export function FanShowcase() {
     <section
       id="cau-tao"
       aria-labelledby="cau-tao-title"
-      className="scroll-mt-20 border-b border-paper-edge bg-paper-light"
+      className="vc-night vc-fold-edge scroll-mt-20 text-paper-light"
     >
       <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-dark sm:text-sm">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300 sm:text-sm">
             Cấu tạo chiếc quạt
           </p>
           <h2
             id="cau-tao-title"
-            className="mt-3 font-display text-4xl font-semibold leading-tight sm:text-5xl"
+            className="mt-3 font-display text-4xl font-semibold leading-tight text-paper-light sm:text-5xl"
           >
             Bốn lớp, một đôi tay
           </h2>
-          <p className="mt-4 text-lg text-ink-muted">
+          <p className="mt-4 text-lg text-paper-light/80">
             Nan tre, giấy bồi, nét vẽ và chiếc đinh chốt. Xoay, khép mở và tách từng lớp để thấy một
             chiếc quạt Chàng Sơn được làm nên như thế nào.
           </p>

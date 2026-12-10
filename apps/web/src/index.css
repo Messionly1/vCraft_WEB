@@ -84,6 +84,144 @@ html[data-vt='fan'] [data-vt-logo] {
   animation: vc-progress 1.1s ease-in-out infinite;
 }
 
+/* ── Nền giấy dó cho mọi trang (AppLayout) ──
+   Một nền chung: giấy ấm có vân sợi. Mỗi khu loang một tông lấy từ chiếc quạt (shared/layout/pageTone.ts):
+   --tone là màu chính, --tone-2 màu phụ ở góc phải, --tone-a độ đậm của vệt loang. */
+.vc-paper {
+  --tone: 179 38 30;
+  --tone-2: 211 172 114;
+  --tone-a: 0.13;
+  --paper-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.42' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 0.9 -0.42'/%3E%3C/filter%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='1' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0 0.18 0 0 0 0.5 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.1'/%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.14'/%3E%3C/svg%3E");
+  background-color: #f6efdf;
+  background-image:
+    radial-gradient(ellipse 80% 640px at 12% 0, rgb(var(--tone) / var(--tone-a)), transparent 72%),
+    radial-gradient(ellipse 40% 380px at 100% 0, rgb(var(--tone-2) / calc(var(--tone-a) * 0.75)), transparent 70%),
+    radial-gradient(ellipse 70% 600px at 50% 100%, rgb(var(--tone-2) / 0.1), transparent 70%),
+    var(--paper-fibre),
+    linear-gradient(180deg, #f2e7cf 0, #f6efdf 520px);
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+}
+.vc-paper[data-tone='home'] {
+  --tone: 179 38 30;
+  --tone-2: 37 81 71;
+  --tone-a: 0.08;
+}
+.vc-paper[data-tone='bamboo'] {
+  --tone: 176 122 52;
+  --tone-2: 110 70 34;
+  --tone-a: 0.2;
+}
+.vc-paper[data-tone='son'] {
+  --tone: 179 38 30;
+  --tone-2: 226 150 60;
+  --tone-a: 0.16;
+}
+.vc-paper[data-tone='jade'] {
+  --tone: 37 104 88;
+  --tone-2: 150 170 90;
+  --tone-a: 0.2;
+}
+.vc-paper[data-tone='indigo'] {
+  --tone: 46 74 136;
+  --tone-2: 176 122 52;
+  --tone-a: 0.2;
+}
+.vc-paper[data-tone='sepia'] {
+  --tone: 92 64 40;
+  --tone-2: 179 38 30;
+  --tone-a: 0.17;
+}
+.vc-paper[data-tone='leaf'] {
+  --tone: 84 120 56;
+  --tone-2: 211 172 114;
+  --tone-a: 0.2;
+}
+.vc-paper[data-tone='quiet'] {
+  --tone: 139 90 43;
+  --tone-2: 211 172 114;
+  --tone-a: 0.07;
+}
+/* Vạch màu của khu dưới thanh menu: như mép giấy màu dán viền quạt. */
+.vc-tone-rule {
+  position: relative;
+}
+.vc-tone-rule::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--tone) / 0.85),
+    rgb(var(--tone-2) / 0.85) 55%,
+    rgb(var(--tone) / 0.5)
+  );
+  pointer-events: none;
+}
+.vc-paper[data-tone='quiet'] .vc-tone-rule::after {
+  height: 2px;
+  opacity: 0.6;
+}
+.vc-footer {
+  background: linear-gradient(180deg, transparent, rgb(var(--tone) / 0.06));
+}
+
+/* Khối "Cấu tạo chiếc quạt" ngay dưới hero: nối tiếp dải núi ngọc, chuyển dần về sơn mài,
+   quạt 3D đứng trước một vầng sáng như đèn lồng giấy. */
+.vc-night {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 45% 55% at 72% 45%, rgb(226 130 60 / 0.18), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 10% 100%, rgb(179 38 30 / 0.22), transparent 70%),
+    linear-gradient(180deg, #183833 0%, #14231f 30%, #1c120d 100%);
+}
+.vc-night::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.12;
+  background-image:
+    radial-gradient(circle at 20% 30%, #d3ac72 0 1px, transparent 1.5px),
+    radial-gradient(circle at 70% 80%, #f6cf5a 0 1px, transparent 1.5px);
+  background-size:
+    41px 37px,
+    59px 53px;
+}
+.vc-lantern {
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgb(246 207 90 / 0.26) 0%,
+    rgb(226 150 60 / 0.14) 45%,
+    rgb(226 150 60 / 0.04) 70%,
+    transparent 72%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(246 207 90 / 0.35),
+    0 0 0 10px rgb(246 207 90 / 0.04);
+}
+.vc-hero-edge {
+  color: #183833;
+}
+/* Mép dưới của khối tối: nếp gấp quạt (răng cưa thấp) chuyển sang nền giấy. */
+.vc-fold-edge {
+  position: relative;
+}
+.vc-fold-edge::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='12'%3E%3Cpolygon points='0,12 16,1 32,12' fill='%23f6efdf'/%3E%3C/svg%3E")
+    0 100% / 32px 12px repeat-x;
+  pointer-events: none;
+}
+
 /* Hero trang chủ (FanHero + HeroBackdrop): đêm sơn mài, mặt trời son, núi ngọc, én bay */
 .vc-hero-lacquer {
   background:

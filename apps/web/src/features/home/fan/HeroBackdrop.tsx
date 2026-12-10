@@ -322,11 +322,11 @@ export function HeroBackdrop({ uid }: { uid: string }) {
         </div>
       ))}
 
-      {/* Brush-torn paper edge into the next section */}
+      {/* Brush-torn edge into the next section (the night-jade "Cấu tạo" block, .vc-night) */}
       <svg
         viewBox="0 0 1600 60"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 bottom-0 h-8 w-full text-paper-light sm:h-12"
+        className="vc-hero-edge absolute inset-x-0 bottom-0 h-8 w-full sm:h-12"
       >
         <path
           d="M0 40Q80 22 160 34T330 30Q420 44 500 28T690 34Q780 18 870 32T1050 30Q1150 42 1240 26T1420 32Q1510 20 1600 30V60H0Z"

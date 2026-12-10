@@ -118,7 +118,7 @@ function Eyebrow({ children, dark }: { children: string; dark?: boolean }) {
 
 export function VillageStory() {
   return (
-    <section id="cau-chuyen" aria-labelledby="cau-chuyen-title" className="scroll-mt-20 bg-paper">
+    <section id="cau-chuyen" aria-labelledby="cau-chuyen-title" className="scroll-mt-20">
       <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
         <div className="grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-12">
           <div>
@@ -175,7 +175,7 @@ export function FanSteps() {
     <section
       id="cong-doan"
       aria-labelledby="cong-doan-title"
-      className="scroll-mt-20 bg-ink text-paper-light"
+      className="vc-fold-edge scroll-mt-20 bg-ink text-paper-light"
     >
       <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
         <div className="grid gap-6 border-b border-paper-light/15 pb-10 lg:grid-cols-[2fr_3fr] lg:gap-12">

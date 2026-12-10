@@ -1,12 +1,13 @@
 // Khung trang: thanh điều hướng (logo, menu công khai, chuông thông báo, menu tài khoản) + nội dung (SRS §7).
 // Trí hoàn thiện giao diện theo design system (TASK-MEDIA-01); Thắng gắn chuông (TASK-NTF-02).
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
 import { WORKSPACE } from '../auth/workspace';
 import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { NavigationProgress } from './NavigationProgress';
+import { pageTone } from './pageTone';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -35,9 +36,10 @@ function MenuLink({ to, label }: { to: string; label: string }) {
 
 export function AppLayout() {
   const { status, user, logout } = useAuth();
+  const tone = pageTone(useLocation().pathname);
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
+    <div className="vc-paper flex min-h-screen flex-col text-ink" data-tone={tone}>
+      <header className="vc-tone-rule z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/90 backdrop-blur">
         {/* 360 px: hàng 1 logo + tài khoản, hàng 2 menu cuộn ngang trong thanh (không cuộn cả trang).
             Mọi link / nút cao ≥ 44 px (NFR-14). */}
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 px-4 py-1 sm:py-2">
@@ -89,7 +91,7 @@ export function AppLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
+      <footer className="vc-footer border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
       </footer>
       <SoundToggle />
