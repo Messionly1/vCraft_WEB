@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { playWindGust } from '../../shared/lib/fanSound';
 import { cn } from '../../shared/ui';
-import { CLEAR_AT, clearedShare, gustRadius, gustStrength, sketch } from './windPaper';
+import { CLEAR_AT, clearedShare, gustRadius, gustStrength, sketchSteps } from './windPaper';
 
 const reducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -23,6 +23,17 @@ interface Flake {
  * (mouse swing or horizontal swipe) blows the paper away; "Quạt một cái" does it for keyboard users.
  * The photo underneath keeps its alt text; the overlay is decoration only.
  */
+/** Fallback when fetch or createImageBitmap is not available. */
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
 export function WindReveal({ src, children }: { src: string; children: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
@@ -40,59 +51,79 @@ export function WindReveal({ src, children }: { src: string; children: ReactNode
     const box = wrap.current;
     if (!el || !box) return;
     let cancelled = false;
-    const draw = () => {
-      const image = new Image();
-      image.decoding = 'async';
-      image.src = src;
-      image.onload = () => {
+    const draw = async () => {
+      // Fetch the photo as a blob and decode it with createImageBitmap: the browser decodes a blob
+      // off the main thread (an <img> source is decoded on it, ~0.15 s at 4× CPU).
+      const image: ImageBitmap | HTMLImageElement | null = await fetch(src)
+        .then((response) => response.blob())
+        .then((blob) => createImageBitmap(blob))
+        .catch(() => loadImage(src));
+      if (cancelled || !image) return;
+      const naturalWidth = image.width;
+      const naturalHeight = image.height;
+      const ratio = Math.min(1.5, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round(Math.min(1200, box.clientWidth * ratio)));
+      const h = Math.max(1, Math.round((w * box.clientHeight) / Math.max(1, box.clientWidth)));
+      el.width = w;
+      el.height = h;
+      const ctx = el.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      // object-cover crop, as the photo is shown.
+      const scale = Math.max(w / naturalWidth, h / naturalHeight);
+      const dw = naturalWidth * scale;
+      const dh = naturalHeight * scale;
+      ctx.drawImage(image, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      if (image instanceof ImageBitmap) image.close();
+      const pixels = ctx.getImageData(0, 0, w, h);
+      // Sketch in ~8 ms slices, giving the page back between them, so scrolling never stalls.
+      const steps = sketchSteps(pixels.data, w, h);
+      const pump = () => {
         if (cancelled) return;
-        const ratio = Math.min(1.5, window.devicePixelRatio || 1);
-        const w = Math.max(1, Math.round(Math.min(1200, box.clientWidth * ratio)));
-        const h = Math.max(1, Math.round((w * box.clientHeight) / Math.max(1, box.clientWidth)));
-        el.width = w;
-        el.height = h;
-        const ctx = el.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return;
-        // object-cover crop, as the photo is shown.
-        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
-        const dw = image.naturalWidth * scale;
-        const dh = image.naturalHeight * scale;
-        ctx.drawImage(image, (w - dw) / 2, (h - dh) / 2, dw, dh);
-        const pixels = ctx.getImageData(0, 0, w, h);
-        sketch(pixels.data, w, h);
-        ctx.putImageData(pixels, 0, 0);
-        // Pencilled note on a strip of paper, and the red "nháp" seal, as on a craftsman's draft.
-        const size = Math.round(h / 18);
-        ctx.font = `italic ${size}px Lora, Georgia, serif`;
-        const note = 'Bản nháp · sân phơi quạt Chàng Sơn';
-        const noteW = ctx.measureText(note).width;
-        ctx.fillStyle = 'rgba(247,241,227,0.92)';
-        ctx.fillRect(w * 0.03, h * 0.93 - size * 1.15, noteW + size, size * 1.6);
-        ctx.fillStyle = 'rgba(43,33,24,0.85)';
-        ctx.fillText(note, w * 0.03 + size / 2, h * 0.93);
-        const seal = h * 0.1;
-        const sx = w * 0.97 - seal;
-        const sy = h * 0.05;
-        ctx.fillStyle = 'rgba(179,38,30,0.88)';
-        ctx.fillRect(sx, sy, seal, seal);
-        ctx.fillStyle = '#F7F1E3';
-        ctx.font = `600 ${Math.round(seal * 0.3)}px Lora, Georgia, serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('NHÁP', sx + seal / 2, sy + seal / 2);
-        ctx.textAlign = 'start';
-        ctx.textBaseline = 'alphabetic';
-        setState('covered');
+        const until = performance.now() + 8;
+        while (performance.now() < until) {
+          if (steps.next().done) {
+            finish(ctx, pixels, w, h);
+            return;
+          }
+        }
+        setTimeout(pump, 0);
       };
+      pump();
+    };
+    const finish = (ctx: CanvasRenderingContext2D, pixels: ImageData, w: number, h: number) => {
+      ctx.putImageData(pixels, 0, 0);
+      // Pencilled note on a strip of paper, and the red "nháp" seal, as on a craftsman's draft.
+      const size = Math.round(h / 18);
+      ctx.font = `italic ${size}px Lora, Georgia, serif`;
+      const note = 'Bản nháp · sân phơi quạt Chàng Sơn';
+      const noteW = ctx.measureText(note).width;
+      ctx.fillStyle = 'rgba(247,241,227,0.92)';
+      ctx.fillRect(w * 0.03, h * 0.93 - size * 1.15, noteW + size, size * 1.6);
+      ctx.fillStyle = 'rgba(43,33,24,0.85)';
+      ctx.fillText(note, w * 0.03 + size / 2, h * 0.93);
+      const seal = h * 0.1;
+      const sx = w * 0.97 - seal;
+      const sy = h * 0.05;
+      ctx.fillStyle = 'rgba(179,38,30,0.88)';
+      ctx.fillRect(sx, sy, seal, seal);
+      ctx.fillStyle = '#F7F1E3';
+      ctx.font = `600 ${Math.round(seal * 0.3)}px Lora, Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NHÁP', sx + seal / 2, sy + seal / 2);
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
+      setState('covered');
     };
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
           observer.disconnect();
-          draw();
+          void draw();
         }
       },
-      { rootMargin: '300px' },
+      // Start early: the sketch takes a few slices, and should be ready before it is seen.
+      { rootMargin: '900px' },
     );
     observer.observe(box);
     return () => {

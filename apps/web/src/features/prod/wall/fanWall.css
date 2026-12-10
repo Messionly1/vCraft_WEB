@@ -65,7 +65,8 @@
   animation: vc-sway var(--sway-dur, 6s) ease-in-out var(--sway-delay, 0s) infinite alternate;
 }
 .vc-gust {
-  transform: rotate(var(--gust, 0deg));
+  /* The swing itself is set inline by wind.ts. */
+  transform: rotate(0deg);
   will-change: transform;
 }
 @keyframes vc-sway {
