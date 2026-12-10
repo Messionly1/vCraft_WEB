@@ -1,29 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { useHeaderOffset } from '../../../shared/lib/useHeaderOffset';
 import { cn } from '../../../shared/ui';
 import type { PageSection } from './sections';
 
 function reducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** Height of the site header when it is sticky (sm+), so the nav and anchors sit just under it. */
-function useHeaderOffset() {
-  const [offset, setOffset] = useState(0);
-  useEffect(() => {
-    const header = document.querySelector('body header');
-    if (!(header instanceof HTMLElement)) return;
-    const measure = () =>
-      setOffset(getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(header);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, []);
-  return offset;
 }
 
 /**

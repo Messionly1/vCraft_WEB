@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Schemas } from '../../shared/api/client';
 import { formatCalendarDate } from '../../shared/lib/format';
 import { Card, CardBody, ImageFrame, Skeleton, SkeletonText, cn } from '../../shared/ui';
@@ -6,6 +6,41 @@ import { Card, CardBody, ImageFrame, Skeleton, SkeletonText, cn } from '../../sh
 type Milestone = Schemas['Milestone'];
 const timelineClass = 'grid gap-4 border-l border-paper-edge pl-4 sm:pl-6';
 const evidenceGrid = 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3';
+
+/**
+ * Milestones below the fold start lowered and transparent, then rise in once when scrolled to.
+ * Hiding is added by JS after paint, so content never waits on it and stays visible without JS
+ * or under reduced motion; items already on screen are never hidden.
+ */
+function useRevealOnScroll(enabled: boolean, count: number) {
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const root = list.current;
+    if (!enabled || !root || typeof IntersectionObserver === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const items = Array.from(root.querySelectorAll<HTMLElement>(':scope > li'));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.removeAttribute('data-pending');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    for (const item of items) {
+      if (item.getBoundingClientRect().top < window.innerHeight) continue;
+      item.setAttribute('data-pending', '');
+      observer.observe(item);
+    }
+    return () => {
+      observer.disconnect();
+      for (const item of items) item.removeAttribute('data-pending');
+    };
+  }, [enabled, count]);
+  return list;
+}
 
 export function MilestoneTimelineSkeleton() {
   return (
@@ -25,6 +60,8 @@ export function MilestoneTimeline({
   actions,
   itemRef,
   activeIndex,
+  onOpenPhoto,
+  reveal = false,
 }: {
   milestones: Milestone[];
   actions?: (milestone: Milestone) => ReactNode;
@@ -32,26 +69,31 @@ export function MilestoneTimeline({
   itemRef?: (index: number, element: HTMLLIElement | null) => void;
   /** Milestone currently in focus while scrolling; highlighted. */
   activeIndex?: number;
+  /** Opens a viewer for a public photo; without it photos link to the large file as before. */
+  onOpenPhoto?: (milestoneIndex: number, imageIndex: number) => void;
+  /** Milestones rise in as they are scrolled to (public trace page). */
+  reveal?: boolean;
 }) {
+  const list = useRevealOnScroll(reveal, milestones.length);
   return (
-    <ol className={timelineClass}>
-      {milestones.map((milestone, index) => (
+    <ol ref={list} className={timelineClass}>
+      {milestones.map((milestone, milestoneIndex) => (
         <li
           key={milestone.id}
-          ref={itemRef && ((element) => itemRef(index, element))}
-          className="relative min-w-0"
+          ref={itemRef && ((element) => itemRef(milestoneIndex, element))}
+          className="relative min-w-0 transition duration-700 ease-out data-[pending]:translate-y-8 data-[pending]:opacity-0 motion-reduce:transition-none"
         >
           <span
             aria-hidden="true"
             className={cn(
               'absolute -left-4 top-6 h-2 w-2 -translate-x-1/2 rounded-pill bg-brand transition-transform duration-base sm:-left-6',
-              index === activeIndex && 'scale-150 bg-accent',
+              milestoneIndex === activeIndex && 'scale-150 bg-accent',
             )}
           />
           <Card
             className={cn(
               'transition-shadow duration-base',
-              index === activeIndex && 'shadow-raised ring-1 ring-brand-300',
+              milestoneIndex === activeIndex && 'shadow-raised ring-1 ring-brand-300',
             )}
           >
             <CardBody className="grid gap-3">
@@ -76,6 +118,18 @@ export function MilestoneTimeline({
                       alt={alt}
                       ratio="1/1"
                     />
+                  ) : onOpenPhoto ? (
+                    <button
+                      key={image.id}
+                      type="button"
+                      onClick={() => onOpenPhoto(milestoneIndex, index)}
+                      aria-label={`Xem ảnh lớn: ${alt}`}
+                      className="group block min-h-touch min-w-touch overflow-hidden rounded-control"
+                    >
+                      <span className="block transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+                        <ImageFrame image={image} variant="medium" ratio="1/1" alt={alt} />
+                      </span>
+                    </button>
                   ) : (
                     <a
                       key={image.id}
