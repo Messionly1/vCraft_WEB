@@ -37,10 +37,7 @@ Chỉ dùng cho dữ liệu demo của đồ án. Không dùng vào mục đích
 | `milestone/07-qcs-6.jpg` | `24/1/16/phongsuanh-0.jpg` |
 | `milestone/08-qcs-12.jpg` | `24/1/16/phongsuanh-9.jpg` |
 | `milestone/09-qcs-10.jpg` | `24/1/16/phongsuanh-7.jpg` |
-| `milestone/10-qcs-46.jpg` | `thu-vien-anh/z5072272699537_31e53b5a7de827e513231e8e2c6b6937.jpg` |
-| `milestone/11-qcs-5.jpg` | `24/1/16/chang-son20230717155127.jpg` |
 | `milestone/12-qcs-2.jpg` | `24/1/16/chang-son-120230717155114.jpg` |
-| `milestone/13-qcs-1.jpg` | `24/1/16/9a0c287465364e05b28d52f6183b8313.jpg` |
 | `showroom/09-qcs-28.jpg` | `thu-vien-anh/412403328_869857654834404_7317853853667799671_n.jpg` |
 | `showroom/10-qcs-29.jpg` | `thu-vien-anh/412582660_869857594834410_1173379542579623114_n.jpg` |
 | `showroom/11-qcs-30.jpg` | `thu-vien-anh/412616049_869857388167764_7937705441448368026_n.jpg` |
@@ -262,7 +259,7 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
 - Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
-- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-mat-quat.jpg` cắt từ `gallery/01-ve-quat.jpg`.
+- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg` cắt 4:3 (1067×800, không thu nhỏ) từ `gallery/01-ve-quat.jpg`, giữ cả tay nghệ nhân đang vẽ vì mặt quạt nằm dưới người vẽ; bản cắt dải 1080×240 cũ bị kéo mờ trong khung vuông nên đã bỏ (10/12/2026).
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).
 
 ## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
@@ -308,3 +305,7 @@ Lấy từ quattutam.vn (trang chủ và trang Dự án), cùng sự đồng ý 
 | `workshops/quat-tu-tam/du-an/03-hoi-cho-du-lich.jpg` | `2026/10/788000674_1373350171633849_1564165222205149619_n-2-1600x900.jpg` |
 | `workshops/quat-tu-tam/du-an/04-hanoi-pride.jpg` | `2026/11/855990445_1514766424009259_9046487582327758024_n-2-1600x900.jpg` |
 | `workshops/quat-tu-tam/du-an/05-check-in.jpg` | `2026/11/843928918_2637959916641454_3054416807406070013_n-2-1600x900.jpg` |
+
+## Bỏ ảnh nguồn nhỏ (10/12/2026)
+
+Ảnh có cạnh dài dưới 800 px bị phóng to trên trang nên mờ. Đã xóa `milestone/10-qcs-46.jpg` (779×779), `milestone/11-qcs-5.jpg` (600×336), `milestone/13-qcs-1.jpg` (600×450) và thay ở các mốc của Quạt Chàng Sơn bằng ảnh cùng xưởng: Phơi / sấy nan → `milestone/09-qcs-10.jpg`; Kiểm phẩm → `workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg`; Thành phẩm → `workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg`. Kiểm phẩm (lô đầu) thêm `workshops/quat-chang-son/press/04-quat-trang-tri.jpg`. Tin "Hà Nội hỗ trợ nghệ nhân" dùng `milestone/12-qcs-2.jpg` (nghệ nhân hướng dẫn người trẻ).

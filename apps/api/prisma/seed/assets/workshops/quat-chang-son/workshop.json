@@ -405,7 +405,7 @@
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan trên nong ngoài sân 2–3 nắng cho khô hẳn, tránh mối mọt và cong vênh.",
           "images": [
-            "milestone/10-qcs-46.jpg",
+            "milestone/09-qcs-10.jpg",
             "milestone/08-qcs-12.jpg"
           ]
         },
@@ -445,15 +445,15 @@
           "stage": "Kiểm phẩm",
           "description": "Mở thử từng chiếc: nan xòe đều, giấy không rách, chữ không lem; chiếc lỗi được làm lại.",
           "images": [
-            "milestone/11-qcs-5.jpg",
-            "milestone/09-qcs-10.jpg"
+            "workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg",
+            "workshops/quat-chang-son/press/04-quat-trang-tri.jpg"
           ]
         },
         {
           "stage": "Thành phẩm",
           "description": "500 chiếc quạt thư pháp được xếp bó, giao cho đoàn khách trải nghiệm.",
           "images": [
-            "milestone/13-qcs-1.jpg",
+            "workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg",
             "product/14-qcs-0.jpg"
           ]
         }
@@ -492,7 +492,7 @@
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan trên sân.",
           "images": [
-            "milestone/10-qcs-46.jpg"
+            "milestone/09-qcs-10.jpg"
           ]
         },
         {
@@ -520,14 +520,14 @@
           "stage": "Kiểm phẩm",
           "description": "Kiểm tra màu và độ mở.",
           "images": [
-            "milestone/11-qcs-5.jpg"
+            "workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg"
           ]
         },
         {
           "stage": "Thành phẩm",
           "description": "Giao lô quạt cưới.",
           "images": [
-            "milestone/13-qcs-1.jpg"
+            "workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg"
           ]
         }
       ]
