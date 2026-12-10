@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useRef } from 'react';
+import { useScrollProgress } from '../../shared/lib/scrollProgress';
 import { cn } from '../../shared/ui';
 import { BuildingFan } from './fan/BuildingFan';
-import { currentStep, progressFromCentres } from './fan/build';
+import { currentStep } from './fan/build';
 import step01s from './assets/steps/01-480.webp';
 import step01 from './assets/steps/01-lg.webp';
 import step02s from './assets/steps/02-480.webp';
@@ -166,37 +167,9 @@ export function VillageStory() {
   );
 }
 
-/** Scroll progress through the steps (0 … 9), updated at most once per frame. */
-function useStepProgress(items: RefObject<(HTMLLIElement | null)[]>) {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const centres = (items.current ?? []).map((item) => {
-        const rect = item?.getBoundingClientRect();
-        return rect ? rect.top + rect.height / 2 : 0;
-      });
-      setProgress(progressFromCentres(centres, window.innerHeight * 0.5));
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-    };
-  }, [items]);
-  return progress;
-}
-
 export function FanSteps() {
   const items = useRef<(HTMLLIElement | null)[]>([]);
-  const progress = useStepProgress(items);
+  const progress = useScrollProgress(items);
   const step = currentStep(progress);
   return (
     <section

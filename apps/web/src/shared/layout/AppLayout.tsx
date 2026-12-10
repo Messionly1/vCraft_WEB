@@ -4,7 +4,9 @@ import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
 import { WORKSPACE } from '../auth/workspace';
+import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo } from '../ui';
+import { NavigationProgress } from './NavigationProgress';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -13,6 +15,23 @@ const NAV = [
   { to: '/san-yeu-cau', label: 'Sàn yêu cầu' },
   { to: '/tin-tuc', label: 'Tin tức' },
 ];
+
+function MenuLink({ to, label }: { to: string; label: string }) {
+  const prefetch = usePrefetch(to);
+  return (
+    <NavLink
+      to={to}
+      {...prefetch}
+      className={({ isActive }) =>
+        `inline-flex min-h-touch items-center rounded-control px-2 ${
+          isActive ? 'font-semibold text-accent' : 'hover:text-brand'
+        }`
+      }
+    >
+      {label}
+    </NavLink>
+  );
+}
 
 export function AppLayout() {
   const { status, user, logout } = useAuth();
@@ -38,16 +57,7 @@ export function AppLayout() {
             <ul className="flex gap-1 whitespace-nowrap text-sm">
               {NAV.map((n) => (
                 <li key={n.to}>
-                  <NavLink
-                    to={n.to}
-                    className={({ isActive }) =>
-                      `inline-flex min-h-touch items-center rounded-control px-2 ${
-                        isActive ? 'font-semibold text-accent' : 'hover:text-brand'
-                      }`
-                    }
-                  >
-                    {n.label}
-                  </NavLink>
+                  <MenuLink to={n.to} label={n.label} />
                 </li>
               ))}
             </ul>
@@ -82,6 +92,7 @@ export function AppLayout() {
       <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
       </footer>
+      <NavigationProgress />
       <ScrollRestoration />
     </div>
   );

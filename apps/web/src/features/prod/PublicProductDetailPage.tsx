@@ -4,6 +4,7 @@ import { useAuth } from '../../shared/auth/AuthProvider';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
+import { take } from '../../shared/lib/prefetch';
 import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
 import {
   ButtonLink,
@@ -16,7 +17,7 @@ import {
   StatusBadge,
   cn,
 } from '../../shared/ui';
-import { getProduct } from './api';
+import { getProduct, productKey } from './api';
 import { canRequestQuoteFromProduct } from './productQuoteAction';
 
 const catalogPath = '/san-pham';
@@ -159,7 +160,7 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
 export default function PublicProductDetailPage() {
   const { productId = '' } = useParams();
   const loadProduct = useCallback(
-    (signal: AbortSignal) => getProduct(productId, signal),
+    (signal: AbortSignal) => take(productKey(productId), () => getProduct(productId, signal)),
     [productId],
   );
   const { resource, reload } = useLoad(loadProduct);

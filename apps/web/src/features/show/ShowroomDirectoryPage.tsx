@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { ApiError } from '../../shared/api/client';
+import { usePrefetch, warm } from '../../shared/lib/prefetch';
 import { mediaName, mediaStyle, type MediaHandoff } from '../../shared/lib/viewTransition';
 import {
   Card,
@@ -13,7 +14,7 @@ import {
   Skeleton,
   StatusBadge,
 } from '../../shared/ui';
-import { listCategories, listProcessStages, listShowrooms } from './api';
+import { getShowroom, listCategories, listProcessStages, listShowrooms, showroomKey } from './api';
 import { gridClass, linkClass, ShowroomSkeleton, ShowroomTags } from './showroomUi';
 import { useShowroomLoad } from './useShowroomLoad';
 
@@ -35,10 +36,14 @@ export function DirectoryCard({
 }) {
   const to = `/showroom/${encodeURIComponent(showroom.slug)}`;
   const opening = useViewTransitionState(to);
+  const prefetch = usePrefetch(to, () =>
+    warm(showroomKey(showroom.slug), () => getShowroom(showroom.slug)),
+  );
   return (
     <Card as="li" interactive className="overflow-visible">
       <Link
         to={to}
+        {...prefetch}
         viewTransition
         state={{ media: showroom.coverImage } satisfies MediaHandoff}
         className="group block h-full min-h-touch overflow-hidden rounded-card"

@@ -12,6 +12,8 @@ export type { ConfirmFn, ConfirmOptions } from './ConfirmDialog';
 export { Logo } from './Logo';
 export type { LogoProps } from './Logo';
 export { FanPattern } from './FanPattern';
+export { FanLoader } from './FanLoader';
+export type { FanLoaderProps } from './FanLoader';
 export type { FanPatternProps } from './FanPattern';
 export { StatusBadge } from './StatusBadge';
 export { STATUS, statusInfo } from './status';

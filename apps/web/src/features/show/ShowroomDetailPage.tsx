@@ -2,9 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
+import { take } from '../../shared/lib/prefetch';
 import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
 import { Card, CardBody, ErrorBanner, ImageFrame, Skeleton, StatusBadge } from '../../shared/ui';
-import { getShowroom } from './api';
+import { getShowroom, showroomKey } from './api';
 import {
   gridClass,
   linkClass,
@@ -319,7 +320,10 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
 
 export default function ShowroomDetailPage() {
   const { slug = '' } = useParams();
-  const load = useCallback((signal: AbortSignal) => getShowroom(slug, signal), [slug]);
+  const load = useCallback(
+    (signal: AbortSignal) => take(showroomKey(slug), () => getShowroom(slug, signal)),
+    [slug],
+  );
   const { result, retry } = useShowroomLoad(load);
   const media = handoffMedia(useLocation().state);
   if (result?.data) return <WorkshopContent showroom={result.data} />;

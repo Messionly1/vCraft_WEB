@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Schemas } from '../../shared/api/client';
 import { formatCalendarDate } from '../../shared/lib/format';
-import { Card, CardBody, ImageFrame, Skeleton, SkeletonText } from '../../shared/ui';
+import { Card, CardBody, ImageFrame, Skeleton, SkeletonText, cn } from '../../shared/ui';
 
 type Milestone = Schemas['Milestone'];
 const timelineClass = 'grid gap-4 border-l border-paper-edge pl-4 sm:pl-6';
@@ -23,19 +23,37 @@ export function MilestoneTimelineSkeleton() {
 export function MilestoneTimeline({
   milestones,
   actions,
+  itemRef,
+  activeIndex,
 }: {
   milestones: Milestone[];
   actions?: (milestone: Milestone) => ReactNode;
+  /** Receives each item element, e.g. to follow scroll progress (QR trace fan). */
+  itemRef?: (index: number, element: HTMLLIElement | null) => void;
+  /** Milestone currently in focus while scrolling; highlighted. */
+  activeIndex?: number;
 }) {
   return (
     <ol className={timelineClass}>
-      {milestones.map((milestone) => (
-        <li key={milestone.id} className="relative min-w-0">
+      {milestones.map((milestone, index) => (
+        <li
+          key={milestone.id}
+          ref={itemRef && ((element) => itemRef(index, element))}
+          className="relative min-w-0"
+        >
           <span
             aria-hidden="true"
-            className="absolute -left-4 top-6 h-2 w-2 -translate-x-1/2 rounded-pill bg-brand sm:-left-6"
+            className={cn(
+              'absolute -left-4 top-6 h-2 w-2 -translate-x-1/2 rounded-pill bg-brand transition-transform duration-base sm:-left-6',
+              index === activeIndex && 'scale-150 bg-accent',
+            )}
           />
-          <Card>
+          <Card
+            className={cn(
+              'transition-shadow duration-base',
+              index === activeIndex && 'shadow-raised ring-1 ring-brand-300',
+            )}
+          >
             <CardBody className="grid gap-3">
               <header>
                 <time dateTime={milestone.performedDate} className="text-sm text-ink-muted">
