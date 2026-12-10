@@ -27,7 +27,7 @@ const CLOSED_FAN =
   '<path d="M0 3L0 -17" stroke="#D3AC72" stroke-width="1"/>';
 
 const icons = new Map<string, DivIcon>();
-export function fanIcon(open: boolean, stop: number, active: boolean) {
+function fanIcon(open: boolean, stop: number, active: boolean) {
   const key = `${open}-${stop}-${active}`;
   let icon = icons.get(key);
   if (!icon) {
