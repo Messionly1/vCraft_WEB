@@ -106,8 +106,10 @@ export default function QuoteRequestManagementPage() {
         breadcrumbs={[{ label: 'Yêu cầu của tôi', to: '/mua-si/yeu-cau' }]}
         title="Quản lý yêu cầu"
         actions={
-          <Link className="text-brand hover:underline" to={`/san-yeu-cau/${requestId}`}>
-            Xem trên sàn, sửa hoặc hủy
+          <Link className="inline-flex min-h-11 items-center text-brand hover:underline" to={`/san-yeu-cau/${requestId}`}>
+            {resource.status === 'ready' && !['SENT', 'BIDDING'].includes(resource.data.request.status)
+              ? 'Xem trên sàn'
+              : 'Xem trên sàn, sửa hoặc hủy'}
           </Link>
         }
       />
