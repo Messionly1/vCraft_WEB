@@ -121,7 +121,8 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       const id = fixtureId(`rfq:request:board-${days}-${days === 1 ? 'day' : 'days'}`);
       const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id } });
       const history = await prisma.statusHistory.findMany({
-        where: { quoteRequestId: id }, orderBy: { createdAt: 'asc' },
+        where: { quoteRequestId: id },
+        orderBy: { createdAt: 'asc' },
       });
       expect(row.status).toBe('SENT');
       expect(row.bidCount).toBe(0);
@@ -129,7 +130,9 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       expect(row.bidClosesAt).toEqual(bidClosesAt(addDays(today, days)));
       expect(history.map(({ transitionCode }) => transitionCode)).toEqual(['ST-01', 'ST-02']);
       expect(history[1]?.createdAt).toEqual(row.postedAt);
-      expect(diffDays(vnDate(row.postedAt!), addDays(today, days))).toBeGreaterThanOrEqual(days + 3);
+      expect(diffDays(vnDate(row.postedAt!), addDays(today, days))).toBeGreaterThanOrEqual(
+        days + 3,
+      );
     }
   });
 
