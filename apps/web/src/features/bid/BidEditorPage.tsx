@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
@@ -20,6 +20,7 @@ import {
   useConfirm,
 } from '../../shared/ui';
 import { getBid, getQuoteRequestForBid, resubmitBid, reviseBid, submitBid } from './api';
+import { parseVndDigits, validateBidForm, vietnamToday, vndCaretPosition } from './bidForm';
 
 type MediaInput = Schemas['MediaInput'];
 
@@ -42,6 +43,8 @@ export default function BidEditorPage() {
   );
   const { resource, reload } = useLoad(load);
   const [unitPrice, setUnitPrice] = useState('');
+  const unitPriceInput = useRef<HTMLInputElement>(null);
+  const priceDigitsBeforeCaret = useRef<number | null>(null);
   const [quantity, setQuantity] = useState('');
   const [completionDate, setCompletionDate] = useState('');
   const [note, setNote] = useState('');
@@ -68,6 +71,16 @@ export default function BidEditorPage() {
     }
   }, [latest]);
 
+  useLayoutEffect(() => {
+    const digitsBeforeCaret = priceDigitsBeforeCaret.current;
+    const input = unitPriceInput.current;
+    if (digitsBeforeCaret !== null && input && document.activeElement === input) {
+      const position = vndCaretPosition(input.value, digitsBeforeCaret);
+      input.setSelectionRange(position, position);
+    }
+    priceDigitsBeforeCaret.current = null;
+  }, [unitPrice]);
+
   const total = useMemo(() => {
     const price = Number(unitPrice);
     const count = Number(quantity);
@@ -80,6 +93,11 @@ export default function BidEditorPage() {
   const canResubmit = editing && currentBid?.status === 'WITHDRAWN';
   const canRevise = editing && currentBid?.status === 'SUBMITTED';
 
+  function validateOnBlur(key: string) {
+    const validation = validateBidForm({ unitPrice, quantity, completionDate, note }, detail?.quantity ?? currentBid?.quoteRequest.quantity ?? 0);
+    setErrors((previous) => ({ ...previous, [key]: validation[key] ?? '' }));
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(undefined);
@@ -91,14 +109,7 @@ export default function BidEditorPage() {
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(images.length ? { sampleImages: images } : {}),
     };
-    const clientErrors: Record<string, string> = {};
-    if (!Number.isSafeInteger(body.unitPrice) || body.unitPrice < 1 || body.unitPrice > 1_000_000_000)
-      clientErrors.unitPrice = 'Đơn giá từ 1 đến 1.000.000.000 đồng.';
-    if (!Number.isSafeInteger(body.quantity) || body.quantity < 1 || body.quantity > (detail?.quantity ?? currentBid?.quoteRequest.quantity ?? 0))
-      clientErrors.quantity = 'Số lượng phải từ 1 đến số lượng yêu cầu.';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.completionDate))
-      clientErrors.completionDate = 'Chọn ngày hoàn thành hợp lệ.';
-    if (body.note && body.note.length > 1000) clientErrors.note = 'Ghi chú tối đa 1.000 ký tự.';
+    const clientErrors = validateBidForm({ unitPrice, quantity, completionDate, note }, detail?.quantity ?? currentBid?.quoteRequest.quantity ?? 0);
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
       return;
@@ -159,13 +170,13 @@ export default function BidEditorPage() {
         <form className="grid min-w-0 gap-4" onSubmit={(event) => void save(event)}>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Đơn giá mỗi chiếc (đồng)" required error={errors.unitPrice}>
-              <Input inputMode="numeric" type="number" min={1} max={1_000_000_000} value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} />
+              <Input ref={unitPriceInput} inputMode="numeric" value={unitPrice ? formatThousands(Number(unitPrice)) : ''} onChange={(event) => { const digits = parseVndDigits(event.target.value); if (digits !== null) { priceDigitsBeforeCaret.current = event.target.value.slice(0, event.target.selectionStart ?? event.target.value.length).replace(/\D/g, '').length; setUnitPrice(digits); setErrors((previous) => ({ ...previous, unitPrice: '' })); } }} onBlur={() => validateOnBlur('unitPrice')} />
             </FormField>
             <FormField label="Số lượng nhận" required error={errors.quantity} hint={`Tối đa ${formatThousands(requestQuantity)} chiếc`}>
-              <Input inputMode="numeric" type="number" min={1} max={requestQuantity} value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+              <Input inputMode="numeric" type="number" min={1} max={requestQuantity} value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={() => validateOnBlur('quantity')} />
             </FormField>
             <FormField label="Ngày hoàn thành" required error={errors.completionDate}>
-              <Input type="date" min={new Date().toISOString().slice(0, 10)} value={completionDate} onChange={(event) => setCompletionDate(event.target.value)} />
+              <Input type="date" min={vietnamToday()} value={completionDate} onChange={(event) => setCompletionDate(event.target.value)} onBlur={() => validateOnBlur('completionDate')} />
             </FormField>
             <div className="rounded-control bg-brand-50 p-3">
               <p className="text-sm text-ink-muted">Thành tiền tự tính</p>
@@ -174,7 +185,7 @@ export default function BidEditorPage() {
           </div>
           {late && <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">Ngày hoàn thành sau hạn giao yêu cầu. Bạn vẫn có thể gửi báo giá này.</p>}
           <FormField label="Ghi chú" error={errors.note} hint="Tối đa 1.000 ký tự">
-            <Textarea maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
+            <Textarea maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} onBlur={() => validateOnBlur('note')} />
           </FormField>
           <ImageUploader
             context="BID_SAMPLE"

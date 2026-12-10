@@ -38,6 +38,7 @@ export function validateRequestForm(
   form: RequestFormState,
   intent: RequestIntent,
   today = vietnamToday(),
+  postedAt?: string,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   const title = form.title.trim();
@@ -69,9 +70,11 @@ export function validateRequestForm(
     if (!form.bidDeadline) errors.bidDeadline = 'Chọn hạn nhận báo giá.';
     if (!form.deliveryDeadline) errors.deliveryDeadline = 'Chọn hạn giao hàng.';
     if (form.bidDeadline) {
-      const days = dateDiff(today, form.bidDeadline);
-      if (days < 1 || days > 30) {
-        errors.bidDeadline = 'Hạn nhận báo giá phải sau hôm nay từ 1 đến 30 ngày.';
+      const firstPostedDay = postedAt ? vietnamToday(new Date(postedAt)) : today;
+      if (dateDiff(today, form.bidDeadline) < 1 || dateDiff(firstPostedDay, form.bidDeadline) > 30) {
+        errors.bidDeadline = postedAt
+          ? 'Hạn nhận báo giá phải còn ở tương lai và trong 30 ngày từ ngày đăng ban đầu.'
+          : 'Hạn nhận báo giá phải sau hôm nay từ 1 đến 30 ngày.';
       }
     }
     if (

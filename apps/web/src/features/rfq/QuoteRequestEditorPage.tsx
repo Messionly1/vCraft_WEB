@@ -195,9 +195,14 @@ function RequestForm({
     setError(undefined);
   }
 
+  function validateOnBlur(key: keyof RequestFormState) {
+    const error = validateRequestForm(form, 'publish', undefined, current?.status === 'SENT' ? current.postedAt : undefined)[key];
+    setFields((previous) => ({ ...previous, [key]: error ?? '' }));
+  }
+
   async function save(intent: RequestIntent) {
     if (!canSaveRequest({ saving: Boolean(saving), uploaderUploading, draftUploading })) return;
-    const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent);
+    const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent, undefined, current?.status === 'SENT' ? current.postedAt : undefined);
     setFields(validation);
     if (Object.keys(validation).length) {
       setError(validationSummary(intent));
@@ -267,6 +272,7 @@ function RequestForm({
                 value={form.title}
                 maxLength={150}
                 onChange={(event) => update('title', event.target.value)}
+                onBlur={() => validateOnBlur('title')}
               />
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -278,6 +284,7 @@ function RequestForm({
                 <Select
                   value={form.categoryId}
                   onChange={(event) => update('categoryId', event.target.value)}
+                  onBlur={() => validateOnBlur('categoryId')}
                 >
                   <option value="">Chọn danh mục</option>
                   {categories.map(({ id, name }) => (
@@ -306,6 +313,7 @@ function RequestForm({
                   if (/^[\d.]*$/.test(event.target.value))
                     update('quantity', event.target.value.replace(/\./g, '').slice(0, 7));
                 }}
+                onBlur={() => validateOnBlur('quantity')}
               />
             </FormField>
             <FormField
@@ -319,6 +327,7 @@ function RequestForm({
                 maxLength={5000}
                 value={form.description}
                 onChange={(event) => update('description', event.target.value)}
+                onBlur={() => validateOnBlur('description')}
               />
             </FormField>
             <SizeHelper
@@ -361,6 +370,7 @@ function RequestForm({
                   type="date"
                   value={form.bidDeadline}
                   onChange={(event) => update('bidDeadline', event.target.value)}
+                  onBlur={() => validateOnBlur('bidDeadline')}
                 />
               </FormField>
               <FormField
@@ -372,6 +382,7 @@ function RequestForm({
                   type="date"
                   value={form.deliveryDeadline}
                   onChange={(event) => update('deliveryDeadline', event.target.value)}
+                  onBlur={() => validateOnBlur('deliveryDeadline')}
                 />
               </FormField>
             </div>
@@ -383,6 +394,7 @@ function RequestForm({
                   if (/^[\d.]*$/.test(event.target.value))
                     update('budget', event.target.value.replace(/\./g, '').slice(0, 12));
                 }}
+                onBlur={() => validateOnBlur('budget')}
               />
             </FormField>
             <ImageUploader
