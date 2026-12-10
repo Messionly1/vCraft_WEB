@@ -32,9 +32,74 @@
 
 /* Chuyển trang bằng View Transitions (shared/lib/viewTransition.ts). Trình duyệt chưa hỗ trợ thì chuyển thẳng.
    Ảnh của thẻ "bay" sang ảnh chính của trang chi tiết; quạt trang chủ thu vào logo khi mở một chương. */
-::view-transition-old(root),
+/* Chuyển trang thường: trang cũ mờ đi, trang mới như tờ giấy đặt xuống (nhích lên 10 px). Header
+   đứng yên; vệt mực dưới mục menu đang chọn trượt sang mục mới. */
+::view-transition-old(root) {
+  animation: vc-page-out 160ms ease-in both;
+}
 ::view-transition-new(root) {
-  animation-duration: 220ms;
+  animation: vc-page-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+@keyframes vc-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vc-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.vc-site-header {
+  view-transition-name: vc-header;
+}
+::view-transition-group(vc-header) {
+  animation: none;
+}
+::view-transition-group(vc-nav-ink) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+.vc-nav-ink {
+  view-transition-name: vc-nav-ink;
+  position: absolute;
+  inset: auto 0.5rem 0.45rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+/* Thẻ trong danh sách hiện dần khi cuộn tới (scroll-driven, không JS). Thẻ đã nằm trong khung lúc tải
+   thì ở trạng thái cuối ngay. Trình duyệt chưa hỗ trợ thì thẻ hiện như thường. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .vc-reveal {
+      animation: vc-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes vc-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+}
+
+/* Ảnh "hiện hình" như ảnh rửa: từ nhòe, hơi phóng sang nét (ImageFrame). */
+.vc-develop {
+  transition:
+    opacity 420ms ease-out,
+    filter 620ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.vc-develop[data-loaded='false'] {
+  opacity: 0;
+  filter: blur(12px) saturate(0.6);
+  transform: scale(1.04);
 }
 ::view-transition-group(*.vc-media) {
   animation-duration: 380ms;

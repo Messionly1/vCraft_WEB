@@ -21,14 +21,20 @@ function MenuLink({ to, label }: { to: string; label: string }) {
   return (
     <NavLink
       to={to}
+      viewTransition
       {...prefetch}
       className={({ isActive }) =>
-        `inline-flex min-h-touch items-center rounded-control px-2 ${
+        `relative inline-flex min-h-touch items-center rounded-control px-2 ${
           isActive ? 'font-semibold text-accent' : 'hover:text-brand'
         }`
       }
     >
-      {label}
+      {({ isActive }) => (
+        <>
+          {label}
+          {isActive && <span aria-hidden="true" className="vc-nav-ink" />}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -37,12 +43,13 @@ export function AppLayout() {
   const { status, user, logout } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
+      <header className="vc-site-header z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
         {/* 360 px: hàng 1 logo + tài khoản, hàng 2 menu cuộn ngang trong thanh (không cuộn cả trang).
             Mọi link / nút cao ≥ 44 px (NFR-14). */}
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 px-4 py-1 sm:py-2">
           <Link
             to="/"
+            viewTransition
             aria-label="vCraft – Trang chủ"
             data-vt-logo
             className="flex min-h-touch min-w-touch items-center justify-center text-brand-dark sm:justify-start"

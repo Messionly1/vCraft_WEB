@@ -70,7 +70,13 @@ export function SoundToggle({ placement = 'floating' }: { placement?: 'floating'
           />
         ))}
       </span>
-      {floating && <span>Âm thanh làng</span>}
+      {floating && (
+        // Icon only at rest, so the pill covers as little of the page as possible; the label
+        // slides out on hover and keyboard focus.
+        <span className="-ml-2 max-w-0 overflow-hidden whitespace-nowrap opacity-0 motion-safe:transition-all motion-safe:duration-base group-hover:ml-0 group-hover:max-w-[8rem] group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:max-w-[8rem] group-focus-visible:opacity-100">
+          Âm thanh làng
+        </span>
+      )}
     </button>
   );
 }
