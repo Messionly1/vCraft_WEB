@@ -646,6 +646,55 @@ describe('TASK-BID-01 sealed reads', () => {
     expect((await request(app).get(path)).status).toBe(401);
   });
 
+  it.each([
+    { role: 'Guest', token: () => undefined, status: 401, code: 'ERR-AUTH-01' },
+    { role: 'Buyer', token: () => buyerToken, status: 403, code: 'ERR-AUTH-03' },
+    { role: 'Admin', token: () => adminToken, status: 403, code: 'ERR-AUTH-03' },
+    { role: 'unapproved Artisan', token: () => pendingToken, status: 403, code: 'ERR-AUTH-03' },
+  ])('denies $role access to my bids', async ({ token, status, code }) => {
+    const response = request(app).get('/api/v1/me/bids');
+    const bearer = token();
+    if (bearer) response.set('Authorization', `Bearer ${bearer}`);
+    const result = await response;
+    expect(result.status).toBe(status);
+    expect(result.body.code).toBe(code);
+  });
+
+  it('paginates only the signed-in Artisan bids and counts no other Artisan bids', async () => {
+    const owner = await identity('ARTISAN', 'P35 owner');
+    const otherOwner = await identity('ARTISAN', 'P35 other owner');
+    const ownBidIds: string[] = [];
+    const otherBidIds: string[] = [];
+    for (let index = 0; index < 21; index += 1) {
+      const quote = await createQuoteRequest();
+      const own = await submit(quote.id, owner.token);
+      expect(own.status).toBe(201);
+      ownBidIds.push(own.body.id);
+      if (index < 2) {
+        const other = await submit(quote.id, otherOwner.token);
+        expect(other.status).toBe(201);
+        otherBidIds.push(other.body.id);
+      }
+    }
+
+    const [first, second] = await Promise.all([
+      request(app).get('/api/v1/me/bids?page=1').set('Authorization', `Bearer ${owner.token}`),
+      request(app).get('/api/v1/me/bids?page=2').set('Authorization', `Bearer ${owner.token}`),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(first.body.meta).toMatchObject({ page: 1, pageSize: 20, total: 21 });
+    expect(second.body.meta).toMatchObject({ page: 2, pageSize: 20, total: 21 });
+    expect(first.body.items).toHaveLength(20);
+    expect(second.body.items).toHaveLength(1);
+    const listedIds = [...first.body.items, ...second.body.items].map(
+      (item: { id: string }) => item.id,
+    );
+    expect(new Set(listedIds)).toEqual(new Set(ownBidIds));
+    expect(listedIds).not.toContain(otherBidIds[0]);
+    expect(listedIds).not.toContain(otherBidIds[1]);
+  });
+
   it('lists and sorts request bids only for the owner buyer, and lists only my bids', async () => {
     const quote = await createQuoteRequest();
     await submit(quote.id, artisanAToken, validBid({ unitPrice: 15_000, quantity: 100 }));
