@@ -48,6 +48,7 @@ import {
   uploaderMax,
 } from './designDraftForm';
 import { SizeHelper } from './SizeHelper';
+import { Blueprint } from './Blueprint';
 
 type MediaInput = Schemas['MediaInput'];
 type ProductOption = { id: string; name: string; showroomName?: string };
@@ -196,13 +197,23 @@ function RequestForm({
   }
 
   function validateOnBlur(key: keyof RequestFormState) {
-    const error = validateRequestForm(form, 'publish', undefined, current?.status === 'SENT' ? current.postedAt : undefined)[key];
+    const error = validateRequestForm(
+      form,
+      'publish',
+      undefined,
+      current?.status === 'SENT' ? current.postedAt : undefined,
+    )[key];
     setFields((previous) => ({ ...previous, [key]: error ?? '' }));
   }
 
   async function save(intent: RequestIntent) {
     if (!canSaveRequest({ saving: Boolean(saving), uploaderUploading, draftUploading })) return;
-    const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent, undefined, current?.status === 'SENT' ? current.postedAt : undefined);
+    const validation = validateRequestForm(
+      form,
+      current?.status === 'SENT' ? 'publish' : intent,
+      undefined,
+      current?.status === 'SENT' ? current.postedAt : undefined,
+    );
     setFields(validation);
     if (Object.keys(validation).length) {
       setError(validationSummary(intent));
@@ -333,6 +344,15 @@ function RequestForm({
             <SizeHelper
               description={form.description}
               referenceDimensions={initialProduct?.dimensions}
+              onApply={(text) => update('description', text)}
+            />
+            <Blueprint
+              description={form.description}
+              quantity={form.quantity ? Number(form.quantity) || null : null}
+              stageNames={(form.stageIds.length
+                ? stages.filter(({ id }) => form.stageIds.includes(id))
+                : stages
+              ).map(({ name }) => name)}
               onApply={(text) => update('description', text)}
             />
             <fieldset className="grid gap-2">
