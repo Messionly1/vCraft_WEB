@@ -42,6 +42,8 @@ export default function ArtisanDashboardPage() {
       showroom,
       requests: matches.slice(0, 4),
       matchCount: matches.length,
+      // Only the newest page of the floor is read: when there is more, say what was counted.
+      scanned: requests.meta.total > requests.items.length ? requests.items.length : undefined,
       bids: bids.items.slice(0, 4),
       bidTotal: bids.meta.total,
       allotments: allotments.items,
@@ -81,7 +83,9 @@ export default function ArtisanDashboardPage() {
             title="Sổ cái hôm nay"
             lines={[
               {
-                label: 'Yêu cầu hợp xưởng trên sàn',
+                label: resource.data.scanned
+                  ? `Hợp xưởng trong ${resource.data.scanned} yêu cầu mới nhất`
+                  : 'Yêu cầu hợp xưởng trên sàn',
                 value: String(resource.data.matchCount),
                 to: '/san-yeu-cau',
                 seal: resource.data.matchCount > 0 ? <MatchSeal /> : undefined,

@@ -8,19 +8,11 @@ import { markOpened, unopened } from './rfqVisual';
 export function useUnsealed(bids: { id: string; currentVersion: number }[] | undefined) {
   const signature = bids?.map(({ id, currentVersion }) => `${id}:${currentVersion}`).join('|') ?? '';
   const fresh = useMemo(
-    () => (signature ? unopened(signature.split('|'), safeStorage()) : new Set<string>()),
+    () => (signature ? unopened(signature.split('|')) : new Set<string>()),
     [signature],
   );
   useEffect(() => {
-    if (signature) markOpened(signature.split('|'), safeStorage());
+    if (signature) markOpened(signature.split('|'));
   }, [signature]);
   return fresh;
-}
-
-function safeStorage(): Storage | undefined {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
 }

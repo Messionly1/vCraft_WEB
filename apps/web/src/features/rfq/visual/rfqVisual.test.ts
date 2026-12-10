@@ -4,6 +4,7 @@ import {
   fanProgress,
   FAN_STEPS,
   incenseLeft,
+  deviceStorage,
   markOpened,
   remainingLabel,
   unopened,
@@ -99,5 +100,25 @@ describe('opened bids storage', () => {
     expect(unopened(['a:1'], broken)).toEqual(new Set(['a:1']));
     expect(() => markOpened(['a:1'], broken)).not.toThrow();
     expect(unopened(['a:1'], undefined)).toEqual(new Set());
+  });
+  it('survives a browser that blocks localStorage itself (the getter throws)', () => {
+    const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      },
+    });
+    try {
+      expect(deviceStorage()).toBeUndefined();
+      // What useUnsealed does: no storage argument, or the undefined a blocked storage gives.
+      expect(unopened(['a:1'])).toEqual(new Set());
+      expect(unopened(['a:1'], undefined)).toEqual(new Set());
+      expect(() => markOpened(['a:1'])).not.toThrow();
+      expect(() => markOpened(['a:1'], undefined)).not.toThrow();
+    } finally {
+      if (before) Object.defineProperty(globalThis, 'localStorage', before);
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    }
   });
 });

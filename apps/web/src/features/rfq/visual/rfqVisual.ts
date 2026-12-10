@@ -67,10 +67,22 @@ function readOpened(storage: Pick<Storage, 'getItem'>): string[] {
   }
 }
 
+/**
+ * This device's localStorage, or undefined when there is none or the browser blocks it: merely reading
+ * `localStorage` throws a SecurityError when storage is disabled, so it is never read outside a try.
+ */
+export function deviceStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Bid versions the Buyer has not opened yet on this device. Storage errors mean "nothing new". */
 export function unopened(
   keys: string[],
-  storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage,
+  storage: Pick<Storage, 'getItem'> | undefined = deviceStorage(),
 ): Set<string> {
   if (!storage) return new Set();
   try {
@@ -84,7 +96,7 @@ export function unopened(
 /** Remember bid versions as opened (idempotent, keeps the newest 500). */
 export function markOpened(
   keys: string[],
-  storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = deviceStorage(),
 ): void {
   if (!storage || keys.length === 0) return;
   try {
