@@ -8,4 +8,8 @@ export const bidNotificationSummaries = {
   withdrawn(showroomName: string, requestTitle: string): string {
     return `${showroomName} đã rút báo giá cho ${requestTitle}`;
   },
+  /** NTF-05: "{tên người gửi} gửi tin nhắn về {tiêu đề}" (SRS §NTF) */
+  message(senderName: string, requestTitle: string): string {
+    return `${senderName} gửi tin nhắn về ${requestTitle}`;
+  },
 };

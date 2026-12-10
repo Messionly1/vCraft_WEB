@@ -102,7 +102,7 @@ export default function MyQuoteRequestsPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       {/* TASK-RFQ-07 will replace this public detail route with SCR-34. */}
                       <Link
-                        className="min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+                        className="inline-flex min-h-touch items-center min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={`/san-yeu-cau/${item.id}`}
                       >
                         {item.title}

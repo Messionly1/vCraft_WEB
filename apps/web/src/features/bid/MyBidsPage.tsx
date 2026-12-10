@@ -75,7 +75,7 @@ export default function MyBidsPage() {
                   <CardBody className="gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <Link
-                        className="min-w-0 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+                        className="inline-flex min-h-touch items-center min-w-0 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={`/xuong/bao-gia/${bid.id}`}
                       >
                         {bid.quoteRequest.title}
