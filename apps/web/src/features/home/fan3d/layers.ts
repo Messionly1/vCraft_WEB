@@ -55,7 +55,8 @@ export const PRESETS: { id: PresetId; label: string; pose: CameraPose; explode: 
   {
     id: 'art',
     label: 'Mặt tranh',
-    pose: { position: [0.12, 0.85, 1.8], target: [0, 0.68, 0] },
+    // Same framing as the back view, mirrored: at 1.8 the leaf overflowed the canvas.
+    pose: { position: [0, 0.75, 3.3], target: [0, 0.42, 0] },
     explode: 0,
   },
   {
