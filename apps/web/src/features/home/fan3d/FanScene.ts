@@ -35,6 +35,7 @@ import {
   WebGLRenderer,
   type Material,
   type Object3D,
+  type Texture,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -49,7 +50,8 @@ import {
 import { BUILT, type CameraPose, type FanBuild, type LayerId } from './layers';
 import { DEFAULT_DESIGN, paperOf, tasselOf, type FanDesign } from './design';
 import { Flock } from './birds';
-import { SWALLOW_SPOTS, drawArt, drawBack, drawPaper, makeCanvas } from './textures';
+import { Motifs } from './motifs';
+import { SWALLOW_SPOTS, TEX_H, TEX_W, drawArt, drawBack, drawPaper, makeCanvas } from './textures';
 
 export interface FanSceneEvents {
   onHover: (layer: LayerId | null) => void;
@@ -59,6 +61,13 @@ export interface FanSceneEvents {
 }
 
 const HIGHLIGHT = new Color('#7A1E14');
+const idleApi = window as Partial<Pick<Window, 'requestIdleCallback' | 'cancelIdleCallback'>>;
+const whenIdle = (fn: (deadline?: IdleDeadline) => void): number =>
+  idleApi.requestIdleCallback
+    ? idleApi.requestIdleCallback(fn, { timeout: 3000 })
+    : window.setTimeout(fn, 500);
+const cancelIdle = (id: number) =>
+  idleApi.cancelIdleCallback ? idleApi.cancelIdleCallback(id) : window.clearTimeout(id);
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 interface Tween {
@@ -104,11 +113,26 @@ export class FanScene {
   private artTex!: CanvasTexture;
   private maskCanvas = makeCanvas();
   private maskTex!: CanvasTexture;
+  /** Half-size copies the painting is drawn into while the ink runs in: a quarter of the work. */
+  private artDraft = makeCanvas(TEX_W / 2, TEX_H / 2);
+  private maskDraft = makeCanvas(TEX_W / 2, TEX_H / 2);
+  private artDraftTex!: CanvasTexture;
+  private maskDraftTex!: CanvasTexture;
+  private artMat!: MeshStandardMaterial;
   private artProgress = 1;
   private build: FanBuild = { ...BUILT };
-  private birdsPainted = true;
+  /** Painted elements that are away from the leaf right now ('swallows', leaf and stroke ids). */
+  private hidden = new Set<string>();
+  /** The fan is closed and the painting's living parts are in the air. */
+  private out = false;
   private birdsArmed = false;
   private flock = new Flock(SWALLOW_SPOTS.length);
+  private motifs!: Motifs;
+  private idle = 0;
+  /** Flying pieces while they are on the leaf (peeling off, touching down), drawn on its folds. */
+  private overlayCanvas = document.createElement('canvas');
+  private overlayTex!: CanvasTexture;
+  private overlayKey = '';
   private lastFrame = 0;
   private backTex!: CanvasTexture;
   private tasselMat!: MeshStandardMaterial;
@@ -195,9 +219,11 @@ export class FanScene {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       });
-    const artMat = overlay((this.artTex = texture(this.artCanvas)), FrontSide);
+    const artMat = (this.artMat = overlay((this.artTex = texture(this.artCanvas)), FrontSide));
+    this.artDraftTex = texture(this.artDraft);
     // Gold leaf: the mask's blue channel makes it metal, green sets how rough it is.
     this.maskTex = new CanvasTexture(this.maskCanvas);
+    this.maskDraftTex = new CanvasTexture(this.maskDraft);
     artMat.metalnessMap = this.maskTex;
     artMat.roughnessMap = this.maskTex;
     artMat.metalness = 1;
@@ -206,8 +232,13 @@ export class FanScene {
     this.layers.leaf.add(paperMesh, new Mesh(this.leafGeometry, backMat));
     const artMesh = new Mesh(this.leafGeometry, artMat);
     artMesh.receiveShadow = true;
-    this.layers.art.add(artMesh);
+    this.overlayCanvas.width = TEX_W / 2;
+    this.overlayCanvas.height = TEX_H / 2;
+    const overlayMat = overlay((this.overlayTex = texture(this.overlayCanvas)), FrontSide);
+    overlayMat.polygonOffsetFactor = overlayMat.polygonOffsetUnits = -3;
+    this.layers.art.add(artMesh, new Mesh(this.leafGeometry, overlayMat));
     this.scene.add(this.flock.root);
+    this.buildMotifs();
 
     // Ribs behind every valley fold; the outer two are lacquered guard sticks in front.
     const bamboo = new MeshStandardMaterial({ color: '#C99A5C', roughness: 0.5, metalness: 0 });
@@ -289,7 +320,11 @@ export class FanScene {
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerleave', leave);
     canvas.addEventListener('click', click as EventListener);
+    // Build every shader now, in the background, so the first frame and the first time the
+    // swallows fly out do not stall while the GPU driver compiles.
+    this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined);
     this.disposers.push(() => {
+      for (const t of [this.artTex, this.maskTex, this.artDraftTex, this.maskDraftTex]) t.dispose();
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('click', click as EventListener);
@@ -321,6 +356,11 @@ export class FanScene {
   /** Where painted swallow i sits on the leaf right now, in world space. */
   private homeOf = (i: number, out: Vector3) => {
     const [r, deg] = SWALLOW_SPOTS[i] ?? [0.85, 0];
+    return this.spotAt(r, deg, out);
+  };
+
+  /** Where polar spot (r, deg) of the painting sits on the folded leaf, in world space. */
+  private spotAt = (r: number, deg: number, out: Vector3) => {
     const fold = ((deg + 89) / 178) * PANELS;
     const a = MathUtils.degToRad(foldAngle(fold, this.spread));
     out.set(r * Math.sin(a), r * Math.cos(a), 0.015);
@@ -328,15 +368,61 @@ export class FanScene {
     return this.layers.art.localToWorld(out);
   };
 
-  /** Closing the fan lets the swallows fly out; opening it calls them back. */
+  /** The leaves, blossoms or brush strokes of the current design, all on the painting. */
+  private buildMotifs() {
+    this.motifs?.dispose();
+    const motifs = (this.motifs = new Motifs(this.design));
+    this.scene.add(motifs.root);
+    this.flock.reset();
+    this.hidden.clear();
+    this.out = false;
+    // Cutting the painting up takes a moment: do it bit by bit in idle time, before the
+    // visitor closes the fan, and never while the ink is running in (that needs every frame).
+    cancelIdle(this.idle);
+    // With reduced motion nothing ever flies, so there is nothing to cut or upload.
+    if (this.reduced) return;
+    let uploads: Texture[] | undefined;
+    const step = (deadline?: IdleDeadline) => {
+      const until = performance.now() + Math.max(3, Math.min(deadline?.timeRemaining() ?? 8, 10));
+      if (!this.tweens.has('reveal') && motifs.prepareSome(until)) {
+        if (!uploads) {
+          // A fan already closed while the cutting ran can let its painting fly now.
+          this.checkBirds();
+          uploads = [];
+          motifs.root.traverse((o) => {
+            if (o instanceof Mesh && o.material instanceof MeshStandardMaterial && o.material.map)
+              uploads!.push(o.material.map);
+          });
+          this.renderer.compileAsync(motifs.root, this.camera, this.scene).catch(() => undefined);
+        }
+        // Send the cut pieces to the GPU now, not in the frame the fan closes.
+        while (uploads.length && performance.now() < until)
+          this.renderer.initTexture(uploads.pop()!);
+        if (!uploads.length) return;
+      }
+      this.idle = whenIdle(step);
+    };
+    this.idle = whenIdle(step);
+  }
+
+  /** Closing the fan lets the swallows and the painting's living parts fly out; opening calls them back. */
   private checkBirds() {
     if (!this.birdsArmed || this.reduced) return;
-    if (this.spread < 75 && this.flock.home) {
-      this.birdsPainted = false;
+    if (this.spread < 75 && !this.out) {
+      // Cut a slice per frame rather than the whole painting at once (e.g. a design changed
+      // while the fan is closed); the idle cutting above calls back here once it is done.
+      if (!this.motifs.prepareSome(performance.now() + 4)) return;
+      this.out = true;
+      // Swallows still on their way home from the last time finish landing first.
+      const birds = this.flock.home;
+      this.hidden = new Set([...(birds ? ['swallows'] : []), ...this.motifs.ids]);
       this.paintArt(this.artProgress);
-      this.flock.release(this.homeOf);
-    } else if (this.spread > 115 && this.flock.airborne) {
+      if (birds) this.flock.release(this.homeOf);
+      this.motifs.release(this.spotAt);
+    } else if (this.spread > 115 && this.out) {
+      this.out = false;
       this.flock.recall();
+      this.motifs.recall();
     }
   }
 
@@ -514,7 +600,14 @@ export class FanScene {
   /** Repaint the leaf for a new design; `reveal` lets the ink run in again. */
   setDesign(design: FanDesign, reveal = false) {
     const paperChanged = design.paper !== this.design.paper;
+    const cutsChanged =
+      paperChanged || design.pattern !== this.design.pattern || design.text !== this.design.text;
     this.design = design;
+    if (cutsChanged) {
+      // New things to cut out: everything lands back on the painting at once.
+      this.buildMotifs();
+      this.checkBirds();
+    }
     const paper = paperOf(design.paper);
     if (paperChanged) {
       drawPaper(this.paperCanvas, paper);
@@ -538,12 +631,26 @@ export class FanScene {
     this.tween('reveal', 0, 1, ms, (v) => this.paintArt(v), delay);
   }
 
-  private paintArt(progress: number, birds = this.birdsPainted) {
+  private paintArt(progress: number, hide: ReadonlySet<string> = this.hidden) {
     this.artProgress = progress;
-    drawArt(this.artCanvas, this.maskCanvas, this.design, progress, birds);
-    this.artTex.needsUpdate = true;
-    this.maskTex.needsUpdate = true;
-    this.render();
+    // While the ink runs in the painting changes every frame: draw the half-size draft.
+    const draft = progress < 1;
+    const art = draft ? this.artDraftTex : this.artTex;
+    const mask = draft ? this.maskDraftTex : this.maskTex;
+    drawArt(
+      art.image as HTMLCanvasElement,
+      mask.image as HTMLCanvasElement,
+      this.design,
+      progress,
+      hide,
+    );
+    art.needsUpdate = true;
+    mask.needsUpdate = true;
+    this.artMat.map = art;
+    this.artMat.metalnessMap = mask;
+    this.artMat.roughnessMap = mask;
+    // The render loop draws the next frame anyway.
+    if (!this.running) this.render();
   }
 
   /** Tilt from the phone's gyroscope, in degrees: beta front/back, gamma left/right. */
@@ -559,8 +666,9 @@ export class FanScene {
   /** Front view of the finished fan as a JPEG data URL, for the quote request. */
   snapshot(): string {
     this.tweens.delete('reveal');
-    this.paintArt(1, true);
+    this.paintArt(1, new Set());
     this.flock.setVisible(false);
+    this.motifs.setVisible(false);
     // Moving the leaf for the picture must not send the swallows anywhere.
     const armed = this.birdsArmed;
     this.birdsArmed = false;
@@ -592,6 +700,7 @@ export class FanScene {
     this.spread = saved.spread;
     this.applySpread();
     this.flock.setVisible(true);
+    this.motifs.setVisible(true);
     this.birdsArmed = armed;
     this.paintArt(1);
     return url;
@@ -609,9 +718,21 @@ export class FanScene {
   private loop = (now: number) => {
     const dt = this.lastFrame ? Math.min(0.05, (now - this.lastFrame) / 1000) : 0;
     this.lastFrame = now;
-    if (this.flock.update(dt, this.homeOf)) {
-      this.birdsPainted = true;
+    const birdsHome = this.flock.update(dt, this.homeOf);
+    const cardsHome = this.motifs.update(dt, this.spotAt, this.camera.position);
+    if (birdsHome || cardsHome) {
+      if (birdsHome) this.hidden.delete('swallows');
+      if (cardsHome) for (const id of this.motifs.ids) this.hidden.delete(id);
       this.paintArt(this.artProgress);
+      if (cardsHome) this.motifs.settle();
+    }
+    const key = this.motifs.overlayKey();
+    if (key !== this.overlayKey) {
+      this.overlayKey = key;
+      const ctx = this.overlayCanvas.getContext('2d')!;
+      ctx.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height);
+      this.motifs.drawOverlay(ctx, 0.5);
+      this.overlayTex.needsUpdate = true;
     }
     for (const [name, t] of this.tweens) {
       if (now < t.start) continue;
@@ -630,6 +751,8 @@ export class FanScene {
 
   dispose() {
     this.setRunning(false);
+    cancelIdle(this.idle);
+    this.motifs.dispose();
     this.resize.disconnect();
     this.controls.dispose();
     for (const d of this.disposers) d();

@@ -102,10 +102,14 @@ export default function MyQuoteRequestsPage() {
                 <Card as="li" key={item.id} className="min-w-0">
                   <CardBody className="gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      {/* TASK-RFQ-07 will replace this public detail route with SCR-34. */}
+                      {/* A draft opens where it is edited and posted; a posted request opens SCR-34. */}
                       <Link
                         className="inline-flex min-h-touch items-center min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
-                        to={`/san-yeu-cau/${item.id}`}
+                        to={
+                          item.status === 'DRAFT'
+                            ? `/san-yeu-cau/${item.id}`
+                            : `/mua-si/yeu-cau/${item.id}`
+                        }
                       >
                         {item.title}
                       </Link>

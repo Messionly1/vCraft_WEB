@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Role } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../db/prisma';
-import { AppError } from '../http/errors';
+import { AppError, endSentence } from '../http/errors';
 import type { AccessClaims, AuthUser } from './types';
 import {
   cacheGeneration,
@@ -33,7 +33,10 @@ const claimsSchema = z.object({
 }) satisfies z.ZodType<AccessClaims>;
 
 const err = (code: keyof typeof MSG, reason?: string) =>
-  new AppError(code, MSG[code].replace('{reason}', reason ?? ''));
+  new AppError(
+    code,
+    MSG[code].replace(/\{reason\}(\.?)/, (_, dot: string) => endSentence(reason ?? '', dot)),
+  );
 
 /** Operation được gọi khi còn cờ "phải đổi mật khẩu" (design §4.1 bước 4) */
 const ALLOWED_WHEN_MUST_CHANGE = new Set(['changePassword', 'logout', 'getMe']);

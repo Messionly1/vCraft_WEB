@@ -56,9 +56,14 @@ type Params = Record<string, string | number>;
 /** Thay {tham số} trong thông điệp tiếng Việt; tên tham số có thể có dấu và khoảng trắng, vd. {tên tệp} */
 function fill(template: string, params?: Params): string {
   if (!params) return template;
-  return template.replace(/\{([^{}]+)\}/g, (m, key: string) =>
-    params[key] === undefined ? m : String(params[key]),
+  return template.replace(/\{([^{}]+)\}(\.?)/g, (m, key: string, dot: string) =>
+    params[key] === undefined ? m : endSentence(String(params[key]), dot),
   );
+}
+
+/** A value that already ends a sentence ("…của khách.") does not get the template's full stop too. */
+export function endSentence(value: string, dot: string): string {
+  return dot && /[.!?…]\s*$/.test(value) ? value.trimEnd() : value + dot;
 }
 
 /**

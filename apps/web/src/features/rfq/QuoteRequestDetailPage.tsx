@@ -215,6 +215,9 @@ function RequestDetail({
               Xóa bản nháp
             </Button>
           )}
+          {user?.role === 'BUYER' && request.viewerClass === 'V1' && request.status !== 'DRAFT' && (
+            <ButtonLink to={`/mua-si/yeu-cau/${request.id}`}>Quản lý yêu cầu</ButtonLink>
+          )}
           {user?.role === 'BUYER' && request.viewerClass === 'V1' && (
             <ButtonLink variant="ghost" to="/mua-si/yeu-cau">
               Yêu cầu của tôi
@@ -238,9 +241,13 @@ function RequestDetail({
 
 export default function QuoteRequestDetailPage() {
   const { requestId = '' } = useParams();
+  // What a request shows depends on who reads it (SRS §6.2): on a fresh page load the session
+  // comes back after this first read, so read again once the viewer is known.
+  const viewerId = useAuth().user?.id;
   const load = useCallback(
     (signal: AbortSignal) => getQuoteRequest(requestId, signal),
-    [requestId],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- viewerId only triggers the reload
+    [requestId, viewerId],
   );
   const { resource, reload } = useLoad(load);
   return (

@@ -5,7 +5,8 @@ import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
 import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge, useConfirm } from '../../shared/ui';
-import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, listRequestAllotments, listRequestBids } from './api';
+import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, getQuoteRequestHistory, listRequestAllotments, listRequestBids } from './api';
+import { StatusHistoryList } from './StatusHistoryList';
 import { celebrate } from '../../shared/ui/celebrate';
 import { IncenseCountdown } from './visual/IncenseCountdown';
 import { RequestStatusFan } from './visual/RequestStatusFan';
@@ -16,6 +17,7 @@ type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
   bids: Schemas['BidCompareRow'][];
   allotments: Schemas['Allotment'][];
+  history: Schemas['StatusHistoryItem'][];
 };
 
 function bidStatusText(status: Schemas['BidCompareRow']['status']): string {
@@ -34,12 +36,13 @@ export default function QuoteRequestManagementPage() {
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<unknown>();
   const load = useCallback(async (signal: AbortSignal): Promise<ManagementData> => {
-    const [request, result, allotments] = await Promise.all([
+    const [request, result, allotments, history] = await Promise.all([
       getQuoteRequest(requestId, signal),
       listRequestBids(requestId, signal, sort),
       listRequestAllotments(requestId, signal),
+      getQuoteRequestHistory(requestId, signal),
     ]);
-    return { request, bids: result.items, allotments: allotments.items };
+    return { request, bids: result.items, allotments: allotments.items, history: history.items };
   }, [requestId, sort]);
   const { resource, reload } = useLoad(load);
   const unsealed = useUnsealed(resource.status === 'ready' ? resource.data.bids : undefined);
@@ -47,6 +50,14 @@ export default function QuoteRequestManagementPage() {
     if (resource.status !== 'ready') return [];
     return resource.data.bids.filter((bid) => selectedIds.has(bid.id) && bid.status === 'SUBMITTED');
   }, [resource, selectedIds]);
+  // Bids and allotments in the history are named after their workshop.
+  const names = useMemo(() => {
+    const map = new Map<string, string>();
+    if (resource.status !== 'ready') return map;
+    for (const bid of resource.data.bids) map.set(bid.id, bid.artisan.name);
+    for (const allotment of resource.data.allotments) if (allotment.artisan?.name) map.set(allotment.id, allotment.artisan.name);
+    return map;
+  }, [resource]);
   const totalQuantity = selected.reduce((sum, bid) => sum + bid.quantity, 0);
   const totalAmount = selected.reduce((sum, bid) => sum + bid.totalAmount, 0);
 
@@ -107,6 +118,13 @@ export default function QuoteRequestManagementPage() {
       <PageHeader
         breadcrumbs={[{ label: 'Yêu cầu của tôi', to: '/mua-si/yeu-cau' }]}
         title="Quản lý yêu cầu"
+        actions={
+          <Link className="inline-flex min-h-11 items-center text-brand hover:underline" to={`/san-yeu-cau/${requestId}`}>
+            {resource.status === 'ready' && !['SENT', 'BIDDING'].includes(resource.data.request.status)
+              ? 'Xem trên sàn'
+              : 'Xem trên sàn, sửa hoặc hủy'}
+          </Link>
+        }
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
@@ -254,6 +272,11 @@ export default function QuoteRequestManagementPage() {
               <Button loading={pending} disabled={selected.length === 0} onClick={() => void confirmAcceptance()}>Chốt báo giá</Button>
             </div>
             )}
+          </Card>
+
+          <Card padded className="grid gap-4">
+            <h2 className="font-display text-xl font-bold">Lịch sử trạng thái</h2>
+            <StatusHistoryList items={resource.data.history} names={names} />
           </Card>
         </>
       )}

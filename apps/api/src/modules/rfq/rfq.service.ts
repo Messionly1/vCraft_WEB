@@ -523,7 +523,7 @@ export async function acceptBids(
     const selectedQuantity = selected.reduce((sum, item) => sum + item.version.quantity, 0);
     if (selectedQuantity < requestedQuantity) {
       throw rfqErrors.create('ERR-RFQ-10', {
-        params: { n: String(requestedQuantity - selectedQuantity) },
+        params: { n: (requestedQuantity - selectedQuantity).toLocaleString('vi-VN') },
         details: { bids: latestBidRows() },
       });
     }
