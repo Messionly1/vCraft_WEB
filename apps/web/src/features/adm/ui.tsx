@@ -4,11 +4,11 @@ import type { ProfileStatus } from './api';
 
 export const panel = 'rounded-xl border border-paper-dark bg-white p-5 sm:p-6';
 export const input =
-  'w-full rounded-md border border-ink-muted/50 bg-white px-3 py-2 focus:outline-brand';
+  'min-h-touch w-full rounded-md border border-ink-muted/50 bg-white px-3 py-2 focus:outline-brand';
 export const primary =
-  'rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-50';
+  'inline-flex min-h-touch items-center justify-center rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-50';
 export const secondary =
-  'rounded-md border border-brand px-4 py-2 font-medium text-brand-dark disabled:opacity-50';
+  'inline-flex min-h-touch items-center justify-center rounded-md border border-brand px-4 py-2 font-medium text-brand-dark disabled:opacity-50';
 export const heading = 'mb-4 text-lg font-semibold';
 export const statusLabels: Record<ProfileStatus, string> = {
   PENDING: 'Chờ duyệt',

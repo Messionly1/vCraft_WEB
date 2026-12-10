@@ -102,7 +102,7 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Yêu cầu phù hợp mới</h2>
-                <Link to="/san-yeu-cau" className="text-sm font-semibold text-brand">
+                <Link to="/san-yeu-cau" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">
                   Xem sàn
                 </Link>
               </div>
@@ -112,7 +112,7 @@ export default function ArtisanDashboardPage() {
                     <Card as="li" key={item.id}>
                       <CardBody>
                         <Link
-                          className="font-semibold text-brand-dark hover:text-accent"
+                          className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
                           to={`/san-yeu-cau/${item.id}`}
                         >
                           {item.title}
@@ -132,7 +132,7 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Báo giá đang chờ</h2>
-                <Link to="/xuong/bao-gia" className="text-sm font-semibold text-brand">
+                <Link to="/xuong/bao-gia" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">
                   Xem tất cả
                 </Link>
               </div>
@@ -142,7 +142,7 @@ export default function ArtisanDashboardPage() {
                     <Card as="li" key={bid.id}>
                       <CardBody>
                         <Link
-                          className="font-semibold text-brand-dark hover:text-accent"
+                          className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
                           to={`/xuong/bao-gia/${bid.id}`}
                         >
                           {bid.quoteRequest.title}
@@ -164,14 +164,14 @@ export default function ArtisanDashboardPage() {
           <section className="grid content-start gap-3">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-xl font-semibold">Phần việc đang làm</h2>
-              <Link to="/xuong/phan-viec" className="text-sm font-semibold text-brand">Xem tất cả</Link>
+              <Link to="/xuong/phan-viec" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">Xem tất cả</Link>
             </div>
             {resource.data.allotments.length ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {resource.data.allotments.map((allotment) => (
                   <Card as="li" key={allotment.id}>
                     <CardBody>
-                      <Link className="font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
+                      <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
                       <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>
                       <p className="text-sm">Tiến độ {allotment.progressPercent}%{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</p>
                       <StatusBadge kind="allotment" status={allotment.status} />

@@ -64,7 +64,7 @@ export default function MyAllotmentsPage() {
                 <Card as="li" key={allotment.id} padded className="grid gap-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <Link className="font-display text-lg font-bold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>
+                      <Link className="inline-flex min-h-touch items-center font-display text-lg font-bold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>
                         {allotment.quoteRequest.title}
                       </Link>
                       <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · {formatVnd(allotment.unitPrice)}/chiếc</p>

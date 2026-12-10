@@ -16,7 +16,7 @@ export function RequestCard({ item }: { item: Schemas['QuoteRequestSummary'] }) 
         </div>
         <Link
           to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
-          className="min-w-0 break-words font-display text-lg font-semibold leading-snug text-brand-dark hover:text-accent"
+          className="inline-flex min-h-touch min-w-0 items-center break-words font-display text-lg font-semibold leading-snug text-brand-dark hover:text-accent"
         >
           {item.title}
         </Link>

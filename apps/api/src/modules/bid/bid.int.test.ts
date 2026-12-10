@@ -955,7 +955,9 @@ describe('TASK-BID-06 bid discussion', () => {
     });
     expect(
       await prisma.notification.findMany({ where: { quoteRequestId: quote.id, type: 'NTF_05' } }),
-    ).toMatchObject([{ recipientId: artisanAId }]);
+    ).toMatchObject([
+      { recipientId: artisanAId, summary: expect.stringMatching(/ gửi tin nhắn về /) },
+    ]);
 
     const denied = await request(app).get(path).set('Authorization', `Bearer ${artisanBToken}`);
     expect(denied.body.code).toBe('ERR-BID-10');
