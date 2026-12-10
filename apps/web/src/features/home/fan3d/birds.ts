@@ -295,6 +295,14 @@ export class Flock {
     return this.birds.every((b) => b.state === 'home');
   }
 
+  /** Put every bird back on the painting at once (a new design was chosen). */
+  reset() {
+    for (const b of this.birds) {
+      b.state = 'home';
+      b.group.visible = false;
+    }
+  }
+
   get airborne() {
     return this.birds.some((b) => b.state === 'leaving' || b.state === 'flying');
   }

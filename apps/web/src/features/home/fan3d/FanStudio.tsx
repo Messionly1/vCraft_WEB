@@ -421,8 +421,9 @@ export default function FanStudio() {
               </Link>
             </section>
             <p className="text-sm text-ink-muted">
-              Rê chuột lên quạt để xem từng lớp; kéo để xoay. Khép quạt lại, chim én sẽ bay ra. Quạt
-              là mô hình minh họa, ảnh thật của từng sản phẩm có ở trang sản phẩm.
+              Rê chuột lên quạt để xem từng lớp; kéo để xoay. Khép quạt lại, chim én cùng lá trúc,
+              hoa đào hay nét chữ trong tranh sẽ bay ra. Quạt là mô hình minh họa, ảnh thật của từng
+              sản phẩm có ở trang sản phẩm.
             </p>
           </>
         ) : (

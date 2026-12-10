@@ -102,6 +102,43 @@ interface Pen {
   mask: CanvasRenderingContext2D;
 }
 
+// ——— Flying elements ———
+// Bamboo leaves, peach blossoms and the written words can lift off the leaf one by one.
+// Each is drawn through `el(pen, id)`: hidden ones (in flight) go to a pen that draws nowhere,
+// and to cut one out on its own, everything else goes there instead.
+
+/** Where an element sits on the flat leaf: centre and reach, canvas px. */
+export interface Mark {
+  x: number;
+  y: number;
+  r: number;
+}
+const marks = new Map<string, Mark>();
+let only: string | undefined;
+let hidden: ReadonlySet<string> = new Set();
+let nowhere: Pen | undefined;
+
+function nullPen(): Pen {
+  if (!nowhere) {
+    const tiny = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      return context(c);
+    };
+    nowhere = { art: tiny(), mask: tiny() };
+  }
+  return nowhere;
+}
+
+/** The pen for the painting's fixed parts: nowhere while one element is cut out. */
+const base = (pen: Pen) => (only ? nullPen() : pen);
+
+/** The pen for element `id` (marked at x, y with reach r): nowhere if it is flying or not the one cut out. */
+function el(pen: Pen, id: string, x?: number, y?: number, r?: number) {
+  if (x !== undefined && y !== undefined && r !== undefined) marks.set(id, { x, y, r });
+  return (only ? only === id : !hidden.has(id)) ? pen : nullPen();
+}
+
 const GOLD_MASK = 'rgb(0,80,255)';
 
 function goldStyle(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
@@ -335,11 +372,11 @@ export function drawSwallow(
   ctx.restore();
 }
 
-function swallows(ctx: CanvasRenderingContext2D, t: number) {
+function swallows(pen: Pen, t: number) {
   SWALLOW_SPOTS.forEach(([r, deg, s, tilt], i) => {
     if (t * SWALLOW_SPOTS.length <= i) return;
     const [x, y] = at(r, deg);
-    drawSwallow(ctx, x, y, s * 0.85, tilt + (deg * Math.PI) / 180);
+    drawSwallow(el(pen, 'swallows').art, x, y, s * 0.85, tilt + (deg * Math.PI) / 180);
   });
 }
 
@@ -419,7 +456,8 @@ function goldCloud(pen: Pen, x: number, y: number, s: number) {
   });
 }
 
-function sonThuy(pen: Pen, ink: string, p: number) {
+function sonThuy(real: Pen, ink: string, p: number) {
+  const pen = base(real);
   const ctx = pen.art;
   const h = span(p, 0, 0.3);
   hillLayer(ctx, H * 0.55, 160, '#7FB3A6', ink, 0.55 * h, 3);
@@ -470,8 +508,12 @@ function sonThuy(pen: Pen, ink: string, p: number) {
       const [x, y] = path(from + rand() * (1 - from));
       const a = (rand() > 0.5 ? 0.3 : 2.6) + (rand() - 0.5) * 0.9;
       const len = 80 + rand() * 30;
-      ctx.fillStyle = rgba(ink, 0.62 + rand() * 0.3);
-      if (n++ < leaves) leaf(ctx, x, y, a, len);
+      const alpha = 0.62 + rand() * 0.3;
+      const id = `leaf:${n}`;
+      const mid = len / 2;
+      const c = el(real, id, x + Math.cos(a) * mid, y + Math.sin(a) * mid, mid + 10).art;
+      c.fillStyle = rgba(ink, alpha);
+      if (n++ < leaves) leaf(c, x, y, a, len);
     }
   }
   // A small boat on the water.
@@ -543,7 +585,8 @@ function blossom(pen: Pen, x: number, y: number, size: number, turn: number, t: 
   });
 }
 
-function hoaDao(pen: Pen, ink: string, p: number) {
+function hoaDao(real: Pen, ink: string, p: number) {
+  const pen = base(real);
   const ctx = pen.art;
   // Warm glow behind the branch.
   const glowT = span(p, 0, 0.2);
@@ -602,7 +645,12 @@ function hoaDao(pen: Pen, ink: string, p: number) {
   ctx.fillStyle = 'rgba(112,150,74,0.85)';
   for (let i = 0; i < 8 && i < span(p, 0.34, 0.44) * 8; i++) {
     const [x, y] = trunk(0.45 + rand() * 0.5);
-    leaf(ctx, x, y, -0.6 + rand() * 1.4, 46 + rand() * 18);
+    const a = -0.6 + rand() * 1.4;
+    const len = 46 + rand() * 18;
+    const mid = len / 2;
+    const c = el(real, `sprout:${i}`, x + Math.cos(a) * mid, y + Math.sin(a) * mid, mid + 8).art;
+    c.fillStyle = 'rgba(112,150,74,0.85)';
+    leaf(c, x, y, a, len);
   }
   const spots = [
     ...Array.from({ length: 9 }, () => trunk(0.38 + rand() * 0.62)),
@@ -618,22 +666,25 @@ function hoaDao(pen: Pen, ink: string, p: number) {
     if (i % 4 === 3) {
       // A bud.
       if (t <= 0) return;
-      ctx.fillStyle = '#C8325F';
-      ctx.beginPath();
-      ctx.ellipse(ox, oy, 9 * t, 13 * t, i, 0, Math.PI * 2);
-      ctx.fill();
+      const c = el(real, `bloom:${i}`, ox, oy, 20).art;
+      c.fillStyle = '#C8325F';
+      c.beginPath();
+      c.ellipse(ox, oy, 9 * t, 13 * t, i, 0, Math.PI * 2);
+      c.fill();
       return;
     }
-    blossom(pen, ox, oy, 30 + ((i * 7) % 14), i * 0.7, t);
+    const size = 30 + ((i * 7) % 14);
+    blossom(el(real, `bloom:${i}`, ox, oy, size * 1.25 + 6), ox, oy, size, i * 0.7, t);
   });
   // Petals drifting down.
   const fall = span(p, 0.7, 0.8);
   for (let i = 0; i < 10 && i < fall * 10; i++) {
     const [x, y] = at(0.5 + rand() * 0.4, -10 + rand() * 70);
-    ctx.fillStyle = 'rgba(240,128,160,0.85)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, 10, 6, rand() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
+    const c = el(real, `petal:${i}`, x, y, 14).art;
+    c.fillStyle = 'rgba(240,128,160,0.85)';
+    c.beginPath();
+    c.ellipse(x, y, 10, 6, rand() * Math.PI, 0, Math.PI * 2);
+    c.fill();
   }
 }
 
@@ -641,7 +692,8 @@ function hoaDao(pen: Pen, ink: string, p: number) {
 
 let scratch: HTMLCanvasElement | undefined;
 
-function thuPhap(pen: Pen, ink: string, p: number) {
+function thuPhap(real: Pen, ink: string, p: number) {
+  const pen = base(real);
   const ctx = pen.art;
   const [cx, cy] = at(0.63, 4);
   // Ensō: a single brush circle, thick to thin.
@@ -691,7 +743,7 @@ function thuPhap(pen: Pen, ink: string, p: number) {
       s.stroke();
     }
     s.globalCompositeOperation = 'source-over';
-    ctx.drawImage(scratch, 0, 0);
+    el(real, 'word').art.drawImage(scratch, 0, 0);
   }
   // Ink splatter flicked from the brush.
   const flick = span(p, 0.5, 0.58);
@@ -707,43 +759,31 @@ function thuPhap(pen: Pen, ink: string, p: number) {
   const words = span(p, 0.55, 0.72);
   if (words > 0) {
     ctx.globalAlpha = words;
-    for (const [text, r, deg] of [
-      ['An khang', 0.56, -56],
-      ['thịnh vượng', 0.56, 56],
+    for (const [text, r, deg, id] of [
+      ['An khang', 0.56, -56, 'bless:0'],
+      ['thịnh vượng', 0.56, 56, 'bless:1'],
     ] as const) {
       const [x, y] = at(r, deg);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate((deg * Math.PI) / 180);
-      ctx.font = `86px ${BRUSH_FONT}, Lora, serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = rgba(ink, 0.9);
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
+      const c = el(real, id).art;
+      c.save();
+      c.globalAlpha = words;
+      c.translate(x, y);
+      c.rotate((deg * Math.PI) / 180);
+      c.font = `86px ${BRUSH_FONT}, Lora, serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = rgba(ink, 0.9);
+      c.fillText(text, 0, 0);
+      c.restore();
     }
     ctx.globalAlpha = 1;
   }
   goldFlecks(pen, Math.round(span(p, 0.1, 0.4) * 260), 31, 0.9);
 }
 
-/**
- * Front painting on a transparent background, drawn up to `progress`.
- * `mask` receives the gold leaf (metal) and `birds` false leaves the swallows out (they have flown).
- */
-export function drawArt(
-  el: HTMLCanvasElement,
-  maskEl: HTMLCanvasElement,
-  design: FanDesign,
-  progress = 1,
-  birds = true,
-) {
-  const art = context(el);
-  const mask = context(maskEl);
-  art.clearRect(0, 0, W, H);
-  mask.fillStyle = 'rgb(0,235,0)';
-  mask.fillRect(0, 0, W, H);
-  const pen: Pen = { art, mask };
+/** Everything on the front of the leaf, in the pen's current transform. */
+function paintFront(pen: Pen, design: FanDesign, progress: number) {
+  const { art, mask } = pen;
   const ink = paperOf(design.paper).ink;
   for (const ctx of [art, mask]) {
     ctx.save();
@@ -757,9 +797,9 @@ export function drawArt(
   else if (design.pattern === 'thu-phap') thuPhap(pen, ink, progress);
   else sonThuy(pen, ink, progress);
   if (design.pattern !== 'thu-phap')
-    goldFlecks(pen, Math.round(span(progress, 0.1, 0.4) * 90), 19, 0.8);
-  if (birds) swallows(art, span(progress, 0.7, 0.8));
-  goldRim(pen);
+    goldFlecks(base(pen), Math.round(span(progress, 0.1, 0.4) * 90), 19, 0.8);
+  swallows(pen, span(progress, 0.7, 0.8));
+  goldRim(base(pen));
   art.restore();
   mask.restore();
 
@@ -768,7 +808,8 @@ export function drawArt(
   const brushTitle = design.pattern === 'thu-phap';
   const size = brushTitle ? (title.length > 22 ? 64 : 76) : title.length > 22 ? 52 : 64;
   textOnArc(
-    art,
+    // Only the calligraphy pattern lets its title fly apart.
+    brushTitle ? el(pen, 'title').art : base(pen).art,
     title,
     0.88,
     brushTitle ? -40 : 36,
@@ -780,13 +821,288 @@ export function drawArt(
   );
   const [px, py] = brushTitle ? at(0.5, 30) : at(0.82, 62);
   seal(
-    art,
+    base(pen).art,
     px,
     py,
     brushTitle ? 80 : 70,
     ((brushTitle ? 30 : 62) * Math.PI) / 180,
     span(progress, 0.92, 1),
   );
+}
+
+/**
+ * Front painting on a transparent background, drawn up to `progress`.
+ * `mask` receives the gold leaf (metal); `hide` leaves out elements that are flying.
+ */
+export function drawArt(
+  el: HTMLCanvasElement,
+  maskEl: HTMLCanvasElement,
+  design: FanDesign,
+  progress = 1,
+  hide: ReadonlySet<string> = new Set(),
+) {
+  const art = context(el);
+  const mask = context(maskEl);
+  art.clearRect(0, 0, W, H);
+  mask.fillStyle = 'rgb(0,235,0)';
+  mask.fillRect(0, 0, W, H);
+  hidden = hide;
+  try {
+    paintFront({ art, mask }, design, progress);
+  } finally {
+    hidden = new Set();
+  }
+}
+
+/** One element cut out of the finished painting, as a card. */
+export interface Cutout {
+  id: string;
+  canvas: HTMLCanvasElement;
+  /** Size in leaf units (the leaf radius is 1). */
+  width: number;
+  height: number;
+  /** Polar spot of its middle on the flat leaf. */
+  r: number;
+  deg: number;
+  /** Top-left corner on the leaf canvas, px. */
+  x: number;
+  y: number;
+  /** Writing order, for words: the strokes come back in this order. */
+  order: number;
+}
+
+function cutout(
+  id: string,
+  canvas: HTMLCanvasElement,
+  x: number,
+  y: number,
+  order: number,
+): Cutout {
+  const dx = x + canvas.width / 2 - W / 2;
+  const dy = H - (y + canvas.height / 2);
+  return {
+    id,
+    canvas,
+    width: canvas.width / H,
+    height: canvas.height / H,
+    r: Math.hypot(dx, dy) / H,
+    deg: (Math.atan2(dx, dy) * 180) / Math.PI,
+    x,
+    y,
+    order,
+  };
+}
+
+/** Ids of the elements that fly for this design, in painting order. */
+export function flyingIds(design: FanDesign): string[] {
+  marks.clear();
+  const sink = makeCanvas();
+  drawArt(sink, makeCanvas(), design, 1);
+  if (design.pattern === 'thu-phap') return ['word', 'bless:0', 'bless:1', 'title'];
+  const prefix = design.pattern === 'hoa-dao' ? /^(sprout|bloom|petal):/ : /^leaf:/;
+  return [...marks.keys()].filter((id) => prefix.test(id));
+}
+
+/** Draw one small element (a leaf, a blossom) on its own canvas, sized to it. */
+export function cutElement(design: FanDesign, id: string, order: number): Cutout | null {
+  const mark = marks.get(id);
+  if (!mark) return null;
+  const x0 = Math.floor(mark.x - mark.r);
+  const y0 = Math.floor(mark.y - mark.r);
+  const size = Math.ceil(mark.r * 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const mask = document.createElement('canvas');
+  mask.width = mask.height = size;
+  const pen: Pen = { art: context(canvas), mask: context(mask) };
+  pen.art.translate(-x0, -y0);
+  pen.mask.translate(-x0, -y0);
+  only = id;
+  try {
+    paintFront(pen, design, 1);
+  } finally {
+    only = undefined;
+  }
+  return cutout(id, canvas, x0, y0, order);
+}
+
+let wordCanvas: HTMLCanvasElement | undefined;
+
+/**
+ * Break a written word into its strokes: the joined-up pieces of ink (dots and accents
+ * on their own), long ones cut where the brush runs on to the next letter.
+ */
+export function cutStrokes(design: FanDesign, id: string, order: number): Cutout[] {
+  if (!wordCanvas) {
+    wordCanvas = makeCanvas();
+    wordCanvas.getContext('2d', { willReadFrequently: true });
+  }
+  const ctx = context(wordCanvas);
+  ctx.clearRect(0, 0, W, H);
+  only = id;
+  try {
+    paintFront({ art: ctx, mask: nullPen().mask }, design, 1);
+  } finally {
+    only = undefined;
+  }
+  const image = ctx.getImageData(0, 0, W, H);
+  const px = image.data;
+  // Label 2×2 cells of ink, 8-connected.
+  const S = 2;
+  const gw = W / S;
+  const gh = H / S;
+  const label = new Int32Array(gw * gh);
+  const inked = (gx: number, gy: number) => {
+    for (let y = gy * S; y < gy * S + S; y++)
+      for (let x = gx * S; x < gx * S + S; x++) if (px[(y * W + x) * 4 + 3]! > 40) return true;
+    return false;
+  };
+  const ink = new Uint8Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++)
+    for (let gx = 0; gx < gw; gx++) ink[gy * gw + gx] = inked(gx, gy) ? 1 : 0;
+  interface Blob {
+    cells: number[];
+    x0: number;
+    x1: number;
+    y0: number;
+    y1: number;
+  }
+  const blobs: Blob[] = [];
+  const stack: number[] = [];
+  for (let start = 0; start < ink.length; start++) {
+    if (!ink[start] || label[start]) continue;
+    const blob: Blob = { cells: [], x0: gw, x1: 0, y0: gh, y1: 0 };
+    blobs.push(blob);
+    label[start] = blobs.length;
+    stack.push(start);
+    while (stack.length) {
+      const c = stack.pop()!;
+      blob.cells.push(c);
+      const cx = c % gw;
+      const cy = (c / gw) | 0;
+      blob.x0 = Math.min(blob.x0, cx);
+      blob.x1 = Math.max(blob.x1, cx);
+      blob.y0 = Math.min(blob.y0, cy);
+      blob.y1 = Math.max(blob.y1, cy);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+          const n = ny * gw + nx;
+          if (ink[n] && !label[n]) {
+            label[n] = blobs.length;
+            stack.push(n);
+          }
+        }
+    }
+  }
+  // Specks (dry-brush crumbs) join the nearest real stroke.
+  const big = blobs.filter((b) => b.cells.length >= 40);
+  if (!big.length) return [];
+  const owner = new Map<Blob, Blob>();
+  for (const b of blobs) {
+    if (b.cells.length >= 40) {
+      owner.set(b, b);
+      continue;
+    }
+    const mx = (b.x0 + b.x1) / 2;
+    const my = (b.y0 + b.y1) / 2;
+    let best = big[0]!;
+    let bestD = Infinity;
+    for (const o of big) {
+      const d = Math.hypot(Math.max(o.x0 - mx, 0, mx - o.x1), Math.max(o.y0 - my, 0, my - o.y1));
+      if (d < bestD) {
+        bestD = d;
+        best = o;
+      }
+    }
+    owner.set(b, best);
+  }
+  // Long joined-up strokes are cut where the brush runs thinnest (the hairline joins between
+  // letters), never into even slices.
+  const piece = new Map<number, string>();
+  const groups = new Map<string, { cells: number[] }>();
+  big.forEach((b, bi) => {
+    const wide = b.x1 - b.x0 + 1;
+    const owned = blobs.filter((o) => owner.get(o) === b);
+    const column = new Int32Array(wide);
+    for (const o of owned) for (const c of o.cells) column[(c % gw) - b.x0]!++;
+    const cuts: number[] = [];
+    const want = Math.max(0, Math.round(wide / 32) - 1);
+    const candidates = [...column.keys()]
+      .filter((x) => x >= 14 && x < wide - 14)
+      .sort((a, c) => column[a]! - column[c]! || a - c);
+    for (const x of candidates) {
+      if (cuts.length >= want) break;
+      if (cuts.every((other) => Math.abs(other - x) >= 18)) cuts.push(x);
+    }
+    cuts.sort((a, c) => a - c);
+    for (const other of owned) {
+      for (const c of other.cells) {
+        let k = 0;
+        while (k < cuts.length && (c % gw) - b.x0 >= cuts[k]!) k++;
+        const key = `${bi}.${k}`;
+        piece.set(c, key);
+        let g = groups.get(key);
+        if (!g) groups.set(key, (g = { cells: [] }));
+        g.cells.push(c);
+      }
+    }
+  });
+  const out: Cutout[] = [];
+  for (const [key, g] of groups) {
+    let x0 = gw;
+    let x1 = 0;
+    let y0 = gh;
+    let y1 = 0;
+    for (const c of g.cells) {
+      const cx = c % gw;
+      const cy = (c / gw) | 0;
+      x0 = Math.min(x0, cx);
+      x1 = Math.max(x1, cx);
+      y0 = Math.min(y0, cy);
+      y1 = Math.max(y1, cy);
+    }
+    // One cell of margin so the soft edge of the brush comes along.
+    x0 = Math.max(0, x0 - 1);
+    y0 = Math.max(0, y0 - 1);
+    x1 = Math.min(gw - 1, x1 + 1);
+    y1 = Math.min(gh - 1, y1 + 1);
+    const cw = (x1 - x0 + 1) * S;
+    const ch = (y1 - y0 + 1) * S;
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const c2 = context(canvas);
+    const data = c2.createImageData(cw, ch);
+    for (let gy = y0; gy <= y1; gy++)
+      for (let gx = x0; gx <= x1; gx++) {
+        // A cell belongs here if it is this piece's ink, or a faint edge next to it.
+        const cell = gy * gw + gx;
+        let mine = piece.get(cell) === key;
+        if (!mine && !ink[cell])
+          for (let dy = -1; dy <= 1 && !mine; dy++)
+            for (let dx = -1; dx <= 1 && !mine; dx++)
+              mine = piece.get((gy + dy) * gw + gx + dx) === key;
+        if (!mine) continue;
+        for (let y = gy * S; y < gy * S + S; y++)
+          for (let x = gx * S; x < gx * S + S; x++) {
+            const from = (y * W + x) * 4;
+            const to = ((y - y0 * S) * cw + (x - x0 * S)) * 4;
+            data.data[to] = px[from]!;
+            data.data[to + 1] = px[from + 1]!;
+            data.data[to + 2] = px[from + 2]!;
+            data.data[to + 3] = px[from + 3]!;
+          }
+      }
+    c2.putImageData(data, 0, 0);
+    out.push(cutout(`${id}#${key}`, canvas, x0 * S, y0 * S, 0));
+  }
+  // Writing order: left to right (the arced title by its angle, which is the same thing).
+  out.sort((a, b) => a.deg - b.deg);
+  out.forEach((c, i) => (c.order = order + i));
+  return out;
 }
 
 /** Back of the fan: a couplet, drawn mirrored so it reads right when the fan is turned round. */
