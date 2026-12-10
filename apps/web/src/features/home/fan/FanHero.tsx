@@ -10,6 +10,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth/AuthProvider';
 import { homeFor } from '../../../shared/auth/workspace';
+import { playFanSound, useSoundSetting } from '../../../shared/lib/fanSound';
 import { prefetchRoute } from '../../../shared/lib/prefetch';
 import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
 import { ButtonLink, FanPattern, cn } from '../../../shared/ui';
@@ -95,6 +96,7 @@ export function FanHero() {
 
   const settle = useCallback(
     (target: 0 | 1) => {
+      if (target !== openRef.current) playFanSound(target === 1 ? 'open' : 'fold');
       remember(target === 1);
       if (target === 0) setActive(-1);
       animateTo(target);
@@ -121,6 +123,20 @@ export function FanHero() {
     return toPolar(point.x, point.y);
   };
 
+  /** A few degrees of 3D tilt towards the mouse (decoration; never while dragging). */
+  const tilt = (event?: PointerEvent<HTMLDivElement>) => {
+    const svg = svgBox.current?.firstElementChild as HTMLElement | null | undefined;
+    if (!svg) return;
+    if (!event || reduced.current || drag.current || event.pointerType !== 'mouse') {
+      svg.style.transform = '';
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    svg.style.transform = `perspective(1400px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg)`;
+  };
+
   const go = (chapter: FanChapter) => {
     if (chapter.to.startsWith('#')) {
       document
@@ -142,6 +158,7 @@ export function FanHero() {
       return;
     }
     setActive(-1);
+    if (openRef.current > 0) playFanSound('fold');
     animateTo(
       0,
       () => {
@@ -178,6 +195,7 @@ export function FanHero() {
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
     const { angle, radius } = pointer(event);
+    tilt(event);
     if (!current || current.pointerId !== event.pointerId) {
       if (openRef.current === 1 && event.pointerType === 'mouse') {
         setActive(chapterAt(angle, radius, CHAPTERS.length));
@@ -238,6 +256,7 @@ export function FanHero() {
   }, [active]);
 
   const isOpen = open === 1;
+  const [soundOn, toggleSound] = useSoundSetting();
   const shown = active >= 0 ? CHAPTERS[active] : undefined;
 
   return (
@@ -278,7 +297,10 @@ export function FanHero() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
-          onPointerLeave={() => drag.current || setActive(-1)}
+          onPointerLeave={() => {
+            tilt();
+            if (!drag.current) setActive(-1);
+          }}
           onKeyDown={onKeyDown}
           className={cn(
             'mt-4 w-full max-w-3xl touch-pan-y rounded-card outline-offset-4 focus-visible:outline-brand-300',
@@ -318,6 +340,34 @@ export function FanHero() {
             className="inline-flex min-h-touch items-center rounded-control border border-paper-light/40 px-4 text-sm font-semibold text-paper-light transition-colors duration-fast hover:bg-paper-light/10"
           >
             {isOpen ? 'Gập quạt' : 'Mở quạt'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={soundOn}
+            onClick={() => {
+              toggleSound();
+              if (!soundOn) window.setTimeout(() => playFanSound('open'), 0);
+            }}
+            className="inline-flex min-h-touch items-center gap-2 rounded-control px-3 text-sm text-paper-light/85 hover:text-paper-light"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 10v4h4l5 4V6L8 10Z" />
+              {soundOn ? (
+                <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+              ) : (
+                <path d="m17 9 5 6m0-6-5 6" />
+              )}
+            </svg>
+            {soundOn ? 'Tắt tiếng quạt' : 'Bật tiếng quạt'}
           </button>
           <a
             href="#cau-chuyen"

@@ -15,11 +15,14 @@ export default function NotificationsPage() {
     if (marking) return;
     setMarking(true);
     setMessage('');
+    inboxChanges.dispatchEvent(new Event('read-all'));
     try {
       await markAllNotificationsRead();
       inboxChanges.dispatchEvent(new Event('change'));
       setMessage('Đã đánh dấu tất cả thông báo là đã đọc.');
     } catch {
+      // Undo the optimistic update: reload what the server really has.
+      inboxChanges.dispatchEvent(new Event('change'));
       setMessage('Không thể đánh dấu đã đọc. Vui lòng thử lại.');
     } finally {
       setMarking(false);

@@ -108,7 +108,7 @@ export function FanArt({ open, active, uid }: FanArtProps) {
   const edge = (SPAN / 2) * open + W * (1 - open) * 0.5;
   const chapterSpan = SPAN / CHAPTERS.length;
   return (
-    <svg viewBox="-445 -440 890 545" className="h-auto w-full select-none" aria-hidden="true">
+    <svg viewBox="-445 -440 890 545" className="h-auto w-full select-none transition-transform duration-base ease-out" aria-hidden="true">
       <defs>
         <radialGradient
           id={`${uid}-art-paper`}
