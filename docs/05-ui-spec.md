@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.11 |
+| Phiên bản | 0.12 |
 | Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -25,6 +25,7 @@
 | 0.9 | 10/12/2026 | Trí | Đợt UX 6. §3 thêm `useToast()` (toast đóng dấu son), khung xương vân giấy dó, vòng focus màu sơn son. Danh bạ: chia đôi danh sách và bản đồ, SCR-02 thành "Phiên chợ" (mỗi hộ một gian hàng mái ngói treo quạt thật của hộ, đèn lồng sáng khi đang mở cửa, chợ đêm sau 18 giờ); lọc danh mục và công đoạn (FR-SHOW-09) là hai biển gỗ dưới biển chợ, biển chợ đếm số gian sau mỗi lần lọc; bỏ lưới thẻ, bản đồ phụ và tranh cuộn (đã có trang Bản đồ). Tin tức kiểu báo làng: măng-sét, bài đinh, quạt tiến độ đọc, ảnh dán sổ tay mở lightbox, tin cùng chuyên mục. RFQ: quạt trạng thái, nén nhang đếm ngược hạn báo giá, phong bì niêm sáp (số báo giá kín; Buyer mở báo giá mới ở SCR-34 thì sáp vỡ một lần), sổ cái ở bảng làm việc xưởng. Đăng nhập / đăng ký: chia đôi, ảnh làng quạt bên cạnh form. SCR-15: 404 quạt rách, 403 quạt buộc dây. |
 | 0.10 | 10/12/2026 | Trí | §4.1 SCR-04: kiểu trưng bày "Tường quạt" (mặc định) bên cạnh "Lưới", quạt "Mới treo lên sạp", nút "Xếp theo màu"; SCR-04 / SCR-05 thêm "Sổ mẫu" thay giỏ hàng (TASK-PROD-03, FR-RFQ-01). Đánh số 0.10 để không trùng 0.9 của đợt UX 6 (#137). |
 | 0.11 | 10/12/2026 | Trí | §4.1 SCR-05: quạt xòe khi mở trang, dấu son của hộ, "Bàn tính sỉ" (`?soLuong=` điền sẵn SCR-13), lô gần đây thành thẻ QR treo quét được trên màn hình, "Cùng treo ở …" (TASK-PROD-03, FR-PROD-07, FR-RFQ-01). |
+| 0.12 | 10/12/2026 | Trí | §4.1 SCR-10: "Loa làng" chạy chữ tin mới (polling 30 giây), ba kiểu xem "Bảng cáo thị" (mặc định), "Bến hạn", "Danh sách" (TASK-RFQ-06, FR-RFQ-06). Đánh số 0.12 vì 0.10, 0.11 đã dùng ở #142, #143. |
 
 ---
 
@@ -245,6 +246,14 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 - **Bàn tính sỉ:** thanh kéo 100 – 10.000 chiếc (thang log), nút nhanh 500 / 1.000 / 2.000 / 5.000, ô nhập tới 1.000.000. Hiện số lượng, tổng theo giá tham khảo và ghi rõ chỉ là ước lượng; bên phải là đống bó quạt (mỗi hình 100 chiếc). Buyer / Guest có nút "Yêu cầu báo giá cho N chiếc": mở SCR-13 với `referenceProductId` và `?soLuong=N`, form điền sẵn số lượng.
 - **Lô gần đây:** mỗi lô là một thẻ giấy treo trên sào, có mã QR thật (`publicUrl`, cùng mã in trên lô), mã lô, tên sản phẩm, trạng thái. Quét màn hình bằng điện thoại mở SCR-06; bấm thẻ mở SCR-06 trong trang.
 - **Cùng treo ở {hộ}:** tối đa 5 sản phẩm khác của hộ trên một sào (tường quạt, tiêu đề thẻ `h3`), liên kết "Xem cả sạp của hộ" tới SCR-04 lọc theo hộ.
+
+#### SCR-10 · Bảng cáo thị, loa làng, bến hạn (v0.12)
+
+- **Loa làng** (trên bộ lọc): loa phường chạy chữ các tin của sàn: cáo thị mới dán, cáo thị sắp hết hạn, số báo giá kín. Chỉ dùng trường của `QuoteRequestSummary` (không giá, không tên hộ, không tên Buyer). Tự gọi `listQuoteRequests?state=OPEN` mỗi 30 giây khi tab đang mở (AJAX, không tải lại trang); thay đổi mới (cáo thị mới, thêm báo giá) in đậm, loa phát sóng, trình đọc màn hình đọc qua `role="status"`. Rê chuột / focus dừng chạy chữ; nút "Tắt loa" (lưu `localStorage` `vcraft:loa-lang`) chỉ hiện tin mới nhất. Giảm chuyển động: không chạy chữ.
+- **Kiểu xem** (lưu `localStorage` `vcraft:rfq-view`):
+  - **Bảng cáo thị** (mặc định): bảng gỗ ở đình có mái ngói và biển "Cáo thị · Đặt làm sỉ"; mỗi yêu cầu là tờ giấy dó ghim chốt tre, hơi xiên. Giấy ngả vàng và quăn góc theo thời gian đã trôi của hạn nhận báo giá; dấu "Mới dán" (< 24 giờ), "Sắp hết hạn" (< 2 ngày), "Đã ngừng nhận" (rách góc). Đơn từ 2.000 chiếc chiếm tờ rộng gấp đôi (≥ 900 px). Giữ quạt trạng thái, nén hương, phong bì niêm phong của đợt 6; nhãn "Phù hợp" thành ấn đỏ "Hợp nghề xưởng bạn".
+  - **Bến hạn:** các yêu cầu đang nhận báo giá là thuyền trên sông; bến bên phải là hạn chót, vị trí ngang theo số ngày còn lại (thang tuyến tính co theo hạn xa nhất), cỡ thuyền theo số lượng, màu buồm theo danh mục. Thuyền cùng hạn quây thành đội quanh mốc của mình, không đè nhau. Mỗi thuyền là liên kết tới SCR-11 có nhãn đọc đủ tên, số lượng, thời gian còn lại, số báo giá. Màn hẹp cuộn ngang trong khung sông.
+  - **Danh sách:** lưới thẻ như cũ.
 
 ### 4.2. Khu vực Artisan
 
