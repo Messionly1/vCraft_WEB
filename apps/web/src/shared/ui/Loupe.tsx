@@ -101,6 +101,7 @@ export function Loupe({
       {point && bg && (
         <div
           aria-hidden="true"
+          data-loupe-ui
           className="pointer-events-none absolute z-10 rounded-full border-4 border-paper-light bg-paper-dark shadow-xl ring-1 ring-brand-700/30"
           style={{
             width: LENS,
@@ -115,6 +116,7 @@ export function Loupe({
         />
       )}
       <p
+        data-loupe-ui
         className={cn(
           'pointer-events-none absolute bottom-2 left-2 rounded-control bg-ink/70 px-2 py-1 text-xs text-paper-light motion-safe:transition-opacity motion-safe:duration-base',
           used && 'opacity-0',
