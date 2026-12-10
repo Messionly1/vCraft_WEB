@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
+import { bookSummary, sampleBook } from '../../shared/lib/sampleBook';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatThousands } from '../../shared/lib/format';
 import {
@@ -156,7 +157,13 @@ function RequestForm({
   const [current, setCurrent] = useState(request);
   const [form, setForm] = useState(() => {
     const state = initialState(request, initialProduct);
-    return draft && !state.description ? { ...state, description: draft.summary } : state;
+    // Or the buyer's sample book from the product pages (?mau=so-mau): one line per sample.
+    const prefill =
+      draft?.summary ??
+      (!request && searchParams.get('mau') === 'so-mau' && sampleBook.all().length > 0
+        ? bookSummary(sampleBook.all(), window.location.origin)
+        : undefined);
+    return prefill && !state.description ? { ...state, description: prefill } : state;
   });
   const existingFiles = request?.attachments ?? [];
   const fixedAttachmentIds = existingFiles.filter(({ image }) => !image).map(({ id }) => id);
