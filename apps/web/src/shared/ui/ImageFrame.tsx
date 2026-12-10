@@ -182,10 +182,13 @@ function FramePicture({
     alt: image.alt?.trim() || alt,
     width: image.width,
     height: image.height,
+    // A priority image is the LCP element: Chrome only counts it once it is visible, so it
+    // skips the fade-in (opacity 0 until onLoad + re-render costs ~0.3 s at 4× CPU, NFR-01.1).
     className: cn(
-      'relative h-full w-full motion-safe:transition-opacity motion-safe:duration-base',
+      'relative h-full w-full',
       fit === 'contain' ? 'object-contain' : 'object-cover',
-      status === 'loaded' ? 'opacity-100' : 'opacity-0',
+      !priority && 'motion-safe:transition-opacity motion-safe:duration-base',
+      priority || status === 'loaded' ? 'opacity-100' : 'opacity-0',
     ),
     onLoad: () => setStatus('loaded'),
     onError: () => setStatus('error'),

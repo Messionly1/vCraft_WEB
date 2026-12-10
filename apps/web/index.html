@@ -9,6 +9,42 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>vCraft – Làng quạt Chàng Sơn</title>
+    <script id="vc-prefetch">
+      try {
+        if (location.search === '' && localStorage.getItem('vc_has_session') !== '1') {
+          const [, page, param, ...rest] = location.pathname
+            .replace(/\/+$/, '')
+            .split('/')
+            .map(decodeURIComponent);
+          const route = (page || '').toLowerCase();
+          // React Router restores encoded slashes in route parameters.
+          const segment = param && param.replace(/%2F/g, '/');
+          let path;
+          if (rest.length === 0) {
+            if (route === '' && segment === undefined) {
+              path = '/home'; // SCR-01
+            } else if (route === 'showroom' && segment === undefined) {
+              path = '/showrooms?page=1'; // SCR-02
+            } else if (route === 'san-pham' && segment === undefined) {
+              path = '/products?sort=newest&page=1'; // SCR-04
+            } else if (route === 'showroom' && segment) {
+              path = '/showrooms/' + encodeURIComponent(segment); // SCR-03
+            } else if (route === 'lo' && segment) {
+              path = '/trace/' + encodeURIComponent(segment.trim().toUpperCase()); // SCR-06
+            }
+          }
+          if (path) {
+            const url = '/api/v1' + path;
+            const promise = fetch(url, {
+              headers: { Accept: 'application/json' },
+              credentials: 'same-origin',
+            });
+            window.__vcPrefetch = { [url]: promise };
+            promise.catch(() => {});
+          }
+        }
+      } catch {}
+    </script>
     <!-- Font hỗ trợ tiếng Việt (docs/05-ui-spec.md §2.2). display=swap: chữ hiện ngay bằng font dự phòng -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
