@@ -131,7 +131,7 @@ export function Seal({
   );
   return (
     <span
-      className={cn('vc-seal', fresh && 'is-fresh')}
+      className={cn('vc-village-seal', fresh && 'is-fresh')}
       style={
         { width: size, height: size, '--tilt': `${sealTilt(stamp.showroomId)}deg` } as CSSProperties
       }
