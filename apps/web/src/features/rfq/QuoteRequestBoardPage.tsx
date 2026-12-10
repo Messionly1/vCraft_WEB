@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLoad } from '../../shared/api/useLoad';
 import { useAuth } from '../../shared/auth/AuthProvider';
@@ -11,12 +11,17 @@ import {
   Pagination,
   Select,
   SkeletonGrid,
+  cn,
   parsePageParam,
 } from '../../shared/ui';
 import { listCategories, listQuoteRequests } from './api';
 import { RequestCard } from './RequestCard';
 import { FoldedFanArt } from './visual/EmptyArt';
 import { boardState } from './requestForm';
+import { DeadlineRiver } from './board/DeadlineRiver';
+import { NoticeBoard } from './board/NoticeBoard';
+import { VillageSpeaker } from './board/VillageSpeaker';
+import './board/board.css';
 
 const stateLabels = {
   OPEN: 'Đang nhận báo giá',
@@ -24,6 +29,33 @@ const stateLabels = {
   CLOSED: 'Đã kết thúc',
   ALL: 'Tất cả',
 } as const;
+
+type BoardView = 'board' | 'river' | 'list';
+const VIEW_KEY = 'vcraft:rfq-view';
+const VIEWS: Array<[BoardView, string]> = [
+  ['board', 'Bảng cáo thị'],
+  ['river', 'Bến hạn'],
+  ['list', 'Danh sách'],
+];
+
+function readView(): BoardView {
+  try {
+    const saved = localStorage.getItem(VIEW_KEY);
+    return saved === 'river' || saved === 'list' ? saved : 'board';
+  } catch {
+    return 'board';
+  }
+}
+
+/** Current time, refreshed every minute: notices age and boats drift while the page is open. */
+function useNow(stepMs = 60_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), stepMs);
+    return () => window.clearInterval(timer);
+  }, [stepMs]);
+  return now;
+}
 
 export default function QuoteRequestBoardPage() {
   const { user } = useAuth();
@@ -38,6 +70,17 @@ export default function QuoteRequestBoardPage() {
   const loadCategories = useCallback((signal: AbortSignal) => listCategories(signal), []);
   const { resource, reload } = useLoad(loadRequests);
   const { resource: categoryResource, reload: reloadCategories } = useLoad(loadCategories);
+  const [view, setView] = useState<BoardView>(readView);
+  const now = useNow();
+
+  function chooseView(next: BoardView) {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Storage off: the choice lasts for this visit.
+    }
+  }
 
   function setFilter(key: 'state' | 'categoryId', value: string) {
     const next = new URLSearchParams(params);
@@ -58,6 +101,7 @@ export default function QuoteRequestBoardPage() {
           ) : undefined
         }
       />
+      <VillageSpeaker />
       <div className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-2">
         <FormField label="Nhóm trạng thái">
           <Select value={state} onChange={(event) => setFilter('state', event.target.value)}>
@@ -91,11 +135,37 @@ export default function QuoteRequestBoardPage() {
       {resource.status === 'ready' && (
         <>
           {resource.data.items.length ? (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {resource.data.items.map((item) => (
-                <RequestCard key={item.id} item={item} />
-              ))}
-            </ul>
+            <>
+              <div
+                role="group"
+                aria-label="Kiểu xem"
+                className="flex w-fit max-w-full flex-wrap rounded-pill border border-paper-edge bg-paper-light p-1"
+              >
+                {VIEWS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={view === value}
+                    onClick={() => chooseView(value)}
+                    className={cn(
+                      'min-h-touch rounded-pill px-4 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast',
+                      view === value ? 'bg-brand text-white' : 'text-ink hover:bg-brand-50',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {view === 'board' && <NoticeBoard items={resource.data.items} now={now} />}
+              {view === 'river' && <DeadlineRiver items={resource.data.items} now={now} />}
+              {view === 'list' && (
+                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {resource.data.items.map((item) => (
+                    <RequestCard key={item.id} item={item} />
+                  ))}
+                </ul>
+              )}
+            </>
           ) : (
             <EmptyState
               icon={<FoldedFanArt />}

@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.9 |
+| Phiên bản | 0.12 |
 | Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -23,6 +23,7 @@
 | 0.7 | 09/12/2026 | Trí | §3 thêm `FanLoader` (biểu tượng tải hình quạt, dùng trong `Button` khi `loading`), thanh tiến trình chuyển trang, tải trước khi rê chuột / focus liên kết; §4.1 SCR-06 thêm quạt theo mốc sản xuất (TASK-QR-01, TASK-MEDIA-05). |
 | 0.8 | 10/12/2026 | Trí | SCR-01: quạt nghiêng nhẹ theo chuột, nút bật / tắt tiếng "xoạt" (mặc định tắt, lưu localStorage); §3 thêm `celebrate()` (mưa quạt khi Buyer chốt báo giá, SCR-12); thông báo: "Đánh dấu tất cả đã đọc" cập nhật ngay, làm mới nền không hiện lại khung xương. Số đo Lighthouse ở `docs/perf/ux-lighthouse.md` (TASK-MEDIA-05, TASK-MEDIA-06). |
 | 0.9 | 10/12/2026 | Trí | Đợt UX 6. §3 thêm `useToast()` (toast đóng dấu son), khung xương vân giấy dó, vòng focus màu sơn son. Danh bạ: chia đôi danh sách và bản đồ, SCR-02 thành "Phiên chợ" (mỗi hộ một gian hàng mái ngói treo quạt thật của hộ, đèn lồng sáng khi đang mở cửa, chợ đêm sau 18 giờ); lọc danh mục và công đoạn (FR-SHOW-09) là hai biển gỗ dưới biển chợ, biển chợ đếm số gian sau mỗi lần lọc; bỏ lưới thẻ, bản đồ phụ và tranh cuộn (đã có trang Bản đồ). Tin tức kiểu báo làng: măng-sét, bài đinh, quạt tiến độ đọc, ảnh dán sổ tay mở lightbox, tin cùng chuyên mục. RFQ: quạt trạng thái, nén nhang đếm ngược hạn báo giá, phong bì niêm sáp (số báo giá kín; Buyer mở báo giá mới ở SCR-34 thì sáp vỡ một lần), sổ cái ở bảng làm việc xưởng. Đăng nhập / đăng ký: chia đôi, ảnh làng quạt bên cạnh form. SCR-15: 404 quạt rách, 403 quạt buộc dây. |
+| 0.12 | 10/12/2026 | Trí | §4.1 SCR-10: "Loa làng" chạy chữ tin mới (polling 30 giây), ba kiểu xem "Bảng cáo thị" (mặc định), "Bến hạn", "Danh sách" (TASK-RFQ-06, FR-RFQ-06). Đánh số 0.12 vì 0.10, 0.11 đã dùng ở #142, #143. |
 
 ---
 
@@ -228,6 +229,14 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 | SCR-08 · Danh sách tin tức  | Tiêu đề → lọc loại → tin ghim → lưới tin 2 cột → phân trang.                                                                                                                  | Thanh lọc ngang, tin ghim ở hàng riêng, lưới tin 4 cột.                                                                                   | `Select`, `Card`, `Pagination`. Trạng thái nằm ở khối tin ghim và kết quả dưới bộ lọc.                                                                               |
 | SCR-10 · Sàn yêu cầu        | Tiêu đề, nút đăng → lọc trạng thái và danh mục → thẻ tóm tắt 1 cột → phân trang.                                                                                              | Nút đăng cạnh tiêu đề, lọc cùng hàng, thẻ 2 cột.                                                                                          | `ButtonLink`, `Select`, `Card`, `StatusBadge`, `Pagination`. Hiện nhãn phù hợp và đã báo giá theo quyền; trạng thái thay kết quả dưới bộ lọc.                        |
 | SCR-11 · Chi tiết yêu cầu   | Một cột: tóm tắt → số báo giá và số hộ được chia → chi tiết, tệp và ngân sách theo quyền → hành động theo quyền.                                                              | Tóm tắt toàn hàng; chi tiết bên trái, số liệu và hành động bên phải (2:1).                                                                | `Card`, `StatusBadge`, `Button` / `ButtonLink`. Khung xương và lỗi dưới tiêu đề; phần tệp trống hiển thị trong vùng tệp nếu người xem có quyền.                      |
+
+#### SCR-10 · Bảng cáo thị, loa làng, bến hạn (v0.12)
+
+- **Loa làng** (trên bộ lọc): loa phường chạy chữ các tin của sàn: cáo thị mới dán, cáo thị sắp hết hạn, số báo giá kín. Chỉ dùng trường của `QuoteRequestSummary` (không giá, không tên hộ, không tên Buyer). Tự gọi `listQuoteRequests?state=OPEN` mỗi 30 giây khi tab đang mở (AJAX, không tải lại trang); thay đổi mới (cáo thị mới, thêm báo giá) in đậm, loa phát sóng, trình đọc màn hình đọc qua `role="status"`. Rê chuột / focus dừng chạy chữ; nút "Tắt loa" (lưu `localStorage` `vcraft:loa-lang`) chỉ hiện tin mới nhất. Giảm chuyển động: không chạy chữ.
+- **Kiểu xem** (lưu `localStorage` `vcraft:rfq-view`):
+  - **Bảng cáo thị** (mặc định): bảng gỗ ở đình có mái ngói và biển "Cáo thị · Đặt làm sỉ"; mỗi yêu cầu là tờ giấy dó ghim chốt tre, hơi xiên. Giấy ngả vàng và quăn góc theo thời gian đã trôi của hạn nhận báo giá; dấu "Mới dán" (< 24 giờ), "Sắp hết hạn" (< 2 ngày), "Đã ngừng nhận" (rách góc). Đơn từ 2.000 chiếc chiếm tờ rộng gấp đôi (≥ 900 px). Giữ quạt trạng thái, nén hương, phong bì niêm phong của đợt 6; nhãn "Phù hợp" thành ấn đỏ "Hợp nghề xưởng bạn".
+  - **Bến hạn:** các yêu cầu đang nhận báo giá là thuyền trên sông; bến bên phải là hạn chót, vị trí ngang theo số ngày còn lại (thang tuyến tính co theo hạn xa nhất), cỡ thuyền theo số lượng, màu buồm theo danh mục. Thuyền cùng hạn quây thành đội quanh mốc của mình, không đè nhau. Mỗi thuyền là liên kết tới SCR-11 có nhãn đọc đủ tên, số lượng, thời gian còn lại, số báo giá. Màn hẹp cuộn ngang trong khung sông.
+  - **Danh sách:** lưới thẻ như cũ.
 
 ### 4.2. Khu vực Artisan
 
