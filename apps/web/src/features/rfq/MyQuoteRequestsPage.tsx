@@ -21,6 +21,8 @@ import {
   useConfirm,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, listMyQuoteRequests } from './api';
+import { FoldedFanArt } from './visual/EmptyArt';
+import { RequestStatusFan } from './visual/RequestStatusFan';
 import { CancelRequestDialog } from './CancelRequestDialog';
 import { previousPageAfterRemoval } from './requestForm';
 
@@ -102,7 +104,7 @@ export default function MyQuoteRequestsPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       {/* A draft opens where it is edited and posted; a posted request opens SCR-34. */}
                       <Link
-                        className="min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+                        className="inline-flex min-h-touch items-center min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={
                           item.status === 'DRAFT'
                             ? `/san-yeu-cau/${item.id}`
@@ -111,7 +113,10 @@ export default function MyQuoteRequestsPage() {
                       >
                         {item.title}
                       </Link>
-                      <StatusBadge kind="quoteRequest" status={item.status} />
+                      <div className="flex items-center gap-1">
+                        <RequestStatusFan status={item.status} size="sm" />
+                        <StatusBadge kind="quoteRequest" status={item.status} />
+                      </div>
                     </div>
                     <p className="text-sm text-ink-muted">
                       {item.category?.name ?? 'Chưa phân loại'}
@@ -165,6 +170,7 @@ export default function MyQuoteRequestsPage() {
             </ul>
           ) : (
             <EmptyState
+              icon={<FoldedFanArt />}
               title={status ? 'Chưa có yêu cầu ở trạng thái này' : 'Bạn chưa có yêu cầu nào'}
               action={<ButtonLink to="/mua-si/yeu-cau/moi">Tạo yêu cầu</ButtonLink>}
             />

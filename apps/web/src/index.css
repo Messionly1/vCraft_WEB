@@ -17,9 +17,9 @@
   }
   /* Vòng focus rõ ràng khi dùng bàn phím, không hiện khi bấm chuột (NFR-14, WCAG 1.4.11 ≥ 3:1).
      Dùng OUTLINE chứ không dùng box-shadow: các nút có class shadow-card ở lớp utilities sẽ đè box-shadow,
-     làm mất vòng focus (review PR #3). brand-700 trên nền giấy đạt ~7:1. */
+     làm mất vòng focus (review PR #3). Màu sơn son (accent) trên nền giấy đạt ~6:1. */
   :focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-brand-700;
+    @apply outline outline-2 outline-offset-2 outline-accent;
   }
   ::selection {
     @apply bg-brand-200 text-ink;
@@ -363,5 +363,70 @@ html[data-vt='fan'] [data-vt-logo] {
   }
   .vc-brush-title {
     mask-image: none;
+  }
+}
+
+/* Toast đóng dấu son (shared/ui/Toast.tsx): thẻ trượt lên, con dấu đập xuống rồi loang mực. */
+.vc-toast {
+  animation: vc-toast-in 0.28s ease-out both;
+}
+.vc-toast-seal {
+  transform: rotate(-8deg);
+  background: radial-gradient(circle, rgb(179 38 30 / 0.08), transparent 70%);
+  animation: vc-toast-stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.12s both;
+}
+@keyframes vc-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes vc-toast-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.6);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(0.94);
+    box-shadow: 0 0 0 6px rgb(179 38 30 / 0.12);
+  }
+  100% {
+    transform: rotate(-8deg) scale(1);
+    box-shadow: 0 0 0 0 rgb(179 38 30 / 0);
+  }
+}
+
+/* Khung chờ tải bằng giấy dó: vân sợi mờ và một vệt sáng chậm thay cho khối xám nhấp nháy. */
+.vc-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #ede3cc;
+  background-image:
+    repeating-linear-gradient(17deg, rgb(220 203 168 / 0.55) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-63deg, rgb(252 249 242 / 0.5) 0 1px, transparent 1px 11px);
+}
+.vc-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(252 249 242 / 0.65), transparent);
+  animation: vc-skeleton-sheen 1.8s ease-in-out infinite;
+}
+@keyframes vc-skeleton-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-toast,
+  .vc-toast-seal {
+    animation: none;
+  }
+  .vc-skeleton::after {
+    animation: none;
+    display: none;
   }
 }

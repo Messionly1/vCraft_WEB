@@ -309,3 +309,9 @@ Lấy từ quattutam.vn (trang chủ và trang Dự án), cùng sự đồng ý 
 ## Bỏ ảnh nguồn nhỏ (10/12/2026)
 
 Ảnh có cạnh dài dưới 800 px bị phóng to trên trang nên mờ. Đã xóa `milestone/10-qcs-46.jpg` (779×779), `milestone/11-qcs-5.jpg` (600×336), `milestone/13-qcs-1.jpg` (600×450) và thay ở các mốc của Quạt Chàng Sơn bằng ảnh cùng xưởng: Phơi / sấy nan → `milestone/09-qcs-10.jpg`; Kiểm phẩm → `workshops/quat-chang-son/fb/gallery-02-nan-va-quat.jpg`; Thành phẩm → `workshops/quat-chang-son/fb/gallery-03-quat-vai-hoa.jpg`. Kiểm phẩm (lô đầu) thêm `workshops/quat-chang-son/press/04-quat-trang-tri.jpg`. Tin "Hà Nội hỗ trợ nghệ nhân" dùng `milestone/12-qcs-2.jpg` (nghệ nhân hướng dẫn người trẻ).
+
+## Ảnh dùng trực tiếp trong giao diện web
+
+| Tệp | Lấy từ |
+|---|---|
+| `apps/web/src/features/auth/assets/village.webp` (trang đăng nhập, 1.200 px WebP) | `showroom/04-qcs-51.jpg` ở trên |

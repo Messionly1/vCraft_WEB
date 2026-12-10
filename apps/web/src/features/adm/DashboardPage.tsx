@@ -15,13 +15,13 @@ export default function DashboardPage() {
         ) : (
           <RequestStatus error={error} reload={reload} />
         )}
-        <Link className="font-semibold text-brand-dark underline" to="/quan-tri/ho-so">
+        <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark underline" to="/quan-tri/ho-so">
           Mở hàng chờ duyệt
         </Link>
       </section>
-      <nav className="flex flex-wrap gap-4 text-brand-dark underline">
-        <Link to="/quan-tri/tai-khoan/tao-nghe-nhan">Tạo tài khoản hộ làm nghề</Link>
-        <Link to="/quan-tri/nhat-ky">Nhật ký quản trị</Link>
+      <nav className="flex flex-wrap gap-x-4 text-brand-dark underline">
+        <Link className="inline-flex min-h-touch items-center" to="/quan-tri/tai-khoan/tao-nghe-nhan">Tạo tài khoản hộ làm nghề</Link>
+        <Link className="inline-flex min-h-touch items-center" to="/quan-tri/nhat-ky">Nhật ký quản trị</Link>
       </nav>
     </Page>
   );

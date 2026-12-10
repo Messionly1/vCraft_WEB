@@ -2,31 +2,42 @@ import { Link } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
 import { Card, CardBody, StatusBadge } from '../../shared/ui';
+import { IncenseCountdown } from './visual/IncenseCountdown';
+import { RequestStatusFan } from './visual/RequestStatusFan';
+import { SealedEnvelopes } from './visual/SealedEnvelopes';
 
 export function RequestCard({ item }: { item: Schemas['QuoteRequestSummary'] }) {
   return (
     <Card as="li" interactive className="h-full min-w-0">
       <CardBody className="h-full gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <Link
-            to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
-            className="min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
-          >
-            {item.title}
-          </Link>
+        <div className="flex items-center gap-1">
+          <RequestStatusFan status={item.status} size="sm" />
           <StatusBadge kind="quoteRequest" status={item.status} />
         </div>
+        <Link
+          to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
+          className="inline-flex min-h-touch min-w-0 items-center break-words font-display text-lg font-semibold leading-snug text-brand-dark hover:text-accent"
+        >
+          {item.title}
+        </Link>
         <p className="text-sm text-ink-muted">
           {item.category?.name ?? 'Chưa phân loại'} · {formatThousands(item.quantity)} chiếc
         </p>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
+        <dl className="grid gap-2 text-sm">
           <div>
-            <dt className="text-ink-muted">Hạn nhận báo giá</dt>
-            <dd className="font-medium">{formatCalendarDate(item.bidDeadline)}</dd>
+            <dt className="inline text-ink-muted">Hạn nhận báo giá: </dt>
+            <dd className="inline font-medium">{formatCalendarDate(item.bidDeadline)}</dd>
+            {item.isAcceptingBids && (
+              <dd className="mt-1.5 pl-4">
+                <IncenseCountdown bidDeadline={item.bidDeadline} postedAt={item.postedAt} size="sm" />
+              </dd>
+            )}
           </div>
           <div>
-            <dt className="text-ink-muted">Báo giá hiệu lực</dt>
-            <dd className="font-medium">{item.bidCount}</dd>
+            <dt className="sr-only">Báo giá hiệu lực</dt>
+            <dd>
+              <SealedEnvelopes count={item.bidCount} compact />
+            </dd>
           </div>
         </dl>
         <div className="mt-auto flex flex-wrap gap-2 text-xs font-semibold">

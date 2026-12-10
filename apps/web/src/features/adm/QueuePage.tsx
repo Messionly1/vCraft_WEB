@@ -111,7 +111,7 @@ export default function QueuePage() {
                     <tr className="border-b border-paper-dark" key={row.id}>
                       <th scope="row" className="px-3 py-3">
                         <Link
-                          className="text-brand-dark underline"
+                          className="inline-flex min-h-touch items-center text-brand-dark underline"
                           state={{ queueSearch: location.search }}
                           to={`/quan-tri/ho-so/${encodeURIComponent(row.id)}`}
                         >
