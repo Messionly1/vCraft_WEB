@@ -2,7 +2,11 @@
 
 /* Warm the OpenStreetMap tiles towards old paper. */
 .vc-village-map .leaflet-tile-pane {
-  filter: sepia(0.38) saturate(1.15) hue-rotate(-10deg) contrast(0.96) brightness(1.03);
+  filter: var(
+    --tile-filter,
+    sepia(0.38) saturate(1.15) hue-rotate(-10deg) contrast(0.96) brightness(1.03)
+  );
+  transition: filter 0.6s ease;
 }
 .vc-map-vignette {
   background: radial-gradient(ellipse at center, transparent 58%, rgb(110 70 34 / 0.22) 100%);

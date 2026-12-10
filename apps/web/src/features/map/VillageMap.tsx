@@ -1,14 +1,16 @@
 import { divIcon, latLngBounds, type DivIcon, type Marker as LeafletMarker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './villageMap.css';
-import { useEffect, useRef } from 'react';
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { MapContainer, Marker, Pane, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { todayHoursLabel } from '../../shared/lib/openingHours';
 import { ImageFrame } from '../../shared/ui';
 import { ReducedMotionMapKeyboard } from '../show/LocationMap';
 import { linkClass, showroomMapControls } from '../show/showroomUi';
+import { tileFilter, type Sky } from './village/timeOfDay';
+import { WalkLayer } from './village/WalkLayer';
 
 export type Pin = Schemas['MapWorkshop'];
 
@@ -26,6 +28,18 @@ const CLOSED_FAN =
   '<path d="M-3 4L3 4L6 -18L-6 -18Z" fill="#6B5E50" stroke="#FCF9F2" stroke-width="1.6" stroke-linejoin="round"/>' +
   '<path d="M0 3L0 -17" stroke="#D3AC72" stroke-width="1"/>';
 
+// A red paper lantern that hangs over an open workshop after dark (shown by CSS only then).
+const LANTERN =
+  '<span class="vc-lantern"><svg viewBox="-8 0 16 24" width="16" height="24">' +
+  '<path d="M0 0V4" stroke="#3A2412" stroke-width="1"/>' +
+  '<rect x="-4" y="3" width="8" height="2.4" rx="1" fill="#F6CF5A"/>' +
+  '<ellipse cy="11.5" rx="7" ry="6.5" fill="#D9342B"/>' +
+  '<path d="M-3.5 6.5Q-5 11.5 -3.5 16.5M3.5 6.5Q5 11.5 3.5 16.5M0 5V18" stroke="#8E1B14" stroke-width=".8" fill="none"/>' +
+  '<ellipse cy="11" rx="3" ry="3.5" fill="#FFD27A" opacity=".55"/>' +
+  '<rect x="-4" y="17.4" width="8" height="2.4" rx="1" fill="#F6CF5A"/>' +
+  '<path d="M0 19.8V24" stroke="#F6CF5A" stroke-width="1.4"/>' +
+  '</svg></span>';
+
 const icons = new Map<string, DivIcon>();
 function fanIcon(open: boolean, stop: number, active: boolean) {
   const key = `${open}-${stop}-${active}`;
@@ -35,7 +49,7 @@ function fanIcon(open: boolean, stop: number, active: boolean) {
       className: 'vc-pin-icon',
       html:
         `<span aria-hidden="true" class="vc-pin${open ? ' is-open' : ''}${active ? ' is-active' : ''}">` +
-        (open ? '<span class="vc-pin-pulse"></span>' : '') +
+        (open ? '<span class="vc-pin-pulse"></span>' + LANTERN : '') +
         `<svg viewBox="-24 -24 48 34" width="48" height="34">${open ? OPEN_FAN : CLOSED_FAN}` +
         '<circle r="3" cy="4" fill="#3A2412" stroke="#F6CF5A" stroke-width="1.2"/></svg>' +
         `<span class="vc-pin-num">${stop}</span></span>`,
@@ -66,15 +80,21 @@ function FlyTo({
   target,
   markers,
   reduced,
+  popup,
 }: {
   target: Pin | undefined;
   markers: Map<string, LeafletMarker>;
   reduced: boolean;
+  /** Open the workshop's card on arrival (not during a walk: the postcard shows instead). */
+  popup: boolean;
 }) {
   const map = useMap();
   useEffect(() => {
     if (!target) return;
-    const open = () => markers.get(target.showroomId)?.openPopup();
+    const open = () => {
+      if (popup) markers.get(target.showroomId)?.openPopup();
+      else map.closePopup();
+    };
     const zoom = Math.max(map.getZoom(), 17);
     if (reduced) {
       map.setView([target.latitude, target.longitude], zoom, { animate: false });
@@ -86,6 +106,7 @@ function FlyTo({
     return () => {
       map.off('moveend', open);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `popup` is read when the flight ends
   }, [map, target, markers, reduced]);
   return null;
 }
@@ -102,6 +123,10 @@ interface Props {
   /** Whether a guided walk is running (the view then follows it). */
   touring: boolean;
   showRoute: boolean;
+  /** Sky at the time shown (tints the tiles, lights the lanterns). */
+  sky: Sky;
+  /** Current stop of the guided walk, or -1. */
+  walkStop: number;
   onSelect: (pin: Pin) => void;
   onTileError: () => void;
 }
@@ -114,6 +139,8 @@ export function VillageMap({
   focus,
   touring,
   showRoute,
+  sky,
+  walkStop,
   onSelect,
   onTileError,
 }: Props) {
@@ -121,7 +148,16 @@ export function VillageMap({
   const markers = useRef(new Map<string, LeafletMarker>());
   const path = route.map((pin) => [pin.latitude, pin.longitude] as [number, number]);
   return (
-    <div className="vc-village-map relative isolate overflow-hidden rounded-card border border-paper-edge shadow-raised">
+    <div
+      className={`vc-village-map relative isolate overflow-hidden rounded-card border border-paper-edge shadow-raised${sky.lit ? ' is-lit' : ''}`}
+      style={
+        {
+          '--tile-filter': tileFilter(sky),
+          '--night': sky.night,
+          '--glow': sky.glow,
+        } as CSSProperties
+      }
+    >
       <MapContainer
         center={[config.center.latitude, config.center.longitude]}
         zoom={config.defaultZoom}
@@ -131,7 +167,12 @@ export function VillageMap({
       >
         <ReducedMotionMapKeyboard />
         <FitWorkshops workshops={route} paused={touring} />
-        <FlyTo target={focus} markers={markers.current} reduced={reducedMotion} />
+        <FlyTo target={focus} markers={markers.current} reduced={reducedMotion} popup={!touring} />
+        <WalkLayer route={route} stop={walkStop} reduced={reducedMotion} />
+        {/* Sky tint over the tiles but under the route and pins, so lanterns stay bright. */}
+        <Pane name="vc-sky" style={{ zIndex: 250, pointerEvents: 'none' }}>
+          <div aria-hidden="true" className="vc-sky-tint" />
+        </Pane>
         <TileLayer
           url={config.tileUrl}
           attribution={config.tileAttribution}

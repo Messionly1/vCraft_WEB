@@ -26,6 +26,7 @@
 | 0.10 | 10/12/2026 | Trí | §4.1 SCR-04: kiểu trưng bày "Tường quạt" (mặc định) bên cạnh "Lưới", quạt "Mới treo lên sạp", nút "Xếp theo màu"; SCR-04 / SCR-05 thêm "Sổ mẫu" thay giỏ hàng (TASK-PROD-03, FR-RFQ-01). Đánh số 0.10 để không trùng 0.9 của đợt UX 6 (#137). |
 | 0.11 | 10/12/2026 | Trí | §4.1 SCR-05: quạt xòe khi mở trang, dấu son của hộ, "Bàn tính sỉ" (`?soLuong=` điền sẵn SCR-13), lô gần đây thành thẻ QR treo quét được trên màn hình, "Cùng treo ở …" (TASK-PROD-03, FR-PROD-07, FR-RFQ-01). |
 | 0.12 | 10/12/2026 | Trí | §4.1 SCR-10: "Loa làng" chạy chữ tin mới (polling 30 giây), ba kiểu xem "Bảng cáo thị" (mặc định), "Bến hạn", "Danh sách" (TASK-RFQ-06, FR-RFQ-06). Đánh số 0.12 vì 0.10, 0.11 đã dùng ở #142, #143. |
+| 0.13 | 10/12/2026 | Trí | §4.1 SCR-07 bản đồ làng: trời đổi theo giờ Việt Nam (ngày giấy dó, hoàng hôn hổ phách, đêm xanh), xưởng đang mở treo đèn lồng sau 18 giờ; thanh "Xem làng lúc…" xem trước trạng thái mở cửa ở giờ khác theo giờ mở cửa thật (FR-MAP-03), nút "Tua một ngày". Hành trình: người đội nón lá đi giữa các điểm, để lại dấu chân; bưu thiếp ở mỗi điểm dừng; "Hộ chiếu làng nghề" đóng dấu son mỗi xưởng đã ghé (lưu localStorage `vcraft:ho-chieu`); cuối hành trình có bưu thiếp vẽ canvas tải về PNG (TASK-MAP-01). |
 
 ---
 
