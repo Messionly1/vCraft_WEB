@@ -166,7 +166,10 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
                 )}
               />
             )}
-            <figcaption className="max-w-prose text-center text-sm text-white/85" aria-live="polite">
+            <figcaption
+              className="max-w-prose text-center text-sm text-white/85"
+              aria-live="polite"
+            >
               {current.caption && <span className="block">{current.caption}</span>}
               {count > 1 && (
                 <span className="text-white/60">

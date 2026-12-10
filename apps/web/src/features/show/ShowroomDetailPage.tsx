@@ -1,18 +1,35 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { formatVnd } from '../../shared/lib/format';
 import { take } from '../../shared/lib/prefetch';
 import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
-import { Card, CardBody, ErrorBanner, ImageFrame, Skeleton, StatusBadge } from '../../shared/ui';
-import { getShowroom, showroomKey } from './api';
 import {
-  gridClass,
-  linkClass,
-  showroomColumns,
-  ShowroomSkeleton,
-  ShowroomTags,
-} from './showroomUi';
+  Card,
+  CardBody,
+  ErrorBanner,
+  ImageFrame,
+  Lightbox,
+  Skeleton,
+  StatusBadge,
+  type LightboxItem,
+} from '../../shared/ui';
+import { getShowroom, showroomKey } from './api';
+import { gridClass, linkClass, showroomColumns, ShowroomSkeleton } from './showroomUi';
+import { ActionBar } from './detail/ActionBar';
+import { PhotoGrid, ZoomableImage } from './detail/PhotoGrid';
+import { SectionNav } from './detail/SectionNav';
+import { ShowroomHero } from './detail/ShowroomHero';
+import { certificateCaption, showroomSections, splitLead } from './detail/sections';
 import { useShowroomLoad } from './useShowroomLoad';
 
 const ShowroomMap = lazy(() => import('./ShowroomMap'));
@@ -46,9 +63,9 @@ const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sá
 const pageClass = 'mx-auto w-full min-w-0 max-w-page px-4 py-8 sm:py-12';
 const proseClass = 'whitespace-pre-line break-words leading-relaxed text-ink-muted';
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+function Block({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 border-t border-paper-dark pt-7">
+    <section id={id} className="space-y-4 border-t border-paper-dark pt-7">
       <h2 className="text-2xl font-semibold text-brand-dark">{title}</h2>
       {children}
     </section>
@@ -115,7 +132,6 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
   const {
     id,
     name,
-    coverImage,
     story,
     familyHistory,
     artisans,
@@ -134,106 +150,159 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
     otherLinks,
     acceptsVisitors,
   } = showroom;
+  const sections = useMemo(() => showroomSections(showroom), [showroom]);
+  const { lead, rest } = splitLead(story);
+  const galleryItems = useMemo<LightboxItem[]>(
+    () => gallery.map((image) => ({ image, alt: image.alt || name })),
+    [gallery, name],
+  );
+  const certificateItems = useMemo<LightboxItem[]>(
+    () =>
+      certificates.flatMap((certificate) =>
+        certificate.image
+          ? [
+              {
+                image: certificate.image,
+                alt: certificate.name,
+                caption: certificateCaption(certificate),
+              },
+            ]
+          : [],
+      ),
+    [certificates],
+  );
+  const [certificateIndex, setCertificateIndex] = useState<number | null>(null);
+  const [featured, ...otherArtisans] = artisans;
   return (
-    <article className={`${pageClass} space-y-8`}>
+    <article className={`${pageClass} space-y-6 pb-28 lg:pb-12`}>
       <header className="space-y-4">
         <Link to="/showroom" className={linkClass}>
           Về danh bạ hộ
         </Link>
-        <div style={mediaStyle(mediaName('showroom', showroom.slug))}>
-          <ImageFrame
-            image={coverImage}
-            alt={name}
-            variant="large"
-            ratio="16/9"
-            priority
-            sizes="(min-width: 1152px) 1120px, 100vw"
-            className="rounded-card"
-          />
-        </div>
-        <h1 className="break-words text-3xl font-bold text-brand-dark sm:text-5xl">{name}</h1>
-        <ShowroomTags categories={showroom.categories} stages={showroom.stages} />
+        <ShowroomHero showroom={showroom} />
       </header>
+      <SectionNav sections={sections} />
       <div className={showroomColumns}>
         <div className="min-w-0 space-y-8">
-          <Block title="Câu chuyện làm nghề">
-            <p className={proseClass}>{story}</p>
+          <Block id="cau-chuyen" title="Câu chuyện làm nghề">
+            <p className="whitespace-pre-line break-words font-display text-lg leading-relaxed text-ink first-letter:float-left first-letter:mr-2 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.85] first-letter:text-accent sm:text-xl">
+              {lead}
+            </p>
+            {rest && <p className={proseClass}>{rest}</p>}
           </Block>
           {familyHistory?.trim() && (
             <Block title="Lịch sử gia đình">
               <p className={proseClass}>{familyHistory}</p>
             </Block>
           )}
-          {artisans.length > 0 && (
-            <Block title="Nghệ nhân">
-              <ul className={gridClass}>
-                {artisans.map((artisan, index) => (
-                  <li
-                    key={artisan.id ?? index}
-                    className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
-                  >
-                    <ImageFrame
-                      image={artisan.portrait}
-                      alt={artisan.name}
-                      variant="thumb"
-                      ratio="4/3"
-                    />
-                    <div className="space-y-1 p-4">
-                      <h3 className="break-words font-semibold text-brand-dark">{artisan.name}</h3>
-                      {artisan.bio && <p className={proseClass}>{artisan.bio}</p>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+          {featured && (
+            <Block id="nghe-nhan" title="Nghệ nhân">
+              <div className="overflow-hidden rounded-card border border-paper-edge bg-paper-light sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <ImageFrame
+                  image={featured.portrait}
+                  alt={featured.name}
+                  variant="medium"
+                  ratio="4/3"
+                  className="h-full"
+                />
+                <div className="space-y-3 p-5 sm:p-6">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                    Người giữ nghề
+                  </p>
+                  <h3 className="break-words font-display text-2xl font-semibold text-brand-dark">
+                    {featured.name}
+                  </h3>
+                  {featured.bio && (
+                    <blockquote className="border-l-4 border-brand-light pl-4 text-ink-muted">
+                      <p className="whitespace-pre-line break-words leading-relaxed">
+                        {featured.bio}
+                      </p>
+                    </blockquote>
+                  )}
+                </div>
+              </div>
+              {otherArtisans.length > 0 && (
+                <ul className={gridClass}>
+                  {otherArtisans.map((artisan, index) => (
+                    <li
+                      key={artisan.id ?? index}
+                      className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
+                    >
+                      <ImageFrame
+                        image={artisan.portrait}
+                        alt={artisan.name}
+                        variant="thumb"
+                        ratio="4/3"
+                      />
+                      <div className="space-y-1 p-4">
+                        <h3 className="break-words font-semibold text-brand-dark">
+                          {artisan.name}
+                        </h3>
+                        {artisan.bio && <p className={proseClass}>{artisan.bio}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Block>
           )}
           {certificates.length > 0 && (
-            <Block title="Chứng nhận">
+            <Block id="chung-nhan" title="Chứng nhận">
               <ul className={gridClass}>
-                {certificates.map((certificate) => (
-                  <li
-                    key={certificate.id}
-                    className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
-                  >
-                    <ImageFrame
-                      image={certificate.image}
-                      alt={certificate.name}
-                      variant="thumb"
-                      ratio="4/3"
-                    />
-                    <div className="space-y-1 p-4">
-                      <h3 className="break-words font-semibold text-brand-dark">
-                        {certificate.name}
-                      </h3>
-                      {(certificate.issuer || certificate.issuedYear) && (
-                        <p className="break-words text-sm text-ink-muted">
-                          {[certificate.issuer, certificate.issuedYear].filter(Boolean).join(' · ')}
-                        </p>
+                {certificates.map((certificate) => {
+                  const position = certificateItems.findIndex(
+                    (item) => item.image.id === certificate.image?.id,
+                  );
+                  return (
+                    <li
+                      key={certificate.id}
+                      className="overflow-hidden rounded-card border border-paper-edge bg-paper-light"
+                    >
+                      {position >= 0 ? (
+                        <ZoomableImage
+                          items={certificateItems}
+                          position={position}
+                          onOpen={setCertificateIndex}
+                        />
+                      ) : (
+                        <ImageFrame
+                          image={certificate.image}
+                          alt={certificate.name}
+                          variant="thumb"
+                          ratio="4/3"
+                        />
                       )}
-                    </div>
-                  </li>
-                ))}
+                      <div className="space-y-1 p-4">
+                        <h3 className="break-words font-semibold text-brand-dark">
+                          {certificate.name}
+                        </h3>
+                        {(certificate.issuer || certificate.issuedYear) && (
+                          <p className="break-words text-sm text-ink-muted">
+                            {[certificate.issuer, certificate.issuedYear]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
+              <Lightbox
+                items={certificateItems}
+                index={certificateIndex}
+                onIndexChange={setCertificateIndex}
+                label={`Chứng nhận của ${name}`}
+              />
             </Block>
           )}
           {gallery.length > 0 && (
-            <Block title="Thư viện ảnh">
-              <div className={gridClass}>
-                {gallery.map((image) => (
-                  <ImageFrame
-                    key={image.id}
-                    image={image}
-                    alt={name}
-                    variant="medium"
-                    ratio="4/3"
-                    className="rounded-card"
-                  />
-                ))}
-              </div>
+            <Block id="thu-vien-anh" title="Thư viện ảnh">
+              <PhotoGrid items={galleryItems} label={`Thư viện ảnh của ${name}`} />
             </Block>
           )}
           {(featuredProducts.length > 0 || products.length > 0) && (
-            <Block title="Bộ sưu tập sản phẩm">
+            <Block id="san-pham" title="Bộ sưu tập sản phẩm">
               {featuredProducts.length > 0 && (
                 <>
                   <h3 className="font-semibold text-brand-dark">Sản phẩm nổi bật</h3>
@@ -254,14 +323,41 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
             </Block>
           )}
           {recentBatches.length > 0 && (
-            <Block title="Lô gần đây">
-              <ul className="space-y-2">
+            <Block id="lo-gan-day" title="Lô gần đây">
+              <p className="text-sm text-ink-muted">
+                Mỗi lô có mã QR riêng: quét hoặc mở để xem từng công đoạn làm ra lô quạt.
+              </p>
+              <ul className="grid gap-3 sm:grid-cols-2">
                 {recentBatches.map((batch) => (
                   <li key={batch.code}>
-                    <Link to={batch.publicUrl} className={linkClass}>
-                      <span className="min-w-0">
-                        {batch.productName} · {batch.code}
+                    <Link
+                      to={batch.publicUrl}
+                      className="group flex min-h-touch items-center gap-3 rounded-card border border-paper-edge bg-paper-light p-4 transition-colors hover:border-brand-dark motion-reduce:transition-none"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-control bg-paper-dark text-brand-dark"
+                      >
+                        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">
+                          <path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm8-2h2v2h-2v-2Zm4 0h4v2h-4v-2Zm-4 4h2v4h-2v-4Zm4 2h4v2h-4v-2Zm2-4h2v2h-2v-2Z" />
+                        </svg>
                       </span>
+                      <span className="min-w-0 flex-1 space-y-1">
+                        <span className="block break-words font-semibold text-brand-dark group-hover:underline">
+                          {batch.productName}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-mono text-ink-muted">{batch.code}</span>
+                          <StatusBadge kind="batch" status={batch.status} />
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="text-xl text-brand-dark transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                      >
+                        →
+                      </span>
+                      <span className="sr-only">Xem truy xuất</span>
                     </Link>
                   </li>
                 ))}
@@ -270,16 +366,10 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
           )}
         </div>
         <aside className="min-w-0 space-y-8">
-          <Block title="Vị trí trên bản đồ">
-            <p className="break-words text-ink-muted">{address}</p>
-            <MapWhenNear>
-              <Suspense fallback={mapPlaceholder}>
-                <ShowroomMap latitude={latitude} longitude={longitude} name={name} />
-              </Suspense>
-            </MapWhenNear>
-          </Block>
-          {openingHours.length > 0 && <OpeningHours showroom={showroom} />}
-          <Block title="Liên hệ">
+          <div className="z-10 hidden bg-paper py-2 lg:sticky lg:top-32 lg:block">
+            <ActionBar showroom={showroom} docked={false} />
+          </div>
+          <Block id="lien-he" title="Liên hệ">
             <p>
               Điện thoại{' '}
               <a className={linkClass} href={`tel:${contactPhone}`}>
@@ -312,8 +402,18 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
               />
             </div>
           </Block>
+          <Block title="Vị trí trên bản đồ">
+            <p className="break-words text-ink-muted">{address}</p>
+            <MapWhenNear>
+              <Suspense fallback={mapPlaceholder}>
+                <ShowroomMap latitude={latitude} longitude={longitude} name={name} />
+              </Suspense>
+            </MapWhenNear>
+          </Block>
+          {openingHours.length > 0 && <OpeningHours showroom={showroom} />}
         </aside>
       </div>
+      <ActionBar showroom={showroom} docked />
     </article>
   );
 }

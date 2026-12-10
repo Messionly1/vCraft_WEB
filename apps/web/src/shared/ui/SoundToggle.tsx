@@ -40,7 +40,7 @@ export function SoundToggle() {
         }
       }}
       className={cn(
-        'group fixed bottom-4 left-4 z-40 inline-flex min-h-touch min-w-touch items-center gap-2 rounded-pill border px-3 text-sm font-medium shadow-raised backdrop-blur transition-colors duration-fast print:hidden',
+        'group fixed bottom-4 left-4 z-40 [body:has([data-dock-bar])_&]:bottom-[5.5rem] lg:[body:has([data-dock-bar])_&]:bottom-4 inline-flex min-h-touch min-w-touch items-center gap-2 rounded-pill border px-3 text-sm font-medium shadow-raised backdrop-blur transition-colors duration-fast print:hidden',
         on
           ? 'border-brand-dark bg-brand-dark/95 text-paper-light'
           : 'border-paper-edge bg-paper-light/95 text-ink hover:border-brand',
