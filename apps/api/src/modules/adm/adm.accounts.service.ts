@@ -45,6 +45,8 @@ async function invalidatePublicCaches(user: Target): Promise<void> {
     invalidatePrefix('cache:products:'),
     invalidatePrefix('cache:product:'),
     invalidatePrefix('cache:trace:'),
+    // Locking withdraws the Artisan's Submitted bids, so Guest RFQ pages show a stale bidCount.
+    invalidatePrefix('cache:rfq:guest:'),
   ]);
 }
 

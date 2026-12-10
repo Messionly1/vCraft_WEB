@@ -68,7 +68,8 @@ describeDb('getHome', () => {
       throw failure;
     });
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { body } = await home().expect(200);
+    // Browsers must not keep the partial copy either (nit #74).
+    const { body } = await home().expect(200).expect('Cache-Control', 'no-store');
     expect(body.featuredShowrooms).toEqual([expect.objectContaining({ id: showroom.id })]);
     expect(body.news).toEqual([]);
     expect(source).toHaveBeenCalledWith(3);
