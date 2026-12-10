@@ -70,6 +70,16 @@ describe('RFQ request form helpers', () => {
     });
   });
 
+  it('limits an edited Sent request to 30 days from its original posting date', () => {
+    const postedAt = '2026-12-01T10:00:00.000Z';
+    const today = '2026-12-10';
+    expect(validateRequestForm(form({ bidDeadline: '2026-12-31', deliveryDeadline: '2027-01-01' }), 'publish', today, postedAt).bidDeadline).toBeUndefined();
+    expect(validateRequestForm(form({ bidDeadline: '2027-01-01', deliveryDeadline: '2027-01-02' }), 'publish', today, postedAt).bidDeadline).toContain('ngày đăng ban đầu');
+    expect(validateRequestForm(form({ bidDeadline: today, deliveryDeadline: '2027-01-02' }), 'publish', today, postedAt).bidDeadline).toContain('tương lai');
+    expect(validateRequestForm(form({ bidDeadline: '2027-01-01', deliveryDeadline: '2027-01-02' }), 'publish', today, '2026-12-01T16:59:59Z').bidDeadline).toContain('ngày đăng ban đầu');
+    expect(validateRequestForm(form({ bidDeadline: '2027-01-01', deliveryDeadline: '2027-01-02' }), 'publish', today, '2026-12-01T17:00:00Z').bidDeadline).toBeUndefined();
+  });
+
   it('uses null to clear editable fields on update', () => {
     expect(
       toUpdateInput(

@@ -4,7 +4,7 @@ import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
 import { Card, CardBody, EmptyState, ErrorBanner, FormField, PageHeader, Pagination, Select, SkeletonGrid, STATUS, StatusBadge, parsePageParam } from '../../shared/ui';
-import { listDispatchBoard } from './api';
+import { listCategories, listDispatchBoard } from './api';
 
 type Status = Schemas['QuoteRequestStatus'];
 const statuses = Object.keys(STATUS.quoteRequest) as Status[];
@@ -17,12 +17,15 @@ export default function AdminDispatchPage() {
   const page = parsePageParam(params.get('page'));
   const load = useCallback((signal: AbortSignal) => listDispatchBoard({ status, categoryId, page }, signal), [status, categoryId, page]);
   const { resource, reload } = useLoad(load);
+  const loadCategories = useCallback((signal: AbortSignal) => listCategories(signal), []);
+  const { resource: categories, reload: reloadCategories } = useLoad(loadCategories);
   return <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
     <PageHeader title="Bảng điều phối đơn" description="Theo dõi yêu cầu và tiến độ phân bổ. Bảng chỉ đọc." />
     <div className="grid gap-4 sm:grid-cols-2">
       <FormField label="Trạng thái"><Select value={status ?? ''} onChange={(event) => { const next = new URLSearchParams(params); if (event.target.value) next.set('status', event.target.value); else next.delete('status'); next.delete('page'); setParams(next); }}><option value="">Tất cả</option>{statuses.filter((item) => item !== 'DRAFT').map((item) => <option key={item} value={item}>{STATUS.quoteRequest[item].label}</option>)}</Select></FormField>
-      <FormField label="Mã danh mục"><input className="h-11 w-full rounded-control border border-line px-3" value={categoryId ?? ''} placeholder="UUID danh mục" onChange={(event) => { const next = new URLSearchParams(params); if (event.target.value) next.set('categoryId', event.target.value); else next.delete('categoryId'); next.delete('page'); setParams(next); }} /></FormField>
+      <FormField label="Danh mục"><Select value={categoryId ?? ''} disabled={categories.status !== 'ready'} onChange={(event) => { const next = new URLSearchParams(params); if (event.target.value) next.set('categoryId', event.target.value); else next.delete('categoryId'); next.delete('page'); setParams(next); }}><option value="">Tất cả danh mục</option>{categories.status === 'ready' && categories.data.items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></FormField>
     </div>
+    {categories.status === 'error' && <ErrorBanner error={categories.error} onRetry={reloadCategories} />}
     {resource.status === 'loading' && <SkeletonGrid count={4} />}
     {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
     {resource.status === 'ready' && (resource.data.items.length ? <>
