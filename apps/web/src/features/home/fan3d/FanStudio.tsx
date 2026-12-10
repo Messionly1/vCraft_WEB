@@ -117,10 +117,15 @@ function DesignPanel({
   design,
   onChange,
   onRequest,
+  sceneReady,
+  saveFailed,
 }: {
   design: FanDesign;
   onChange: (design: FanDesign) => void;
   onRequest: () => void;
+  /** False when WebGL failed or the scene is not up yet: there is no picture to send. */
+  sceneReady: boolean;
+  saveFailed: boolean;
 }) {
   const { status, user } = useAuth();
   const allowed = canRequestQuoteFromProduct(status, user?.role ?? null);
@@ -193,11 +198,20 @@ function DesignPanel({
       </label>
       {allowed ? (
         <div className="grid gap-1">
-          <Button type="button" onClick={onRequest} className="justify-self-start">
+          <Button
+            type="button"
+            onClick={onRequest}
+            disabled={!sceneReady}
+            className="justify-self-start"
+          >
             Yêu cầu báo giá theo mẫu này
           </Button>
-          <p className="text-sm text-ink-muted">
-            Ảnh mẫu và mô tả được điền sẵn vào form. Cần tài khoản người mua sỉ.
+          <p className="text-sm text-ink-muted" role={saveFailed ? 'alert' : undefined}>
+            {saveFailed
+              ? 'Trình duyệt không lưu được mẫu (bộ nhớ phiên đầy hoặc bị chặn). Bạn vẫn có thể tạo yêu cầu và tự mô tả mẫu.'
+              : sceneReady
+                ? 'Ảnh mẫu và mô tả được điền sẵn vào form. Cần tài khoản người mua sỉ.'
+                : 'Cần mô hình 3D hiển thị được để chụp ảnh mẫu.'}
           </p>
         </div>
       ) : (
@@ -313,10 +327,14 @@ export default function FanStudio() {
     scene.current?.setDesign(next, repaint);
   };
 
+  const [saveFailed, setSaveFailed] = useState(false);
   const requestQuote = () => {
     const s = scene.current;
-    if (!s) return;
-    saveDraft({ summary: designSummary(design), image: s.snapshot() });
+    if (!s || failed) return;
+    if (!saveDraft({ summary: designSummary(design), image: s.snapshot() })) {
+      setSaveFailed(true);
+      return;
+    }
     navigate('/mua-si/yeu-cau/moi?mau=thiet-ke');
   };
 
@@ -408,7 +426,13 @@ export default function FanStudio() {
             </p>
           </>
         ) : (
-          <DesignPanel design={design} onChange={changeDesign} onRequest={requestQuote} />
+          <DesignPanel
+            design={design}
+            onChange={changeDesign}
+            onRequest={requestQuote}
+            sceneReady={ready && !failed}
+            saveFailed={saveFailed}
+          />
         )}
       </div>
 
