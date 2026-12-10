@@ -14,7 +14,6 @@ import {
   PageHeader,
   Skeleton,
   SkeletonText,
-  StatusBadge,
   cn,
 } from '../../shared/ui';
 import { Loupe } from '../../shared/ui/Loupe';
@@ -22,6 +21,14 @@ import { getProduct, productKey } from './api';
 import { SizePreview } from './size/SizePreview';
 import { parseLengthCm } from './size/size';
 import { canRequestQuoteFromProduct } from './productQuoteAction';
+import { sampleFromProduct } from '../../shared/lib/sampleBook';
+import { SampleBookDock, SampleButton } from './wall/SampleBook';
+import { BatchTags } from './detail/BatchTags';
+import { FanOpening } from './detail/FanOpening';
+import { SameWorkshop } from './detail/SameWorkshop';
+import { ShowroomSeal } from './detail/ShowroomSeal';
+import { WholesaleEstimator } from './detail/WholesaleEstimator';
+import './detail/detail.css';
 
 const catalogPath = '/san-pham';
 const detailColumns = 'grid min-w-0 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]';
@@ -36,16 +43,18 @@ function ProductGallery({
   return (
     <div className="grid min-w-0 content-start gap-3">
       <div style={mediaStyle(mediaName('product', id))}>
-        <Loupe image={images[activeIndex]}>
-          <ImageFrame
-            image={images[activeIndex]}
-            variant="medium"
-            alt={name}
-            ratio="4/3"
-            priority={activeIndex === 0}
-            className="rounded-card"
-          />
-        </Loupe>
+        <FanOpening playKey={activeIndex}>
+          <Loupe image={images[activeIndex]}>
+            <ImageFrame
+              image={images[activeIndex]}
+              variant="medium"
+              alt={name}
+              ratio="4/3"
+              priority={activeIndex === 0}
+              className="rounded-card"
+            />
+          </Loupe>
+        </FanOpening>
       </div>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Ảnh sản phẩm">
@@ -89,8 +98,9 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
       <PageHeader title={name} className="pb-0" />
       <div className={detailColumns}>
         <ProductGallery id={product.id} images={product.images} name={name} />
-        <Card padded className="grid min-w-0 content-start gap-4 break-words">
-          <p className="text-ink-muted">{category.name}</p>
+        <Card padded className="vc-detail-info grid min-w-0 content-start gap-4 break-words">
+          <ShowroomSeal name={showroom.name} className="vc-detail-seal" />
+          <p className="pr-20 text-ink-muted">{category.name}</p>
           <div>
             <p className="text-sm text-ink-muted">Giá tham khảo</p>
             <p className="text-2xl font-semibold text-brand-dark">
@@ -129,37 +139,27 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
             )}
           </div>
           {/* Truyền sản phẩm mẫu sang form tạo yêu cầu (trường referenceProductId của API RFQ). */}
-          {canRequestQuoteFromProduct(authStatus, user?.role ?? null) && (
-            <ButtonLink
-              to={`/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`}
-              className="justify-self-start text-center"
-            >
-              Yêu cầu báo giá theo mẫu này
-            </ButtonLink>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {canRequestQuoteFromProduct(authStatus, user?.role ?? null) && (
+              <ButtonLink
+                to={`/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`}
+                className="text-center"
+              >
+                Yêu cầu báo giá theo mẫu này
+              </ButtonLink>
+            )}
+            <SampleButton sample={sampleFromProduct(product)} />
+          </div>
         </Card>
       </div>
-      {recentBatches.length > 0 && (
-        <Card as="section" padded>
-          <h2 className="text-xl font-semibold">Lô gần đây</h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {recentBatches.map((batch) => (
-              <li key={batch.code}>
-                <Link
-                  to={`/lo/${encodeURIComponent(batch.code)}`}
-                  className="flex min-h-touch flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-paper-edge p-2 hover:bg-brand-50 motion-safe:transition-colors motion-safe:duration-fast"
-                >
-                  <span className="grid min-w-0 gap-1 break-words">
-                    <span className="font-medium">{batch.productName}</span>
-                    <span className="text-sm text-brand underline">{batch.code}</span>
-                  </span>
-                  <StatusBadge kind="batch" status={batch.status} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <WholesaleEstimator
+        productId={product.id}
+        name={name}
+        price={product.referencePrice}
+        canQuote={canRequestQuoteFromProduct(authStatus, user?.role ?? null)}
+      />
+      <BatchTags batches={recentBatches} />
+      <SameWorkshop product={product} />
     </>
   );
 }
@@ -240,6 +240,7 @@ export default function PublicProductDetailPage() {
         </>
       )}
       {resource.status === 'ready' && <ProductDetail key={productId} product={resource.data} />}
+      <SampleBookDock />
     </section>
   );
 }
