@@ -16,6 +16,16 @@ import {
   tourMinutes,
 } from './tour';
 import { openStatus, VillageMap, type Pin } from './VillageMap';
+import { passport, usePassport } from './village/passport';
+import type { PostcardData } from './village/postcard';
+import { atVnMinutes, formatClock, skyAt, vnMinutes } from './village/timeOfDay';
+import {
+  PassportPanel,
+  PostcardDialog,
+  SealInkFilter,
+  SkyDial,
+  StopPostcard,
+} from './village/VillageParts';
 
 function loadConfig(signal: AbortSignal) {
   return apiFetch<Schemas['MapConfig']>('/map/config', { signal });
@@ -28,6 +38,12 @@ function loadWorkshops(signal: AbortSignal) {
 
 /** How long a guided walk stays on each workshop before moving on. */
 const STOP_MS = 5200;
+/** When the walker reaches a stop, roughly (the leg animation is 1.2 … 3.2 s). */
+const ARRIVE_MS = 1500;
+/** The time-lapse "Tua một ngày": from 05:00 to 22:00, 10 minutes a tick. */
+const LAPSE_FROM = 300;
+const LAPSE_TO = 1320;
+const LAPSE_TICK_MS = 90;
 
 function Toggle({
   on,
@@ -76,21 +92,47 @@ export default function VillageMapPage() {
   const [stop, setStop] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const cards = useRef(new Map<string, HTMLLIElement>());
+  /** Minutes past midnight (Vietnam) to preview the village at; null = live. */
+  const [previewMin, setPreviewMin] = useState<number | null>(null);
+  const [lapsing, setLapsing] = useState(false);
+  const stamps = usePassport();
+  const [freshId, setFreshId] = useState<string>();
+  const [postcard, setPostcard] = useState<PostcardData>();
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
 
+  const shownMin = previewMin ?? vnMinutes(now);
+  const viewNow = useMemo(
+    () => (previewMin === null ? now : atVnMinutes(now, previewMin)),
+    [now, previewMin],
+  );
+  const sky = skyAt(shownMin);
+
+  // Time-lapse: run the clock through one day, so the lanterns come on one by one.
+  useEffect(() => {
+    if (!lapsing) return;
+    const timer = window.setInterval(() => {
+      setPreviewMin((m) => {
+        const next = (m === null || m >= LAPSE_TO ? LAPSE_FROM : m) + 10;
+        if (next >= LAPSE_TO) setLapsing(false);
+        return Math.min(next, LAPSE_TO);
+      });
+    }, LAPSE_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [lapsing]);
+
   const all = useMemo(
     () =>
       workshops.resource.status === 'ready'
         ? workshops.resource.data.items.map((pin) => ({
             ...pin,
-            isOpenNow: isOpenNow(pin.openingHours, now),
+            isOpenNow: isOpenNow(pin.openingHours, viewNow),
           }))
         : [],
-    [workshops.resource, now],
+    [workshops.resource, viewNow],
   );
   const pins = all.filter(
     (pin) =>
@@ -128,6 +170,48 @@ export default function VillageMapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- driven by the stop and play state
   }, [stop, playing, current?.showroomId]);
 
+  // On arrival, stamp the passport; after the last stop, hand over the postcard.
+  useEffect(() => {
+    if (!current) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const last = stop === route.length - 1;
+    let ending = 0;
+    const timer = window.setTimeout(
+      () => {
+        if (
+          passport.stamp({
+            showroomId: current.showroomId,
+            name: current.name,
+            at: new Date().toISOString(),
+          })
+        )
+          setFreshId(current.showroomId);
+        if (last && playing) ending = window.setTimeout(openPostcard, 1400);
+      },
+      reduced || stop === 0 ? 300 : ARRIVE_MS,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(ending);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per stop reached
+  }, [stop, current?.showroomId]);
+
+  function openPostcard() {
+    const byId = new Map(all.map((pin) => [pin.showroomId, pin]));
+    const list = passport.read();
+    const stops = list.flatMap((s) => {
+      const pin = byId.get(s.showroomId);
+      return pin ? [{ name: pin.name, latitude: pin.latitude, longitude: pin.longitude }] : [];
+    });
+    setPostcard({
+      stops,
+      stamps: list,
+      distance: formatDistance(tourLength(stops)),
+      date: new Date(),
+    });
+  }
+
   function clearFilters() {
     setOpenOnly(false);
     setVisitorsOnly(false);
@@ -141,7 +225,7 @@ export default function VillageMapPage() {
   }
 
   const leg = current && stop > 0 ? distanceM(route[stop - 1]!, current) : 0;
-  const clock = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const clock = formatClock(shownMin);
 
   return (
     <section className="mx-auto grid max-w-[84rem] gap-5 px-4 py-6 sm:px-6 sm:py-8">
@@ -162,13 +246,24 @@ export default function VillageMapPage() {
           <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-card border border-paper-edge bg-paper-light px-4 py-3 text-sm shadow-card lg:self-end">
             <span className="inline-flex items-center gap-2 font-semibold text-ink">
               <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
+                <span
+                  className={cn(
+                    'absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping',
+                    previewMin === null ? 'bg-success' : 'bg-brand',
+                  )}
+                />
+                <span
+                  className={cn(
+                    'relative inline-flex h-2.5 w-2.5 rounded-full',
+                    previewMin === null ? 'bg-success' : 'bg-brand',
+                  )}
+                />
               </span>
-              Bây giờ {clock}
+              {previewMin === null ? `Bây giờ ${clock}` : `Xem thử lúc ${clock}`}
             </span>
             <span className="text-ink-muted">
-              {openCount}/{all.length} xưởng đang mở · {visitorCount} xưởng đón khách
+              {openCount}/{all.length} xưởng {previewMin === null ? 'đang mở' : 'mở lúc đó'} ·{' '}
+              {visitorCount} xưởng đón khách
             </span>
           </p>
         )}
@@ -326,6 +421,15 @@ export default function VillageMapPage() {
             </div>
           )}
 
+          {all.length > 0 && (
+            <PassportPanel
+              workshops={centre ? planTour(all, centre) : all}
+              stamps={stamps}
+              freshId={freshId}
+              onPostcard={openPostcard}
+            />
+          )}
+
           {workshops.resource.status === 'loading' && (
             <>
               <Skeleton className="h-24" />
@@ -394,7 +498,7 @@ export default function VillageMapPage() {
                           >
                             {openStatus(pin.isOpenNow)}
                           </span>
-                          {todayHoursLabel(pin.openingHours, now)}
+                          {todayHoursLabel(pin.openingHours, viewNow)}
                         </span>
                         <span className="flex flex-wrap items-center gap-x-3">
                           {pin.acceptsVisitors && (
@@ -415,23 +519,62 @@ export default function VillageMapPage() {
             ))}
         </aside>
 
-        <div className="order-1 lg:order-2">
+        <div className="order-1 grid content-start gap-3 lg:order-2">
+          {workshops.resource.status === 'ready' && (
+            <SkyDial
+              minutes={shownMin}
+              preview={previewMin !== null}
+              sky={sky}
+              openCount={openCount}
+              total={all.length}
+              lapsing={lapsing}
+              onChange={(m) => {
+                setLapsing(false);
+                setPreviewMin(m);
+              }}
+              onLive={() => {
+                setLapsing(false);
+                setPreviewMin(null);
+              }}
+              onLapse={() => {
+                if (!lapsing && (previewMin === null || previewMin >= LAPSE_TO))
+                  setPreviewMin(LAPSE_FROM);
+                setLapsing(!lapsing);
+              }}
+            />
+          )}
           {config.resource.status === 'loading' && <Skeleton className="h-[62vh] lg:h-[72vh]" />}
           {config.resource.status === 'ready' && (
-            <VillageMap
-              config={config.resource.data}
-              route={route}
-              now={now}
-              activeId={current?.showroomId ?? hoverId ?? focus?.showroomId}
-              focus={focus}
-              touring={touring}
-              showRoute={route.length > 1}
-              onSelect={(pin) => setHoverId(pin.showroomId)}
-              onTileError={() => setTileFailed(true)}
-            />
+            <div className="relative">
+              <VillageMap
+                config={config.resource.data}
+                route={route}
+                now={viewNow}
+                sky={sky}
+                walkStop={stop}
+                activeId={current?.showroomId ?? hoverId ?? focus?.showroomId}
+                focus={focus}
+                touring={touring}
+                showRoute={route.length > 1}
+                onSelect={(pin) => setHoverId(pin.showroomId)}
+                onTileError={() => setTileFailed(true)}
+              />
+              {current && (
+                <StopPostcard
+                  key={current.showroomId}
+                  pin={current}
+                  index={stop}
+                  total={route.length}
+                  now={viewNow}
+                  stamped={stamps.some((s) => s.showroomId === current.showroomId)}
+                />
+              )}
+            </div>
           )}
         </div>
       </div>
+      <SealInkFilter />
+      <PostcardDialog data={postcard} onClose={() => setPostcard(undefined)} />
     </section>
   );
 }

@@ -1,0 +1,342 @@
+/* Bản đồ làng theo giờ, người đi bộ, hộ chiếu con dấu (TASK-MAP-01). */
+
+/* ---------- Trời theo giờ ---------- */
+/* Lives in its own Leaflet pane (above tiles, under pins) and is huge, so panning never shows an edge. */
+.vc-sky-tint {
+  position: absolute;
+  left: -20000px;
+  top: -20000px;
+  width: 40000px;
+  height: 40000px;
+  background:
+    linear-gradient(
+      rgb(255 128 48 / calc(var(--glow, 0) * 0.2)),
+      rgb(255 128 48 / calc(var(--glow, 0) * 0.2))
+    ),
+    rgb(18 30 84 / calc(var(--night, 0) * 0.5));
+  mix-blend-mode: multiply;
+  transition: background 0.6s ease;
+}
+.vc-village-map .vc-map-vignette {
+  transition: background 0.6s ease;
+}
+.vc-village-map.is-lit .vc-map-vignette {
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(14 20 48 / 0.5) 100%);
+}
+
+/* Lanterns: open workshops light up after dark; closed ones fade into the night. */
+.vc-lantern {
+  position: absolute;
+  left: -2px;
+  top: -10px;
+  width: 16px;
+  height: 24px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+  pointer-events: none;
+}
+.vc-lantern::before {
+  /* the warm pool of light around the workshop */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 196 92 / 0.6),
+    rgb(255 150 60 / 0.18) 45%,
+    transparent 70%
+  );
+  z-index: -1;
+}
+.vc-lantern svg {
+  display: block;
+  transform-origin: 50% 0;
+}
+.vc-village-map.is-lit .vc-pin.is-open .vc-lantern {
+  opacity: 1;
+  transform: none;
+}
+.vc-village-map.is-lit .vc-pin.is-open .vc-lantern svg {
+  animation: vc-lantern-sway 2.6s ease-in-out infinite alternate;
+}
+.vc-village-map.is-lit .vc-pin.is-open .vc-lantern::before {
+  animation: vc-lantern-flicker 1.9s ease-in-out infinite alternate;
+}
+.vc-village-map.is-lit .vc-pin:not(.is-open) {
+  opacity: 0.7;
+}
+.vc-village-map.is-lit .vc-pin-pulse {
+  background: rgb(255 196 92 / 0.8);
+}
+@keyframes vc-lantern-sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+@keyframes vc-lantern-flicker {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.94);
+  }
+  40% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- Thanh giờ ---------- */
+.vc-sky-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+.vc-sky-range::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #1d2647 0%,
+    #26315c 19%,
+    #c97b6b 23.5%,
+    #f3d9a4 28%,
+    #fbf3dc 45%,
+    #fbf3dc 66%,
+    #f2b45a 72%,
+    #c4532f 76%,
+    #33305e 81%,
+    #1d2647 100%
+  );
+  box-shadow: inset 0 0 0 1px rgb(43 33 24 / 0.15);
+}
+.vc-sky-range::-moz-range-track {
+  height: 14px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #1d2647 0%,
+    #26315c 19%,
+    #c97b6b 23.5%,
+    #f3d9a4 28%,
+    #fbf3dc 45%,
+    #fbf3dc 66%,
+    #f2b45a 72%,
+    #c4532f 76%,
+    #33305e 81%,
+    #1d2647 100%
+  );
+}
+.vc-sky-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 3px solid #fcf9f2;
+  background: #2b2118;
+  box-shadow: 0 2px 6px rgb(43 33 24 / 0.4);
+}
+.vc-sky-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid #fcf9f2;
+  background: #2b2118;
+}
+.vc-sky-range:focus-visible {
+  outline: 2px solid #b3261e;
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+/* Sun or moon riding above the thumb. */
+.vc-sky-body {
+  position: absolute;
+  top: -6px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: background 0.4s ease;
+}
+.vc-sky-body.is-sun {
+  background: radial-gradient(circle at 40% 40%, #ffe9a8, #f2a93b);
+  box-shadow: 0 0 calc(6px + var(--glow, 0) * 12px) rgb(242 169 59 / 0.8);
+}
+.vc-sky-body.is-moon {
+  background: radial-gradient(circle at 65% 35%, transparent 42%, #f4ecd8 44%);
+  filter: drop-shadow(0 0 4px rgb(244 236 216 / 0.8));
+}
+
+/* ---------- Con dấu ---------- */
+.vc-seal {
+  display: inline-block;
+  transform: rotate(var(--tilt, 0deg));
+  mix-blend-mode: multiply;
+}
+.vc-seal.is-fresh {
+  animation: vc-seal-press 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes vc-seal-press {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--tilt, 0deg)) scale(2.2) translateY(-10px);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(var(--tilt, 0deg)) scale(0.9);
+  }
+  100% {
+    transform: rotate(var(--tilt, 0deg)) scale(1);
+  }
+}
+
+/* ---------- Bưu thiếp điểm dừng ---------- */
+.vc-stop-card {
+  transform: rotate(-2deg);
+  border: 1px solid rgb(211 172 114 / 0.7);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #b3261e 0 6px,
+    transparent 6px 12px,
+    #1f4e79 12px 18px,
+    transparent 18px 24px
+  );
+  background-size: 100% 5px;
+  background-repeat: no-repeat;
+  background-position: bottom;
+  animation: vc-card-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes vc-card-drop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(6deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+}
+
+/* ---------- Hộ chiếu ---------- */
+.vc-passport {
+  background:
+    linear-gradient(90deg, rgb(168 115 58 / 0.12) 0 6px, transparent 6px),
+    radial-gradient(ellipse at top left, #fbf4e4, #f2e6cc);
+}
+
+/* ---------- Người đi bộ và dấu chân ---------- */
+.vc-walker-icon,
+.vc-step-icon {
+  background: none;
+  border: 0;
+}
+.vc-walker {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 44px;
+  filter: drop-shadow(0 2px 2px rgb(43 33 24 / 0.35));
+}
+.vc-walker-shadow {
+  position: absolute;
+  left: 7px;
+  bottom: 0;
+  width: 20px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(43 33 24 / 0.3);
+}
+.vc-walker-face {
+  display: block;
+}
+.vc-walker.is-west .vc-walker-face {
+  transform: scaleX(-1);
+}
+.vc-walker svg {
+  display: block;
+}
+.vc-walker.is-walking svg {
+  animation: vc-walker-bob 0.32s ease-in-out infinite alternate;
+}
+.vc-walker.is-walking .vc-leg-a {
+  animation: vc-leg 0.32s ease-in-out infinite alternate;
+  transform-origin: -2px -6px;
+}
+.vc-walker.is-walking .vc-leg-b {
+  animation: vc-leg 0.32s ease-in-out infinite alternate-reverse;
+  transform-origin: 2px -6px;
+}
+@keyframes vc-walker-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes vc-leg {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+.vc-step {
+  display: block;
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 45% 45%;
+  background: rgb(110 70 34 / 0.7);
+  box-shadow: 0 0 0 1px rgb(252 249 242 / 0.6);
+  animation: vc-step-in 0.3s ease-out both;
+}
+.vc-village-map.is-lit .vc-step {
+  background: rgb(252 249 242 / 0.6);
+}
+@keyframes vc-step-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Hộp bưu thiếp ---------- */
+.vc-postcard-dialog::backdrop {
+  background: rgb(43 33 24 / 0.6);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-lantern,
+  .vc-lantern svg,
+  .vc-lantern::before,
+  .vc-seal.is-fresh,
+  .vc-stop-card,
+  .vc-walker svg,
+  .vc-walker .vc-leg-a,
+  .vc-walker .vc-leg-b,
+  .vc-step {
+    animation: none !important;
+    transition: none;
+  }
+}
