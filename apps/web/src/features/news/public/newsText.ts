@@ -65,3 +65,11 @@ export function issueDate(now = new Date()): string {
     year: 'numeric',
   }).format(now);
 }
+
+/** The API cuts excerpts at 160 characters, often mid-word: end them on a word and an ellipsis. */
+export function excerptText(excerpt: string, max = 160): string {
+  const text = excerpt.trim();
+  if (text.length < max - 5 || /[.!?…]$/.test(text)) return text;
+  const cut = text.slice(0, text.lastIndexOf(' ')).replace(/[\s,;:–-]+$/u, '');
+  return `${cut || text}…`;
+}

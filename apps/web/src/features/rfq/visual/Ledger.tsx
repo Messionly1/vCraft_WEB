@@ -22,7 +22,7 @@ export function Ledger({ title, lines, className }: { title: string; lines: Ledg
         {lines.map((line) => (
           <div
             key={line.label}
-            className="relative grid gap-1 py-3 pl-12 pr-4 focus-within:bg-brand-50/60 hover:bg-brand-50/60"
+            className="relative grid gap-2 py-4 pl-12 pr-4 focus-within:bg-brand-50/60 hover:bg-brand-50/60"
           >
             <dt className="text-sm text-ink-muted">
               <Link to={line.to} className="after:absolute after:inset-0 hover:text-brand-dark">

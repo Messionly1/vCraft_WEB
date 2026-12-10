@@ -10,18 +10,16 @@ export function RequestCard({ item }: { item: Schemas['QuoteRequestSummary'] }) 
   return (
     <Card as="li" interactive className="h-full min-w-0">
       <CardBody className="h-full gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <Link
-            to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
-            className="min-w-0 flex-1 break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
-          >
-            {item.title}
-          </Link>
-          <div className="flex items-center gap-1">
-            <RequestStatusFan status={item.status} size="sm" />
-            <StatusBadge kind="quoteRequest" status={item.status} />
-          </div>
+        <div className="flex items-center gap-1">
+          <RequestStatusFan status={item.status} size="sm" />
+          <StatusBadge kind="quoteRequest" status={item.status} />
         </div>
+        <Link
+          to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
+          className="min-w-0 break-words font-display text-lg font-semibold leading-snug text-brand-dark hover:text-accent"
+        >
+          {item.title}
+        </Link>
         <p className="text-sm text-ink-muted">
           {item.category?.name ?? 'Chưa phân loại'} · {formatThousands(item.quantity)} chiếc
         </p>

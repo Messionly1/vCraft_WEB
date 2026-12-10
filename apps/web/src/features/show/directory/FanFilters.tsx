@@ -42,7 +42,12 @@ export function CategoryChips({
   const all = [ALL, ...options];
   const keys = useRadioKeys(all, value, onChange);
   return (
-    <div role="radiogroup" aria-label="Danh mục" className="flex flex-wrap gap-2" onKeyDown={keys.onKeyDown}>
+    <div
+      role="radiogroup"
+      aria-label="Danh mục"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      onKeyDown={keys.onKeyDown}
+    >
       {all.map((option) => {
         const checked = option.id === value;
         return (
@@ -55,7 +60,7 @@ export function CategoryChips({
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(option.id)}
             className={cn(
-              'min-h-touch rounded-pill border px-4 text-sm font-semibold transition-colors duration-fast',
+              'min-h-touch shrink-0 rounded-pill border px-4 text-sm font-semibold transition-colors duration-fast',
               checked
                 ? 'border-accent bg-accent text-paper-light shadow-card'
                 : 'border-paper-edge bg-paper-light text-ink hover:border-brand-light',
@@ -95,12 +100,13 @@ export function StageFan({
   const keys = useRadioKeys(all, value, onChange);
   const [hover, setHover] = useState<string | null>(null);
   const lit = hover ?? value;
-  const half = 70 / Math.max(all.length - 1, 1);
+  // Ribs are the stages only; "Tất cả" papers the whole fan.
+  const half = 70 / Math.max(options.length - 1, 1);
   return (
-    <div className="grid justify-items-center gap-3">
-      <svg viewBox="-112 -112 224 122" className={cn('vc-stage-fan hidden w-full max-w-md sm:block', lit === '' && 'is-all')} aria-hidden="true">
-        {all.map((option, index) => {
-          const angle = ribAngle(index, all.length);
+    <div className="grid items-center gap-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
+      <svg viewBox="-112 -112 224 122" className={cn('vc-stage-fan mx-auto hidden w-full max-w-[14rem] sm:block', lit === '' && 'is-all')} aria-hidden="true">
+        {options.map((option, index) => {
+          const angle = ribAngle(index, options.length);
           const on = option.id === lit;
           const [x0, y0] = polar(angle - half, R);
           const [x1, y1] = polar(angle + half, R);
@@ -109,7 +115,7 @@ export function StageFan({
           const [tx, ty] = polar(angle, R + 6);
           return (
             <g
-              key={option.id || 'all'}
+              key={option.id}
               className={cn('vc-stage-rib', on && 'is-lit', option.id === value && 'is-checked')}
               style={{ ['--angle' as string]: `${angle}deg` }}
               onClick={() => onChange(option.id)}
@@ -130,7 +136,7 @@ export function StageFan({
         role="radiogroup"
         aria-label="Công đoạn"
         onKeyDown={keys.onKeyDown}
-        className="-mx-4 flex max-w-full gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+        className="-mx-4 flex max-w-full gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 lg:justify-start"
       >
         {all.map((option, index) => {
           const checked = option.id === value;

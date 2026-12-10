@@ -73,7 +73,7 @@ function TornFan() {
   return (
     <svg
       ref={ref}
-      viewBox="-130 -132 260 150"
+      viewBox="-130 -132 272 150"
       className="vc-torn-fan w-full max-w-sm"
       aria-hidden="true"
       focusable="false"
@@ -119,7 +119,7 @@ function TornFan() {
       <line x1="2" y1="-66" x2="9" y2="-104" className="vc-torn-rib is-snapped" />
       <circle r="8" fill="#3A2412" stroke="#D3AC72" strokeWidth="2.5" />
       {/* the glue brush waiting beside it */}
-      <g transform="translate(96 4) rotate(-18)">
+      <g transform="translate(122 2) rotate(-14)">
         <g className="vc-torn-brush">
           <rect x="-3" y="-34" width="6" height="30" rx="2" fill="#A8733A" />
           <path d="M-4 -4h8l-1 10q-3 4-6 0Z" fill="#2B2118" />

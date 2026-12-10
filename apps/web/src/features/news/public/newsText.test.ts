@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { issueDate, markRead, readIds, readingTime, splitParagraphs } from './newsText';
+import { excerptText, issueDate, markRead, readIds, readingTime, splitParagraphs } from './newsText';
 
 function memoryStorage(initial?: string) {
   const data = new Map<string, string>(initial === undefined ? [] : [['vcraft.news.read', initial]]);
@@ -54,5 +54,13 @@ describe('read ids', () => {
 describe('issueDate', () => {
   it('uses the Vietnam calendar day', () => {
     expect(issueDate(new Date('2026-12-10T18:30:00Z'))).toBe('11/12/2026');
+  });
+});
+
+describe('excerptText', () => {
+  it('keeps short or finished excerpts and ends cut ones on a whole word', () => {
+    expect(excerptText('Ngắn gọn.')).toBe('Ngắn gọn.');
+    const cut = 'a'.repeat(150) + ' quạt gỗ, tr';
+    expect(excerptText(cut)).toBe('a'.repeat(150) + ' quạt gỗ…');
   });
 });

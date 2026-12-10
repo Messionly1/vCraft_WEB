@@ -160,8 +160,8 @@ export function NewsDetail() {
           </p>
         ))}
         <ScrapbookPhotos images={article.images} title={article.title} />
-        <p aria-hidden="true" className="text-center font-display text-2xl text-brand-light">
-          ❦
+        <p aria-hidden="true" className="text-center text-xl tracking-[0.6em] text-brand-light">
+          • • •
         </p>
       </div>
       <RelatedStories items={related} read={read} />

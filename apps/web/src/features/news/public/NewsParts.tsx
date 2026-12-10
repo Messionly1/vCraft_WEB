@@ -5,7 +5,7 @@ import type { Schemas } from '../../../shared/api/client';
 import { formatDateTimeVN } from '../../../shared/lib/format';
 import { cn, ImageFrame, Lightbox, Skeleton, SkeletonText } from '../../../shared/ui';
 import { types } from '../api';
-import { issueDate } from './newsText';
+import { excerptText, issueDate } from './newsText';
 import './news.css';
 
 type Item = Schemas['NewsListItem'];
@@ -21,7 +21,7 @@ export function Masthead() {
       <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-6xl">
         Tin làng Chàng Sơn
       </h1>
-      <div className="vc-masthead-rule mx-auto my-1 w-full max-w-md" />
+      <div className="vc-masthead-rule mx-auto mb-1 mt-3 w-full max-w-md" />
       <p className="flex flex-wrap justify-center gap-x-4 text-xs text-ink-muted sm:text-sm">
         <span>Số ra ngày {issueDate()}</span>
         <span aria-hidden="true">·</span>
@@ -68,7 +68,7 @@ export function LeadStory({ item, read }: { item: Item; read: boolean }) {
             {item.title}
           </Link>
         </h2>
-        <p className="vc-dropcap break-words text-lg leading-relaxed text-ink-muted">{item.excerpt}</p>
+        <p className="vc-dropcap break-words text-lg leading-relaxed text-ink-muted">{excerptText(item.excerpt)}</p>
         <span aria-hidden="true" className="text-sm font-semibold text-brand-dark group-hover:underline">
           Đọc tiếp →
         </span>
@@ -106,7 +106,7 @@ export function StoryCard({
           {item.title}
         </Link>
       </Heading>
-      <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-muted">{item.excerpt}</p>
+      <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-muted">{excerptText(item.excerpt)}</p>
     </article>
   );
 }

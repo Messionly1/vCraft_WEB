@@ -12,7 +12,7 @@
 }
 .vc-gate-door {
   position: absolute;
-  top: 18%;
+  top: 34%;
   bottom: 0;
   width: 50%;
   display: grid;
@@ -32,18 +32,18 @@
 .vc-gate-door.is-left {
   left: 0;
   transform-origin: left center;
-  transform: rotateY(32deg);
+  transform: rotateY(52deg);
 }
 .vc-gate-door.is-right {
   right: 0;
   transform-origin: right center;
-  transform: rotateY(-32deg);
+  transform: rotateY(-52deg);
 }
 .vc-gate:hover .vc-gate-door.is-left {
-  transform: rotateY(40deg);
+  transform: rotateY(60deg);
 }
 .vc-gate:hover .vc-gate-door.is-right {
-  transform: rotateY(-40deg);
+  transform: rotateY(-60deg);
 }
 .vc-gate.is-open .vc-gate-door.is-left {
   transform: rotateY(88deg);
@@ -73,7 +73,7 @@
 .vc-gate-seal {
   position: absolute;
   left: 50%;
-  top: 14%;
+  top: calc(34% - 1.4rem);
   z-index: 1;
   translate: -50% 0;
   padding: 0.35rem 0.9rem;

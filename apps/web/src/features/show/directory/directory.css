@@ -19,6 +19,7 @@
 }
 .vc-stage-fan.is-all .vc-stage-paper {
   fill: #f2e6cf;
+  stroke: #d3ac72;
 }
 .vc-stage-blade {
   stroke: #a8733a;
@@ -110,9 +111,9 @@
 }
 .vc-scroll-path {
   position: absolute;
-  inset: auto 0 1.5rem;
+  inset: auto 0 0.25rem;
   width: 100%;
-  height: 7rem;
+  height: 2.5rem;
   pointer-events: none;
 }
 .vc-scroll-path path {

@@ -95,7 +95,7 @@ export function ScrollPainting({
         <svg aria-hidden="true" className="vc-scroll-path" viewBox="0 0 1000 120" preserveAspectRatio="none">
           <path d="M0 78C80 60 140 100 230 82S380 52 470 76S640 104 730 80S900 56 1000 74" />
         </svg>
-        <ul ref={strip} className="vc-scroll-strip relative flex gap-6 overflow-x-auto px-10 pb-8 pt-14">
+        <ul ref={strip} className="vc-scroll-strip relative flex gap-6 overflow-x-auto px-10 pb-12 pt-14">
           {showrooms.map((showroom, index) => (
             <House
               key={showroom.id}

@@ -34,7 +34,7 @@ export function SealedEnvelopes({
           {Array.from({ length: drawn }, (_, index) => (
             <Envelope
               key={index}
-              className={cn(compact ? 'h-4 w-6' : 'h-6 w-9', index > 0 && (compact ? '-ml-3' : '-ml-4'))}
+              className={cn(compact ? 'h-4 w-6' : 'h-6 w-9', index > 0 && (compact ? '-ml-2' : '-ml-3'))}
             />
           ))}
           {count > MAX_DRAWN && (
