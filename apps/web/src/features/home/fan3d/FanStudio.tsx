@@ -31,6 +31,7 @@ import {
 import { fontsReady, makeCanvas } from './textures';
 import { craftHours, formatHours, totalHours, type Stroke } from './craft';
 import { InkPad, renderStrokes } from './InkPad';
+import './lampRoom.css';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -521,8 +522,12 @@ export default function FanStudio() {
         <div className="relative aspect-[5/4] w-full">
           <div
             aria-hidden="true"
-            className="absolute left-1/2 top-[3%] aspect-square w-[72%] -translate-x-1/2 rounded-full border border-brand-200/70 bg-brand-50"
+            className={cn(
+              'absolute left-1/2 top-[3%] aspect-square w-[72%] -translate-x-1/2 rounded-full border border-brand-200/70 bg-brand-50 transition-opacity duration-700',
+              backlit && 'opacity-0',
+            )}
           />
+          <div aria-hidden="true" className={cn('vc-lamp-room', backlit && 'is-on')} />
           <canvas
             ref={canvas}
             role="img"

@@ -465,8 +465,8 @@ export class FanScene {
 
   private paperGlow() {
     if (!this.backlit) return;
-    this.paper.emissive.set('#ffc979');
-    this.paper.emissiveIntensity = 0.55;
+    this.paper.emissive.set('#ffcf94');
+    this.paper.emissiveIntensity = 0.8;
   }
 
   private setHovered(layer: LayerId | null) {
@@ -575,9 +575,14 @@ export class FanScene {
     this.key.intensity = on ? 0.45 : 2.4;
     this.hemi.intensity = on ? 0.3 : HEMI;
     this.fill.intensity = on ? 0 : FILL;
+    // Light through the paper: it glows warm with its own fibres (emissive map), stays a little
+    // see-through so the ribs behind it read as dark lines, and the floor shadow goes (the lamp
+    // is behind the fan, the stage around it is dark).
     this.paper.transparent = on;
-    this.paper.opacity = on ? 0.8 : 1;
+    this.paper.opacity = on ? 0.82 : 1;
+    this.paper.emissiveMap = on ? this.paperTex : null;
     this.paper.needsUpdate = true;
+    this.floorShadow.visible = !on;
     this.paintHighlight();
     this.render();
   }
