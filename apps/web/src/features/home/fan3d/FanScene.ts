@@ -46,7 +46,7 @@ import {
   writeLeafPositions,
   writeLeafUvs,
 } from './geometry';
-import type { CameraPose, LayerId } from './layers';
+import { BUILT, type CameraPose, type FanBuild, type LayerId } from './layers';
 import { DEFAULT_DESIGN, paperOf, tasselOf, type FanDesign } from './design';
 import { Flock } from './birds';
 import { SWALLOW_SPOTS, drawArt, drawBack, drawPaper, makeCanvas } from './textures';
@@ -105,6 +105,7 @@ export class FanScene {
   private maskCanvas = makeCanvas();
   private maskTex!: CanvasTexture;
   private artProgress = 1;
+  private build: FanBuild = { ...BUILT };
   private birdsPainted = true;
   private birdsArmed = false;
   private flock = new Flock(SWALLOW_SPOTS.length);
@@ -425,6 +426,44 @@ export class FanScene {
     });
   }
 
+  /**
+   * Build the fan layer by layer (QR trace page): ribs grow out of the rivet one after another,
+   * the rivet and tassel pop in, the paper spreads out from the rivet, then the ink runs in.
+   */
+  setBuild(target: FanBuild, animate = true) {
+    const from = { ...this.build };
+    this.tween('build', 0, 1, animate ? 1100 : 0, (v) => {
+      for (const key of Object.keys(target) as (keyof FanBuild)[]) {
+        this.build[key] = from[key] + (target[key] - from[key]) * v;
+      }
+      this.applyBuild();
+    });
+  }
+
+  private applyBuild() {
+    const { ribs, rivet, leaf, art } = this.build;
+    const last = Math.max(1, this.ribs.length - 1);
+    this.ribs.forEach(({ mesh }, i) => {
+      // The first rib starts at once, the last one at 60 %; each takes 40 % of the stage to grow.
+      const grown = MathUtils.clamp((ribs - (i / last) * 0.6) / 0.4, 0, 1);
+      mesh.visible = grown > 0;
+      mesh.scale.y = Math.max(grown, 0.001);
+    });
+    const r = rivet > 0 ? Math.max(0.001, 1 - (1 - rivet) ** 3) : 0.001;
+    this.layers.rivet.visible = rivet > 0;
+    this.layers.rivet.scale.setScalar(r);
+    const l = Math.max(0.001, 1 - (1 - leaf) ** 2);
+    this.layers.leaf.visible = leaf > 0;
+    this.layers.art.visible = leaf > 0 && art > 0;
+    this.layers.leaf.scale.set(l, l, 1);
+    this.layers.art.scale.set(l, l, 1);
+    if (Math.abs(art - this.artProgress) > 0.004 || (art === 1 && this.artProgress !== 1)) {
+      this.paintArt(art);
+    } else {
+      this.render();
+    }
+  }
+
   /** Azimuth of the key light in degrees, -90 (left) … 90 (right). */
   setLight(deg: number) {
     const a = MathUtils.degToRad(deg);
@@ -442,6 +481,13 @@ export class FanScene {
     this.paper.needsUpdate = true;
     this.paintHighlight();
     this.render();
+  }
+
+  /** Off: the fan cannot be dragged and touches scroll the page through it. */
+  setInteractive(on: boolean) {
+    this.controls.enabled = on;
+    this.canvas.style.touchAction = on ? 'none' : 'pan-y';
+    this.canvas.style.cursor = on ? 'grab' : 'default';
   }
 
   setAutoRotate(on: boolean) {

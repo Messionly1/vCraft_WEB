@@ -81,3 +81,13 @@ export const PRESETS: { id: PresetId; label: string; pose: CameraPose; explode: 
 export const SPREAD_MIN = 16;
 export const SPREAD_MAX = 170;
 export const SPREAD_OPEN = 150;
+
+/** How far each layer is built, 0 … 1 (QR trace "Hộ chiếu chiếc quạt"). */
+export interface FanBuild {
+  ribs: number;
+  rivet: number;
+  leaf: number;
+  art: number;
+}
+
+export const BUILT: FanBuild = { ribs: 1, rivet: 1, leaf: 1, art: 1 };
