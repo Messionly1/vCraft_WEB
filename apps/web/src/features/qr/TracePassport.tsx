@@ -10,6 +10,35 @@ import { TraceFan } from './TraceFan';
 
 const FanPassport3D = lazy(() => import('./FanPassport3D'));
 
+// SCR-06 is the page a phone opens after scanning the QR (K2, NFR-01.2): it must not pull the three.js
+// chunk (~160 KB gzip) or start WebGL. The SVG fan is the default; the 3D one only loads on a large
+// screen with a mouse, once the page has finished loading and the browser is idle (ADR-16).
+const WANTS_3D = '(min-width: 1024px) and (pointer: fine)';
+
+function useIdle3D() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function' || !window.matchMedia(WANTS_3D).matches) return;
+    let idle: number | undefined;
+    let timer: number | undefined;
+    const start = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idle = window.requestIdleCallback(() => setReady(true), { timeout: 3000 });
+      } else {
+        timer = window.setTimeout(() => setReady(true), 1500);
+      }
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      window.removeEventListener('load', start);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return ready;
+}
+
 type Milestone = Schemas['Milestone'];
 
 const LAYER_STEPS: { key: keyof FanBuild; label: string }[] = [
@@ -36,6 +65,7 @@ export function TracePassport({
   workshop: string;
 }) {
   const [flat, setFlat] = useState(false);
+  const show3D = useIdle3D();
   const onFail = useCallback(() => setFlat(true), []);
   const reached = reachedOf(progress, milestones.length);
   // Opening the page shows at least the first step, so the fan is never an empty stage.
@@ -55,7 +85,7 @@ export function TracePassport({
     >
       <div className="flex items-center gap-3 px-4 py-2 lg:block lg:p-4">
         <div className="relative flex h-24 w-32 shrink-0 items-center sm:h-28 sm:w-40 lg:aspect-square lg:h-auto lg:w-full">
-          {flat ? (
+          {flat || !show3D ? (
             flatFan
           ) : (
             <Suspense fallback={flatFan}>
@@ -214,7 +244,10 @@ export function TraceSeal({
             </p>
             <p className="mt-1 text-xs text-ink-muted">
               Tính ngay trên máy bạn từ toàn bộ nhật ký phía trên (lô {batchCode}). Chỉ cần một mốc
-              bị sửa hay xóa, chuỗi này sẽ khác. Lưu lại để đối chiếu ở lần quét sau.
+              bị sửa hay xóa, chuỗi này sẽ khác.{' '}
+              {completed
+                ? 'Lưu lại để đối chiếu ở lần quét sau.'
+                : 'Lô còn đang sản xuất nên khi xưởng ghi thêm mốc mới, chuỗi cũng đổi; đó không phải dữ liệu bị sửa.'}
             </p>
           </div>
         )}
