@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { bookSummary, sampleBook } from '../../shared/lib/sampleBook';
+import { parseQuantityParam } from '../../shared/lib/quoteQuantity';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatThousands } from '../../shared/lib/format';
 import {
@@ -163,7 +164,13 @@ function RequestForm({
       (!request && searchParams.get('mau') === 'so-mau' && sampleBook.all().length > 0
         ? bookSummary(sampleBook.all(), window.location.origin)
         : undefined);
-    return prefill && !state.description ? { ...state, description: prefill } : state;
+    // A quantity picked on the product page's wholesale estimator (?soLuong=).
+    const quantity = request ? null : parseQuantityParam(searchParams.get('soLuong'));
+    const withQuantity =
+      quantity && !state.quantity ? { ...state, quantity: String(quantity) } : state;
+    return prefill && !withQuantity.description
+      ? { ...withQuantity, description: prefill }
+      : withQuantity;
   });
   const existingFiles = request?.attachments ?? [];
   const fixedAttachmentIds = existingFiles.filter(({ image }) => !image).map(({ id }) => id);
