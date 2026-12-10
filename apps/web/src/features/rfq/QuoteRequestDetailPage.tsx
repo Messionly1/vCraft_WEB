@@ -73,7 +73,15 @@ function RequestDetail({
   const [error, setError] = useState<unknown>();
 
   async function remove() {
-    if (pending || !await askConfirm({ message: `Xóa bản nháp “${request.title}”?`, confirmLabel: 'Xóa', tone: 'danger' })) return;
+    if (
+      pending ||
+      !(await askConfirm({
+        message: `Xóa bản nháp “${request.title}”?`,
+        confirmLabel: 'Xóa',
+        tone: 'danger',
+      }))
+    )
+      return;
     setPending(true);
     setError(undefined);
     try {
@@ -104,7 +112,11 @@ function RequestDetail({
             {request.bidDeadline && request.isAcceptingBids && (
               <div className="grid gap-2">
                 <p className="text-sm text-ink-muted">Thời gian còn nhận báo giá</p>
-                <IncenseCountdown bidDeadline={request.bidDeadline} postedAt={request.postedAt} className="pl-4" />
+                <IncenseCountdown
+                  bidDeadline={request.bidDeadline}
+                  postedAt={request.postedAt}
+                  className="pl-4"
+                />
               </div>
             )}
             <SealedEnvelopes count={request.bidCount} />
@@ -252,10 +264,15 @@ export default function QuoteRequestDetailPage() {
   const { resource, reload } = useLoad(load);
   return (
     <section className="mx-auto grid w-full max-w-5xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader
-        breadcrumbs={[{ label: 'Sàn yêu cầu', to: '/san-yeu-cau' }]}
-        title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'}
-      />
+      <ButtonLink
+        variant="secondary"
+        className="w-fit"
+        to="/san-yeu-cau"
+        icon={<span aria-hidden="true">←</span>}
+      >
+        Sàn yêu cầu
+      </ButtonLink>
+      <PageHeader title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'} />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && <RequestDetail request={resource.data} reload={reload} />}
