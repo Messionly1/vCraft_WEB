@@ -72,6 +72,9 @@ const VARIANT_EDGE = { thumb: 300, medium: 800, large: 1600 } as const;
 // Không phóng ảnh: bản nào thiếu điểm ảnh so với khung (kể cả 10-15 %) là nhìn thấy mờ ở ảnh có chữ,
 // hoa văn nhỏ. Thà tải bản lớn hơn.
 const UPSCALE_TOLERANCE = 1;
+// Màn DPR 3 (iPhone) nhân khung lên 3 lần thì thẻ 1 cột 358 px cần ~1.074 px, tức bản large 1.600 px
+// cho mọi thẻ qua 4G (NFR-02.4). Từ 1,5x trở lên mắt khó thấy khác biệt, nên giới hạn ở đó.
+export const MAX_PIXEL_RATIO = 1.5;
 
 type Size = { width: number; height: number };
 
@@ -97,7 +100,7 @@ export function sharpVariant(
   image: Partial<Size>,
   pixelRatio: number,
 ): 'thumb' | 'medium' | 'large' {
-  const ratio = (pixelRatio || 1) / UPSCALE_TOLERANCE;
+  const ratio = Math.min(pixelRatio || 1, MAX_PIXEL_RATIO) / UPSCALE_TOLERANCE;
   const order = ['thumb', 'medium', 'large'] as const;
   for (const candidate of order.slice(order.indexOf(variant))) {
     const size = variantSize(candidate, image);
