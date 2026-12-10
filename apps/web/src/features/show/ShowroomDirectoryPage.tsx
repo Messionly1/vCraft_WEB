@@ -18,7 +18,7 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { getShowroom, listCategories, listProcessStages, listShowrooms, showroomKey } from './api';
-import { CategoryChips, StageFan } from './directory/FanFilters';
+import { CategoryChips, StageBamboo } from './directory/DirectoryFilters';
 import { OpenFlame } from './directory/OpenFlame';
 import { pinsForCards } from './directory/directoryLogic';
 import { ScrollPainting } from './directory/ScrollPainting';
@@ -263,7 +263,7 @@ export default function ShowroomDirectoryPage() {
           </div>
           <div className="grid gap-2">
             <p className="text-sm font-semibold text-brand-dark">Công đoạn</p>
-            <StageFan
+            <StageBamboo
               options={filters.result.data.stages}
               value={validStage ? stageId : undefined}
               onChange={(value) => filterBy('stageId', value)}

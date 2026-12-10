@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pinsForCards, radioKey, ribAngle, type Pin } from './directoryLogic';
+import { pinsForCards, radioKey, type Pin } from './directoryLogic';
 
 const pin = (showroomId: string) => ({ showroomId, name: showroomId }) as Pin;
 
@@ -30,11 +30,3 @@ describe('radioKey', () => {
   });
 });
 
-describe('ribAngle', () => {
-  it('spreads ribs evenly and symmetrically', () => {
-    expect(ribAngle(0, 5)).toBe(-70);
-    expect(ribAngle(2, 5)).toBe(0);
-    expect(ribAngle(4, 5)).toBe(70);
-    expect(ribAngle(0, 1)).toBe(0);
-  });
-});

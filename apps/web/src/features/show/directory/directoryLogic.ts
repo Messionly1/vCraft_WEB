@@ -36,8 +36,3 @@ export function radioKey(key: string, index: number, count: number): number | nu
   }
 }
 
-/** Angle (degrees, 0 = up) of rib `index` of `count` across a fan of `spread` degrees. */
-export function ribAngle(index: number, count: number, spread = 140): number {
-  if (count <= 1) return 0;
-  return -spread / 2 + (index * spread) / (count - 1);
-}
