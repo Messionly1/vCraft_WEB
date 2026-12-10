@@ -6,6 +6,12 @@ const portrait = { width: 1200, height: 1600 };
 const card = (width: number, height = width) => ({ width, height });
 
 describe('sharpVariant', () => {
+  it('caps the pixel ratio so DPR 3 phones do not load the large variant (NFR-02.4)', () => {
+    // iPhone, one-column card about 358 px: 358 × 3 would exceed medium and pull 1.600 px.
+    expect(sharpVariant('thumb', card(358), landscape, 3)).toBe('medium');
+    expect(sharpVariant('thumb', card(358, 268), landscape, 3)).toBe('medium');
+  });
+
   it('keeps the thumbnail while it covers the card (NFR-02.4)', () => {
     expect(sharpVariant('thumb', card(296, 222), landscape, 1)).toBe('thumb');
   });
