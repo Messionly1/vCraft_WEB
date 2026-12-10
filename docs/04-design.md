@@ -10,12 +10,12 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.10 |
+| Phiên bản | 1.11 |
 | Ngày phát hành | 10/12/2026 |
 | Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
-| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.4.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
+| Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.5.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
 **Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
@@ -41,6 +41,7 @@
 | 1.8 | 29/11/2026 | Huy | §12: ghi rõ ngoại lệ reseed `StatusHistory` chỉ cho fixture RFQ-12 ở database demo/test; AuditLog và trigger bất biến được giữ. Không đổi hợp đồng |
 | 1.9 | 03/12/2026 | Huy | §12.1: làm rõ profile perf gồm số lượng trong bảng cộng các xưởng thật; không đổi hợp đồng |
 | 1.10 | 10/12/2026 | Trí | Thêm ADR-16 (three.js cho khối "Cấu tạo chiếc quạt" ở trang chủ, và bản 3D tùy chọn trên máy tính ở SCR-06; PR #133). Thư viện lớn ngoài stack đã chốt nên cần cả nhóm duyệt: Thắng và Huy đã duyệt trong review PR #133. Không đổi hợp đồng |
+| 1.11 | 10/12/2026 | Huy | Bổ sung hợp đồng 1.5.0: `cancelQuoteRequest` khai báo `ERR-RFQ-06` cho trạng thái ngoài Sent / Bidding; làm rõ lỗi sai trạng thái ở ST-04 / ST-05 và ma trận FR-RFQ-09 (§5.2, §15.3, §13.1) |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -267,7 +268,7 @@ rateLimit → authenticate | optionalAuth → requireRole(...) → requireApprov
 | (xóa nháp) | `deleteQuoteRequest` | Khóa R, xóa dòng (lịch sử xóa theo `Cascade`), `media.detachAll` | `status = DRAFT` | ERR-RFQ-25 |
 | ST-02 | `publishQuoteRequest` | Khóa R; cập nhật `status`, `postedAt`, `bidClosesAt`; chèn NTF-01 cho hộ phù hợp | `status = DRAFT`; BRULE-19 theo ngày hiện tại | Bấm lặp: lần hai thấy SENT → ERR-RFQ-06, không phát lại thông báo |
 | ST-03 | (trong `submitBid`) | Cùng transaction và cùng khóa R với ST-12 | `status = SENT` thì chuyển BIDDING | Hai báo giá đầu tiên: người sau thấy BIDDING, chỉ chèn báo giá ⇒ chuyển đúng 1 lần |
-| ST-04, ST-05 | `cancelQuoteRequest` | Khóa R; `UPDATE Bid SET status = VOID WHERE status = SUBMITTED` (ST-18); chèn NTF-08 | `status ∈ {SENT, BIDDING}` | Đã chốt → ERR-RFQ-07; đã hết hạn → ERR-RFQ-08; đã hủy → ERR-RFQ-09 |
+| ST-04, ST-05 | `cancelQuoteRequest` | Khóa R; `UPDATE Bid SET status = VOID WHERE status = SUBMITTED` (ST-18); chèn NTF-08 | `status ∈ {SENT, BIDDING}` | Trạng thái khác → ERR-RFQ-06; đã chốt → ERR-RFQ-07; đã hết hạn → ERR-RFQ-08; đã hủy → ERR-RFQ-09 |
 | ST-06 | `adminCancelQuoteRequest` | Như ST-05, thêm `cancelledBy = ADMIN`, `adm.audit`, NTF-09 | Như ST-05; lý do ≥ 10 ký tự (ERR-RFQ-14, kiểm tra trước khi khóa) | Như ST-05 |
 | ST-07 | job `expireQuoteRequests` hoặc `applyExpiryIfDue` | Khóa R (job dùng `FOR UPDATE SKIP LOCKED`) | `status ∈ {SENT, BIDDING}`, `now ≥ bidClosesAt`, đếm lại `Bid SUBMITTED = 0` | Không đạt thì bỏ qua, không lỗi |
 | ST-08 | Như ST-07 | Khóa R; báo giá Submitted → VOID (ST-18); NTF-10 | `status = BIDDING`, `now ≥ bidClosesAt + 7 ngày` | Thua ST-09: thấy ACCEPTED, bỏ qua. Thắng ST-09: thao tác chốt nhận ERR-RFQ-08 |
@@ -681,6 +682,7 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | 19/11/2026 | 1.3.0 | PR #1 (trước khi đóng băng) | Tách `QuoteRequestInput` thành `QuoteRequestCreateInput` (bắt buộc `title`, không có `version`) cho `createQuoteRequest` và `QuoteRequestUpdateInput` (mọi trường nội dung tùy chọn, bắt buộc `version`) cho `updateQuoteRequest`. Thân JSON hợp lệ không đổi với tạo nháp; với sửa, `version` thành bắt buộc như design §5 đã quy định. Chưa có code nào dùng nên tăng bản phụ | FR-RFQ-01, 02, 08 | Chờ duyệt khi đóng băng 21/11 |
 | 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. Thêm `FR-NTF-01` vào `x-fr` của 7 operation có phát thông báo (`registerArtisan`, `resubmitArtisanProfile`, `approveArtisanProfile`, `rejectArtisanProfile`, `lockUser`, `cancelQuoteRequest`, `adminCancelQuoteRequest`). §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03, FR-NTF-01 | Chờ duyệt khi đóng băng 21/11 |
 | 21/11/2026 | 1.4.0 | PR #31 (sau đóng băng) | Cộng thêm: `MyShowroom.collectionProductIds` (tùy chọn, id sản phẩm Công khai theo thứ tự bộ sưu tập). Trước đó `setShowroomCollection` bắt buộc gửi `collectionOrder` đầy đủ nhưng không operation nào trả thứ tự đã lưu, nên web không mở lại được thứ tự cũ và sẽ ghi đè nó. Chỉ module SHOW (Trí) phải sửa theo | FR-SHOW-10 | Thắng, Huy |
+| 10/12/2026 | 1.5.0 | PR #155 (sau đóng băng) | Cộng thêm: `cancelQuoteRequest` khai báo `ERR-RFQ-06` (HTTP 409 đã có) khi trạng thái yêu cầu không thuộc Sent / Bidding; không đổi request/response thành công | FR-RFQ-09, ERR-RFQ-06 | Chờ duyệt: Trí, Thắng |
 
 ---
 
@@ -945,7 +947,7 @@ Cột Operation ghi `operationId` trong `openapi.yaml`. "(web)" = hiện thực 
 | FR-RFQ-06 | Must | `listQuoteRequests` | QuoteRequest |
 | FR-RFQ-07 | Must | `getQuoteRequest` | QuoteRequest, Bid, MediaAttachment |
 | FR-RFQ-08 | Must | `updateQuoteRequest` | QuoteRequest |
-| FR-RFQ-09 | Must | `cancelQuoteRequest` | QuoteRequest, Bid, StatusHistory, Notification |
+| FR-RFQ-09 | Must | `cancelQuoteRequest` (`ERR-RFQ-06` nếu trạng thái không hợp lệ) | QuoteRequest, Bid, StatusHistory, Notification |
 | FR-RFQ-10 | Should | `adminCancelQuoteRequest` | QuoteRequest, Bid, StatusHistory, AuditLog, Notification |
 | FR-RFQ-11 | Must | (hệ thống) job `expireQuoteRequests` + `applyExpiryIfDue` trong `getQuoteRequest` và mọi operation ghi của RFQ / BID | QuoteRequest, Bid, StatusHistory, Notification |
 | FR-RFQ-12 | Must | `listMyQuoteRequests` | QuoteRequest, Message |
