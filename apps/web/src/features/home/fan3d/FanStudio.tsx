@@ -294,7 +294,14 @@ export default function FanStudio() {
     if (!el) return;
     let disposed = false;
     let observer: IntersectionObserver | undefined;
-    void fontsReady().then(() => {
+    // Build the scene when the browser is idle, not in the middle of the page's first paint.
+    const idle = () =>
+      new Promise<void>((resolve) =>
+        typeof window.requestIdleCallback === 'function'
+          ? window.requestIdleCallback(() => resolve(), { timeout: 1200 })
+          : setTimeout(resolve, 200),
+      );
+    void Promise.all([fontsReady(), idle()]).then(() => {
       if (disposed) return;
       try {
         const reduced = reducedMotion();
