@@ -29,8 +29,8 @@ export function guideSteps(user: GuideAccount): GuideStep[] {
         action: 'Xem mẫu quạt',
       },
       {
-        title: 'Theo dấu một chiếc quạt',
-        detail: 'Quét QR trên lô để xem ảnh và nhật ký sản xuất.',
+        title: 'Khám phá làng quạt',
+        detail: 'Xem vị trí các hộ làm nghề và lên hành trình ghé thăm.',
         to: '/ban-do',
         action: 'Khám phá làng',
       },

@@ -47,6 +47,7 @@ export function AppLayout() {
   const { status, user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [guideReplayToken, setGuideReplayToken] = useState(0);
   const location = useLocation();
   useEffect(() => setMobileOpen(false), [location.key]);
   const key = guideKey(user);
@@ -121,14 +122,17 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
-        <RoleGuide user={user} open={guideOpen} onClose={closeGuide} />
+        <RoleGuide user={user} open={guideOpen} onClose={closeGuide} replayToken={guideReplayToken} />
         <Outlet />
       </main>
       <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
         <button
           type="button"
-          onClick={() => setGuideOpen(true)}
+          onClick={() => {
+            setGuideReplayToken((value) => value + 1);
+            setGuideOpen(true);
+          }}
           className="ml-3 inline-flex min-h-touch items-center font-semibold text-brand-dark underline underline-offset-4 hover:text-accent"
         >
           Xem lại hướng dẫn
