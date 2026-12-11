@@ -44,8 +44,8 @@ export function DryingYard({
     <div className="vc-yard" data-night={sun.day ? undefined : ''} style={style}>
       <p className="vc-yard-legend text-sm">
         <span aria-hidden="true" className="vc-yard-orb" />
-        {sun.day ? `Nắng lúc ${clock}` : `Trăng lúc ${clock}`} · Quạt xòe theo số công đoạn đã ghi
-        trên {STAGE_COUNT} công đoạn mẫu
+        {sun.day ? `Nắng lúc ${clock}` : `Trăng lúc ${clock}`} · Mỗi mốc nhật ký mở một nếp quạt,
+        xòe trọn ở {STAGE_COUNT} mốc (bằng số công đoạn mẫu)
       </p>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((batch) => {
@@ -90,7 +90,7 @@ export function DryingYard({
                     aria-label={
                       completed
                         ? `Đã hoàn thành, ${batch.milestoneCount} mốc`
-                        : `${logged} trên ${STAGE_COUNT} công đoạn đã ghi`
+                        : `${batch.milestoneCount} mốc đã ghi, quạt mở ${logged} trên ${STAGE_COUNT} nếp`
                     }
                   >
                     {Array.from({ length: STAGE_COUNT }, (_, i) => (

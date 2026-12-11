@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { shotGuideFor } from '../shot/shotGuide';
-import { PAGE, clampTagCount, defaultTagCount, pageCount, tagCell, tagsPerPage } from './tags';
+import {
+  PAGE,
+  QUIET_MODULES,
+  clampTagCount,
+  qrBox,
+  defaultTagCount,
+  pageCount,
+  tagCell,
+  tagsPerPage,
+} from './tags';
 
 describe('fan handle tags', () => {
   it('fits whole tags inside the printable A4 area', () => {
@@ -21,6 +30,18 @@ describe('fan handle tags', () => {
     expect(clampTagCount(Number.NaN)).toBe(1);
     expect(clampTagCount(9999)).toBe(500);
     expect(pageCount(tagsPerPage(30).perPage + 1, 30)).toBe(2);
+  });
+});
+
+describe('QR quiet zone', () => {
+  it('prints the code at the chosen size with 4 light modules around it', () => {
+    const box = qrBox(20, 37);
+    expect(box).toBeGreaterThanOrEqual((20 * (37 + 2 * QUIET_MODULES)) / 37);
+    expect(box - 20).toBeGreaterThan(4); // ~2.2 mm of white on each side
+    expect(qrBox(20, 0)).toBe(20);
+    const { width } = tagCell(20, box);
+    expect(width).toBeGreaterThan(box);
+    expect(tagsPerPage(20, box).perPage).toBeLessThan(tagsPerPage(20).perPage);
   });
 });
 
