@@ -26,7 +26,7 @@ export function tagCell(qr: QrSize, box: number = qr) {
   const pad = qr >= 30 ? 2.5 : 2;
   return {
     width: Math.round((box + pad * 2) * 10) / 10,
-    height: Math.round((box + pad * 2 + (qr >= 30 ? 13 : 11)) * 10) / 10,
+    height: Math.round((box + pad * 2 + (qr >= 30 ? 15 : 13)) * 10) / 10,
     pad,
   };
 }
