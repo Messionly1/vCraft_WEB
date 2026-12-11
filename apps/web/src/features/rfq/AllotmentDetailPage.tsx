@@ -6,6 +6,7 @@ import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib
 import { Button, Card, ErrorBanner, FormField, Input, PageHeader, Select, SkeletonText, StatusBadge, Textarea, useConfirm } from '../../shared/ui';
 import { listMyBatches } from '../batch/api';
 import { addAllotmentProgress, getAllotment, handOverAllotment, linkAllotmentBatch, startAllotment, unlinkAllotmentBatch } from './api';
+import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 
 type PageData = {
   allotment: Schemas['Allotment'];
@@ -91,6 +92,11 @@ export default function AllotmentDetailPage() {
         const availableBatches = batches;
         return (
           <>
+            <WholesaleJourney
+              current={allotment.status === 'DELIVERED' && allotment.batches.length > 0 ? 'trace' : allotment.status === 'HANDED_OVER' || allotment.status === 'DELIVERED' ? 'handover' : 'production'}
+              links={{ request: `/san-yeu-cau/${allotment.quoteRequest.id}`, trace: allotment.batches[0]?.publicUrl }}
+              note="Tiến độ phần việc do xưởng cập nhật. Nhật ký và ảnh thực tế nằm trong hộ chiếu QR của từng lô."
+            />
             {actionError != null && <ErrorBanner error={actionError} onRetry={reload} />}
             <Card padded className="grid gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">

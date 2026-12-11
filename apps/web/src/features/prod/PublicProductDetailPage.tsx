@@ -26,6 +26,7 @@ import { SampleBookDock, SampleButton } from './wall/SampleBook';
 import { Backlight } from './detail/Backlight';
 import { BatchTags } from './detail/BatchTags';
 import { FanOpening } from './detail/FanOpening';
+import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 import { SameWorkshop } from './detail/SameWorkshop';
 import { ShowroomSeal } from './detail/ShowroomSeal';
 import { WholesaleEstimator } from './detail/WholesaleEstimator';
@@ -101,6 +102,17 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
   return (
     <>
       <PageHeader eyebrow="Làng quạt Chàng Sơn" title={name} className="pb-0" />
+      <WholesaleJourney
+        current="sample"
+        links={
+          canRequestQuoteFromProduct(authStatus, user?.role ?? null)
+            ? {
+                request: `/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(product.id)}`,
+              }
+            : {}
+        }
+        note="Chọn mẫu làm điểm khởi đầu cho một yêu cầu báo giá sỉ; đây chưa phải giá chốt."
+      />
       <div className={detailColumns}>
         <ProductGallery id={product.id} images={product.images} name={name} />
         <Card padded className="vc-detail-info grid min-w-0 content-start gap-4 break-words">

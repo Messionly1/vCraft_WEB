@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
+import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 import { uploadMedia } from '../../shared/api/media';
 import { useLoad } from '../../shared/api/useLoad';
 import { useAuth } from '../../shared/auth/AuthProvider';
@@ -106,6 +107,11 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
         title={buyer ? 'Bàn bạc báo giá' : 'Báo giá và bàn bạc'}
         description={bid.quoteRequest.title}
         breadcrumbs={[{ label: 'Quay lại', to: back }]}
+      />
+      <WholesaleJourney
+        current="bid"
+        links={{ request: buyer ? `/mua-si/yeu-cau/${bid.quoteRequest.id}` : `/san-yeu-cau/${bid.quoteRequest.id}` }}
+        note="Báo giá được bàn bạc riêng với hộ làm nghề. Người mua chốt báo giá trên trang quản lý yêu cầu."
       />
       <Card padded>
         <CardBody className="gap-2">
