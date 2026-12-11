@@ -10,8 +10,18 @@ export function nextRing(previous: number | null, count: number, ring: number) {
   return previous !== null && count > previous ? ring + 1 : ring;
 }
 
+/**
+ * One step of the bell as the polled count arrives. `count` is null until the first response, so
+ * the first real count only becomes the baseline: loading a page with unread items never rings.
+ */
+export function bellStep(seen: number | null, count: number | null) {
+  if (count === null) return { seen, ring: false };
+  return { seen: count, ring: nextRing(seen, count, 0) > 0 };
+}
+
 function useUnreadCount(locationKey: string) {
-  const [count, setCount] = useState(0);
+  // null until the first response arrives (see `bellStep`).
+  const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     let request: AbortController | undefined;
     let interval: number | undefined;
@@ -53,19 +63,20 @@ function useUnreadCount(locationKey: string) {
 
 export function NotificationBell() {
   const { key } = useLocation();
-  const count = useUnreadCount(key);
+  const loaded = useUnreadCount(key);
+  const count = loaded ?? 0;
   const label = badgeLabel(count);
   // A new reply (e.g. an artisan's quote) shakes the bell and splashes a little ink.
   const [ring, setRing] = useState(0);
   const seen = useRef<number | null>(null);
   useEffect(() => {
-    const next = nextRing(seen.current, count, 0);
-    seen.current = count;
-    if (next) {
+    const step = bellStep(seen.current, loaded);
+    seen.current = step.seen;
+    if (step.ring) {
       setRing((value) => value + 1);
       playChime(2);
     }
-  }, [count]);
+  }, [loaded]);
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);

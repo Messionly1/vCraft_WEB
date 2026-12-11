@@ -16,6 +16,15 @@ describe('fan spec line', () => {
     expect(readSpec(second)?.ribs).toBe(30);
   });
 
+  it('keeps what the buyer wrote after the line on the same line', () => {
+    const first = describeWithSpec('Quạt quà tặng.', DEFAULT_SPEC)!;
+    const edited = `${first} Giao trước Tết.`;
+    const again = describeWithSpec(edited, { ...DEFAULT_SPEC, ribs: 24 })!;
+    expect(again).toContain('Giao trước Tết.');
+    expect(again).toContain('24 nan');
+    expect(readSpec(edited)?.ribs).toBe(DEFAULT_SPEC.ribs);
+  });
+
   it('refuses to pass 5.000 characters', () => {
     expect(describeWithSpec('x'.repeat(4990), DEFAULT_SPEC)).toBeNull();
   });
