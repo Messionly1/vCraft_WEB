@@ -1,9 +1,9 @@
 // Kính lúp cho ảnh sản phẩm: rê chuột (hoặc giữ ngón tay) để soi vân giấy, nét vẽ.
-// Luôn lấy bản `large` (1.600 px) để phóng mà không vỡ; ảnh riêng tư thì bỏ qua.
+// Luôn lấy bản `large` (1.600 px) để phóng mà không vỡ; ảnh riêng tư hoặc ảnh không đủ chi tiết thì bỏ qua.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Schemas } from '../api/client';
 import { cn } from './cn';
-import { loupeBackground, loupeZoom } from './loupeMath';
+import { loupeBackground, loupeWorthIt, loupeZoom } from './loupeMath';
 
 const LENS = 176;
 const HOLD_MS = 280;
@@ -21,7 +21,22 @@ export function Loupe({
   const hold = useRef<number>();
   const [point, setPoint] = useState<{ x: number; y: number; touch: boolean } | null>(null);
   const [used, setUsed] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const src = image && !image.isPrivate ? image.urls.large : undefined;
+
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const sizer = new ResizeObserver(measure);
+    sizer.observe(el);
+    return () => sizer.disconnect();
+  }, []);
+
+  // Not measured yet, or the file is no sharper than the frame: plain image, no lens.
+  const active =
+    !!src && !!size && loupeWorthIt(size.w, size.h, image?.width, image?.height);
 
   // While the lens is up under a finger, the page must not scroll.
   useEffect(() => {
@@ -34,7 +49,12 @@ export function Loupe({
 
   useEffect(() => () => window.clearTimeout(hold.current), []);
 
-  if (!src) return <div className={className}>{children}</div>;
+  if (!src || !active)
+    return (
+      <div ref={frame} className={className}>
+        {children}
+      </div>
+    );
 
   const locate = (event: React.PointerEvent) => {
     const rect = event.currentTarget.getBoundingClientRect();

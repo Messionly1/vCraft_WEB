@@ -20,6 +20,16 @@ export function loupeZoom(frameW: number, imageW?: number) {
   return Math.min(3, Math.max(1.6, native / Math.max(1, frameW)));
 }
 
+/**
+ * The lens only helps when the file holds clearly more pixels than the frame shows
+ * (object-cover); otherwise it just magnifies blur. Unknown size: allow.
+ */
+export function loupeWorthIt(frameW: number, frameH: number, imageW?: number, imageH?: number) {
+  if (!imageW || !imageH || frameW <= 0 || frameH <= 0) return true;
+  const cover = Math.max(frameW / imageW, frameH / imageH);
+  return cover <= 1 / 1.4;
+}
+
 export function loupeBackground({
   frameW,
   frameH,
