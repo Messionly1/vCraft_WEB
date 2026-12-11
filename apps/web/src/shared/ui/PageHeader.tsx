@@ -11,6 +11,8 @@ export interface Crumb {
 
 export interface PageHeaderProps {
   title: ReactNode;
+  /** Dòng nhỏ viết hoa phía trên tiêu đề; trang công khai dùng kèm tiêu đề cỡ lớn. */
+  eyebrow?: ReactNode;
   description?: ReactNode;
   breadcrumbs?: Crumb[];
   /** Nút bên phải (xuống dòng dưới tiêu đề trên màn hình hẹp) */
@@ -20,6 +22,7 @@ export interface PageHeaderProps {
 
 export function PageHeader({
   title,
+  eyebrow,
   description,
   breadcrumbs,
   actions,
@@ -54,7 +57,17 @@ export function PageHeader({
             </ol>
           </nav>
         )}
-        <h1 className="break-words font-display text-2xl font-semibold text-ink sm:text-3xl">
+        {eyebrow && (
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark sm:text-sm">
+            {eyebrow}
+          </p>
+        )}
+        <h1
+          className={cn(
+            'break-words font-display font-semibold text-ink',
+            eyebrow ? 'text-3xl leading-tight sm:text-4xl' : 'text-2xl sm:text-3xl',
+          )}
+        >
           {title}
         </h1>
         {description && <p className="mt-2 max-w-2xl break-words text-ink-muted">{description}</p>}

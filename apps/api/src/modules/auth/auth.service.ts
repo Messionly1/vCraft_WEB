@@ -10,6 +10,7 @@ import {
 import { prisma } from '../../shared/db/prisma';
 import * as adm from '../adm';
 import { authErrors } from './auth.errors';
+import { recallRotation, rememberRotation } from './auth.grace';
 import { checkLoginLock, clearEmailFailures, loginKeys, recordLoginFailure } from './auth.lockout';
 import { toCurrentUser, type UserForResponse } from './auth.mapper';
 import * as repo from './auth.repository';
@@ -126,23 +127,38 @@ export async function refreshSession(oldCookie: string) {
   const cookie = newRefreshToken();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + REFRESH_LIFETIME_MS);
+  const oldHash = tokenHash(oldCookie);
   const result = await prisma.$transaction(async (tx) => {
-    const rotation = await repo.rotateSession(
-      tx,
-      tokenHash(oldCookie),
-      tokenHash(cookie),
-      now,
-      expiresAt,
-    );
-    if (rotation.session) checkAccount(rotation.session.user);
+    const rotation = await repo.rotateSession(tx, oldHash, tokenHash(cookie), now, expiresAt);
+    if (rotation.session) {
+      checkAccount(rotation.session.user);
+      // Written before COMMIT: a concurrent refresh blocked on this row lock finds it once unblocked.
+      await rememberRotation(oldCookie, oldHash, cookie);
+    }
     return rotation;
   });
+  if (result.error === 'ERR-AUTH-01') {
+    const replay = await replayRotation(oldCookie, oldHash, now, generation);
+    if (replay) return replay;
+  }
   // Expired rows must be committed as deleted before returning their 401.
   if (result.error) throw authErrors.create(result.error);
   const { session } = result;
   const body = authSession(session.user, session.id);
   await cacheSession(session, generation);
   return { cookie, body };
+}
+
+/** Same-cookie refresh within the grace window: hand back the winner's cookie (auth.grace.ts). */
+async function replayRotation(oldCookie: string, oldHash: string, now: Date, generation: number) {
+  const cookie = await recallRotation(oldCookie, oldHash);
+  if (!cookie) return null;
+  // Logout, lock and password change delete or lock the session, so they still end here.
+  const session = await repo.findLiveSession(tokenHash(cookie), now);
+  if (!session) return null;
+  checkAccount(session.user);
+  await cacheSession(session, generation);
+  return { cookie, body: authSession(session.user, session.id) };
 }
 
 export async function logout(cookie: string) {

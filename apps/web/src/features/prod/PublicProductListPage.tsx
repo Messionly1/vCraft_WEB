@@ -249,16 +249,16 @@ export default function PublicProductListPage() {
 
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader title="Sản phẩm" className="pb-0" />
+      <PageHeader eyebrow="Làng quạt Chàng Sơn" title="Sản phẩm" className="pb-0" />
       <Card padded>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <form noValidate role="search" onSubmit={submitSearch} className="min-w-0 md:col-span-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <form noValidate role="search" onSubmit={submitSearch} className="col-span-2 min-w-0">
             <FormField
               label="Tìm theo tên sản phẩm"
               error={searchError ? (fieldErrors(error).q ?? error.message) : undefined}
               hint={shortSearch && <span role="status">Nhập ít nhất 2 ký tự để tìm kiếm.</span>}
             >
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <Input ref={searchInput} name="q" type="search" defaultValue={q ?? ''} />
                 <Button type="submit">Tìm kiếm</Button>
               </div>
@@ -273,7 +273,7 @@ export default function PublicProductListPage() {
                 disabled={categories.status !== 'ready'}
                 onChange={(event) => updateFilters({ categoryId: event.target.value })}
               >
-                <option value="">Tất cả phân loại</option>
+                <option value="">Tất cả</option>
                 {categories.status === 'ready' && categoryItems.length === 0 && (
                   <option disabled>Chưa có phân loại</option>
                 )}

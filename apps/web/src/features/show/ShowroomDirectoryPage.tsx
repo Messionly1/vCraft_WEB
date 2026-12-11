@@ -149,7 +149,7 @@ export default function ShowroomDirectoryPage() {
   return (
     <section className="mx-auto max-w-page space-y-6 px-4 py-8 sm:py-12">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent-dark">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-dark">
           Làng quạt Chàng Sơn
         </p>
         <h1 className="mt-1 text-3xl font-bold text-brand-dark sm:text-4xl">Danh bạ hộ làm nghề</h1>

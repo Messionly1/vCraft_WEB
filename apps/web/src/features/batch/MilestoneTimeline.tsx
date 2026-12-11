@@ -80,8 +80,9 @@ export function MilestoneTimeline({
       {milestones.map((milestone, milestoneIndex) => (
         <li
           key={milestone.id}
+          id={`moc-${milestone.id}`}
           ref={itemRef && ((element) => itemRef(milestoneIndex, element))}
-          className="relative min-w-0 transition duration-700 ease-out data-[pending]:translate-y-8 data-[pending]:opacity-0 motion-reduce:transition-none"
+          className="relative min-w-0 scroll-mt-24 transition duration-700 ease-out data-[pending]:translate-y-8 data-[pending]:opacity-0 motion-reduce:transition-none"
         >
           <span
             aria-hidden="true"

@@ -241,7 +241,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
 }
 .vc-loa-run {
   display: flex;
@@ -363,7 +363,7 @@
   height: 0.9rem;
   background: #523419;
 }
-.vc-dock {
+.vc-river-dock {
   position: absolute;
   right: 0;
   top: 10%;
@@ -372,7 +372,7 @@
   background: repeating-linear-gradient(180deg, #8b5a2b 0 14px, #6e4622 14px 16px), #8b5a2b;
   box-shadow: -4px 0 8px rgb(0 0 0 / 0.25);
 }
-.vc-dock-sign {
+.vc-river-dock-sign {
   position: absolute;
   right: 120%;
   top: -0.3rem;

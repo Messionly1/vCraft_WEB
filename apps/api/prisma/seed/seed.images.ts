@@ -1,4 +1,4 @@
-import { access, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AttachmentOwnerType, Prisma } from '@prisma/client';
 import sharp from 'sharp';
@@ -20,6 +20,7 @@ import {
   IMAGE_POOLS,
   imageId,
   type ImageContext,
+  poolPhotos,
   workshopImageId,
 } from './seed.data';
 import { ASSET_DIR, workshopImages } from './seed.workshops';
@@ -35,24 +36,8 @@ const palettes = [
 const variants = ['thumb.webp', 'medium.webp', 'large.webp'];
 
 // Ảnh thật đặt ở assets/<showroom|product|milestone>/. Thư mục rỗng thì dùng ảnh vẽ SVG bên dưới.
-const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
-const photoLists = new Map<ImageContext, Promise<string[]>>();
-
 function photosOf(context: ImageContext) {
-  let list = photoLists.get(context);
-  if (!list) {
-    const directory = path.join(ASSET_DIR, context.toLowerCase());
-    list = readdir(directory).then(
-      (files) =>
-        files
-          .filter((file) => PHOTO_EXT.test(file))
-          .sort()
-          .map((file) => path.join(directory, file)),
-      () => [],
-    );
-    photoLists.set(context, list);
-  }
-  return list;
+  return Promise.resolve(poolPhotos(context));
 }
 
 async function demoSource(context: ImageContext, index: number) {

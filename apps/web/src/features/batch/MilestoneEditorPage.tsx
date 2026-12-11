@@ -1,5 +1,5 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
@@ -21,6 +21,8 @@ import {
 } from '../../shared/ui';
 import { addBatchMilestone, getMyBatch, listProcessStages, updateBatchMilestone } from './api';
 import { todayInVietnam } from './BatchForm';
+import { ShotGuidePanel } from './shot/ShotGuidePanel';
+import { buildTally } from './tally/tally';
 
 const custom = 'custom';
 type MediaInput = Schemas['MediaInput'];
@@ -46,7 +48,15 @@ function MilestoneForm({
         ]
       : stages;
   const initialStage = stageOptions.find(({ id }) => id === ownStageId);
-  const [stage, setStage] = useState(initialStage?.id ?? (milestone ? custom : ''));
+  // New milestone: the stage picked on the bamboo tally (?congDoan=), else the next one to log.
+  const [params] = useSearchParams();
+  const [suggested] = useState(() => {
+    if (milestone) return undefined;
+    const asked = params.get('congDoan');
+    if (asked && stages.some(({ id }) => id === asked)) return asked;
+    return buildTally(stages, batch.milestones).next?.id;
+  });
+  const [stage, setStage] = useState(initialStage?.id ?? (milestone ? custom : (suggested ?? '')));
   const [stageName, setStageName] = useState(initialStage ? '' : (milestone?.stageName ?? ''));
   const [performedDate, setPerformedDate] = useState(milestone?.performedDate ?? todayInVietnam);
   const [description, setDescription] = useState(milestone?.description ?? '');
@@ -104,7 +114,16 @@ function MilestoneForm({
             {error != null && <ErrorBanner error={error} />}
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="grid min-w-0 content-start gap-4">
-                <FormField label="Công đoạn" required error={fields.stageId}>
+                <FormField
+                  label="Công đoạn"
+                  required
+                  error={fields.stageId}
+                  hint={
+                    suggested && stage === suggested
+                      ? 'Đã chọn sẵn công đoạn kế tiếp theo thẻ tre của lô.'
+                      : undefined
+                  }
+                >
                   <Select value={stage} onChange={(event) => setStage(event.target.value)}>
                     <option value="">Chọn công đoạn</option>
                     {options.length === 0 && <option disabled>Chưa có công đoạn mẫu</option>}
@@ -142,6 +161,11 @@ function MilestoneForm({
                 onChange={(event) => setDescription(event.target.value)}
               />
             </FormField>
+            <ShotGuidePanel
+              stageName={
+                stage === custom ? stageName : options.find(({ id }) => id === stage)?.name
+              }
+            />
             <ImageUploader
               context="MILESTONE"
               fallbackAlt={

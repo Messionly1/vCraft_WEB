@@ -23,6 +23,7 @@ import { parseLengthCm } from './size/size';
 import { canRequestQuoteFromProduct } from './productQuoteAction';
 import { sampleFromProduct } from '../../shared/lib/sampleBook';
 import { SampleBookDock, SampleButton } from './wall/SampleBook';
+import { Backlight } from './detail/Backlight';
 import { BatchTags } from './detail/BatchTags';
 import { FanOpening } from './detail/FanOpening';
 import { SameWorkshop } from './detail/SameWorkshop';
@@ -42,20 +43,24 @@ function ProductGallery({
 
   return (
     <div className="grid min-w-0 content-start gap-3">
-      <div style={mediaStyle(mediaName('product', id))}>
-        <FanOpening playKey={activeIndex}>
-          <Loupe image={images[activeIndex]}>
-            <ImageFrame
-              image={images[activeIndex]}
-              variant="medium"
-              alt={name}
-              ratio="4/3"
-              priority={activeIndex === 0}
-              className="rounded-card"
-            />
-          </Loupe>
-        </FanOpening>
-      </div>
+      {/* Backlight outside the view-transition box: a view-transition-name makes a stacking
+          context, which would keep the lit photo under the dark sheet. */}
+      <Backlight>
+        <div style={mediaStyle(mediaName('product', id))}>
+          <FanOpening playKey={activeIndex}>
+            <Loupe image={images[activeIndex]}>
+              <ImageFrame
+                image={images[activeIndex]}
+                variant="medium"
+                alt={name}
+                ratio="4/3"
+                priority={activeIndex === 0}
+                className="rounded-card"
+              />
+            </Loupe>
+          </FanOpening>
+        </div>
+      </Backlight>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Ảnh sản phẩm">
           {images.map((image, index) => (
@@ -95,7 +100,7 @@ function ProductDetail({ product }: { product: Schemas['ProductPublic'] }) {
 
   return (
     <>
-      <PageHeader title={name} className="pb-0" />
+      <PageHeader eyebrow="Làng quạt Chàng Sơn" title={name} className="pb-0" />
       <div className={detailColumns}>
         <ProductGallery id={product.id} images={product.images} name={name} />
         <Card padded className="vc-detail-info grid min-w-0 content-start gap-4 break-words">

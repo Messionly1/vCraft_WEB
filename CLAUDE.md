@@ -60,6 +60,7 @@ docs/        # spec + contracts/
 - Tài liệu viết bằng tiếng Việt. Code, tên biến, commit viết bằng tiếng Anh.
 - Mỗi PR hoặc commit ghi ID task và FR liên quan, ví dụ `feat(rfq): accept bids [TASK-RFQ-07, FR-RFQ-05]`.
 - Code phải bám đúng `openapi.yaml` và `schema.prisma`. Nếu thấy hợp đồng sai: dừng lại và báo, không tự sửa.
+- **CSS của trang** (`apps/web/src/features/**/*.css`) vẫn nằm lại khi chuyển trang. Vì vậy mọi selector phải có một lớp `vc-`, và tên lớp gốc cùng tên `@keyframes` không được trùng giữa các file: đặt tiền tố theo thành phần (`vc-stall-hang`, không dùng `vc-hang`). Test `shared/ui/cssCollisions.test.ts` sẽ chặn vi phạm.
 - **Tiết kiệm token:** ghi kết quả vào file, không in lại nội dung file ra chat. Trả lời ngắn. Không đọc hay khám phá các file nằm ngoài phạm vi task.
 
 ## Điều phối Codex (Claude điều phối, Codex code)

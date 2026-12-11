@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../../shared/api/useLoad';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
 import {
   ButtonLink,
   Card,
@@ -17,13 +16,13 @@ import {
   SkeletonGrid,
   SkeletonText,
   STATUS,
-  StatusBadge,
   parsePageParam,
   totalPages,
 } from '../../shared/ui';
 import { listMyProducts } from '../prod/api';
 import { createBatch, listMyBatches } from './api';
 import { BatchForm } from './BatchForm';
+import { DryingYard } from './yard/DryingYard';
 
 const path = '/xuong/lo';
 const batchGrid = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
@@ -197,45 +196,7 @@ function BatchList() {
               }
             />
           ) : (
-            <ul className={batchGrid}>
-              {resource.data.items.map((batch) => (
-                <li key={batch.id} className="min-w-0">
-                  <Card className="h-full">
-                    <CardBody className="grid gap-3">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="min-w-0 break-words font-mono font-semibold">
-                          {batch.code}
-                        </h2>
-                        <StatusBadge kind="batch" status={batch.status} />
-                      </div>
-                      <p className="break-words font-medium">{batch.product.name}</p>
-                      <div className="text-sm text-ink-muted">
-                        <p>
-                          {formatThousands(batch.quantity)} chiếc · {batch.milestoneCount} mốc
-                        </p>
-                        <p>
-                          Bắt đầu{' '}
-                          <time dateTime={batch.startDate}>
-                            {formatCalendarDate(batch.startDate)}
-                          </time>
-                        </p>
-                        <StatusBadge
-                          label={
-                            batch.isLinkedToAllotment ? 'Đã gắn phần việc' : 'Chưa gắn phần việc'
-                          }
-                          tone={batch.isLinkedToAllotment ? 'info' : 'neutral'}
-                        />
-                      </div>
-                      <div>
-                        <ButtonLink to={`${path}/${batch.id}`} variant="secondary">
-                          Chi tiết lô
-                        </ButtonLink>
-                      </div>
-                    </CardBody>
-                  </Card>
-                </li>
-              ))}
-            </ul>
+            <DryingYard items={resource.data.items} basePath={path} />
           )}
           {page <= totalPages(resource.data.meta.total, resource.data.meta.pageSize) && (
             <Pagination meta={resource.data.meta} />

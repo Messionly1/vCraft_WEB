@@ -114,15 +114,17 @@ export default function VillageMapPage() {
   // Time-lapse: run the clock through one day, so the lanterns come on one by one.
   useEffect(() => {
     if (!lapsing) return;
-    const timer = window.setInterval(() => {
-      setPreviewMin((m) => {
-        const next = (m === null || m >= LAPSE_TO ? LAPSE_FROM : m) + 10;
-        if (next >= LAPSE_TO) setLapsing(false);
-        return Math.min(next, LAPSE_TO);
-      });
-    }, LAPSE_TICK_MS);
+    const timer = window.setInterval(
+      () => setPreviewMin((m) => (m === null ? LAPSE_FROM : Math.min(m + 10, LAPSE_TO))),
+      LAPSE_TICK_MS,
+    );
     return () => window.clearInterval(timer);
   }, [lapsing]);
+
+  // The time-lapse stops by itself at the end of the evening.
+  useEffect(() => {
+    if (lapsing && previewMin !== null && previewMin >= LAPSE_TO) setLapsing(false);
+  }, [lapsing, previewMin]);
 
   const all = useMemo(
     () =>
@@ -243,7 +245,8 @@ export default function VillageMapPage() {
           </p>
         </div>
         {workshops.resource.status === 'ready' && (
-          <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-card border border-paper-edge bg-paper-light px-4 py-3 text-sm shadow-card lg:self-end">
+          // Below lg the sky dial under the map says the same, so the map comes up sooner.
+          <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-card lg:inline-flex border border-paper-edge bg-paper-light px-4 py-3 text-sm shadow-card lg:self-end">
             <span className="inline-flex items-center gap-2 font-semibold text-ink">
               <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
                 <span
@@ -521,27 +524,30 @@ export default function VillageMapPage() {
 
         <div className="order-1 grid content-start gap-3 lg:order-2">
           {workshops.resource.status === 'ready' && (
-            <SkyDial
-              minutes={shownMin}
-              preview={previewMin !== null}
-              sky={sky}
-              openCount={openCount}
-              total={all.length}
-              lapsing={lapsing}
-              onChange={(m) => {
-                setLapsing(false);
-                setPreviewMin(m);
-              }}
-              onLive={() => {
-                setLapsing(false);
-                setPreviewMin(null);
-              }}
-              onLapse={() => {
-                if (!lapsing && (previewMin === null || previewMin >= LAPSE_TO))
-                  setPreviewMin(LAPSE_FROM);
-                setLapsing(!lapsing);
-              }}
-            />
+            // Phones: map first, the dial right under it.
+            <div className="order-last lg:order-none">
+              <SkyDial
+                minutes={shownMin}
+                preview={previewMin !== null}
+                sky={sky}
+                openCount={openCount}
+                total={all.length}
+                lapsing={lapsing}
+                onChange={(m) => {
+                  setLapsing(false);
+                  setPreviewMin(m);
+                }}
+                onLive={() => {
+                  setLapsing(false);
+                  setPreviewMin(null);
+                }}
+                onLapse={() => {
+                  if (!lapsing && (previewMin === null || previewMin >= LAPSE_TO))
+                    setPreviewMin(LAPSE_FROM);
+                  setLapsing(!lapsing);
+                }}
+              />
+            </div>
           )}
           {config.resource.status === 'loading' && <Skeleton className="h-[62vh] lg:h-[72vh]" />}
           {config.resource.status === 'ready' && (
