@@ -21,7 +21,7 @@ export function requestJourneyStage(
     allotments.some(({ batches }) => batches.length > 0)
   )
     return 'trace';
-  if (allotments.some(({ status }) => status === 'HANDED_OVER' || status === 'DELIVERED'))
+  if (allotments.every(({ status }) => status === 'HANDED_OVER' || status === 'DELIVERED'))
     return 'handover';
   return 'production';
 }
