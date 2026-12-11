@@ -140,7 +140,9 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                   ◈
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-semibold group-hover:text-brand-dark">Người mua</span>
+                  <span className="block font-semibold group-hover:text-brand-dark">
+                    Đăng ký người mua
+                  </span>
                   <span className="mt-1 block text-xs leading-relaxed text-ink-muted">
                     Tạo yêu cầu mua sỉ và nhận báo giá.
                   </span>
@@ -157,7 +159,9 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                   ✦
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-semibold group-hover:text-brand-dark">Nghệ nhân</span>
+                  <span className="block font-semibold group-hover:text-brand-dark">
+                    Đăng ký nghệ nhân
+                  </span>
                   <span className="mt-1 block text-xs leading-relaxed text-ink-muted">
                     Giới thiệu xưởng và gửi báo giá cho yêu cầu.
                   </span>
