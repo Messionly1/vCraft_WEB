@@ -101,7 +101,7 @@ export default function AllotmentDetailPage() {
             {actionError != null && <ErrorBanner error={actionError} onRetry={reload} />}
             <Card padded className="grid gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><p className="text-sm text-ink-muted">{allotment.artisan?.name}</p><h1 className="font-display text-2xl font-bold">{allotment.quoteRequest.title}</h1></div>
+                <div><p className="text-sm text-ink-muted">{allotment.artisan?.name}</p><h2 className="font-display text-2xl font-bold">{allotment.quoteRequest.title}</h2></div>
                 <StatusBadge kind="allotment" status={allotment.status} />
               </div>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">

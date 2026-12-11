@@ -13,6 +13,7 @@ import { RequestStatusFan } from './visual/RequestStatusFan';
 import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
 import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
+import { ActionLink } from '../../shared/ui/ActionLink';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -120,11 +121,11 @@ export default function QuoteRequestManagementPage() {
         breadcrumbs={[{ label: 'Yêu cầu của tôi', to: '/mua-si/yeu-cau' }]}
         title="Quản lý yêu cầu"
         actions={
-          <Link className="inline-flex min-h-11 items-center text-brand hover:underline" to={`/san-yeu-cau/${requestId}`}>
+          <ActionLink to={`/san-yeu-cau/${requestId}`}>
             {resource.status === 'ready' && !['SENT', 'BIDDING'].includes(resource.data.request.status)
               ? 'Xem trên sàn'
               : 'Xem trên sàn, sửa hoặc hủy'}
-          </Link>
+          </ActionLink>
         }
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
@@ -136,7 +137,7 @@ export default function QuoteRequestManagementPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-ink-muted">{resource.data.request.category?.name}</p>
-                <h1 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h1>
+                <h2 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h2>
               </div>
               <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
             </div>

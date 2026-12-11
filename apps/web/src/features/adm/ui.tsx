@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError } from '../../shared/api/client';
 import type { ProfileStatus } from './api';
+import { PageHeader } from '../../shared/ui/PageHeader';
 
-export const panel = 'rounded-xl border border-paper-dark bg-white p-5 sm:p-6';
+export const panel = 'rounded-card border border-paper-edge bg-paper-light p-5 shadow-card sm:p-6';
 export const input =
   'min-h-touch w-full rounded-md border border-ink-muted/50 bg-white px-3 py-2 focus:outline-brand';
 export const primary =
@@ -34,7 +35,7 @@ export function Badge({ status }: { status: ProfileStatus }) {
 export function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:py-12">
-      <h1 className="font-display text-3xl font-bold text-brand-dark">{title}</h1>
+      <PageHeader eyebrow="Quản trị làng nghề" title={title} className="pb-0" />
       {children}
     </section>
   );
