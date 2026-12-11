@@ -112,7 +112,7 @@ export default function MyQuoteRequestsPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       {/* A draft opens where it is edited and posted; a posted request opens SCR-34. */}
                       <Link
-                        className="order-1 inline-flex min-h-touch min-w-0 flex-1 items-center break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
+                        className="inline-flex min-h-touch min-w-0 flex-1 items-center break-words font-display text-lg font-semibold text-brand-dark hover:text-accent"
                         to={
                           item.status === 'DRAFT'
                             ? `/san-yeu-cau/${item.id}`
@@ -121,7 +121,7 @@ export default function MyQuoteRequestsPage() {
                       >
                         {item.title}
                       </Link>
-                      <div className="order-2 flex w-full items-center gap-1 sm:order-none sm:w-auto">
+                      <div className="flex w-full items-center gap-1 sm:w-auto">
                         <RequestStatusFan status={item.status} size="sm" />
                         <StatusBadge kind="quoteRequest" status={item.status} />
                       </div>
