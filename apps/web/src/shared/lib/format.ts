@@ -1,6 +1,11 @@
 // Định dạng và chuyển đổi nhập liệu theo NFR-13, NFR-20.2 (design §17.3).
 const TZ = 'Asia/Ho_Chi_Minh';
 
+/** Return today's calendar date in Vietnam, including the UTC day boundary. */
+export function vietnamToday(now = new Date()): string {
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 /** 12000 → "12.000 đ" */
 export function formatVnd(amount: number): string {
   return `${formatThousands(amount)} đ`;
