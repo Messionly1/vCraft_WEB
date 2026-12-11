@@ -2,7 +2,12 @@
 // Mỗi chủ đề: dải đầu trang, rồi một khúc nội dung thật trên nền giấy để thấy chỗ chuyển và độ dễ đọc.
 import { Card, CardBody } from '../ui';
 import { HeroAction, HeroChip, ThemedHero, type ArtTheme } from '../ui/themes/ThemedHero';
-import { OrnamentDivider, SealHeading, VillageNightScene, type DividerKind } from '../ui/themes/Ornaments';
+import {
+  OrnamentDivider,
+  SealHeading,
+  VillageNightScene,
+  type DividerKind,
+} from '../ui/themes/Ornaments';
 
 const SAMPLES: {
   theme: ArtTheme;
@@ -32,7 +37,11 @@ const SAMPLES: {
     divider: 'may',
     tone: 'brand',
     heading: 'Quạt của xưởng',
-    cards: [['Quạt giấy dó hoa sen', '24 nan · 45.000 đ'], ['Quạt lụa vẽ phong cảnh', '30 nan · 68.000 đ'], ['Quạt thư pháp chữ Tâm', '24 nan · 52.000 đ']],
+    cards: [
+      ['Quạt giấy dó hoa sen', '24 nan · 45.000 đ'],
+      ['Quạt lụa vẽ phong cảnh', '30 nan · 68.000 đ'],
+      ['Quạt thư pháp chữ Tâm', '24 nan · 52.000 đ'],
+    ],
   },
   {
     theme: 'lua',
@@ -46,7 +55,11 @@ const SAMPLES: {
     divider: 'song',
     tone: 'ink',
     heading: 'Mới treo lên sạp',
-    cards: [['Quạt lụa vẽ sen', 'Quạt Tứ Tâm'], ['Quạt múa đỏ', 'Quạt Bà Thuận'], ['Quạt tre mộc', 'Xưởng Hòa An']],
+    cards: [
+      ['Quạt lụa vẽ sen', 'Quạt Tứ Tâm'],
+      ['Quạt múa đỏ', 'Quạt Bà Thuận'],
+      ['Quạt tre mộc', 'Xưởng Hòa An'],
+    ],
   },
   {
     theme: 'hoilang',
@@ -61,7 +74,11 @@ const SAMPLES: {
     divider: 'hoivan',
     tone: 'accent',
     heading: 'Yêu cầu mới trên sàn',
-    cards: [['Quạt giấy in logo cho bảo tàng', '1.000 chiếc · còn 4 ngày'], ['Quạt cưới chữ Song Hỷ', '600 chiếc · còn 6 ngày'], ['Quạt vẽ phong cảnh du lịch', '2.000 chiếc · còn 9 ngày']],
+    cards: [
+      ['Quạt giấy in logo cho bảo tàng', '1.000 chiếc · còn 4 ngày'],
+      ['Quạt cưới chữ Song Hỷ', '600 chiếc · còn 6 ngày'],
+      ['Quạt vẽ phong cảnh du lịch', '2.000 chiếc · còn 9 ngày'],
+    ],
   },
   {
     theme: 'dongho',
@@ -75,7 +92,11 @@ const SAMPLES: {
     divider: 'may',
     tone: 'accent',
     heading: 'Tin mới',
-    cards: [['Mùa nan mới về làng', '12/12/2026'], ['Lớp làm quạt cho học sinh', '08/12/2026'], ['Quạt Chàng Sơn ra hội chợ', '02/12/2026']],
+    cards: [
+      ['Mùa nan mới về làng', '12/12/2026'],
+      ['Lớp làm quạt cho học sinh', '08/12/2026'],
+      ['Quạt Chàng Sơn ra hội chợ', '02/12/2026'],
+    ],
   },
   {
     theme: 'hoadang',
@@ -89,20 +110,36 @@ const SAMPLES: {
     divider: 'song',
     tone: 'cham',
     heading: 'Các điểm dừng',
-    cards: [['1 · Xưởng quạt Hòa An', '07:30 – 17:00'], ['2 · Quạt Chàng Sơn – Cô Tuấn', '08:00 – 17:30'], ['3 · Quạt Bà Thuận', '07:00 – 18:00']],
+    cards: [
+      ['1 · Xưởng quạt Hòa An', '07:30 – 17:00'],
+      ['2 · Quạt Chàng Sơn – Cô Tuấn', '08:00 – 17:30'],
+      ['3 · Quạt Bà Thuận', '07:00 – 18:00'],
+    ],
   },
 ];
 
 export default function ThemePreviewPage() {
   return (
     <div className="bg-paper">
-      <nav aria-label="Các chủ đề" className="relative z-30 flex sm:sticky sm:top-0 flex-wrap gap-2 border-b border-paper-edge bg-paper-light/95 px-4 py-2 text-sm backdrop-blur">
+      <nav
+        aria-label="Các chủ đề"
+        className="relative z-30 flex sm:sticky sm:top-0 flex-wrap gap-2 border-b border-paper-edge bg-paper-light/95 px-4 py-2 text-sm backdrop-blur"
+      >
         {SAMPLES.map((s) => (
-          <a key={s.theme} href={`#${s.theme}`} className="rounded-pill border border-paper-edge px-3 py-1 hover:border-brand">
+          <a
+            key={s.theme}
+            href={`#${s.theme}`}
+            className="rounded-pill border border-paper-edge px-3 py-1 hover:border-brand"
+          >
             {s.area.split(' (')[0]}
           </a>
         ))}
-        <a href="#footer" className="rounded-pill border border-paper-edge px-3 py-1 hover:border-brand">Chân trang</a>
+        <a
+          href="#footer"
+          className="rounded-pill border border-paper-edge px-3 py-1 hover:border-brand"
+        >
+          Chân trang
+        </a>
       </nav>
       {SAMPLES.map((s) => (
         <article key={s.theme} id={s.theme} className="scroll-mt-12">
@@ -110,8 +147,15 @@ export default function ThemePreviewPage() {
             {s.area}
           </p>
           <div className="mt-2">
-            <ThemedHero theme={s.theme} kicker={s.kicker} title={s.title} tagline={s.tagline} lead={s.lead} stamp={s.stamp}>
-              <HeroAction href={`#${s.theme}`}>{s.action}</HeroAction>
+            <ThemedHero
+              theme={s.theme}
+              kicker={s.kicker}
+              title={s.title}
+              tagline={s.tagline}
+              lead={s.lead}
+              stamp={s.stamp}
+            >
+              <HeroAction to={`#${s.theme}`}>{s.action}</HeroAction>
               {s.chips.map((c) => (
                 <HeroChip key={c}>{c}</HeroChip>
               ))}
@@ -138,7 +182,9 @@ export default function ThemePreviewPage() {
           <div className="grid gap-6 sm:grid-cols-3">
             <div>
               <p className="font-display text-2xl font-semibold text-brand-200">vCraft</p>
-              <p className="mt-1 text-sm text-paper-light/80">Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn</p>
+              <p className="mt-1 text-sm text-paper-light/80">
+                Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
+              </p>
             </div>
             <ul className="grid gap-1 text-sm text-paper-light/85">
               <li>Hộ làm nghề</li>

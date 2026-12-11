@@ -1,9 +1,10 @@
-// Mảnh ghép của trang tin kiểu báo làng: măng-sét, bài đinh, thẻ tin, quạt tiến độ đọc, ảnh dán sổ tay.
+// Mảnh ghép của trang tin kiểu báo làng: măng-sét tranh Đông Hồ, bài đinh, thẻ tin, quạt tiến độ đọc, ảnh dán sổ tay.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { Schemas } from '../../../shared/api/client';
 import { formatDateTimeVN } from '../../../shared/lib/format';
 import { cn, ImageFrame, Lightbox, Skeleton, SkeletonText } from '../../../shared/ui';
+import { HeroChip, ThemedHero } from '../../../shared/ui/themes/ThemedHero';
 import { types } from '../api';
 import { excerptText, issueDate } from './newsText';
 import './news.css';
@@ -12,31 +13,33 @@ type Item = Schemas['NewsListItem'];
 
 const day = (iso: string) => formatDateTimeVN(iso).slice(0, 10);
 
+/** Măng-sét của trang tin: dải tranh Đông Hồ (05-ui-spec §2.4), ngày ra số in trên một chip. */
 export function Masthead() {
   return (
-    <header className="vc-masthead grid gap-1 py-4 text-center">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink-muted">
-        Bản tin cộng đồng làng nghề
-      </p>
-      <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-6xl">
-        Tin làng Chàng Sơn
-      </h1>
-      <div className="vc-masthead-rule mx-auto mb-1 mt-3 w-full max-w-md" />
-      <p className="flex flex-wrap justify-center gap-x-4 text-xs text-ink-muted sm:text-sm">
-        <span>Số ra ngày {issueDate()}</span>
-        <span aria-hidden="true">·</span>
-        <span>Thạch Thất, Hà Nội</span>
-      </p>
-    </header>
+    <ThemedHero
+      theme="dongho"
+      compact
+      kicker="Bản tin cộng đồng làng nghề"
+      title="Tin làng"
+      tagline="Chuyện nghề, chuyện làng, chuyện phiên chợ"
+      stamp="Chàng Sơn"
+    >
+      <HeroChip>Số ra ngày {issueDate()}</HeroChip>
+      <HeroChip>Thạch Thất, Hà Nội</HeroChip>
+    </ThemedHero>
   );
 }
 
 function Kicker({ item }: { item: Item }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent-dark">
-      {item.isPinned && <span className="rounded-pill bg-accent px-2 py-0.5 text-paper-light">Tin ghim</span>}
+      {item.isPinned && (
+        <span className="rounded-pill bg-accent px-2 py-0.5 text-paper-light">Tin ghim</span>
+      )}
       <span>{types[item.type]}</span>
-      <span className="font-normal normal-case tracking-normal text-ink-muted">· {day(item.publishedAt)}</span>
+      <span className="font-normal normal-case tracking-normal text-ink-muted">
+        · {day(item.publishedAt)}
+      </span>
     </p>
   );
 }
@@ -56,7 +59,13 @@ export function LeadStory({ item, read }: { item: Item; read: boolean }) {
     <article className="group relative grid gap-4 lg:grid-cols-[3fr_2fr] lg:items-center lg:gap-8">
       <div className="relative overflow-hidden rounded-card">
         {read && <ReadSeal />}
-        <ImageFrame image={item.coverImage} alt={item.title} variant="medium" ratio="3/2" priority />
+        <ImageFrame
+          image={item.coverImage}
+          alt={item.title}
+          variant="medium"
+          ratio="3/2"
+          priority
+        />
       </div>
       <div className="grid gap-3">
         <Kicker item={item} />
@@ -68,8 +77,13 @@ export function LeadStory({ item, read }: { item: Item; read: boolean }) {
             {item.title}
           </Link>
         </h2>
-        <p className="vc-dropcap break-words text-lg leading-relaxed text-ink-muted">{excerptText(item.excerpt)}</p>
-        <span aria-hidden="true" className="text-sm font-semibold text-brand-dark group-hover:underline">
+        <p className="vc-dropcap break-words text-lg leading-relaxed text-ink-muted">
+          {excerptText(item.excerpt)}
+        </p>
+        <span
+          aria-hidden="true"
+          className="text-sm font-semibold text-brand-dark group-hover:underline"
+        >
           Đọc tiếp →
         </span>
       </div>
@@ -89,7 +103,9 @@ export function StoryCard({
   className?: string;
 }) {
   return (
-    <article className={cn('group relative grid content-start gap-3 border-t border-ink pt-4', className)}>
+    <article
+      className={cn('group relative grid content-start gap-3 border-t border-ink pt-4', className)}
+    >
       <div className="relative overflow-hidden rounded-control">
         {read && <ReadSeal />}
         <ImageFrame
@@ -102,11 +118,16 @@ export function StoryCard({
       </div>
       <Kicker item={item} />
       <Heading className="font-display text-xl font-semibold leading-snug text-ink">
-        <Link to={'/tin-tuc/' + item.id} className="after:absolute after:inset-0 group-hover:text-brand-dark">
+        <Link
+          to={'/tin-tuc/' + item.id}
+          className="after:absolute after:inset-0 group-hover:text-brand-dark"
+        >
           {item.title}
         </Link>
       </Heading>
-      <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-muted">{excerptText(item.excerpt)}</p>
+      <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-muted">
+        {excerptText(item.excerpt)}
+      </p>
     </article>
   );
 }
@@ -169,7 +190,13 @@ function useReadProgress(target: RefObject<HTMLElement | null>) {
 const RIBS = 9;
 
 /** A small fan in the corner opens rib by rib as the article is read; a seal stamps it at the end. */
-export function ReadingFan({ target, onDone }: { target: RefObject<HTMLElement | null>; onDone: () => void }) {
+export function ReadingFan({
+  target,
+  onDone,
+}: {
+  target: RefObject<HTMLElement | null>;
+  onDone: () => void;
+}) {
   const progress = useReadProgress(target);
   const done = progress >= 0.98;
   const doneRef = useRef(false);
@@ -181,21 +208,52 @@ export function ReadingFan({ target, onDone }: { target: RefObject<HTMLElement |
   }, [done, onDone]);
   const open = 0.08 + progress * 0.92; // keep a sliver visible so it reads as a fan
   return (
-    <svg viewBox="0 0 64 48" className={cn('vc-read-fan', done && 'is-done')} aria-hidden="true" focusable="false">
+    <svg
+      viewBox="0 0 64 48"
+      className={cn('vc-read-fan', done && 'is-done')}
+      aria-hidden="true"
+      focusable="false"
+    >
       {Array.from({ length: RIBS }, (_, index) => {
         const angle = (index / (RIBS - 1) - 0.5) * 150 * open;
         return (
           <g key={index} className="rib" style={{ transform: `rotate(${angle}deg)` }}>
-            <path d="M32 44L28.6 8A3.4 3.4 0 0 1 35.4 8Z" fill={index % 2 ? '#F2E6CF' : '#E4CBA0'} stroke="#A8733A" strokeWidth="0.6" />
+            <path
+              d="M32 44L28.6 8A3.4 3.4 0 0 1 35.4 8Z"
+              fill={index % 2 ? '#F2E6CF' : '#E4CBA0'}
+              stroke="#A8733A"
+              strokeWidth="0.6"
+            />
           </g>
         );
       })}
       <circle cx="32" cy="44" r="2.6" fill="#3A2412" stroke="#D3AC72" strokeWidth="1" />
       <g className="vc-read-fan-seal">
-        <rect x="38" y="6" width="17" height="17" rx="2" fill="#FCF9F2" stroke="#B3261E" strokeWidth="1.6" transform="rotate(-10 46 14)" />
-        <text x="46.5" y="13" textAnchor="middle" fontSize="5.2" fontWeight="700" fill="#8C1C16" fontFamily="Lora, serif" transform="rotate(-10 46 14)">
+        <rect
+          x="38"
+          y="6"
+          width="17"
+          height="17"
+          rx="2"
+          fill="#FCF9F2"
+          stroke="#B3261E"
+          strokeWidth="1.6"
+          transform="rotate(-10 46 14)"
+        />
+        <text
+          x="46.5"
+          y="13"
+          textAnchor="middle"
+          fontSize="5.2"
+          fontWeight="700"
+          fill="#8C1C16"
+          fontFamily="Lora, serif"
+          transform="rotate(-10 46 14)"
+        >
           <tspan x="46.5">Đã</tspan>
-          <tspan x="46.5" dy="5.6">đọc</tspan>
+          <tspan x="46.5" dy="5.6">
+            đọc
+          </tspan>
         </text>
       </g>
     </svg>
@@ -203,7 +261,13 @@ export function ReadingFan({ target, onDone }: { target: RefObject<HTMLElement |
 }
 
 /** Article photos pasted into a notebook; click opens the shared lightbox. */
-export function ScrapbookPhotos({ images, title }: { images: Schemas['ImageRef'][]; title: string }) {
+export function ScrapbookPhotos({
+  images,
+  title,
+}: {
+  images: Schemas['ImageRef'][];
+  title: string;
+}) {
   const [index, setIndex] = useState<number | null>(null);
   if (images.length === 0) return null;
   const items = images.map((image, i) => ({ image, alt: image.alt || `${title}, ảnh ${i + 1}` }));
@@ -211,7 +275,10 @@ export function ScrapbookPhotos({ images, title }: { images: Schemas['ImageRef']
     <>
       <ul className="grid gap-8 py-2 sm:grid-cols-2">
         {items.map((item, i) => (
-          <li key={item.image.id} className={cn(images.length % 2 === 1 && i === 0 && 'sm:col-span-2')}>
+          <li
+            key={item.image.id}
+            className={cn(images.length % 2 === 1 && i === 0 && 'sm:col-span-2')}
+          >
             <button
               type="button"
               onClick={() => setIndex(i)}
@@ -224,7 +291,12 @@ export function ScrapbookPhotos({ images, title }: { images: Schemas['ImageRef']
           </li>
         ))}
       </ul>
-      <Lightbox items={items} index={index} onIndexChange={setIndex} label={`Ảnh trong bài “${title}”`} />
+      <Lightbox
+        items={items}
+        index={index}
+        onIndexChange={setIndex}
+        label={`Ảnh trong bài “${title}”`}
+      />
     </>
   );
 }
@@ -232,7 +304,10 @@ export function ScrapbookPhotos({ images, title }: { images: Schemas['ImageRef']
 export function RelatedStories({ items, read }: { items: Item[]; read: Set<string> }) {
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="related-heading" className="grid gap-4 border-t-4 border-double border-ink pt-6">
+    <section
+      aria-labelledby="related-heading"
+      className="grid gap-4 border-t-4 border-double border-ink pt-6"
+    >
       <h2 id="related-heading" className="font-display text-2xl font-bold text-ink">
         Tin cùng chuyên mục
       </h2>

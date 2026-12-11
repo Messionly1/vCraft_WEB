@@ -12,6 +12,7 @@ import { guideKey } from './guideContent';
 import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
+import { VillageNightScene } from '../ui/themes/Ornaments';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -124,22 +125,29 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
-        <RoleGuide user={user} open={guideOpen} onClose={closeGuide} replayToken={guideReplayToken} />
+        <RoleGuide
+          user={user}
+          open={guideOpen}
+          onClose={closeGuide}
+          replayToken={guideReplayToken}
+        />
         <Outlet />
       </main>
-      <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
-        vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
-        <button
-          type="button"
-          onClick={() => {
-            setGuideReplayToken((value) => value + 1);
-            setGuideOpen(true);
-          }}
-          className="ml-3 inline-flex min-h-touch items-center font-semibold text-brand-dark underline underline-offset-4 hover:text-accent"
-        >
-          Xem lại hướng dẫn
-        </button>
-      </footer>
+      <VillageNightScene>
+        <p className="mx-auto w-fit max-w-full rounded-card bg-black/45 px-4 py-1 text-center text-xs text-paper-light/85 backdrop-blur-sm sm:text-sm">
+          vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
+          <button
+            type="button"
+            onClick={() => {
+              setGuideReplayToken((value) => value + 1);
+              setGuideOpen(true);
+            }}
+            className="ml-3 inline-flex min-h-touch items-center font-semibold text-[#f6cf5a] underline underline-offset-4 hover:text-paper-light"
+          >
+            Xem lại hướng dẫn
+          </button>
+        </p>
+      </VillageNightScene>
       <SoundToggle />
       <NavigationProgress />
       <ScrollRestoration />

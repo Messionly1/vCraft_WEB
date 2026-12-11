@@ -7,13 +7,13 @@ import {
   EmptyState,
   ErrorBanner,
   FormField,
-  PageHeader,
   Pagination,
   Select,
   SkeletonGrid,
   cn,
   parsePageParam,
 } from '../../shared/ui';
+import { HeroAction, ThemedHero } from '../../shared/ui/themes/ThemedHero';
 import { listCategories, listQuoteRequests } from './api';
 import { RequestCard } from './RequestCard';
 import { FoldedFanArt } from './visual/EmptyArt';
@@ -91,95 +91,98 @@ export default function QuoteRequestBoardPage() {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader
-        eyebrow="Mua sỉ · Báo giá kín"
+    <>
+      <ThemedHero
+        theme="hoilang"
+        compact
+        kicker="Mua sỉ · Báo giá kín"
         title="Sàn yêu cầu"
-        description="Yêu cầu đặt làm sỉ từ các Buyer, không bán lẻ."
-        actions={
-          user?.role === 'BUYER' ? (
-            <ButtonLink to="/mua-si/yeu-cau/moi">Đăng yêu cầu</ButtonLink>
-          ) : undefined
-        }
-      />
-      <VillageSpeaker />
-      <div className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-2">
-        <FormField label="Nhóm trạng thái">
-          <Select value={state} onChange={(event) => setFilter('state', event.target.value)}>
-            {Object.entries(stateLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-        <FormField label="Danh mục">
-          <Select
-            value={categoryId ?? ''}
-            onChange={(event) => setFilter('categoryId', event.target.value)}
-          >
-            <option value="">Tất cả danh mục</option>
-            {categoryResource.status === 'ready' &&
-              categoryResource.data.items.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
+        tagline="Đơn về làng, cả làng cùng làm"
+        stamp="Báo giá kín"
+        lead="Yêu cầu đặt làm sỉ từ các Buyer, không bán lẻ."
+      >
+        {user?.role === 'BUYER' && <HeroAction to="/mua-si/yeu-cau/moi">Đăng yêu cầu</HeroAction>}
+      </ThemedHero>
+      <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
+        <VillageSpeaker />
+        <div className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-2">
+          <FormField label="Nhóm trạng thái">
+            <Select value={state} onChange={(event) => setFilter('state', event.target.value)}>
+              {Object.entries(stateLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
               ))}
-          </Select>
-        </FormField>
-      </div>
-      {categoryResource.status === 'error' && (
-        <ErrorBanner error={categoryResource.error} onRetry={reloadCategories} />
-      )}
-      {resource.status === 'loading' && <SkeletonGrid count={6} />}
-      {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
-      {resource.status === 'ready' && (
-        <>
-          {resource.data.items.length ? (
-            <>
-              <div
-                role="group"
-                aria-label="Kiểu xem"
-                className="flex w-fit max-w-full flex-wrap rounded-pill border border-paper-edge bg-paper-light p-1"
-              >
-                {VIEWS.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={view === value}
-                    onClick={() => chooseView(value)}
-                    className={cn(
-                      'min-h-touch rounded-pill px-4 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast',
-                      view === value ? 'bg-brand text-white' : 'text-ink hover:bg-brand-50',
-                    )}
-                  >
-                    {label}
-                  </button>
+            </Select>
+          </FormField>
+          <FormField label="Danh mục">
+            <Select
+              value={categoryId ?? ''}
+              onChange={(event) => setFilter('categoryId', event.target.value)}
+            >
+              <option value="">Tất cả danh mục</option>
+              {categoryResource.status === 'ready' &&
+                categoryResource.data.items.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
                 ))}
-              </div>
-              {view === 'board' && <NoticeBoard items={resource.data.items} now={now} />}
-              {view === 'river' && <DeadlineRiver items={resource.data.items} now={now} />}
-              {view === 'list' && (
-                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {resource.data.items.map((item) => (
-                    <RequestCard key={item.id} item={item} />
+            </Select>
+          </FormField>
+        </div>
+        {categoryResource.status === 'error' && (
+          <ErrorBanner error={categoryResource.error} onRetry={reloadCategories} />
+        )}
+        {resource.status === 'loading' && <SkeletonGrid count={6} />}
+        {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+        {resource.status === 'ready' && (
+          <>
+            {resource.data.items.length ? (
+              <>
+                <div
+                  role="group"
+                  aria-label="Kiểu xem"
+                  className="flex w-fit max-w-full flex-wrap rounded-pill border border-paper-edge bg-paper-light p-1"
+                >
+                  {VIEWS.map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={view === value}
+                      onClick={() => chooseView(value)}
+                      className={cn(
+                        'min-h-touch rounded-pill px-4 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast',
+                        view === value ? 'bg-brand text-white' : 'text-ink hover:bg-brand-50',
+                      )}
+                    >
+                      {label}
+                    </button>
                   ))}
-                </ul>
-              )}
-            </>
-          ) : (
-            <EmptyState
-              icon={<FoldedFanArt />}
-              title="Chưa có yêu cầu phù hợp bộ lọc"
-              description="Hãy đổi trạng thái hoặc danh mục để xem thêm yêu cầu."
-              action={
-                params.size ? <ButtonLink to="/san-yeu-cau">Xóa bộ lọc</ButtonLink> : undefined
-              }
-            />
-          )}
-          <Pagination meta={resource.data.meta} />
-        </>
-      )}
-    </section>
+                </div>
+                {view === 'board' && <NoticeBoard items={resource.data.items} now={now} />}
+                {view === 'river' && <DeadlineRiver items={resource.data.items} now={now} />}
+                {view === 'list' && (
+                  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {resource.data.items.map((item) => (
+                      <RequestCard key={item.id} item={item} />
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <EmptyState
+                icon={<FoldedFanArt />}
+                title="Chưa có yêu cầu phù hợp bộ lọc"
+                description="Hãy đổi trạng thái hoặc danh mục để xem thêm yêu cầu."
+                action={
+                  params.size ? <ButtonLink to="/san-yeu-cau">Xóa bộ lọc</ButtonLink> : undefined
+                }
+              />
+            )}
+            <Pagination meta={resource.data.meta} />
+          </>
+        )}
+      </section>
+    </>
   );
 }

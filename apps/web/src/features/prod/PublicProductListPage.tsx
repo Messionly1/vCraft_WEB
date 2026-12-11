@@ -23,7 +23,6 @@ import {
   FormField,
   ImageFrame,
   Input,
-  PageHeader,
   Pagination,
   Select,
   Skeleton,
@@ -31,6 +30,7 @@ import {
   SkeletonText,
 } from '../../shared/ui';
 import { getProduct, listCategories, listProducts, productKey } from './api';
+import { ThemedHero } from '../../shared/ui/themes/ThemedHero';
 import {
   buildProductParams,
   isProductSearchTooShort,
@@ -248,173 +248,185 @@ export default function PublicProductListPage() {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-page min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader eyebrow="Làng quạt Chàng Sơn" title="Sản phẩm" className="pb-0" />
-      <Card padded>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <form noValidate role="search" onSubmit={submitSearch} className="col-span-2 min-w-0">
-            <FormField
-              label="Tìm theo tên sản phẩm"
-              error={searchError ? (fieldErrors(error).q ?? error.message) : undefined}
-              hint={shortSearch && <span role="status">Nhập ít nhất 2 ký tự để tìm kiếm.</span>}
-            >
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                <Input ref={searchInput} name="q" type="search" defaultValue={q ?? ''} />
-                <Button type="submit">Tìm kiếm</Button>
-              </div>
+    <>
+      <ThemedHero
+        theme="lua"
+        compact
+        kicker="Làng quạt Chàng Sơn · Bộ sưu tập"
+        title="Sản phẩm"
+        tagline="Nan tre chuốt mỏng, giấy lụa vẽ tay"
+        stamp="Chàng Sơn"
+        lead="Xem quạt của các hộ trong làng, so giá tham khảo rồi gửi yêu cầu đặt làm sỉ."
+      />
+      <section className="mx-auto grid w-full max-w-page min-w-0 gap-4 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
+        <Card padded>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <form noValidate role="search" onSubmit={submitSearch} className="col-span-2 min-w-0">
+              <FormField
+                label="Tìm theo tên sản phẩm"
+                error={searchError ? (fieldErrors(error).q ?? error.message) : undefined}
+                hint={shortSearch && <span role="status">Nhập ít nhất 2 ký tự để tìm kiếm.</span>}
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <Input ref={searchInput} name="q" type="search" defaultValue={q ?? ''} />
+                  <Button type="submit">Tìm kiếm</Button>
+                </div>
+              </FormField>
+            </form>
+            <FormField label="Phân loại" className="min-w-0">
+              {categories.status === 'loading' ? (
+                <Skeleton className="min-h-touch" />
+              ) : (
+                <Select
+                  value={categoryId}
+                  disabled={categories.status !== 'ready'}
+                  onChange={(event) => updateFilters({ categoryId: event.target.value })}
+                >
+                  <option value="">Tất cả</option>
+                  {categories.status === 'ready' && categoryItems.length === 0 && (
+                    <option disabled>Chưa có phân loại</option>
+                  )}
+                  {categoryId && !categoryItems.some((item) => item.id === categoryId) && (
+                    <option value={categoryId}>Phân loại đã chọn</option>
+                  )}
+                  {categoryItems.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
             </FormField>
-          </form>
-          <FormField label="Phân loại" className="min-w-0">
-            {categories.status === 'loading' ? (
-              <Skeleton className="min-h-touch" />
-            ) : (
+            <FormField label="Sắp xếp" className="min-w-0">
               <Select
-                value={categoryId}
-                disabled={categories.status !== 'ready'}
-                onChange={(event) => updateFilters({ categoryId: event.target.value })}
+                value={sort}
+                onChange={(event) => updateFilters({ sort: parseProductSort(event.target.value) })}
               >
-                <option value="">Tất cả</option>
-                {categories.status === 'ready' && categoryItems.length === 0 && (
-                  <option disabled>Chưa có phân loại</option>
-                )}
-                {categoryId && !categoryItems.some((item) => item.id === categoryId) && (
-                  <option value={categoryId}>Phân loại đã chọn</option>
-                )}
-                {categoryItems.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+                <option value="newest">Mới nhất</option>
+                <option value="price_asc">Giá tăng dần</option>
+                <option value="price_desc">Giá giảm dần</option>
               </Select>
-            )}
-          </FormField>
-          <FormField label="Sắp xếp" className="min-w-0">
-            <Select
-              value={sort}
-              onChange={(event) => updateFilters({ sort: parseProductSort(event.target.value) })}
-            >
-              <option value="newest">Mới nhất</option>
-              <option value="price_asc">Giá tăng dần</option>
-              <option value="price_desc">Giá giảm dần</option>
-            </Select>
-          </FormField>
-        </div>
-        {(showroomId || q !== undefined) && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {q !== undefined && (
-              <Button
-                variant="secondary"
-                className="rounded-pill"
-                onClick={() => updateFilters({ q: undefined })}
-              >
-                Xóa từ khóa
-              </Button>
-            )}
-            {showroomId && (
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                {showroomName && (
-                  <span className="min-w-0 break-words text-sm text-ink-muted">{showroomName}</span>
-                )}
+            </FormField>
+          </div>
+          {(showroomId || q !== undefined) && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {q !== undefined && (
                 <Button
                   variant="secondary"
                   className="rounded-pill"
-                  onClick={() => updateFilters({ showroomId: '' })}
+                  onClick={() => updateFilters({ q: undefined })}
                 >
-                  Bỏ lọc hộ
+                  Xóa từ khóa
                 </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
-      {categories.status === 'error' && (
-        <ErrorBanner
-          title="Không tải được phân loại"
-          error={categories.error}
-          onRetry={reloadCategories}
-        />
-      )}
-      {!shortSearch && resource.status === 'loading' && (
-        <SkeletonGrid className={grid} mediaClassName="aspect-square">
-          <SkeletonText lines={4} />
-        </SkeletonGrid>
-      )}
-      {resource.status === 'error' && !searchError && (
-        <ErrorBanner error={error} onRetry={reload} />
-      )}
-      {results && (
-        <>
-          {results.items.length === 0 ? (
-            <EmptyState
-              title="Không tìm thấy sản phẩm phù hợp"
-              description="Thử đổi từ khóa hoặc điều chỉnh bộ lọc."
-              action={<ButtonLink to={path}>Xóa bộ lọc</ButtonLink>}
-            />
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div
-                  role="group"
-                  aria-label="Kiểu trưng bày"
-                  className="flex rounded-pill border border-paper-edge bg-paper-light p-1"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={view === 'wall'}
-                    className={toggleClass(view === 'wall')}
-                    onClick={() => chooseView('wall')}
+              )}
+              {showroomId && (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  {showroomName && (
+                    <span className="min-w-0 break-words text-sm text-ink-muted">
+                      {showroomName}
+                    </span>
+                  )}
+                  <Button
+                    variant="secondary"
+                    className="rounded-pill"
+                    onClick={() => updateFilters({ showroomId: '' })}
                   >
-                    Tường quạt
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={view === 'grid'}
-                    className={toggleClass(view === 'grid')}
-                    onClick={() => chooseView('grid')}
-                  >
-                    Lưới
-                  </button>
-                </div>
-                <Button
-                  variant={colourOn ? 'primary' : 'secondary'}
-                  className="rounded-pill"
-                  aria-pressed={colourOn}
-                  loading={mixing}
-                  onClick={() => void toggleColour()}
-                  title="Xếp các sản phẩm của trang này thành dải màu"
-                >
-                  <span aria-hidden="true" className="vc-rainbow-dot" />
-                  {colourOn ? 'Bỏ xếp theo màu' : 'Xếp theo màu'}
-                </Button>
-              </div>
-              {colourOn && <WallPalette colours={palette} />}
-              {featured && <FeaturedFan product={featured} />}
-              {view === 'wall' ? (
-                <FanWall
-                  products={onWall ?? []}
-                  swatches={colourOn ? swatches : undefined}
-                  priorityCount={featured ? 0 : ABOVE_FOLD_CARDS}
-                  wallRef={wall}
-                />
-              ) : (
-                <div ref={wall} className="vc-grid-host">
-                  <ul className={grid}>
-                    {(shown ?? []).map((product, index) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        priority={index < ABOVE_FOLD_CARDS}
-                      />
-                    ))}
-                  </ul>
+                    Bỏ lọc hộ
+                  </Button>
                 </div>
               )}
-            </>
+            </div>
           )}
-          <Pagination meta={results.meta} />
-        </>
-      )}
-      <SampleBookDock />
-    </section>
+        </Card>
+        {categories.status === 'error' && (
+          <ErrorBanner
+            title="Không tải được phân loại"
+            error={categories.error}
+            onRetry={reloadCategories}
+          />
+        )}
+        {!shortSearch && resource.status === 'loading' && (
+          <SkeletonGrid className={grid} mediaClassName="aspect-square">
+            <SkeletonText lines={4} />
+          </SkeletonGrid>
+        )}
+        {resource.status === 'error' && !searchError && (
+          <ErrorBanner error={error} onRetry={reload} />
+        )}
+        {results && (
+          <>
+            {results.items.length === 0 ? (
+              <EmptyState
+                title="Không tìm thấy sản phẩm phù hợp"
+                description="Thử đổi từ khóa hoặc điều chỉnh bộ lọc."
+                action={<ButtonLink to={path}>Xóa bộ lọc</ButtonLink>}
+              />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div
+                    role="group"
+                    aria-label="Kiểu trưng bày"
+                    className="flex rounded-pill border border-paper-edge bg-paper-light p-1"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={view === 'wall'}
+                      className={toggleClass(view === 'wall')}
+                      onClick={() => chooseView('wall')}
+                    >
+                      Tường quạt
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={view === 'grid'}
+                      className={toggleClass(view === 'grid')}
+                      onClick={() => chooseView('grid')}
+                    >
+                      Lưới
+                    </button>
+                  </div>
+                  <Button
+                    variant={colourOn ? 'primary' : 'secondary'}
+                    className="rounded-pill"
+                    aria-pressed={colourOn}
+                    loading={mixing}
+                    onClick={() => void toggleColour()}
+                    title="Xếp các sản phẩm của trang này thành dải màu"
+                  >
+                    <span aria-hidden="true" className="vc-rainbow-dot" />
+                    {colourOn ? 'Bỏ xếp theo màu' : 'Xếp theo màu'}
+                  </Button>
+                </div>
+                {colourOn && <WallPalette colours={palette} />}
+                {featured && <FeaturedFan product={featured} />}
+                {view === 'wall' ? (
+                  <FanWall
+                    products={onWall ?? []}
+                    swatches={colourOn ? swatches : undefined}
+                    priorityCount={featured ? 0 : ABOVE_FOLD_CARDS}
+                    wallRef={wall}
+                  />
+                ) : (
+                  <div ref={wall} className="vc-grid-host">
+                    <ul className={grid}>
+                      {(shown ?? []).map((product, index) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          priority={index < ABOVE_FOLD_CARDS}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+            <Pagination meta={results.meta} />
+          </>
+        )}
+        <SampleBookDock />
+      </section>
+    </>
   );
 }

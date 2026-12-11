@@ -34,7 +34,10 @@ export function eggshellChips(
   for (let j = 0; j <= n; j++) {
     const row: [number, number][] = [];
     for (let i = 0; i <= n; i++) {
-      row.push([x0 + i * cell + (rand() - 0.5) * 2 * jitter, y0 + j * cell + (rand() - 0.5) * 2 * jitter]);
+      row.push([
+        x0 + i * cell + (rand() - 0.5) * 2 * jitter,
+        y0 + j * cell + (rand() - 0.5) * 2 * jitter,
+      ]);
     }
     pts.push(row);
   }
@@ -47,7 +50,13 @@ export function eggshellChips(
       const my = quad.reduce((s, p) => s + p[1], 0) / 4;
       if (Math.hypot(mx - cx, my - cy) > r - cell * 0.4) continue;
       // Some chips split diagonally, like a shell crushed under the palette knife.
-      const pieces = rand() < 0.35 ? [[quad[0]!, quad[1]!, quad[2]!], [quad[0]!, quad[2]!, quad[3]!]] : [quad];
+      const pieces =
+        rand() < 0.35
+          ? [
+              [quad[0]!, quad[1]!, quad[2]!],
+              [quad[0]!, quad[2]!, quad[3]!],
+            ]
+          : [quad];
       for (const piece of pieces) {
         const px = piece.reduce((s, p) => s + p[0], 0) / piece.length;
         const py = piece.reduce((s, p) => s + p[1], 0) / piece.length;

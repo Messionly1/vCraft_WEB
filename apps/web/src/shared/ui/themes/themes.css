@@ -5,6 +5,14 @@
 .vc-th-hero {
   min-height: 26rem;
 }
+.vc-th-hero.is-compact {
+  min-height: 0;
+}
+@media (min-width: 640px) {
+  .vc-th-hero.is-compact {
+    min-height: 22rem;
+  }
+}
 .vc-th-backdrop {
   position: absolute;
   inset: 0;
@@ -356,7 +364,12 @@
 .vc-th-gloss {
   position: absolute;
   inset: -20% -40%;
-  background: linear-gradient(105deg, transparent 40%, rgb(255 230 190 / 0.07) 50%, transparent 60%);
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(255 230 190 / 0.07) 50%,
+    transparent 60%
+  );
   animation: vc-th-gloss 11s ease-in-out infinite;
 }
 @keyframes vc-th-gloss {

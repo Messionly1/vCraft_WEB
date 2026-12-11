@@ -10,7 +10,12 @@ export function SonMaiBackdrop() {
   const chips = useMemo(() => eggshellChips(1060, 250, 170, 15, 7), []);
   const flecks = useMemo(() => goldFlecks(1440, 560, 70, 3), []);
   return (
-    <svg viewBox={BOX} preserveAspectRatio="xMaxYMid slice" className="vc-th-art" aria-hidden="true">
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient id="vc-sm-bg" cx="72%" cy="38%" r="80%">
           <stop offset="0" stopColor="#4a130c" />
@@ -51,32 +56,103 @@ export function SonMaiBackdrop() {
         <path d={chips[0]} fill="#f4ecd8" />
         <path d={chips[1]} fill="#e6d6b4" />
         <path d={chips[2]} fill="#fbf6ea" />
-        <circle cx="1010" cy="200" r="190" fill="none" stroke="#2a120c" strokeOpacity="0.18" strokeWidth="60" />
+        <circle
+          cx="1010"
+          cy="200"
+          r="190"
+          fill="none"
+          stroke="#2a120c"
+          strokeOpacity="0.18"
+          strokeWidth="60"
+        />
       </g>
       <circle cx="1060" cy="250" r="171" fill="none" stroke="url(#vc-sm-gold)" strokeWidth="3" />
       {/* Núi dát vàng, ba lớp, lớp sau mờ dần */}
-      <path d="M560 470 C 700 330 790 360 880 300 C 960 250 1020 330 1110 290 C 1210 245 1300 320 1440 280 L1440 560 L560 560Z" fill="url(#vc-sm-gold)" opacity="0.35" />
-      <path d="M420 520 C 560 400 650 430 760 360 C 860 300 930 400 1040 360 C 1140 325 1240 400 1440 360 L1440 560 L420 560Z" fill="url(#vc-sm-gold)" opacity="0.7" />
-      <path d="M420 520 C 560 400 650 430 760 360 C 860 300 930 400 1040 360 C 1140 325 1240 400 1440 360" fill="none" stroke="#fbe7a6" strokeWidth="2" opacity="0.8" />
-      <path d="M300 560 C 470 470 590 500 720 450 C 860 400 990 480 1130 450 C 1260 425 1350 470 1440 450 L1440 560Z" fill="#150605" />
+      <path
+        d="M560 470 C 700 330 790 360 880 300 C 960 250 1020 330 1110 290 C 1210 245 1300 320 1440 280 L1440 560 L560 560Z"
+        fill="url(#vc-sm-gold)"
+        opacity="0.35"
+      />
+      <path
+        d="M420 520 C 560 400 650 430 760 360 C 860 300 930 400 1040 360 C 1140 325 1240 400 1440 360 L1440 560 L420 560Z"
+        fill="url(#vc-sm-gold)"
+        opacity="0.7"
+      />
+      <path
+        d="M420 520 C 560 400 650 430 760 360 C 860 300 930 400 1040 360 C 1140 325 1240 400 1440 360"
+        fill="none"
+        stroke="#fbe7a6"
+        strokeWidth="2"
+        opacity="0.8"
+      />
+      <path
+        d="M300 560 C 470 470 590 500 720 450 C 860 400 990 480 1130 450 C 1260 425 1350 470 1440 450 L1440 560Z"
+        fill="#150605"
+      />
       {/* Cành mai son vắt qua trăng */}
       <g className="vc-th-sway" style={{ transformOrigin: '1440px 40px' }}>
-        <path d="M1440 40 C 1330 70 1260 90 1190 150 C 1140 190 1090 200 1030 230 M1260 92 C 1250 130 1230 150 1200 170 M1150 185 C 1120 160 1100 150 1070 150" fill="none" stroke="#120504" strokeWidth="9" strokeLinecap="round" />
-        <path d="M1440 40 C 1330 70 1260 90 1190 150 C 1140 190 1090 200 1030 230" fill="none" stroke="#5a2a12" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+        <path
+          d="M1440 40 C 1330 70 1260 90 1190 150 C 1140 190 1090 200 1030 230 M1260 92 C 1250 130 1230 150 1200 170 M1150 185 C 1120 160 1100 150 1070 150"
+          fill="none"
+          stroke="#120504"
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M1440 40 C 1330 70 1260 90 1190 150 C 1140 190 1090 200 1030 230"
+          fill="none"
+          stroke="#5a2a12"
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity="0.7"
+        />
         {[
-          [1030, 230, 13], [1070, 150, 11], [1200, 170, 12], [1190, 150, 9], [1260, 92, 10], [1330, 72, 12], [1120, 196, 9], [1100, 152, 7],
+          [1030, 230, 13],
+          [1070, 150, 11],
+          [1200, 170, 12],
+          [1190, 150, 9],
+          [1260, 92, 10],
+          [1330, 72, 12],
+          [1120, 196, 9],
+          [1100, 152, 7],
         ].map(([x, y, r], i) => (
           <g key={i} transform={`translate(${x} ${y})`}>
             {[0, 72, 144, 216, 288].map((a) => (
-              <ellipse key={a} cx="0" cy={-r! * 0.55} rx={r! * 0.42} ry={r! * 0.6} transform={`rotate(${a})`} fill={i % 3 === 0 ? '#e9b94f' : '#c4362a'} />
+              <ellipse
+                key={a}
+                cx="0"
+                cy={-r! * 0.55}
+                rx={r! * 0.42}
+                ry={r! * 0.6}
+                transform={`rotate(${a})`}
+                fill={i % 3 === 0 ? '#e9b94f' : '#c4362a'}
+              />
             ))}
             <circle r={r! * 0.28} fill="#fbe7a6" />
           </g>
         ))}
       </g>
       {/* Viền khung vàng đôi */}
-      <rect x="18" y="18" width="1404" height="524" fill="none" stroke="url(#vc-sm-gold)" strokeWidth="2" opacity="0.55" />
-      <rect x="28" y="28" width="1384" height="504" fill="none" stroke="url(#vc-sm-gold)" strokeWidth="0.8" opacity="0.4" />
+      <rect
+        x="18"
+        y="18"
+        width="1404"
+        height="524"
+        fill="none"
+        stroke="url(#vc-sm-gold)"
+        strokeWidth="2"
+        opacity="0.55"
+      />
+      <rect
+        x="28"
+        y="28"
+        width="1384"
+        height="504"
+        fill="none"
+        stroke="url(#vc-sm-gold)"
+        strokeWidth="0.8"
+        opacity="0.4"
+      />
     </svg>
   );
 }
@@ -84,7 +160,12 @@ export function SonMaiBackdrop() {
 /* ── Tranh lụa: lụa ngà, núi thủy mặc nhòe sương, khóm trúc, dấu son ────────────────────── */
 export function LuaBackdrop() {
   return (
-    <svg viewBox={BOX} preserveAspectRatio="xMaxYMid slice" className="vc-th-art" aria-hidden="true">
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="vc-lua-bg" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#efe4cb" />
@@ -109,12 +190,22 @@ export function LuaBackdrop() {
       <circle cx="930" cy="150" r="46" fill="#c9503c" opacity="0.75" />
       <circle cx="930" cy="150" r="90" fill="url(#vc-lua-sun)" opacity="0.35" />
       <g filter="url(#vc-lua-blur-far)" opacity="0.28">
-        <path d="M480 360 C 560 250 610 210 660 240 C 700 150 760 120 800 190 C 850 130 900 170 940 230 C 1000 180 1060 210 1110 280 C 1180 230 1260 250 1440 300 L1440 420 L480 420Z" fill="url(#vc-lua-ink)" />
+        <path
+          d="M480 360 C 560 250 610 210 660 240 C 700 150 760 120 800 190 C 850 130 900 170 940 230 C 1000 180 1060 210 1110 280 C 1180 230 1260 250 1440 300 L1440 420 L480 420Z"
+          fill="url(#vc-lua-ink)"
+        />
       </g>
       <g filter="url(#vc-lua-blur-mid)" opacity="0.5">
-        <path d="M600 420 C 680 330 720 300 770 330 C 820 250 880 240 920 310 C 960 270 1010 280 1050 330 C 1110 280 1190 300 1260 360 C 1320 330 1380 340 1440 370 L1440 470 L600 470Z" fill="url(#vc-lua-ink)" />
+        <path
+          d="M600 420 C 680 330 720 300 770 330 C 820 250 880 240 920 310 C 960 270 1010 280 1050 330 C 1110 280 1190 300 1260 360 C 1320 330 1380 340 1440 370 L1440 470 L600 470Z"
+          fill="url(#vc-lua-ink)"
+        />
       </g>
-      <path d="M560 560 C 620 520 660 500 700 480 C 790 400 830 380 880 410 C 930 350 990 360 1030 420 C 1080 390 1140 400 1190 450 C 1260 420 1340 430 1440 460 L1440 560 L560 560Z" fill="url(#vc-lua-ink)" opacity="0.75" />
+      <path
+        d="M560 560 C 620 520 660 500 700 480 C 790 400 830 380 880 410 C 930 350 990 360 1030 420 C 1080 390 1140 400 1190 450 C 1260 420 1340 430 1440 460 L1440 560 L560 560Z"
+        fill="url(#vc-lua-ink)"
+        opacity="0.75"
+      />
       {/* Sương trôi ngang */}
       <g className="vc-th-mist" filter="url(#vc-lua-blur-far)">
         <ellipse cx="900" cy="330" rx="420" ry="34" fill="#f6efdf" opacity="0.85" />
@@ -123,7 +214,9 @@ export function LuaBackdrop() {
       {/* Khóm trúc mực bên phải */}
       <g className="vc-th-sway" style={{ transformOrigin: '1380px 560px' }} fill="#24302c">
         {[
-          [1340, 4], [1372, 5.5], [1404, 3.5],
+          [1340, 4],
+          [1372, 5.5],
+          [1404, 3.5],
         ].map(([x, w], i) => (
           <g key={i}>
             <rect x={x} y={i * 40 - 20} width={w} height={600} opacity={0.8 - i * 0.15} />
@@ -133,17 +226,22 @@ export function LuaBackdrop() {
           </g>
         ))}
         {[
-          [1342, 70, -30], [1342, 74, -60], [1374, 160, -20], [1374, 166, 210], [1406, 250, 200], [1342, 300, -40], [1374, 340, 220], [1406, 120, 190],
+          [1342, 70, -30],
+          [1342, 74, -60],
+          [1374, 160, -20],
+          [1374, 166, 210],
+          [1406, 250, 200],
+          [1342, 300, -40],
+          [1374, 340, 220],
+          [1406, 120, 190],
         ].map(([x, y, a], i) => (
-          <path key={i} d="M0 0 C 18 -6 44 -6 70 0 C 44 6 18 6 0 0Z" transform={`translate(${x} ${y}) rotate(${a})`} opacity="0.85" />
+          <path
+            key={i}
+            d="M0 0 C 18 -6 44 -6 70 0 C 44 6 18 6 0 0Z"
+            transform={`translate(${x} ${y}) rotate(${a})`}
+            opacity="0.85"
+          />
         ))}
-      </g>
-      {/* Dấu son và lạc khoản */}
-      <g transform="translate(1250 70)">
-        <rect width="40" height="40" rx="4" fill="#b3261e" opacity="0.9" />
-        <rect x="4" y="4" width="32" height="32" rx="2" fill="none" stroke="#f6efdf" strokeWidth="1.4" />
-        <text x="20" y="18" textAnchor="middle" fontFamily="Lora, Georgia, serif" fontWeight="700" fontSize="10" fill="#f6efdf">Chàng</text>
-        <text x="20" y="30" textAnchor="middle" fontFamily="Lora, Georgia, serif" fontWeight="700" fontSize="10" fill="#f6efdf">Sơn</text>
       </g>
     </svg>
   );
@@ -160,7 +258,12 @@ export function HoiLangBackdrop() {
       return { x, y, color: PENNANT[(i + offset) % PENNANT.length]!, i };
     });
   return (
-    <svg viewBox={BOX} preserveAspectRatio="xMaxYMid slice" className="vc-th-art" aria-hidden="true">
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="vc-hl-bg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7d1410" />
@@ -173,25 +276,49 @@ export function HoiLangBackdrop() {
       <g transform="translate(1080 330)" opacity="0.32">
         <g className="vc-th-spin">
           {[40, 70, 120, 160, 230, 270, 330].map((r) => (
-            <circle key={r} r={r} fill="none" stroke="#f6cf5a" strokeWidth={r === 120 || r === 270 ? 3 : 1.4} />
+            <circle
+              key={r}
+              r={r}
+              fill="none"
+              stroke="#f6cf5a"
+              strokeWidth={r === 120 || r === 270 ? 3 : 1.4}
+            />
           ))}
           <path
-            d={Array.from({ length: 14 }, (_, k) => {
-              const a1 = (k / 14) * Math.PI * 2;
-              const a2 = ((k + 0.5) / 14) * Math.PI * 2;
-              return `${k ? 'L' : 'M'}${(40 * Math.sin(a1)).toFixed(1)} ${(-40 * Math.cos(a1)).toFixed(1)}L${(8 * Math.sin(a2)).toFixed(1)} ${(-8 * Math.cos(a2)).toFixed(1)}`;
-            }).join('') + 'Z'}
+            d={
+              Array.from({ length: 14 }, (_, k) => {
+                const a1 = (k / 14) * Math.PI * 2;
+                const a2 = ((k + 0.5) / 14) * Math.PI * 2;
+                return `${k ? 'L' : 'M'}${(40 * Math.sin(a1)).toFixed(1)} ${(-40 * Math.cos(a1)).toFixed(1)}L${(8 * Math.sin(a2)).toFixed(1)} ${(-8 * Math.cos(a2)).toFixed(1)}`;
+              }).join('') + 'Z'
+            }
             fill="#f6cf5a"
           />
           {Array.from({ length: 36 }, (_, k) => (
-            <circle key={k} r="3" cx={95 * Math.sin((k / 36) * Math.PI * 2)} cy={-95 * Math.cos((k / 36) * Math.PI * 2)} fill="#f6cf5a" />
+            <circle
+              key={k}
+              r="3"
+              cx={95 * Math.sin((k / 36) * Math.PI * 2)}
+              cy={-95 * Math.cos((k / 36) * Math.PI * 2)}
+              fill="#f6cf5a"
+            />
           ))}
           {/* Chim Lạc cách điệu trên vành */}
           {Array.from({ length: 12 }, (_, k) => (
-            <path key={k} d="M-14 0 L0 -7 L18 -2 L30 -10 L22 2 L0 4Z" fill="#f6cf5a" transform={`rotate(${k * 30}) translate(0 -200)`} />
+            <path
+              key={k}
+              d="M-14 0 L0 -7 L18 -2 L30 -10 L22 2 L0 4Z"
+              fill="#f6cf5a"
+              transform={`rotate(${k * 30}) translate(0 -200)`}
+            />
           ))}
           {Array.from({ length: 48 }, (_, k) => (
-            <path key={k} d="M0 -6 L5 4 L-5 4Z" fill="#f6cf5a" transform={`rotate(${k * 7.5}) translate(0 -300)`} />
+            <path
+              key={k}
+              d="M0 -6 L5 4 L-5 4Z"
+              fill="#f6cf5a"
+              transform={`rotate(${k * 7.5}) translate(0 -300)`}
+            />
           ))}
         </g>
       </g>
@@ -201,7 +328,13 @@ export function HoiLangBackdrop() {
         { y0: 70, sag: 90, count: 18, offset: 2 },
       ].map((line, k) => (
         <g key={k}>
-          <path d={`M0 ${line.y0} Q720 ${line.y0 + line.sag * 2} 1440 ${line.y0}`} fill="none" stroke="#3a2412" strokeWidth="1.6" opacity="0.7" />
+          <path
+            d={`M0 ${line.y0} Q720 ${line.y0 + line.sag * 2} 1440 ${line.y0}`}
+            fill="none"
+            stroke="#3a2412"
+            strokeWidth="1.6"
+            opacity="0.7"
+          />
           {flags(line.y0, line.sag, line.count, line.offset).map((f) => (
             <path
               key={f.i}
@@ -222,12 +355,23 @@ export function HoiLangBackdrop() {
 export function DongHoBackdrop() {
   const dots = useMemo(() => {
     const rand = seeded(11);
-    return Array.from({ length: 160 }, () => [rand() * 1440, rand() * 560, 0.6 + rand() * 1.4] as const);
+    return Array.from(
+      { length: 160 },
+      () => [rand() * 1440, rand() * 560, 0.6 + rand() * 1.4] as const,
+    );
   }, []);
   const wave = (y: number, w: number) =>
-    Array.from({ length: Math.ceil(1440 / w) + 1 }, (_, i) => `M${i * w} ${y} a${w / 2} ${w / 2} 0 0 1 ${w} 0`).join('');
+    Array.from(
+      { length: Math.ceil(1440 / w) + 1 },
+      (_, i) => `M${i * w} ${y} a${w / 2} ${w / 2} 0 0 1 ${w} 0`,
+    ).join('');
   return (
-    <svg viewBox={BOX} preserveAspectRatio="xMaxYMid slice" className="vc-th-art" aria-hidden="true">
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
       <rect width="1440" height="560" fill="#efdfbd" />
       {dots.map(([x, y, r], i) => (
         <circle key={i} cx={x} cy={y} r={r} fill={i % 3 ? '#fff8e6' : '#d8c29a'} opacity="0.7" />
@@ -236,21 +380,56 @@ export function DongHoBackdrop() {
       <g>
         <rect x="0" y="400" width="1440" height="160" fill="#3f7f7a" />
         {[400, 430, 460, 490, 520].map((y, k) => (
-          <path key={y} d={wave(y, 44)} transform={`translate(${k % 2 ? -22 : 0} 0)`} fill="none" stroke="#1d1a16" strokeWidth="3" />
+          <path
+            key={y}
+            d={wave(y, 44)}
+            transform={`translate(${k % 2 ? -22 : 0} 0)`}
+            fill="none"
+            stroke="#1d1a16"
+            strokeWidth="3"
+          />
         ))}
         {[402, 432, 462, 492].map((y, k) => (
-          <path key={y} d={wave(y + 6, 44)} transform={`translate(${k % 2 ? -22 : 0} 0)`} fill="none" stroke="#f3ead2" strokeWidth="1.4" opacity="0.8" />
+          <path
+            key={y}
+            d={wave(y + 6, 44)}
+            transform={`translate(${k % 2 ? -22 : 0} 0)`}
+            fill="none"
+            stroke="#f3ead2"
+            strokeWidth="1.4"
+            opacity="0.8"
+          />
         ))}
       </g>
       {/* Cá chép vượt vũ môn */}
       <g className="vc-th-leap" transform="translate(1030 250) rotate(-28)">
-        <path d="M-120 0 C -80 -58 40 -62 110 -14 C 124 -4 124 4 110 14 C 40 62 -80 58 -120 0Z" fill="#e3a72f" stroke="#1d1a16" strokeWidth="5" />
-        <path d="M-118 0 C -150 -40 -190 -50 -210 -44 C -186 -20 -186 20 -210 44 C -190 50 -150 40 -118 0Z" fill="#c0392b" stroke="#1d1a16" strokeWidth="5" />
-        <path d="M-20 -48 C 0 -90 40 -96 60 -80 C 40 -66 20 -50 10 -44Z" fill="#c0392b" stroke="#1d1a16" strokeWidth="4" />
+        <path
+          d="M-120 0 C -80 -58 40 -62 110 -14 C 124 -4 124 4 110 14 C 40 62 -80 58 -120 0Z"
+          fill="#e3a72f"
+          stroke="#1d1a16"
+          strokeWidth="5"
+        />
+        <path
+          d="M-118 0 C -150 -40 -190 -50 -210 -44 C -186 -20 -186 20 -210 44 C -190 50 -150 40 -118 0Z"
+          fill="#c0392b"
+          stroke="#1d1a16"
+          strokeWidth="5"
+        />
+        <path
+          d="M-20 -48 C 0 -90 40 -96 60 -80 C 40 -66 20 -50 10 -44Z"
+          fill="#c0392b"
+          stroke="#1d1a16"
+          strokeWidth="4"
+        />
         {[-70, -40, -10, 20, 50].map((x) => (
           <g key={x}>
             <path d={`M${x} -30 a16 16 0 0 1 0 30`} fill="none" stroke="#1d1a16" strokeWidth="3" />
-            <path d={`M${x + 15} -8 a16 16 0 0 1 0 30`} fill="none" stroke="#1d1a16" strokeWidth="3" />
+            <path
+              d={`M${x + 15} -8 a16 16 0 0 1 0 30`}
+              fill="none"
+              stroke="#1d1a16"
+              strokeWidth="3"
+            />
           </g>
         ))}
         <circle cx="84" cy="-10" r="7" fill="#fff8e6" stroke="#1d1a16" strokeWidth="3" />
@@ -260,15 +439,39 @@ export function DongHoBackdrop() {
       {/* Lá sen */}
       <g transform="translate(700 420)">
         <ellipse rx="90" ry="26" fill="#3f7f4f" stroke="#1d1a16" strokeWidth="4" />
-        <path d="M0 0 L-80 -8 M0 0 L-40 -22 M0 0 L30 -22 M0 0 L78 -8" stroke="#1d1a16" strokeWidth="2.5" />
+        <path
+          d="M0 0 L-80 -8 M0 0 L-40 -22 M0 0 L30 -22 M0 0 L78 -8"
+          stroke="#1d1a16"
+          strokeWidth="2.5"
+        />
       </g>
       {/* Khung khắc gỗ: viền đen dày, góc tô màu */}
       <rect x="14" y="14" width="1412" height="532" fill="none" stroke="#1d1a16" strokeWidth="6" />
-      <rect x="26" y="26" width="1388" height="508" fill="none" stroke="#1d1a16" strokeWidth="1.6" />
+      <rect
+        x="26"
+        y="26"
+        width="1388"
+        height="508"
+        fill="none"
+        stroke="#1d1a16"
+        strokeWidth="1.6"
+      />
       {[
-        [14, 14, '#c0392b'], [1398, 14, '#e3a72f'], [14, 518, '#3f7f4f'], [1398, 518, '#c0392b'],
+        [14, 14, '#c0392b'],
+        [1398, 14, '#e3a72f'],
+        [14, 518, '#3f7f4f'],
+        [1398, 518, '#c0392b'],
       ].map(([x, y, c], i) => (
-        <rect key={i} x={x as number} y={y as number} width="28" height="28" fill={c as string} stroke="#1d1a16" strokeWidth="4" />
+        <rect
+          key={i}
+          x={x as number}
+          y={y as number}
+          width="28"
+          height="28"
+          fill={c as string}
+          stroke="#1d1a16"
+          strokeWidth="4"
+        />
       ))}
     </svg>
   );
@@ -278,7 +481,10 @@ export function DongHoBackdrop() {
 export function HoaDangBackdrop() {
   const stars = useMemo(() => {
     const rand = seeded(5);
-    return Array.from({ length: 70 }, () => [rand() * 1440, rand() * 330, 0.5 + rand() * 1.3, rand() * 4] as const);
+    return Array.from(
+      { length: 70 },
+      () => [rand() * 1440, rand() * 330, 0.5 + rand() * 1.3, rand() * 4] as const,
+    );
   }, []);
   const lanterns = [
     { x: 640, y: 420, s: 0.9, d: 0 },
@@ -289,7 +495,12 @@ export function HoaDangBackdrop() {
     { x: 500, y: 455, s: 0.65, d: 2.6 },
   ];
   return (
-    <svg viewBox={BOX} preserveAspectRatio="xMaxYMid slice" className="vc-th-art" aria-hidden="true">
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="vc-hd-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0a1330" />
@@ -309,17 +520,45 @@ export function HoaDangBackdrop() {
       </defs>
       <rect width="1440" height="560" fill="url(#vc-hd-sky)" />
       {stars.map(([x, y, r, d], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill="#fff6dc" className="vc-th-twinkle" style={{ animationDelay: `${d}s` }} />
+        <circle
+          key={i}
+          cx={x}
+          cy={y}
+          r={r}
+          fill="#fff6dc"
+          className="vc-th-twinkle"
+          style={{ animationDelay: `${d}s` }}
+        />
       ))}
       <circle cx="1120" cy="120" r="120" fill="url(#vc-hd-moon)" opacity="0.35" />
       <circle cx="1120" cy="120" r="54" fill="#fbf0d0" />
       {/* Ánh trăng trên nước */}
       {[0, 1, 2, 3, 4, 5].map((k) => (
-        <rect key={k} x={1120 - 60 + k * 6} y={360 + k * 26} width={120 - k * 12} height="3" rx="1.5" fill="#fbf0d0" opacity={0.5 - k * 0.06} className="vc-th-ripple" style={{ animationDelay: `${k * 0.4}s` }} />
+        <rect
+          key={k}
+          x={1120 - 60 + k * 6}
+          y={360 + k * 26}
+          width={120 - k * 12}
+          height="3"
+          rx="1.5"
+          fill="#fbf0d0"
+          opacity={0.5 - k * 0.06}
+          className="vc-th-ripple"
+          style={{ animationDelay: `${k * 0.4}s` }}
+        />
       ))}
       {/* Gợn nước */}
       {[380, 420, 460, 500, 540].map((y, k) => (
-        <path key={y} d={`M0 ${y} Q 180 ${y - 6} 360 ${y} T 720 ${y} T 1080 ${y} T 1440 ${y}`} fill="none" stroke="#3a5a9a" strokeWidth="1.2" opacity={0.5 - k * 0.06} className="vc-th-ripple" style={{ animationDelay: `${k * 0.7}s` }} />
+        <path
+          key={y}
+          d={`M0 ${y} Q 180 ${y - 6} 360 ${y} T 720 ${y} T 1080 ${y} T 1440 ${y}`}
+          fill="none"
+          stroke="#3a5a9a"
+          strokeWidth="1.2"
+          opacity={0.5 - k * 0.06}
+          className="vc-th-ripple"
+          style={{ animationDelay: `${k * 0.7}s` }}
+        />
       ))}
       {/* Hoa đăng */}
       {lanterns.map((l, i) => (
@@ -327,7 +566,12 @@ export function HoaDangBackdrop() {
           <g className="vc-th-bob" style={{ animationDelay: `${l.d}s` }}>
             <ellipse cx="0" cy="10" rx="70" ry="26" fill="url(#vc-hd-glow)" />
             <ellipse cx="0" cy="34" rx="26" ry="5" fill="#ffb54a" opacity="0.35" />
-            <path d="M-26 10 C -30 -4 -18 -10 -12 -2 C -12 -20 -2 -26 0 -14 C 2 -26 12 -20 12 -2 C 18 -10 30 -4 26 10Z" fill="#f38ba8" stroke="#e8577a" strokeWidth="1" />
+            <path
+              d="M-26 10 C -30 -4 -18 -10 -12 -2 C -12 -20 -2 -26 0 -14 C 2 -26 12 -20 12 -2 C 18 -10 30 -4 26 10Z"
+              fill="#f38ba8"
+              stroke="#e8577a"
+              strokeWidth="1"
+            />
             <path d="M-14 8 C -16 -2 -8 -8 0 0 C 8 -8 16 -2 14 8Z" fill="#ffd1dc" />
             <rect x="-2" y="-8" width="4" height="10" rx="1" fill="#fff6dc" />
             <ellipse cx="0" cy="-10" rx="3" ry="5" fill="#ffd27a" className="vc-th-flame" />

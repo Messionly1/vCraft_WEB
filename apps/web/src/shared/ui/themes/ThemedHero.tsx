@@ -3,6 +3,7 @@
 // có lớp "không khí" nhẹ (bụi vàng, cánh hoa, giấy hội, đốm đèn) và mép dưới chuyển sang nền giấy.
 // Chuyển động chỉ dùng transform / opacity; "giảm chuyển động" thì đứng yên.
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { loadBrushFont } from '../../lib/brushFont';
 import { cn } from '../cn';
 import {
@@ -30,7 +31,10 @@ const THEMES: Record<
   hoadang: { backdrop: HoaDangBackdrop, dark: true, air: 'glow', label: 'Hoa đăng' },
 };
 
-export const ART_THEMES = Object.entries(THEMES).map(([id, t]) => ({ id: id as ArtTheme, label: t.label }));
+export const ART_THEMES = Object.entries(THEMES).map(([id, t]) => ({
+  id: id as ArtTheme,
+  label: t.label,
+}));
 
 /** Light, CSS-only motes: each is one span animated by transform and opacity. */
 function Air({ kind }: { kind: Air }) {
@@ -73,22 +77,54 @@ function Edge({ theme }: { theme: ArtTheme }) {
   switch (theme) {
     case 'sonmai':
       return (
-        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="vc-th-edge" aria-hidden="true">
-          <path d="M0 50 C 240 20 480 70 720 44 C 960 18 1200 64 1440 36 L1440 80 L0 80Z" fill={paper} />
-          <path d="M0 50 C 240 20 480 70 720 44 C 960 18 1200 64 1440 36" fill="none" stroke="#e9b94f" strokeWidth="2.5" />
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 50 C 240 20 480 70 720 44 C 960 18 1200 64 1440 36 L1440 80 L0 80Z"
+            fill={paper}
+          />
+          <path
+            d="M0 50 C 240 20 480 70 720 44 C 960 18 1200 64 1440 36"
+            fill="none"
+            stroke="#e9b94f"
+            strokeWidth="2.5"
+          />
         </svg>
       );
     case 'lua':
       return (
-        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="vc-th-edge" aria-hidden="true">
-          <path d="M0 60 C 120 52 200 66 330 58 C 470 50 560 64 700 56 C 860 48 980 66 1120 58 C 1260 50 1350 62 1440 56 L1440 80 L0 80Z" fill={paper} />
-          <path d="M0 60 C 120 52 200 66 330 58 C 470 50 560 64 700 56 C 860 48 980 66 1120 58 C 1260 50 1350 62 1440 56" fill="none" stroke="#3b4a45" strokeWidth="1.2" opacity="0.35" />
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 60 C 120 52 200 66 330 58 C 470 50 560 64 700 56 C 860 48 980 66 1120 58 C 1260 50 1350 62 1440 56 L1440 80 L0 80Z"
+            fill={paper}
+          />
+          <path
+            d="M0 60 C 120 52 200 66 330 58 C 470 50 560 64 700 56 C 860 48 980 66 1120 58 C 1260 50 1350 62 1440 56"
+            fill="none"
+            stroke="#3b4a45"
+            strokeWidth="1.2"
+            opacity="0.35"
+          />
         </svg>
       );
     case 'hoilang': {
       const teeth = Array.from({ length: 49 }, (_, i) => `L${i * 30} ${i % 2 ? 44 : 60}`).join('');
       return (
-        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="vc-th-edge" aria-hidden="true">
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
           <path d={`M0 60 ${teeth} L1440 80 L0 80Z`} fill={paper} />
           <path d={`M0 60 ${teeth}`} fill="none" stroke="#f2b705" strokeWidth="3" />
         </svg>
@@ -97,7 +133,12 @@ function Edge({ theme }: { theme: ArtTheme }) {
     case 'dongho': {
       const scallop = Array.from({ length: 30 }, () => `a24 24 0 0 0 48 0`).join(' ');
       return (
-        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="vc-th-edge" aria-hidden="true">
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
           <path d={`M0 52 ${scallop} L1440 80 L0 80Z`} fill={paper} />
           <path d={`M0 52 ${scallop}`} fill="none" stroke="#1d1a16" strokeWidth="4" />
         </svg>
@@ -105,9 +146,20 @@ function Edge({ theme }: { theme: ArtTheme }) {
     }
     case 'hoadang':
       return (
-        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="vc-th-edge" aria-hidden="true">
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
           <path d="M0 46 Q 360 30 720 46 T 1440 46 L1440 80 L0 80Z" fill={paper} />
-          <path d="M0 46 Q 360 30 720 46 T 1440 46" fill="none" stroke="#ffb54a" strokeWidth="2" opacity="0.8" />
+          <path
+            d="M0 46 Q 360 30 720 46 T 1440 46"
+            fill="none"
+            stroke="#ffb54a"
+            strokeWidth="2"
+            opacity="0.8"
+          />
         </svg>
       );
   }
@@ -121,6 +173,7 @@ export function ThemedHero({
   lead,
   stamp,
   children,
+  compact = false,
   className,
 }: {
   theme: ArtTheme;
@@ -135,6 +188,8 @@ export function ThemedHero({
   stamp?: string;
   /** Actions or chips under the lead. */
   children?: ReactNode;
+  /** Shorter band for working pages, so the list or map below comes up sooner. */
+  compact?: boolean;
   className?: string;
 }) {
   useEffect(() => void loadBrushFont(), []);
@@ -142,7 +197,13 @@ export function ThemedHero({
   const Backdrop = t.backdrop;
   return (
     <section
-      className={cn('vc-th-hero relative isolate overflow-hidden', `is-${theme}`, t.dark ? 'is-dark' : 'is-light', className)}
+      className={cn(
+        'vc-th-hero relative isolate overflow-hidden',
+        `is-${theme}`,
+        t.dark ? 'is-dark' : 'is-light',
+        compact && 'is-compact',
+        className,
+      )}
     >
       <div className="vc-th-backdrop" aria-hidden="true">
         <Backdrop />
@@ -151,15 +212,34 @@ export function ThemedHero({
       </div>
       <div className="vc-th-scrim" aria-hidden="true" />
       <Air kind={t.air} />
-      <div className="relative z-10 mx-auto max-w-page px-4 pb-24 pt-10 sm:px-6 sm:pb-28 sm:pt-14 lg:pb-32 lg:pt-16">
+      <div
+        className={cn(
+          'relative z-10 mx-auto max-w-page px-4 sm:px-6',
+          compact
+            ? 'pb-20 pt-8 sm:pb-24 sm:pt-10'
+            : 'pb-24 pt-10 sm:pb-28 sm:pt-14 lg:pb-32 lg:pt-16',
+        )}
+      >
         <div className="max-w-xl">
-          <p className="vc-th-kicker vc-th-in text-xs font-semibold uppercase tracking-[0.24em] sm:text-sm">{kicker}</p>
+          <p className="vc-th-kicker vc-th-in text-xs font-semibold uppercase tracking-[0.24em] sm:text-sm">
+            {kicker}
+          </p>
           <h1 className="relative mt-2 inline-block">
-            <span className="vc-th-title vc-th-write inline-block pb-1 pr-4 sm:block text-[3.4rem] leading-[0.95] sm:text-[5.2rem] lg:text-[6rem]">
+            <span
+              className={cn(
+                'vc-th-title vc-th-write inline-block pb-1 pr-4 leading-[0.95] sm:block',
+                compact
+                  ? 'text-[3rem] sm:text-[4.2rem] lg:text-[4.8rem]'
+                  : 'text-[3.4rem] sm:text-[5.2rem] lg:text-[6rem]',
+              )}
+            >
               {title}
             </span>
             {stamp && (
-              <span className="vc-th-stamp relative ml-1 inline-grid align-top sm:absolute sm:-right-10 sm:-top-2 sm:ml-0 h-12 w-12 place-items-center rounded-[6px] text-center font-display text-[0.6rem] font-bold leading-tight sm:-right-10 sm:h-14 sm:w-14 sm:text-[0.7rem]">
+              <span
+                aria-hidden="true"
+                className="vc-th-stamp relative ml-1 inline-grid align-top sm:absolute sm:-right-10 sm:-top-2 sm:ml-0 h-12 w-12 place-items-center rounded-[6px] text-center font-display text-[0.6rem] font-bold leading-tight sm:-right-10 sm:h-14 sm:w-14 sm:text-[0.7rem]"
+              >
                 {stamp}
               </span>
             )}
@@ -169,8 +249,16 @@ export function ThemedHero({
               {tagline}
             </p>
           )}
-          {lead && <div className="vc-th-lead vc-th-in mt-3 max-w-md leading-relaxed [animation-delay:320ms]">{lead}</div>}
-          {children && <div className="vc-th-in mt-5 flex flex-wrap items-center gap-3 [animation-delay:440ms]">{children}</div>}
+          {lead && (
+            <div className="vc-th-lead vc-th-in mt-3 max-w-md leading-relaxed [animation-delay:320ms]">
+              {lead}
+            </div>
+          )}
+          {children && (
+            <div className="vc-th-in mt-5 flex flex-wrap items-center gap-3 [animation-delay:440ms]">
+              {children}
+            </div>
+          )}
         </div>
       </div>
       <Edge theme={theme} />
@@ -189,10 +277,13 @@ export function HeroChip({ children }: { children: ReactNode }) {
 }
 
 /** Main call to action in the hero, styled for the theme. */
-export function HeroAction({ children, href }: { children: ReactNode; href: string }) {
+export function HeroAction({ children, to }: { children: ReactNode; to: string }) {
   return (
-    <a href={href} className="vc-th-action inline-flex min-h-touch items-center rounded-control px-5 text-sm font-semibold shadow-raised transition-transform duration-fast hover:-translate-y-0.5">
+    <Link
+      to={to}
+      className="vc-th-action inline-flex min-h-touch items-center rounded-control px-5 text-sm font-semibold shadow-raised transition-transform duration-fast hover:-translate-y-0.5"
+    >
       {children}
-    </a>
+    </Link>
   );
 }
