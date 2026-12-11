@@ -7,6 +7,9 @@ import { useAuth } from '../auth/AuthProvider';
 import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
+import { RoleGuide } from './RoleGuide';
+import { guideKey } from './guideContent';
+import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
 
 const NAV = [
@@ -43,8 +46,30 @@ function MenuLink({ to, label }: { to: string; label: string }) {
 export function AppLayout() {
   const { status, user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideReplayToken, setGuideReplayToken] = useState(0);
   const location = useLocation();
   useEffect(() => setMobileOpen(false), [location.key]);
+  const key = guideKey(user);
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (!user) return;
+    const landing = user ? homeFor(user) : '/';
+    if (location.pathname !== landing) return;
+    try {
+      setGuideOpen(localStorage.getItem(`vc-guide:${key}`) !== 'done');
+    } catch {
+      setGuideOpen(true);
+    }
+  }, [key, location.pathname, status, user]);
+  function closeGuide() {
+    setGuideOpen(false);
+    try {
+      localStorage.setItem(`vc-guide:${key}`, 'done');
+    } catch {
+      /* Private browsing can deny storage. */
+    }
+  }
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="vc-site-header z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
@@ -97,10 +122,21 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
+        <RoleGuide user={user} open={guideOpen} onClose={closeGuide} replayToken={guideReplayToken} />
         <Outlet />
       </main>
       <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
+        <button
+          type="button"
+          onClick={() => {
+            setGuideReplayToken((value) => value + 1);
+            setGuideOpen(true);
+          }}
+          className="ml-3 inline-flex min-h-touch items-center font-semibold text-brand-dark underline underline-offset-4 hover:text-accent"
+        >
+          Xem lại hướng dẫn
+        </button>
       </footer>
       <SoundToggle />
       <NavigationProgress />
