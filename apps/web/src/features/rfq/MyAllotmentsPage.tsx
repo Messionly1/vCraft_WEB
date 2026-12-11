@@ -72,7 +72,7 @@ export default function MyAllotmentsPage() {
                     </div>
                     <StatusBadge kind="allotment" status={allotment.status} />
                   </div>
-                  <p className="text-sm">Hoàn thành cam kết: {formatCalendarDate(allotment.committedDate)}{allotment.isOverdue && <span className="ml-2 font-semibold text-accent">Trễ hạn</span>}</p>
+                  <p className="text-sm">Hoàn thành cam kết: {formatCalendarDate(allotment.committedDate)}</p>
                   <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} compact />
                 </Card>
               ))}

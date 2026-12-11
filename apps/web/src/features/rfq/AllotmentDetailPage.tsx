@@ -108,7 +108,7 @@ export default function AllotmentDetailPage() {
                 <div><dt className="text-ink-muted">Số lượng</dt><dd className="font-semibold">{formatThousands(allotment.quantity)} chiếc</dd></div>
                 <div><dt className="text-ink-muted">Đơn giá</dt><dd className="font-semibold">{formatVnd(allotment.unitPrice)}</dd></div>
                 <div><dt className="text-ink-muted">Thành tiền</dt><dd className="font-semibold">{formatVnd(allotment.totalAmount)}</dd></div>
-                <div><dt className="text-ink-muted">Hoàn thành cam kết</dt><dd className="font-semibold">{formatCalendarDate(allotment.committedDate)}{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</dd></div>
+                <div><dt className="text-ink-muted">Hoàn thành cam kết</dt><dd className="font-semibold">{formatCalendarDate(allotment.committedDate)}</dd></div>
               </dl>
               <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} />
               {allotment.buyerContact && <div className="rounded-control bg-brand-50 p-4 text-sm"><h2 className="mb-1 font-semibold">Liên hệ người mua</h2><p>{allotment.buyerContact.email}</p>{allotment.buyerContact.phone && <p>{allotment.buyerContact.phone}</p>}</div>}
