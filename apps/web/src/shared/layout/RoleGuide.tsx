@@ -8,10 +8,12 @@ export function RoleGuide({
   user,
   open,
   onClose,
+  replayToken,
 }: {
   user: CurrentUser | null;
   open: boolean;
   onClose: () => void;
+  replayToken: number;
 }) {
   const [index, setIndex] = useState(0);
   const root = useRef<HTMLElement>(null);
@@ -21,15 +23,20 @@ export function RoleGuide({
 
   useEffect(() => setIndex(0), [key]);
   useEffect(() => {
-    if (open) root.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [open]);
+    if (!open || replayToken === 0) return;
+    setIndex(0);
+    root.current?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }, [open, replayToken]);
   if (!open || !step) return null;
 
   return (
     <section
       ref={root}
       aria-label="Hướng dẫn sử dụng"
-      className="mx-auto w-full max-w-page px-4 pt-4 sm:px-6"
+      className="mx-auto w-full max-w-page scroll-mt-20 px-4 pt-4 sm:px-6"
     >
       <Card padded className="border-brand-300 bg-paper-light">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -51,6 +58,7 @@ export function RoleGuide({
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
             to={step.to}
+            onClick={onClose}
             className="inline-flex min-h-touch items-center rounded-control bg-brand px-4 text-sm font-semibold text-paper-light hover:bg-brand-dark"
           >
             {step.action}

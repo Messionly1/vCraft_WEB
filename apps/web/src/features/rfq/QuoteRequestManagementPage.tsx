@@ -12,7 +12,6 @@ import { IncenseCountdown } from './visual/IncenseCountdown';
 import { RequestStatusFan } from './visual/RequestStatusFan';
 import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
-import { requestJourneyStage, WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 import { ActionLink } from '../../shared/ui/ActionLink';
 
@@ -133,21 +132,12 @@ export default function QuoteRequestManagementPage() {
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && (
         <>
-          <WholesaleJourney
-            current={requestJourneyStage(resource.data.bids.length, resource.data.allotments)}
-            links={{
-              ...(resource.data.request.referenceProduct?.id ? { sample: `/san-pham/${encodeURIComponent(resource.data.request.referenceProduct.id)}` } : {}),
-              request: `/mua-si/yeu-cau/${requestId}`,
-              ...(resource.data.allotments.some(({ batches }) => batches.length > 0) ? { trace: resource.data.allotments.flatMap(({ batches }) => batches)[0]?.publicUrl } : {}),
-            }}
-            note="Một yêu cầu có thể có nhiều báo giá, phần việc và lô. Xem từng phần việc bên dưới để theo dõi chính xác."
-          />
           {actionError != null && <ErrorBanner error={actionError} onRetry={reload} />}
           <Card padded className="grid gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-ink-muted">{resource.data.request.category?.name}</p>
-                <h1 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h1>
+                <h2 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h2>
               </div>
               <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
             </div>
