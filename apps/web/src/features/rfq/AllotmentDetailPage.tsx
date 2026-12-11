@@ -7,6 +7,7 @@ import { Button, Card, ErrorBanner, FormField, Input, PageHeader, Select, Skelet
 import { listMyBatches } from '../batch/api';
 import { addAllotmentProgress, getAllotment, handOverAllotment, linkAllotmentBatch, startAllotment, unlinkAllotmentBatch } from './api';
 import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
+import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 
 type PageData = {
   allotment: Schemas['Allotment'];
@@ -109,6 +110,7 @@ export default function AllotmentDetailPage() {
                 <div><dt className="text-ink-muted">Thành tiền</dt><dd className="font-semibold">{formatVnd(allotment.totalAmount)}</dd></div>
                 <div><dt className="text-ink-muted">Hoàn thành cam kết</dt><dd className="font-semibold">{formatCalendarDate(allotment.committedDate)}{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</dd></div>
               </dl>
+              <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} />
               {allotment.buyerContact && <div className="rounded-control bg-brand-50 p-4 text-sm"><h2 className="mb-1 font-semibold">Liên hệ người mua</h2><p>{allotment.buyerContact.email}</p>{allotment.buyerContact.phone && <p>{allotment.buyerContact.phone}</p>}</div>}
               {allotment.status === 'AWARDED' && <Button loading={pending} onClick={() => void mutate(() => startAllotment(allotmentId))}>Bắt đầu sản xuất</Button>}
               {canEdit && (

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
 import {
@@ -72,7 +73,7 @@ export default function MyAllotmentsPage() {
                     <StatusBadge kind="allotment" status={allotment.status} />
                   </div>
                   <p className="text-sm">Hoàn thành cam kết: {formatCalendarDate(allotment.committedDate)}{allotment.isOverdue && <span className="ml-2 font-semibold text-accent">Trễ hạn</span>}</p>
-                  <p className="text-sm">Tiến độ: <strong>{allotment.progressPercent}%</strong></p>
+                  <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} compact />
                 </Card>
               ))}
             </ul>
