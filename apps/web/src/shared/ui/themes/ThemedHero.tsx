@@ -14,6 +14,7 @@ import {
   SonMaiBackdrop,
 } from './backdrops';
 import { seeded } from './random';
+import { SeasonAir, SeasonLayer, useVillageSeason } from './SeasonLayer';
 import './themes.css';
 
 export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang';
@@ -195,6 +196,7 @@ export function ThemedHero({
   useEffect(() => void loadBrushFont(), []);
   const t = THEMES[theme];
   const Backdrop = t.backdrop;
+  const season = useVillageSeason();
   return (
     <section
       className={cn(
@@ -207,11 +209,13 @@ export function ThemedHero({
     >
       <div className="vc-th-backdrop" aria-hidden="true">
         <Backdrop />
+        <SeasonLayer phase={season.phase} festival={season.festival} />
         {theme === 'dongho' && <div className="vc-th-sheen" />}
         {theme === 'sonmai' && <div className="vc-th-gloss" />}
       </div>
       <div className="vc-th-scrim" aria-hidden="true" />
       <Air kind={t.air} />
+      <SeasonAir festival={season.festival} />
       <div
         className={cn(
           'relative z-10 mx-auto max-w-page px-4 sm:px-6',
@@ -294,6 +298,7 @@ export function HeroAction({ children, to }: { children: ReactNode; to: string }
  */
 export function ThemeStrip({ theme, className }: { theme: ArtTheme; className?: string }) {
   const Backdrop = THEMES[theme].backdrop;
+  const season = useVillageSeason();
   return (
     <div
       aria-hidden="true"
@@ -306,6 +311,7 @@ export function ThemeStrip({ theme, className }: { theme: ArtTheme; className?: 
     >
       <div className="vc-th-backdrop">
         <Backdrop />
+        <SeasonLayer phase={season.phase} festival={season.festival} />
       </div>
       <Edge theme={theme} />
     </div>
