@@ -14,7 +14,6 @@ const STAGE: Partial<Record<Item['type'], number>> = {
   NTF_04: 1,
   NTF_05: 1,
   NTF_06: 2,
-  NTF_07: 2,
   NTF_11: 3,
   NTF_14: 3,
   NTF_12: 4,
@@ -22,10 +21,20 @@ const STAGE: Partial<Record<Item['type'], number>> = {
   NTF_15: 4,
 };
 
-const ENDING: Partial<Record<Item['type'], 'cancelled' | 'expired'>> = {
+type Ending = 'cancelled' | 'expired' | 'rejected';
+
+// NTF-07: this workshop's bid was not chosen, so for its recipient the request has ended.
+const ENDING: Partial<Record<Item['type'], Ending>> = {
+  NTF_07: 'rejected',
   NTF_08: 'cancelled',
   NTF_09: 'cancelled',
   NTF_10: 'expired',
+};
+
+const ENDING_TEXT: Record<Ending, string> = {
+  cancelled: 'Yêu cầu đã hủy',
+  expired: 'Yêu cầu đã hết hạn',
+  rejected: 'Báo giá không được chọn',
 };
 
 export interface Thread {
@@ -35,7 +44,7 @@ export interface Thread {
   unread: number;
   /** Furthest journey stage seen in this thread (index into JOURNEY), or -1. */
   stage: number;
-  ending?: 'cancelled' | 'expired';
+  ending?: Ending;
 }
 
 export function threadKey(item: Item) {
@@ -60,10 +69,26 @@ export function groupThreads(items: Item[]): Thread[] {
   return [...threads.values()];
 }
 
-/** Short status line for a thread header. */
-export function threadStatus(thread: Thread) {
+// Stage 0 only reaches artisans (NTF-01: a new request matches the workshop), who did not send it.
+function stageText(stage: number) {
+  return stage === 0 ? 'Yêu cầu mới' : `chặng ${JOURNEY[stage]}`;
+}
+
+/**
+ * Short status line for a thread header. `partial`: the list holds only some of the user's
+ * notifications (unread filter, or one page of several), so the furthest stage seen may not be
+ * the request's current one: describe the newest notification instead of claiming a status.
+ */
+export function threadStatus(thread: Thread, partial = false) {
   if (thread.key === 'other') return 'Hồ sơ và tài khoản';
-  if (thread.ending === 'cancelled') return 'Yêu cầu đã hủy';
-  if (thread.ending === 'expired') return 'Yêu cầu đã hết hạn';
-  return thread.stage >= 0 ? `Đã tới chặng ${JOURNEY[thread.stage]}` : 'Yêu cầu báo giá';
+  if (partial) {
+    const latest = thread.items[0];
+    const ending = latest && ENDING[latest.type];
+    const stage = latest ? (STAGE[latest.type] ?? -1) : -1;
+    if (ending) return `Thông báo mới nhất: ${ENDING_TEXT[ending].toLowerCase()}`;
+    return stage >= 0 ? `Thông báo mới nhất: ${stageText(stage).toLowerCase()}` : 'Yêu cầu báo giá';
+  }
+  if (thread.ending) return ENDING_TEXT[thread.ending];
+  if (thread.stage === 0) return stageText(0);
+  return thread.stage >= 0 ? `Đã tới ${stageText(thread.stage)}` : 'Yêu cầu báo giá';
 }

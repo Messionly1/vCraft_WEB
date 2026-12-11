@@ -6,8 +6,16 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
+  min-height: 1.5rem;
   font-size: 0.875rem;
   color: theme('colors.ink.muted');
+  transition: opacity 400ms ease;
+}
+
+/* space kept while the photos are read, or when they give fewer than two colours */
+.vc-shop-palette[data-ready='false'] {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .vc-shop-chips {
@@ -35,22 +43,22 @@
   transition: background-color 600ms ease;
 }
 
-/* dyed edge under the hero, like the paper band of a fan */
+/* dyed edge tucked under the hero, like the paper band of a fan. No transition: a gradient
+   cannot be interpolated, it would only jump. */
 .vc-shop-band {
   height: 6px;
-  margin-top: -0.5rem;
+  margin: 0 1.25rem;
   border-radius: 0 0 0.75rem 0.75rem;
   background: linear-gradient(
     90deg,
     var(--shop-accent, theme('colors.brand.300')),
-    color-mix(in srgb, var(--shop-accent, #d3ac72) 35%, transparent)
+    color-mix(in srgb, var(--shop-accent, theme('colors.brand.300')) 35%, transparent)
   );
-  transition: background 600ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .vc-shop-rule,
-  .vc-shop-band {
+  .vc-shop-palette {
     transition: none;
   }
 }

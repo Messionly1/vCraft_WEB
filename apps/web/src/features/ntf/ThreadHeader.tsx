@@ -2,7 +2,8 @@ import { JOURNEY, threadStatus, type Thread } from './threads';
 import './threads.css';
 
 // Header of one thread on SCR-17: a small fan with one fold per journey stage, opened up to the
-// furthest stage its notifications show; a cancelled or expired request stays folded and stamped.
+// furthest stage its notifications show; a cancelled, expired or lost request stays folded. When the
+// list is partial (unread filter, paging) the fan is hidden: it could show a stage already passed.
 
 const R = 22;
 const R_IN = 7;
@@ -40,13 +41,13 @@ function ThreadFan({ thread }: { thread: Thread }) {
   );
 }
 
-export function ThreadHeader({ thread }: { thread: Thread }) {
+export function ThreadHeader({ thread, partial = false }: { thread: Thread; partial?: boolean }) {
   const isRequest = thread.key !== 'other';
   return (
-    <div className="vc-thread-head" data-ending={thread.ending}>
-      {isRequest && <ThreadFan thread={thread} />}
+    <div className="vc-thread-head" data-ending={partial ? undefined : thread.ending}>
+      {isRequest && !partial && <ThreadFan thread={thread} />}
       <p className="min-w-0 text-sm">
-        <span className="font-semibold text-ink">{threadStatus(thread)}</span>
+        <span className="font-semibold text-ink">{threadStatus(thread, partial)}</span>
         <span className="text-ink-muted">
           {' '}
           · {thread.items.length} thông báo

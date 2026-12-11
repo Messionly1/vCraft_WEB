@@ -114,6 +114,8 @@ export function NotificationList({ preview = false, unreadOnly = false }: Props)
     </li>
   );
   const pageCount = data && Math.ceil(data.meta.total / data.meta.pageSize);
+  // Thread status is inferred from the loaded notifications: only trust it when they are all here.
+  const partial = unreadOnly || (pageCount ?? 0) > 1;
   return (
     <div>
       {message && (
@@ -144,7 +146,7 @@ export function NotificationList({ preview = false, unreadOnly = false }: Props)
         <ul className="divide-y divide-paper-edge">
           {threads.map((thread) => (
             <li key={thread.key} className="vc-thread">
-              <ThreadHeader thread={thread} />
+              <ThreadHeader thread={thread} partial={partial} />
               <ul className="vc-thread-items divide-y divide-paper-dark">
                 {thread.items.map(renderItem)}
               </ul>

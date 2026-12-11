@@ -206,10 +206,13 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
         <Link to="/showroom" className={linkClass}>
           Về danh bạ hộ
         </Link>
-        <ShowroomHero showroom={showroom} />
-        <div className="vc-shop-band" aria-hidden="true" />
-        {palette.chips.length > 1 && (
-          <p className="vc-shop-palette">
+        <div>
+          <ShowroomHero showroom={showroom} />
+          <div className="vc-shop-band" aria-hidden="true" />
+        </div>
+        {/* Rendered (hidden) before the photos are read, so the line never pushes the page down. */}
+        {photoUrls.length > 1 && (
+          <p className="vc-shop-palette" data-ready={palette.chips.length > 1}>
             <span className="vc-shop-chips" aria-hidden="true">
               {palette.chips.map((colour) => (
                 <span key={colour} style={{ background: colour }} />
