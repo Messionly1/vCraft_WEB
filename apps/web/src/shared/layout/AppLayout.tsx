@@ -14,6 +14,7 @@ import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
 import { VillageNightScene } from '../ui/themes/Ornaments';
+import { ThemeStrip } from '../ui/themes/ThemedHero';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -127,6 +128,8 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
+        {/* Trang của xưởng: dải "bàn xưởng" chung (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
+        {location.pathname.startsWith('/xuong') && <ThemeStrip theme="xuong" />}
         <RoleGuide
           user={user}
           open={guideOpen}

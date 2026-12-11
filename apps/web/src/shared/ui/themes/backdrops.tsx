@@ -582,3 +582,117 @@ export function HoaDangBackdrop() {
     </svg>
   );
 }
+
+/** Bàn xưởng: a wooden workbench with a bundle of slats, a knife, red thread, a seal and a note. */
+export function XuongBackdrop() {
+  const grain = useMemo(() => {
+    const rand = seeded(41);
+    return Array.from({ length: 46 }, (_, i) => {
+      const y = 12 + i * 12 + rand() * 6;
+      const wobble = 4 + rand() * 8;
+      return `M0 ${y.toFixed(1)} C 360 ${(y - wobble).toFixed(1)} 1080 ${(y + wobble).toFixed(1)} 1440 ${y.toFixed(1)}`;
+    });
+  }, []);
+  return (
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="vc-xuong-wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8a5a2b" />
+          <stop offset="0.5" stopColor="#a06b36" />
+          <stop offset="1" stopColor="#7a4c22" />
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="560" fill="url(#vc-xuong-wood)" />
+      {grain.map((d, i) => (
+        <path
+          key={i}
+          d={d}
+          stroke="#5b3716"
+          strokeWidth={i % 5 ? 0.8 : 1.6}
+          opacity="0.35"
+          fill="none"
+        />
+      ))}
+      {[140, 280, 420].map((y) => (
+        <path key={y} d={`M0 ${y} H1440`} stroke="#4a2c12" strokeWidth="3" opacity="0.6" />
+      ))}
+      {/* Đồ trên bàn, gom quanh giữa để dải mỏng vẫn thấy đủ. */}
+      <g transform="translate(760 280) scale(0.55) translate(-760 -280)">
+        {/* Bó nan tre */}
+        <g transform="translate(700 210) rotate(-8)">
+          {Array.from({ length: 14 }, (_, i) => (
+            <rect
+              key={i}
+              x="0"
+              y={i * 7}
+              width="420"
+              height="5"
+              rx="2.5"
+              fill={i % 3 ? '#e7cf9a' : '#d9bb7d'}
+            />
+          ))}
+          <rect x="120" y="-6" width="16" height="108" fill="#b3261e" />
+          <rect x="300" y="-6" width="16" height="108" fill="#b3261e" />
+        </g>
+        {/* Dao chuốt */}
+        <g transform="translate(560 330) rotate(14)">
+          <rect x="0" y="0" width="110" height="22" rx="8" fill="#3a220c" />
+          <path
+            d="M108 2 L250 6 Q 262 11 250 18 L108 20Z"
+            fill="#c9cfd3"
+            stroke="#6b757b"
+            strokeWidth="2"
+          />
+        </g>
+        {/* Cuộn chỉ đỏ */}
+        <g transform="translate(1250 250)">
+          <ellipse cx="0" cy="40" rx="40" ry="12" fill="#5b3716" />
+          <rect x="-34" y="-30" width="68" height="70" fill="#c2281e" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <path key={i} d={`M-34 ${-26 + i * 8} H34`} stroke="#8e1b14" strokeWidth="2" />
+          ))}
+          <ellipse cx="0" cy="-30" rx="40" ry="12" fill="#7a4c22" />
+          <path d="M34 20 C 90 40 120 10 170 60" stroke="#c2281e" strokeWidth="3" fill="none" />
+        </g>
+        {/* Con dấu son */}
+        <g transform="translate(1110 380)">
+          <rect x="-26" y="-60" width="52" height="60" rx="8" fill="#5b3716" />
+          <rect x="-34" y="0" width="68" height="18" rx="4" fill="#3a220c" />
+          <rect
+            x="40"
+            y="-6"
+            width="74"
+            height="74"
+            rx="6"
+            fill="none"
+            stroke="#b3261e"
+            strokeWidth="5"
+            opacity="0.8"
+          />
+          <path
+            d="M54 12 h46 M54 30 h46 M54 48 h30"
+            stroke="#b3261e"
+            strokeWidth="5"
+            opacity="0.8"
+          />
+        </g>
+        {/* Giấy ghi đơn ghim trên bàn */}
+        <g transform="translate(380 190) rotate(-5)">
+          <rect width="170" height="150" fill="#f6ecd2" />
+          <path
+            d="M18 34 h120 M18 62 h134 M18 90 h96 M18 118 h120"
+            stroke="#8a6a3a"
+            strokeWidth="3"
+            opacity="0.6"
+          />
+          <circle cx="85" cy="10" r="8" fill="#b3261e" />
+        </g>
+      </g>
+    </svg>
+  );
+}

@@ -132,6 +132,24 @@
   background: #0b1633;
 }
 
+.vc-th-hero.is-xuong {
+  --th-scrim: rgb(40 22 8 / 0.78);
+  --th-kicker: #f3d27a;
+  --th-tagline: #f6e2b8;
+  --th-lead: rgb(252 249 242 / 0.88);
+  --th-title-a: #d3ac72;
+  --th-title-b: #f6cf5a;
+  --th-title-c: #fff3c4;
+  --th-title-shadow: rgb(30 14 4 / 0.75);
+  --th-chip-bg: rgb(252 249 242 / 0.1);
+  --th-chip-border: rgb(243 210 122 / 0.45);
+  --th-chip-text: #fff8e6;
+  --th-chip-dot: #b3261e;
+  --th-action-bg: linear-gradient(90deg, #f3d27a, #ffe3a3, #f3d27a);
+  --th-action-text: #2b1a0a;
+  background: #8a5a2b;
+}
+
 /* ── Hero text ────────────────────────────────────────────── */
 .vc-th-kicker {
   color: var(--th-kicker);

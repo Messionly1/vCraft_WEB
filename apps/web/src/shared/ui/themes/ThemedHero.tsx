@@ -12,12 +12,13 @@ import {
   HoiLangBackdrop,
   LuaBackdrop,
   SonMaiBackdrop,
+  XuongBackdrop,
 } from './backdrops';
 import { seeded } from './random';
 import { SeasonAir, SeasonLayer, useVillageSeason } from './SeasonLayer';
 import './themes.css';
 
-export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang';
+export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang' | 'xuong';
 
 type Air = 'gold' | 'petal' | 'confetti' | 'glow' | 'none';
 
@@ -30,6 +31,7 @@ const THEMES: Record<
   hoilang: { backdrop: HoiLangBackdrop, dark: true, air: 'confetti', label: 'Hội làng' },
   dongho: { backdrop: DongHoBackdrop, dark: false, air: 'none', label: 'Tranh Đông Hồ' },
   hoadang: { backdrop: HoaDangBackdrop, dark: true, air: 'glow', label: 'Hoa đăng' },
+  xuong: { backdrop: XuongBackdrop, dark: true, air: 'none', label: 'Bàn xưởng' },
 };
 
 export const ART_THEMES = Object.entries(THEMES).map(([id, t]) => ({
@@ -145,6 +147,19 @@ function Edge({ theme }: { theme: ArtTheme }) {
         </svg>
       );
     }
+    case 'xuong':
+      return (
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
+          <path d="M0 50 H1440 V80 H0Z" fill={paper} />
+          <path d="M0 50 H1440" stroke="#3a220c" strokeWidth="5" />
+          <path d="M0 56 H1440" stroke="#d3ac72" strokeWidth="1.5" opacity="0.7" />
+        </svg>
+      );
     case 'hoadang':
       return (
         <svg
