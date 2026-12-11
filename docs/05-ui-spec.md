@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.20 |
+| Phiên bản | 0.21 |
 | Ngày | 11/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -34,6 +34,7 @@
 | 0.18 | 11/12/2026 | Trí | §4 khu làm việc nghệ nhân. SCR-24 "Sân phơi quạt": mỗi lô là một quạt cắm trên sân gạch, xòe theo số mốc trên 9 công đoạn mẫu, lô Hoàn thành xòe trọn và đóng dấu "Đã thu"; bóng quạt theo giờ Việt Nam, sau 18 giờ thành sân trăng; thẻ dưới quạt giữ đủ thông tin của thẻ lô cũ. SCR-25 "Thẻ tre khắc vạch" trên nhật ký (vạch đã khắc dẫn xuống mốc, vạch trống có nút Ghi; báo công đoạn bỏ trống giữa chừng vì trang QR hiện đúng nhật ký này) và "Tem treo cán quạt" (in tờ A4 tem QR 2 / 3 / 4 cm có đường cắt, QR chỉ chứa `publicUrl`). SCR-26: chọn sẵn công đoạn kế tiếp (hoặc `?congDoan=`), "Khung ngắm" gợi ý cách chụp theo công đoạn. SCR-23 "Lá quạt thử": ảnh bìa cắt hình quạt như trên Tường quạt, kèm nhóm màu khi xếp theo màu. `ImageUploader` thêm `onImagesChange` (TASK-BATCH-02, TASK-PROD-02, FR-BATCH-03, FR-QR-01). Đánh số 0.18 vì 0.14–0.17 đã dùng ở #161, #162. |
 | 0.19 | 11/12/2026 | Trí | SCR-03 "Sắc màu của xưởng": màu nhấn của showroom đọc từ ảnh sản phẩm của chính hộ (dải dưới ảnh bìa, vạch trước tiêu đề mục, dải màu "Sắc màu của xưởng"); chỉ tô phần trang trí, không tô chữ (NFR-14). SCR-17 "Sợi chỉ yêu cầu": trang Thông báo gom thông báo theo yêu cầu báo giá (`target.quoteRequestId`), đầu mỗi nhóm có quạt 5 nếp (Gửi đi, Báo giá, Chọn hộ, Sản xuất, Bàn giao) mở tới chặng xa nhất suy từ loại NTF; yêu cầu hủy / hết hạn ghi rõ. Danh sách thả xuống ở chuông giữ dạng phẳng (TASK-SHOW-03, TASK-NTF-02, FR-SHOW-08, FR-NTF-02). |
 | 0.20 | 11/12/2026 | Huy | Thanh điều hướng theo vai trò: menu tài khoản có liên kết phù hợp quyền, đóng khi rời bằng bàn phím; menu chính thu gọn trên điện thoại và giữ vùng chạm tối thiểu 44 px (NFR-14). |
+| 0.21 | 11/12/2026 | Trí | Đợt UX 17, họa tiết quạt. SCR-34: "Quạt báo giá", mỗi báo giá là một nan (dài theo đơn giá), chạm nan để chọn (dán giấy son), viền vàng đầy theo số lượng đã chọn; bảng vẫn là cách chọn chính (TASK-RFQ-07, FR-RFQ-13). §3 thêm `stampSeal()` (dấu son đóng xuống khi Buyer chốt báo giá và Admin duyệt hồ sơ, FR-ADM-05) và `FanRange` (thanh trượt có quạt xòe theo giá trị, núm là khuy quạt; dùng ở "Bàn tính sỉ" SCR-05, ước lượng cỡ quạt và bản vẽ quạt SCR-13). Bảng làm việc xưởng: "Quạt tiến độ", mỗi nan một phần việc đang làm, giấy dán theo % tiến độ (FR-RFQ-16); trên trang này thay quạt nhỏ trong từng thẻ của #169 (quạt nhỏ vẫn dùng ở danh sách, chi tiết phần việc và trang Buyer). SCR-07: xưởng có ghim chồng nhau gom thành bó quạt gập kèm số, chạm để xòe theo cung quạt; chỉ gom khi thu nhỏ xa hơn mức mở đầu, nên mở trang vẫn thấy đủ ghim (FR-MAP-01) (TASK-MAP-01). |
 
 ---
 

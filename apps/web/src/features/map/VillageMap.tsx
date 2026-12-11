@@ -19,6 +19,7 @@ import { ImageFrame } from '../../shared/ui';
 import { ReducedMotionMapKeyboard } from '../show/LocationMap';
 import { linkClass, showroomMapControls } from '../show/showroomUi';
 import { tileFilter, type Sky } from './village/timeOfDay';
+import { FanClusterLayer } from './village/FanClusterLayer';
 import { WalkLayer } from './village/WalkLayer';
 
 export type Pin = Schemas['MapWorkshop'];
@@ -208,14 +209,15 @@ export function VillageMap({
             />
           </>
         )}
-        {route.map((pin, i) => (
+        <FanClusterLayer pins={route} focusIds={[focus?.showroomId, activeId]}>
+        {(place) => route.map((pin, i) => place(pin).visible && (
           <Marker
             key={pin.showroomId}
             ref={(marker) => {
               if (marker) markers.current.set(pin.showroomId, marker);
               else markers.current.delete(pin.showroomId);
             }}
-            position={[pin.latitude, pin.longitude]}
+            position={place(pin).position}
             icon={fanIcon(pin.isOpenNow, i + 1, pin.showroomId === activeId)}
             zIndexOffset={pin.showroomId === activeId ? 1000 : 0}
             title={`${i + 1}. ${pin.name}: ${openStatus(pin.isOpenNow)}`}
@@ -293,6 +295,7 @@ export function VillageMap({
             </Popup>
           </Marker>
         ))}
+        </FanClusterLayer>
       </MapContainer>
 
       {/* Old-map dressing: paper vignette, cartouche and compass (decoration only) */}

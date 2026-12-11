@@ -5,6 +5,7 @@ import { Button } from '../../shared/ui';
 import { SizePreview } from '../prod/size/SizePreview';
 import { SIZE_MAX, SIZE_MIN, parseLengthCm, sizeSentence } from '../prod/size/size';
 import { describeWithSize } from './designDraftForm';
+import { FanRange } from '../../shared/ui/FanRange';
 
 export function SizeHelper({
   description,
@@ -39,13 +40,11 @@ export function SizeHelper({
               <span className="font-medium">Chiều dài khi gấp</span>
               <span className="tabular-nums text-ink-muted">{cm} cm</span>
             </span>
-            <input
-              type="range"
+            <FanRange
               min={SIZE_MIN}
               max={SIZE_MAX}
               value={cm}
               onChange={(event) => setCm(Number(event.target.value))}
-              className="min-h-touch w-full accent-brand"
             />
           </label>
           <Button
