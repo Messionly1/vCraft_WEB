@@ -4,7 +4,7 @@ import { playFanSound, useSoundSetting } from '../lib/fanSound';
 import { cn } from './cn';
 
 /**
- * Corner switch for every sound of the site (fan rustle, walk chimes, village soundscape).
+ * Corner switch for every sound of the site (fan rustle, walk chimes, village background music).
  * Off by default. When it was left on, the soundscape waits for the first tap or key press,
  * because browsers block sound that starts by itself.
  *
