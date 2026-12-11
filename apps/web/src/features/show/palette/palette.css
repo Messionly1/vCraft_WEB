@@ -1,0 +1,66 @@
+/* "Sắc màu của xưởng" (SCR-03). The accent only colours decoration, never text, so contrast
+   rules (NFR-14) do not depend on the photos. */
+
+.vc-shop-palette {
+  display: flex;
+  /* one line at 360 px (6 chips + short label), so the reserved height always fits */
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.5rem;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: theme('colors.ink.muted');
+  transition: opacity 400ms ease;
+}
+
+/* space kept while the photos are read, or when they give fewer than two colours */
+.vc-shop-palette[data-ready='false'] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.vc-shop-chips {
+  display: flex;
+  overflow: hidden;
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 2px theme('colors.paper.light'),
+    0 0 0 3px theme('colors.paper.edge');
+}
+
+.vc-shop-chips > span {
+  width: 1.75rem;
+  height: 0.9rem;
+}
+
+/* short dyed rule before each section title */
+.vc-shop-rule {
+  display: block;
+  width: 3rem;
+  height: 4px;
+  margin-bottom: 0.6rem;
+  border-radius: 2px;
+  background: var(--shop-accent, theme('colors.brand.300'));
+  transition: background-color 600ms ease;
+}
+
+/* dyed edge tucked under the hero, like the paper band of a fan. No transition: a gradient
+   cannot be interpolated, it would only jump. */
+.vc-shop-band {
+  height: 6px;
+  margin: 0 1.25rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: linear-gradient(
+    90deg,
+    var(--shop-accent, theme('colors.brand.300')),
+    color-mix(in srgb, var(--shop-accent, theme('colors.brand.300')) 35%, transparent)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-shop-rule,
+  .vc-shop-palette {
+    transition: none;
+  }
+}

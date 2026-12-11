@@ -10,6 +10,8 @@ import {
   type NotificationPage,
 } from './api';
 import { targetPath } from './notification';
+import { ThreadHeader } from './ThreadHeader';
+import { groupThreads } from './threads';
 
 interface Props {
   preview?: boolean;
@@ -93,7 +95,27 @@ export function NotificationList({ preview = false, unreadOnly = false }: Props)
   }
 
   const items = preview ? data?.items.slice(0, 8) : data?.items;
+  // Full page (SCR-17): notifications of one quote request read as one thread. Bell preview stays flat.
+  const threads = !preview && items ? groupThreads(items) : null;
+  const renderItem = (item: NonNullable<typeof items>[number]) => (
+    <li key={item.id}>
+      <button
+        type="button"
+        disabled={opening}
+        onClick={() => void openNotification(item.id)}
+        className={`block w-full p-3 text-left hover:bg-paper-dark ${item.readAt ? 'text-ink-muted' : 'bg-paper-dark/60 font-semibold text-ink'}`}
+      >
+        <span className="block break-words">{item.summary}</span>
+        <span className="mt-1 block text-xs font-normal text-ink-muted">
+          {item.readAt ? 'Đã đọc' : 'Chưa đọc'} ·{' '}
+          <time dateTime={item.createdAt}>{formatDateTimeVN(item.createdAt)}</time>
+        </span>
+      </button>
+    </li>
+  );
   const pageCount = data && Math.ceil(data.meta.total / data.meta.pageSize);
+  // Thread status is inferred from the loaded notifications: only trust it when they are all here.
+  const partial = unreadOnly || (pageCount ?? 0) > 1;
   return (
     <div>
       {message && (
@@ -120,25 +142,19 @@ export function NotificationList({ preview = false, unreadOnly = false }: Props)
         <p role="status" className="p-3 text-ink-muted">
           {unreadOnly ? 'Không có thông báo chưa đọc.' : 'Bạn chưa có thông báo nào.'}
         </p>
-      ) : (
-        <ul className="divide-y divide-paper-dark">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                disabled={opening}
-                onClick={() => void openNotification(item.id)}
-                className={`block w-full p-3 text-left hover:bg-paper-dark ${item.readAt ? 'text-ink-muted' : 'bg-paper-dark/60 font-semibold text-ink'}`}
-              >
-                <span className="block break-words">{item.summary}</span>
-                <span className="mt-1 block text-xs font-normal text-ink-muted">
-                  {item.readAt ? 'Đã đọc' : 'Chưa đọc'} ·{' '}
-                  <time dateTime={item.createdAt}>{formatDateTimeVN(item.createdAt)}</time>
-                </span>
-              </button>
+      ) : threads && threads.some(({ key }) => key !== 'other') ? (
+        <ul className="divide-y divide-paper-edge">
+          {threads.map((thread) => (
+            <li key={thread.key} className="vc-thread">
+              <ThreadHeader thread={thread} partial={partial} />
+              <ul className="vc-thread-items divide-y divide-paper-dark">
+                {thread.items.map(renderItem)}
+              </ul>
             </li>
           ))}
         </ul>
+      ) : (
+        <ul className="divide-y divide-paper-dark">{items.map(renderItem)}</ul>
       )}
       {!preview && data && pageCount !== null && pageCount > 1 && (
         <nav
