@@ -137,7 +137,7 @@ export default function QuoteRequestManagementPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-ink-muted">{resource.data.request.category?.name}</p>
-                <h1 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h1>
+                <h2 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h2>
               </div>
               <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
             </div>
