@@ -27,6 +27,7 @@ Docs are written in Vietnamese. Read only the sections the brief points to; do n
 - Validate every request with Zod against the openapi schema. Error responses use the error codes from the SRS (`ERR-<MOD>-xx`, shared `ERR-SYS-xx`) as defined in openapi.
 - Concurrency-sensitive writes (RFQ, bids) use Prisma transactions with `SELECT ... FOR UPDATE` or the `version` column, as the FR says.
 - Every new endpoint or rule gets Vitest tests next to the code (`*.test.ts`), covering the success path and each ERR in the FR.
+- **Feature CSS files** (`apps/web/src/features/**/*.css`) stay in the page after navigating away, so names leak between pages. Every selector must contain a `vc-` class (no bare `img`, `body`, `:root`…), and every top-level class and `@keyframes` name must be unique across all CSS files: prefix it with the component (`vc-stall-hang`, not `vc-hang`). Grep `apps/web/src` for a name before using it. `shared/ui/cssCollisions.test.ts` enforces this.
 
 ## Definition of done (run before you finish)
 ```

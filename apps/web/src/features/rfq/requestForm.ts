@@ -1,4 +1,5 @@
 import type { Schemas } from '../../shared/api/client';
+import { vietnamToday } from '../../shared/lib/format';
 
 export interface RequestFormState {
   title: string;
@@ -29,10 +30,6 @@ interface SaveRequestDependencies {
 
 const dateDiff = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-
-export function vietnamToday(now = new Date()): string {
-  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
 
 export function validateRequestForm(
   form: RequestFormState,
@@ -71,7 +68,10 @@ export function validateRequestForm(
     if (!form.deliveryDeadline) errors.deliveryDeadline = 'Chọn hạn giao hàng.';
     if (form.bidDeadline) {
       const firstPostedDay = postedAt ? vietnamToday(new Date(postedAt)) : today;
-      if (dateDiff(today, form.bidDeadline) < 1 || dateDiff(firstPostedDay, form.bidDeadline) > 30) {
+      if (
+        dateDiff(today, form.bidDeadline) < 1 ||
+        dateDiff(firstPostedDay, form.bidDeadline) > 30
+      ) {
         errors.bidDeadline = postedAt
           ? 'Hạn nhận báo giá phải còn ở tương lai và trong 30 ngày từ ngày đăng ban đầu.'
           : 'Hạn nhận báo giá phải sau hôm nay từ 1 đến 30 ngày.';

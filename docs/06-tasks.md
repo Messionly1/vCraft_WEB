@@ -309,7 +309,7 @@ Ngày cụ thể chốt ở sprint review 28/11. Thứ tự trong cột "Ưu ti�
 | TASK-BATCH-04 | Test L1 … L5 đủ ca bị từ chối; cặp xung đột số 12 × 20 lần | Trí | NFR-16.1, NFR-10.1 |
 | TASK-MEDIA-06 | Đo NFR-01.1, 01.2, 02.x, 03.1 trên 4G giả lập với dữ liệu seed; tối ưu nếu chưa đạt | Trí | NFR-01, NFR-02, NFR-03 |
 | TASK-MEDIA-07 | Rà giao diện toàn bộ màn hình: 360 – 1.920 px, vùng chạm ≥ 44 px, tương phản ≥ 4,5:1, hiệu ứng chuyển tiếp, bản sắc thống nhất | Trí (cả nhóm sửa màn hình của mình) | NFR-04, 14, 18; tiêu chí chấm điểm 3 (hệ số 0,2) |
-| TASK-RFQ-12 | Seed 22 yêu cầu ở đủ trạng thái, ≈ 45 báo giá / 70 phiên bản, ≈ 12 phần việc, gọi đúng service để lịch sử là thật; dữ liệu cho K3, K4, K6, K7, K8 | Huy | Design §12.1, 12.2 |
+| TASK-RFQ-12 | Seed 26 yêu cầu ở đủ trạng thái, ≈ 45 báo giá / 70 phiên bản, ≈ 12 phần việc, gọi đúng service để lịch sử là thật; dữ liệu cho K3, K4, K6, K7, K8 | Huy | Design §12.1, 12.2 |
 | TASK-RFQ-13 | Test ST-01 … ST-22: mỗi dòng ≥ 1 ca thành công + ≥ 1 ca bị từ chối đúng mã ERR; kiểm số bản ghi `StatusHistory`, `Notification` | Huy | NFR-16.1 |
 | TASK-RFQ-14 | Test đồng thời cặp 1 … 11 × 20 lần với bất biến (số phần việc = số báo giá Accepted, `bidCount` = số Submitted); script K4 cho demo | Huy | NFR-10.1, BO-03 (b) |
 | TASK-BID-05 | Test dữ liệu kín trên khóa JSON của phản hồi: D5 … D9 cho 8 lớp người xem; cache V8 không lẫn dữ liệu lớp khác | Huy | NFR-08.1, 08.2 |

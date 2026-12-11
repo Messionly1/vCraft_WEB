@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loupeBackground, loupeZoom } from '../../../shared/ui/loupeMath';
+import { loupeBackground, loupeWorthIt, loupeZoom } from '../../../shared/ui/loupeMath';
 import { parseLengthCm, withSizeSentence } from './size';
 
 describe('size', () => {
@@ -29,6 +29,13 @@ describe('loupe', () => {
     expect(loupeZoom(800, 640)).toBe(1.6);
     expect(loupeZoom(400, 4000)).toBe(3);
     expect(loupeZoom(800, 2000)).toBe(2);
+  });
+
+  it('stays off when the file has no more detail than the frame shows', () => {
+    // An 882 px photo in an 810 px frame: nothing to reveal.
+    expect(loupeWorthIt(810, 608, 882, 562)).toBe(false);
+    expect(loupeWorthIt(810, 608, 1600, 1200)).toBe(true);
+    expect(loupeWorthIt(810, 608)).toBe(true);
   });
 
   it('centres the lens on the pointer for an object-cover image', () => {
