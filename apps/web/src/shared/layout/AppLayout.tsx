@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
+import { markFanSweep } from '../lib/fanSweep';
 import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
@@ -29,6 +30,7 @@ function MenuLink({ to, label }: { to: string; label: string }) {
       to={to}
       viewTransition
       {...prefetch}
+      onClick={markFanSweep}
       className={({ isActive }) =>
         `relative inline-flex min-h-touch items-center rounded-control px-2 ${
           isActive ? 'font-semibold text-accent' : 'hover:text-brand'
