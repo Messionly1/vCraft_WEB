@@ -23,6 +23,8 @@ import {
   StoryCard,
 } from './public/NewsParts';
 import { markRead, readIds, readingTime, splitParagraphs } from './public/newsText';
+import { CarpMark, WoodblockFrame } from '../../shared/ui/themes/frames';
+import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
 
 const chipClass =
   'min-h-touch rounded-pill border px-4 text-sm font-semibold transition-colors duration-fast';
@@ -140,41 +142,44 @@ export function NewsDetail() {
   const { minutes, ribs } = readingTime(article.content);
   const paragraphs = splitParagraphs(article.content);
   return (
-    <article className="mx-auto grid w-full max-w-3xl min-w-0 gap-8 px-4 py-6 sm:px-6 sm:py-10">
-      <header className="grid gap-3 border-b-4 border-double border-ink pb-6">
-        <nav aria-label="Đường dẫn" className="text-sm">
-          <Link to="/tin-tuc" className="font-semibold text-brand-dark hover:underline">
-            Tin làng
-          </Link>
-          <span className="text-ink-muted"> / {types[article.type]}</span>
-        </nav>
-        <h1 className="font-display text-3xl font-bold leading-tight text-ink sm:text-5xl">
-          {article.title}
-        </h1>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
-          <span>{formatDateTimeVN(article.publishedAt).slice(0, 10)}</span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Đọc trong {minutes} phút · bằng thời gian chẻ {ribs} nan quạt
-          </span>
-        </p>
-      </header>
-      <div ref={body} className="grid gap-5 text-lg leading-relaxed text-ink [max-width:68ch]">
-        {paragraphs.map((paragraph, index) => (
-          <p
-            key={index}
-            className={cn('whitespace-pre-line break-words', index === 0 && 'vc-dropcap')}
-          >
-            {paragraph}
-          </p>
-        ))}
-        <ScrapbookPhotos images={article.images} title={article.title} />
-        <p aria-hidden="true" className="text-center text-xl tracking-[0.6em] text-brand-light">
-          • • •
-        </p>
-      </div>
-      <RelatedStories items={related} read={read} />
-      <ReadingFan key={newsId} target={body} onDone={onDone} />
-    </article>
+    <>
+      <ThemeStrip theme="dongho" />
+      <article className="mx-auto grid w-full max-w-3xl min-w-0 gap-8 px-4 py-6 sm:px-6 sm:py-10">
+        <WoodblockFrame>
+          <header className="grid gap-3">
+            <nav aria-label="Đường dẫn" className="text-sm">
+              <Link to="/tin-tuc" className="font-semibold text-brand-dark hover:underline">
+                Tin làng
+              </Link>
+              <span className="text-ink-muted"> / {types[article.type]}</span>
+            </nav>
+            <h1 className="font-display text-3xl font-bold leading-tight text-ink sm:text-5xl">
+              {article.title}
+            </h1>
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
+              <span>{formatDateTimeVN(article.publishedAt).slice(0, 10)}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Đọc trong {minutes} phút · bằng thời gian chẻ {ribs} nan quạt
+              </span>
+            </p>
+          </header>
+        </WoodblockFrame>
+        <div ref={body} className="grid gap-5 text-lg leading-relaxed text-ink [max-width:68ch]">
+          {paragraphs.map((paragraph, index) => (
+            <p
+              key={index}
+              className={cn('whitespace-pre-line break-words', index === 0 && 'vc-dropcap')}
+            >
+              {paragraph}
+            </p>
+          ))}
+          <ScrapbookPhotos images={article.images} title={article.title} />
+          <CarpMark className="mx-auto" />
+        </div>
+        <RelatedStories items={related} read={read} />
+        <ReadingFan key={newsId} target={body} onDone={onDone} />
+      </article>
+    </>
   );
 }

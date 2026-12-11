@@ -521,3 +521,17 @@
     display: none;
   }
 }
+
+/* ── Strip: a thin band of the theme's art on detail pages ────────────── */
+.vc-th-hero.vc-th-strip {
+  min-height: 0;
+  height: 5.5rem;
+}
+@media (min-width: 640px) {
+  .vc-th-hero.vc-th-strip {
+    height: 7rem;
+  }
+}
+.vc-th-strip .vc-th-edge {
+  height: 2.25rem;
+}

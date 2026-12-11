@@ -287,3 +287,27 @@ export function HeroAction({ children, to }: { children: ReactNode; to: string }
     </Link>
   );
 }
+
+/**
+ * A thin band of a theme's art under the navigation, for detail pages: it tells the visitor which
+ * area they are in without the full hero. Decorative only.
+ */
+export function ThemeStrip({ theme, className }: { theme: ArtTheme; className?: string }) {
+  const Backdrop = THEMES[theme].backdrop;
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'vc-th-hero vc-th-strip relative isolate overflow-hidden',
+        `is-${theme}`,
+        THEMES[theme].dark ? 'is-dark' : 'is-light',
+        className,
+      )}
+    >
+      <div className="vc-th-backdrop">
+        <Backdrop />
+      </div>
+      <Edge theme={theme} />
+    </div>
+  );
+}
