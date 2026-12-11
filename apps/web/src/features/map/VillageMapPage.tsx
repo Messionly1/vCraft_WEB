@@ -114,15 +114,17 @@ export default function VillageMapPage() {
   // Time-lapse: run the clock through one day, so the lanterns come on one by one.
   useEffect(() => {
     if (!lapsing) return;
-    const timer = window.setInterval(() => {
-      setPreviewMin((m) => {
-        const next = (m === null || m >= LAPSE_TO ? LAPSE_FROM : m) + 10;
-        if (next >= LAPSE_TO) setLapsing(false);
-        return Math.min(next, LAPSE_TO);
-      });
-    }, LAPSE_TICK_MS);
+    const timer = window.setInterval(
+      () => setPreviewMin((m) => (m === null ? LAPSE_FROM : Math.min(m + 10, LAPSE_TO))),
+      LAPSE_TICK_MS,
+    );
     return () => window.clearInterval(timer);
   }, [lapsing]);
+
+  // The time-lapse stops by itself at the end of the evening.
+  useEffect(() => {
+    if (lapsing && previewMin !== null && previewMin >= LAPSE_TO) setLapsing(false);
+  }, [lapsing, previewMin]);
 
   const all = useMemo(
     () =>
