@@ -34,7 +34,7 @@ Mật khẩu Artisan, Buyer: `ChangSonDemo3306!`. Mật khẩu Admin: `admin2026
 | Buyer chính | `buyer1@demo.vcraft.vn` | Hoạt động |
 | Buyer khác ở K5 | `buyer2@demo.vcraft.vn` | Hoạt động |
 
-Dữ liệu RFQ do seed của TASK-RFQ-12 (Huy) tạo, đã có trên `main` (#108, #111, #113). `buyer1` là chủ cả 22 yêu cầu. Các yêu cầu dùng trong kịch bản (tìm theo tiêu đề):
+Dữ liệu RFQ do seed của TASK-RFQ-12 (Huy) tạo, đã có trên `main` (#108, #111, #113, #146). `buyer1` là chủ cả 26 yêu cầu. Các yêu cầu dùng trong kịch bản (tìm theo tiêu đề):
 
 | Kịch bản | Tiêu đề yêu cầu | Trạng thái sau seed |
 |---|---|---|

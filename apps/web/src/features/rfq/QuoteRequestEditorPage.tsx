@@ -196,13 +196,23 @@ function RequestForm({
   }
 
   function validateOnBlur(key: keyof RequestFormState) {
-    const error = validateRequestForm(form, 'publish', undefined, current?.status === 'SENT' ? current.postedAt : undefined)[key];
+    const error = validateRequestForm(
+      form,
+      'publish',
+      undefined,
+      current?.status === 'SENT' ? current.postedAt : undefined,
+    )[key];
     setFields((previous) => ({ ...previous, [key]: error ?? '' }));
   }
 
   async function save(intent: RequestIntent) {
     if (!canSaveRequest({ saving: Boolean(saving), uploaderUploading, draftUploading })) return;
-    const validation = validateRequestForm(form, current?.status === 'SENT' ? 'publish' : intent, undefined, current?.status === 'SENT' ? current.postedAt : undefined);
+    const validation = validateRequestForm(
+      form,
+      current?.status === 'SENT' ? 'publish' : intent,
+      undefined,
+      current?.status === 'SENT' ? current.postedAt : undefined,
+    );
     setFields(validation);
     if (Object.keys(validation).length) {
       setError(validationSummary(intent));
