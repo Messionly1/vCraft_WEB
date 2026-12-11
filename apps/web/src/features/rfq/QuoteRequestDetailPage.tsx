@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { fetchProtectedBlob, type Schemas } from '../../shared/api/client';
+import { ApiError, fetchProtectedBlob, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
@@ -15,6 +15,7 @@ import {
   StatusBadge,
   useConfirm,
 } from '../../shared/ui';
+import { isNetworkError } from '../../shared/ui/ErrorBanner';
 import { cancelQuoteRequest, deleteQuoteRequest, getQuoteRequest } from './api';
 import { CancelRequestDialog } from './CancelRequestDialog';
 import { IncenseCountdown } from './visual/IncenseCountdown';
@@ -273,6 +274,15 @@ export default function QuoteRequestDetailPage() {
     [requestId, viewerId],
   );
   const { resource, reload } = useLoad(load);
+  const notFound =
+    resource.status === 'error' &&
+    resource.error instanceof ApiError &&
+    resource.error.status === 404;
+  const canRetry =
+    resource.status === 'error' &&
+    (isNetworkError(resource.error) ||
+      !(resource.error instanceof ApiError) ||
+      resource.error.status >= 500);
   return (
     <section className="mx-auto grid w-full max-w-5xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
@@ -281,7 +291,13 @@ export default function QuoteRequestDetailPage() {
         title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'}
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
-      {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+      {resource.status === 'error' && (
+        <ErrorBanner
+          error={resource.error}
+          onRetry={canRetry ? reload : undefined}
+          action={notFound ? <ButtonLink to="/san-yeu-cau">Về Sàn yêu cầu</ButtonLink> : undefined}
+        />
+      )}
       {resource.status === 'ready' && <RequestDetail request={resource.data} reload={reload} />}
     </section>
   );
