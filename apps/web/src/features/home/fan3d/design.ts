@@ -89,9 +89,11 @@ export function cleanTitle(text: string) {
 }
 
 /** The paragraph written into the RFQ description. */
-export function designSummary(design: FanDesign) {
+export function designSummary(design: FanDesign, inked = false) {
   const title = cleanTitle(design.text);
-  const words = title ? `in dòng chữ "${title}" dọc viền quạt` : 'không in chữ riêng';
+  const words =
+    (title ? `in dòng chữ "${title}" dọc viền quạt` : 'không in chữ riêng') +
+    (inked ? ', thêm nét vẽ tay của người mua (xem ảnh mẫu)' : '');
   return (
     `Mẫu quạt thiết kế trên vCraft: quạt xếp nếp nan tre, mặt ${paperOf(design.paper).label.toLowerCase()}, ` +
     `tranh ${patternOf(design.pattern).label.toLowerCase()}, ${words}, tua ${tasselOf(design.tassel).label.toLowerCase()}. ` +

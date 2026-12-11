@@ -48,6 +48,7 @@ import {
   uploaderMax,
 } from './designDraftForm';
 import { SizeHelper } from './SizeHelper';
+import { Blueprint } from './Blueprint';
 
 type MediaInput = Schemas['MediaInput'];
 type ProductOption = { id: string; name: string; showroomName?: string };
@@ -343,6 +344,15 @@ function RequestForm({
             <SizeHelper
               description={form.description}
               referenceDimensions={initialProduct?.dimensions}
+              onApply={(text) => update('description', text)}
+            />
+            <Blueprint
+              description={form.description}
+              quantity={form.quantity ? Number(form.quantity) || null : null}
+              stageNames={(form.stageIds.length
+                ? stages.filter(({ id }) => form.stageIds.includes(id))
+                : stages
+              ).map(({ name }) => name)}
               onApply={(text) => update('description', text)}
             />
             <fieldset className="grid gap-2">

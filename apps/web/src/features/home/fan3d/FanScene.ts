@@ -18,16 +18,14 @@ import {
   HemisphereLight,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   PointLight,
   Raycaster,
   SRGBColorSpace,
   Scene,
-  ShadowMaterial,
   TorusGeometry,
   TubeGeometry,
   Vector2,
@@ -38,7 +36,6 @@ import {
   type Texture,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   PANELS,
   foldAngle,
@@ -52,6 +49,10 @@ import { DEFAULT_DESIGN, paperOf, tasselOf, type FanDesign } from './design';
 import { Flock } from './birds';
 import { Motifs } from './motifs';
 import { SWALLOW_SPOTS, TEX_H, TEX_W, drawArt, drawBack, drawPaper, makeCanvas } from './textures';
+
+/** Sky light strength; it stands in for the room environment map (see constructor). */
+const HEMI = 1.9;
+const FILL = 1;
 
 export interface FanSceneEvents {
   onHover: (layer: LayerId | null) => void;
@@ -84,7 +85,8 @@ export class FanScene {
   private camera = new PerspectiveCamera(28, 1, 0.05, 50);
   private controls: OrbitControls;
   private key = new DirectionalLight('#fff4e2', 2.4);
-  private hemi = new HemisphereLight('#fff6e8', '#7a5a3a', 0.55);
+  private hemi = new HemisphereLight('#fff6e8', '#8a6a48', HEMI);
+  private fill = new DirectionalLight('#fff3e0', FILL);
   private back = new PointLight('#ffcf86', 0, 6, 1.4);
   /** Soft light from behind so the back face is not left in the dark. */
   private rim = new DirectionalLight('#fff1dc', 0.9);
@@ -108,6 +110,7 @@ export class FanScene {
   private fan = new Group();
   private paperCanvas = makeCanvas();
   private artCanvas = makeCanvas();
+  private ink: HTMLCanvasElement | null = null;
   private backCanvas = makeCanvas();
   private paperTex!: CanvasTexture;
   private artTex!: CanvasTexture;
@@ -141,10 +144,17 @@ export class FanScene {
   private camTo = { p: new Vector3(), t: new Vector3() };
   private frame = 0;
   private running = false;
+  /** Shaders built (compileAsync done): only then may a frame be drawn without stalling. */
+  private compiled = false;
+  private disposed = false;
   private resize: ResizeObserver;
   private raycaster = new Raycaster();
   private pointer = new Vector2();
   private disposers: (() => void)[] = [];
+  private floorShadow = new Mesh(
+    new PlaneGeometry(2.4, 0.8),
+    new MeshBasicMaterial({ map: fanShadow(), transparent: true, depthWrite: false }),
+  );
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -152,34 +162,30 @@ export class FanScene {
     private reduced: boolean,
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+    // Checking shader errors makes three.js wait for the GPU driver on the first frame
+    // (getProgramParameter LINK_STATUS): over a second on integrated GPUs. Keep it for dev only.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
 
-    const pmrem = new PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
-    pmrem.dispose();
+    // No PMREM room environment: building it and the bigger env-mapped shaders cost ~2 s of
+    // frozen main thread on integrated GPUs (measured, Intel UHD / D3D11). A warm sky light and a
+    // soft front fill give the paper the same open, even light.
+    this.fill.position.set(0.4, 1.1, 3);
 
-    this.key.castShadow = true;
-    this.key.shadow.mapSize.set(2048, 2048);
-    this.key.shadow.radius = 4;
-    this.key.shadow.bias = -0.0004;
-    this.key.shadow.normalBias = 0.015;
-    Object.assign(this.key.shadow.camera, { left: -1.4, right: 1.4, top: 1.6, bottom: -0.6 });
     this.setLight(-35);
     this.back.position.set(0, 0.55, -0.9);
     this.rim.position.set(-1.5, 2, -3);
-    this.scene.add(this.key, this.hemi, this.back, this.rim);
+    this.scene.add(this.key, this.hemi, this.fill, this.back, this.rim);
 
-    const floor = new Mesh(new PlaneGeometry(8, 8), new ShadowMaterial({ opacity: 0.09 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.34;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
+    // A painted soft shadow instead of a real shadow map: the shadow pass doubled the shader
+    // compile freeze on first paint (~1.2 s on Intel UHD) for a 9 %-opacity smudge on the floor.
+    this.floorShadow.rotation.x = -Math.PI / 2;
+    this.floorShadow.position.set(0, -0.34, -0.7);
+    this.floorShadow.renderOrder = -1;
+    this.scene.add(this.floorShadow);
 
     drawPaper(this.paperCanvas, paperOf(this.design.paper));
     drawArt(this.artCanvas, this.maskCanvas, this.design, 1);
@@ -206,8 +212,6 @@ export class FanScene {
       metalness: 0,
     });
     const paperMesh = new Mesh(this.leafGeometry, this.paper);
-    paperMesh.castShadow = true;
-    paperMesh.receiveShadow = true;
     const overlay = (map: CanvasTexture, side: typeof FrontSide | typeof BackSide) =>
       new MeshStandardMaterial({
         map,
@@ -231,7 +235,6 @@ export class FanScene {
     const backMat = overlay((this.backTex = texture(this.backCanvas)), BackSide);
     this.layers.leaf.add(paperMesh, new Mesh(this.leafGeometry, backMat));
     const artMesh = new Mesh(this.leafGeometry, artMat);
-    artMesh.receiveShadow = true;
     this.overlayCanvas.width = TEX_W / 2;
     this.overlayCanvas.height = TEX_H / 2;
     const overlayMat = overlay((this.overlayTex = texture(this.overlayCanvas)), FrontSide);
@@ -252,8 +255,6 @@ export class FanScene {
       mesh.position.z = guard
         ? 0.012 * (fold === 0 ? 1 : -1) + (fold === 0 ? 0.02 : -0.01)
         : -0.006;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       this.layers.ribs.add(mesh);
       this.ribs.push({ mesh, fold });
     }
@@ -280,7 +281,6 @@ export class FanScene {
     );
     const tassel = new Mesh(new ConeGeometry(0.03, 0.12, 20, 1, true), silk);
     tassel.position.set(0.035, -0.25, 0.04);
-    for (const m of [pin, washer, cord, tassel]) m.castShadow = true;
     this.layers.rivet.add(pin, washer, cord, tassel);
 
     this.materials = {
@@ -322,7 +322,18 @@ export class FanScene {
     canvas.addEventListener('click', click as EventListener);
     // Build every shader now, in the background, so the first frame and the first time the
     // swallows fly out do not stall while the GPU driver compiles.
-    this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined);
+    // Nothing is drawn until then: a render() before the programs are ready makes three.js
+    // compile them synchronously, which froze the home page for a moment right after load.
+    this.renderer
+      .compileAsync(this.scene, this.camera)
+      .catch(() => undefined)
+      .then(() => {
+        if (this.disposed) return;
+        this.compiled = true;
+        this.render();
+        // Marks the first real frame (used by the performance check).
+        canvas.dataset.ready = '1';
+      });
     this.disposers.push(() => {
       for (const t of [this.artTex, this.maskTex, this.artDraftTex, this.maskDraftTex]) t.dispose();
       canvas.removeEventListener('pointermove', move);
@@ -454,8 +465,8 @@ export class FanScene {
 
   private paperGlow() {
     if (!this.backlit) return;
-    this.paper.emissive.set('#ffc979');
-    this.paper.emissiveIntensity = 0.55;
+    this.paper.emissive.set('#ffcf94');
+    this.paper.emissiveIntensity = 0.8;
   }
 
   private setHovered(layer: LayerId | null) {
@@ -554,6 +565,7 @@ export class FanScene {
   setLight(deg: number) {
     const a = MathUtils.degToRad(deg);
     this.key.position.set(3 * Math.sin(a), 3.2, 3 * Math.cos(a));
+    this.floorShadow.position.x = -0.3 * Math.sin(a);
     this.render();
   }
 
@@ -561,10 +573,16 @@ export class FanScene {
     this.backlit = on;
     this.back.intensity = on ? 14 : 0;
     this.key.intensity = on ? 0.45 : 2.4;
-    this.hemi.intensity = on ? 0.3 : 0.55;
+    this.hemi.intensity = on ? 0.3 : HEMI;
+    this.fill.intensity = on ? 0 : FILL;
+    // Light through the paper: it glows warm with its own fibres (emissive map), stays a little
+    // see-through so the ribs behind it read as dark lines, and the floor shadow goes (the lamp
+    // is behind the fan, the stage around it is dark).
     this.paper.transparent = on;
-    this.paper.opacity = on ? 0.8 : 1;
+    this.paper.opacity = on ? 0.82 : 1;
+    this.paper.emissiveMap = on ? this.paperTex : null;
     this.paper.needsUpdate = true;
+    this.floorShadow.visible = !on;
     this.paintHighlight();
     this.render();
   }
@@ -621,6 +639,12 @@ export class FanScene {
     else this.paintArt(1);
   }
 
+  /** The visitor's own brush strokes (InkPad), laid over the painting; null removes them. */
+  setInk(ink: HTMLCanvasElement | null) {
+    this.ink = ink;
+    this.paintArt(this.artProgress);
+  }
+
   /** Draw the painting stroke by stroke over `ms`, after `delay`. */
   reveal(ms = 2600, delay = 0) {
     if (this.reduced) {
@@ -644,6 +668,8 @@ export class FanScene {
       progress,
       hide,
     );
+    const image = art.image as HTMLCanvasElement;
+    if (this.ink) image.getContext('2d')?.drawImage(this.ink, 0, 0, image.width, image.height);
     art.needsUpdate = true;
     mask.needsUpdate = true;
     this.artMat.map = art;
@@ -665,6 +691,8 @@ export class FanScene {
 
   /** Front view of the finished fan as a JPEG data URL, for the quote request. */
   snapshot(): string {
+    // The picture is wanted now: compile synchronously if the background build is not done.
+    this.compiled = true;
     this.tweens.delete('reveal');
     this.paintArt(1, new Set());
     this.flock.setVisible(false);
@@ -746,10 +774,12 @@ export class FanScene {
   };
 
   private render() {
+    if (!this.compiled) return;
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
+    this.disposed = true;
     this.setRunning(false);
     cancelIdle(this.idle);
     this.motifs.dispose();
@@ -771,4 +801,20 @@ export class FanScene {
     this.scene.environment?.dispose();
     this.renderer.dispose();
   }
+}
+
+/** The open fan's shadow on the floor, painted once and blurred: a half-disc spreading back
+ * from the pivot (canvas bottom = toward the camera). */
+function fanShadow() {
+  const c = makeCanvas(512, 256);
+  const g = c.getContext('2d')!;
+  g.filter = 'blur(6px)';
+  g.fillStyle = 'rgba(70,52,36,0.14)';
+  g.beginPath();
+  g.ellipse(256, 236, 230, 200, 0, Math.PI, 2 * Math.PI);
+  g.ellipse(256, 236, 80, 70, 0, 2 * Math.PI, Math.PI, true);
+  g.fill();
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
 }

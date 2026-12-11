@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.13 |
+| Phiên bản | 0.16 |
 | Ngày | 10/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -27,6 +27,9 @@
 | 0.11 | 10/12/2026 | Trí | §4.1 SCR-05: quạt xòe khi mở trang, dấu son của hộ, "Bàn tính sỉ" (`?soLuong=` điền sẵn SCR-13), lô gần đây thành thẻ QR treo quét được trên màn hình, "Cùng treo ở …" (TASK-PROD-03, FR-PROD-07, FR-RFQ-01). |
 | 0.12 | 10/12/2026 | Trí | §4.1 SCR-10: "Loa làng" chạy chữ tin mới (polling 30 giây), ba kiểu xem "Bảng cáo thị" (mặc định), "Bến hạn", "Danh sách" (TASK-RFQ-06, FR-RFQ-06). Đánh số 0.12 vì 0.10, 0.11 đã dùng ở #142, #143. |
 | 0.13 | 10/12/2026 | Trí | §4.1 SCR-07 bản đồ làng: trời đổi theo giờ Việt Nam (ngày giấy dó, hoàng hôn hổ phách, đêm xanh), xưởng đang mở treo đèn lồng sau 18 giờ; thanh "Xem làng lúc…" xem trước trạng thái mở cửa ở giờ khác theo giờ mở cửa thật (FR-MAP-03), nút "Tua một ngày". Hành trình: người đội nón lá đi giữa các điểm, để lại dấu chân; bưu thiếp ở mỗi điểm dừng; "Hộ chiếu làng nghề" đóng dấu son mỗi xưởng đã ghé (lưu localStorage `vcraft:ho-chieu`); cuối hành trình có bưu thiếp vẽ canvas tải về PNG (TASK-MAP-01). |
+| 0.14 | 11/12/2026 | Trí | §2.1 thêm màu nhấn thứ hai `cham` (xanh chàm) và vân sợi dó rất nhạt trên nền trang. §4.1 SCR-01: ảnh Chương 01 phủ "bản nháp" nét mực dựng từ chính ảnh (lọc Sobel trên canvas), rê chuột nhanh hoặc vuốt ngang tạo gió thổi bay giấy nháp, có nút "Quạt một cái" cho bàn phím; Xưởng quạt: lớp cấu tạo phát tiếng tre / giấy / cọ / chốt (Web Audio, theo nút âm thanh chung, mặc định tắt), chế độ Thiết kế thêm cọ mực vẽ tay lên mặt quạt (4 màu mực, 3 cỡ cọ, hoàn tác) hiện ngay trên quạt 3D và vào ảnh mẫu gửi SCR-13, kèm ước lượng giờ công làm tay theo từng lớp (TASK-SHOW-05, FR-SHOW-11, FR-RFQ-01). |
+| 0.15 | 11/12/2026 | Trí | Thanh điều hướng: chuông thông báo lắc và tóe mực khi số chưa đọc tăng (không lắc lúc tải trang, tắt khi giảm chuyển động). SCR-05: nút "Soi đèn" trên ảnh chính, làm tối trang (lớp phủ khoét lỗ quanh ảnh), đèn ấm sau mặt quạt theo con trỏ, ghi rõ "mô phỏng", Esc để tắt. SCR-13: "Phiếu đặt chế tác" với bản vẽ kỹ thuật nền chàm (số nan, chiều dài nan, mặt giấy dó / lụa / vải, vị trí logo), ghi thông số thành một câu trong mô tả vì hợp đồng không có trường riêng; thanh tỉ trọng công theo công đoạn đã chọn, chỉ là tỉ lệ, không hiện giá vì giá đến từ báo giá kín. SCR-07: nét khắc gỗ trên nền bản đồ, thẻ rê chuột có dải lụa bay, danh mục hộ làm, trạng thái mở cửa, đón khách (TASK-NTF-02, TASK-PROD-03, TASK-RFQ-03, TASK-MAP-01). |
+| 0.16 | 11/12/2026 | Trí | Chuyển động chung: chuyển trang qua menu và logo bằng View Transitions (trang cũ mờ đi, trang mới nhích lên 10 px, header đứng yên), vệt mực dưới mục menu đang chọn trượt sang mục mới; thẻ danh sách hiện dần khi cuộn tới (CSS scroll-driven, thẻ đã trong khung thì hiện ngay); nút lún nhẹ khi bấm; ảnh không ưu tiên "hiện hình" từ nhòe sang nét. Tất cả tắt khi giảm chuyển động. Nút âm thanh: trên điện thoại nằm trong thanh điều hướng, từ sm trở lên chỉ còn biểu tượng, chữ trượt ra khi rê chuột / focus. SCR-04: bộ lọc gọn trên điện thoại. Đầu trang công khai (Sản phẩm, chi tiết sản phẩm, Sàn yêu cầu, chi tiết yêu cầu) có dòng nhỏ viết hoa và tiêu đề cỡ lớn như các trang còn lại (`PageHeader.eyebrow`). Loa làng mờ hai mép 2,5rem. SCR-07 trên điện thoại: bỏ thẻ "Bây giờ" trùng với vòng giờ, vòng giờ xuống dưới bản đồ để bản đồ lên màn hình đầu Trang chủ, xưởng quạt 3D, "Soi đèn sau quạt": khung sân khấu tối hẳn, đèn dầu ấm chập chờn sau quạt, giấy tự sáng theo thớ, nan in bóng qua giấy, tắt bóng sàn. SCR-05 "Soi đèn": cả trang và ảnh tối hẳn như phòng tắt đèn, ngọn đèn trắng ấm theo con trỏ (cỡ theo bề rộng ảnh) mở ra một vùng giữ đúng màu thật của quạt, sáng và trong hơn một chút, vân giấy chỉ hiện trong vùng đèn (TASK-SHOW-05, TASK-PROD-03, TASK-MAP-01). |
 
 ---
 
@@ -99,6 +102,7 @@ Mọi giá trị dưới đây định nghĩa **một lần** trong `apps/web/ta
 | Sơn son (nhấn) | `accent` · `accent-dark` · `accent-light` · `accent-50`, `accent-100` | `#B3261E` · `#8C1C16` · `#E35D4F` | Điểm nhấn, mục đang chọn trên thanh điều hướng, dấu `*` của trường bắt buộc, nút xóa |
 | Giấy dó (nền) | `paper-light` · `paper` · `paper-dark` · `paper-edge` | `#FCF9F2` · `#F7F1E3` · `#EDE3CC` · `#DCCBA8` | Nền thẻ và ô nhập · nền trang · nền khối phụ và khung xương · đường viền |
 | Mực (chữ) | `ink` · `ink-muted` · `ink-faint` | `#2B2118` · `#6B5E50` · `#9C8E7D` | Chữ chính · chữ phụ · **chỉ** dùng cho viền (vd. viền ô nhập, đạt 3:1) và biểu tượng trang trí (không đạt 4,5:1 nên không dùng cho chữ) |
+| Chàm (nhấn phụ) | `cham` · `cham-dark` · `cham-soft` | `#24477A` · `#1A3358` · `#E4EAF3` | Nhấn phụ, dùng tiết chế: số giờ công trong xưởng quạt, mực chàm của cọ vẽ. Không thay `accent` |
 | Trạng thái | `success` / `success-soft` · `warning` / `warning-soft` · `danger` / `danger-soft` · `info` / `info-soft` | `#2F6B3A` / `#E6F1E4` · `#8A5A00` / `#FBF0D5` · `#A6231B` / `#FBE9E7` · `#2E5A88` / `#E5EEF7` | Màu đậm cho chữ, màu `soft` cho nền: `StatusBadge`, `ErrorBanner`, lỗi tại trường |
 
 **Tương phản (NFR-14, WCAG AA ≥ 4,5:1).** Các cặp dưới đây có test tự động ở `apps/web/src/shared/ui/tokens.test.ts`. Nếu đổi màu làm tụt tương phản thì test sẽ đỏ.
@@ -112,6 +116,7 @@ Mọi giá trị dưới đây định nghĩa **một lần** trong `apps/web/ta
 | `paper-light` / `brand` (nút chính) | 5,6 | `warning` / `warning-soft` | 5,2 |
 | `paper-light` / `brand-dark` | 7,8 | `info` / `info-soft` | 6,1 |
 | `brand` / `paper-light` (liên kết, nút phụ) | 5,6 | `brand-800` / `brand-100` | 9,1 |
+| `cham` / `paper` | 8,3 | `cham` / `paper-light` | 8,8 |
 
 ### 2.2. Kiểu chữ
 

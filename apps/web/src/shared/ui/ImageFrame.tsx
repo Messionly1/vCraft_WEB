@@ -190,9 +190,9 @@ function FramePicture({
     className: cn(
       'relative h-full w-full',
       fit === 'contain' ? 'object-contain' : 'object-cover',
-      !priority && 'motion-safe:transition-opacity motion-safe:duration-base',
-      priority || status === 'loaded' ? 'opacity-100' : 'opacity-0',
+      !priority && 'vc-develop',
     ),
+    'data-loaded': priority || status === 'loaded' ? 'true' : 'false',
     onLoad: () => setStatus('loaded'),
     onError: () => setStatus('error'),
   } as const;

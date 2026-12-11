@@ -149,9 +149,20 @@ function RequestDetail({
             <p className="whitespace-pre-wrap break-words text-ink-muted">{request.description}</p>
           </div>
         ) : request.viewerClass === 'V8' ? (
-          <p className="rounded-control bg-brand-50 p-3 text-sm text-brand-800">
-            Đăng nhập để xem mô tả và hạn giao của yêu cầu.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-dashed border-brand-300 bg-brand-50 p-4">
+            <p className="min-w-0 text-sm text-brand-800">
+              <span className="block font-semibold">
+                Mô tả và hạn giao chỉ hiện với thành viên.
+              </span>
+              Đăng nhập để đọc đầy đủ yêu cầu.
+            </p>
+            <ButtonLink
+              to={`/dang-nhap?returnTo=${encodeURIComponent(`/san-yeu-cau/${request.id}`)}`}
+              size="sm"
+            >
+              Đăng nhập
+            </ButtonLink>
+          </div>
         ) : null}
         {request.stages?.length ? (
           <p className="text-sm">
@@ -282,7 +293,10 @@ export default function QuoteRequestDetailPage() {
       >
         Sàn yêu cầu
       </ButtonLink>
-      <PageHeader title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'} />
+      <PageHeader
+        eyebrow="Yêu cầu đặt làm sỉ"
+        title={resource.status === 'ready' ? resource.data.title : 'Chi tiết yêu cầu'}
+      />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
       {resource.status === 'error' && (
         <ErrorBanner

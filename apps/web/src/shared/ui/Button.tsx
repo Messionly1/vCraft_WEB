@@ -30,7 +30,7 @@ interface StyleOptions {
 export function buttonClasses({ variant = 'primary', size = 'md', fullWidth }: StyleOptions = {}) {
   return cn(
     'inline-flex min-w-0 max-w-full select-none items-center justify-center gap-2 break-words text-center [overflow-wrap:anywhere] rounded-control font-semibold',
-    'motion-safe:transition-colors motion-safe:duration-fast disabled:cursor-not-allowed disabled:opacity-50',
+    'motion-safe:transition-[color,background-color,border-color,transform] motion-safe:duration-fast motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
     VARIANT[variant],
     SIZE[size],
     fullWidth && 'w-full',
