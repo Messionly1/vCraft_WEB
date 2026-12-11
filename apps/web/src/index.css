@@ -572,3 +572,37 @@ html[data-vt='fan'] [data-vt-logo] {
     opacity: 0;
   }
 }
+
+/* LiveBadge: a small lantern flame that breathes while the page refreshes itself */
+.vc-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: theme('colors.accent.DEFAULT');
+}
+.vc-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: vc-live-breathe 2s ease-out infinite;
+}
+@keyframes vc-live-breathe {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-live-dot::after {
+    animation: none;
+    opacity: 0;
+  }
+}

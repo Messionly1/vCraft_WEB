@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, fetchProtectedBlob, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
+import { useLiveNews } from '../../shared/api/useLiveNews';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
 import {
@@ -10,6 +11,7 @@ import {
   Card,
   ErrorBanner,
   ImageFrame,
+  LiveBadge,
   PageHeader,
   SkeletonText,
   StatusBadge,
@@ -18,6 +20,7 @@ import {
 import { isNetworkError } from '../../shared/ui/ErrorBanner';
 import { cancelQuoteRequest, deleteQuoteRequest, getQuoteRequest } from './api';
 import { CancelRequestDialog } from './CancelRequestDialog';
+import { ownBidChange, requestStatusChange } from './liveChanges';
 import { IncenseCountdown } from './visual/IncenseCountdown';
 import { RequestStatusFan } from './visual/RequestStatusFan';
 import { SealedEnvelopes } from './visual/SealedEnvelopes';
@@ -105,7 +108,10 @@ function RequestDetail({
           <div>
             <p className="text-sm text-ink-muted">{request.category?.name ?? 'Chưa phân loại'}</p>
           </div>
-          <StatusBadge kind="quoteRequest" status={request.status} />
+          <div className="flex flex-wrap items-center gap-2">
+            {request.isAcceptingBids && <LiveBadge />}
+            <StatusBadge kind="quoteRequest" status={request.status} />
+          </div>
         </div>
         <div className="grid items-center gap-5 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-[minmax(0,18rem)_1fr]">
           <RequestStatusFan status={request.status} />
@@ -263,6 +269,15 @@ function RequestDetail({
   );
 }
 
+function detailNews(before: Schemas['QuoteRequestDetail'], after: Schemas['QuoteRequestDetail']): string[] {
+  const more = after.bidCount - before.bidCount;
+  return [
+    ...requestStatusChange(before.status, after.status),
+    ...(more > 0 ? [`Có thêm ${more} báo giá kín vừa được gửi`] : []),
+    ...(before.myBid && after.myBid ? ownBidChange(before.myBid.status, after.myBid.status) : []),
+  ];
+}
+
 export default function QuoteRequestDetailPage() {
   const { requestId = '' } = useParams();
   // What a request shows depends on who reads it (SRS §6.2): on a fresh page load the session
@@ -273,7 +288,9 @@ export default function QuoteRequestDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- viewerId only triggers the reload
     [requestId, viewerId],
   );
-  const { resource, reload } = useLoad(load);
+  // Sealed-bid count, status and the workshop's own bid refresh without reloading the page.
+  const { resource, reload } = useLoad(load, { liveMs: 10_000 });
+  useLiveNews(resource.status === 'ready' ? resource.data : undefined, detailNews);
   const notFound =
     resource.status === 'error' &&
     resource.error instanceof ApiError &&

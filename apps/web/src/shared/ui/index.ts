@@ -35,4 +35,7 @@ export type { ImageUploaderProps } from './ImageUploader';
 export type { UploaderItem } from './uploader';
 export type { UploadFn } from '../api/media';
 export { Lightbox } from './Lightbox';
+export { LiveBadge } from './LiveBadge';
+export { QuickPicks } from './QuickPicks';
+export type { QuickPick } from './QuickPicks';
 export type { LightboxItem, LightboxProps } from './Lightbox';

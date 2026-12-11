@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 import { uploadMedia } from '../../shared/api/media';
 import { useLoad } from '../../shared/api/useLoad';
+import { useLiveNews } from '../../shared/api/useLiveNews';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
 import {
@@ -17,10 +18,12 @@ import {
   ImageUploader,
   PageHeader,
   SkeletonGrid,
+  LiveBadge,
   Textarea,
 } from '../../shared/ui';
 import type { Schemas } from '../../shared/api/client';
 import { getBidForConversation, listBidMessages, sendBidMessage } from './messagingApi';
+import { mergeMessages } from './mergeMessages';
 
 export default function BidConversationPage({ buyer = false }: { buyer?: boolean }) {
   const { bidId = '', requestId } = useParams();
@@ -30,7 +33,8 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
     const page = await listBidMessages(bidId, undefined, signal);
     return { bid, page };
   }, [bidId]);
-  const { resource, reload } = useLoad(load);
+  // New messages and bid changes arrive without reloading (polling while the tab is visible).
+  const { resource, reload, refresh } = useLoad(load, { liveMs: 6000 });
   const [messages, setMessages] = useState<Schemas['Message'][]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [content, setContent] = useState('');
@@ -42,12 +46,26 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
   const [selectedImage, setSelectedImage] = useState<Schemas['ImageRef']>();
   const dialog = useRef<HTMLDialogElement>(null);
 
+  const seeded = useRef(false);
   useEffect(() => {
-    if (resource.status === 'ready') {
-      setMessages(resource.data.page.items);
-      setHasMore(resource.data.page.hasMore);
+    seeded.current = false;
+    setMessages([]);
+  }, [bidId]);
+  useEffect(() => {
+    if (resource.status !== 'ready') return;
+    const latest = resource.data.page;
+    // A background refresh brings the newest page: merge it so "older" pages already loaded stay.
+    setMessages((current) => mergeMessages(current, latest.items));
+    if (!seeded.current) {
+      seeded.current = true;
+      setHasMore(latest.hasMore);
     }
   }, [resource]);
+  useLiveNews(resource.status === 'ready' ? resource.data : undefined, (before, after) => {
+    const seen = new Set(before.page.items.map(({ id }) => id));
+    const fresh = after.page.items.filter(({ id, sender }) => !seen.has(id) && sender.id !== user?.id);
+    return fresh.length ? [`${fresh[0]!.sender.displayName} vừa nhắn tin mới`] : [];
+  });
   useEffect(() => {
     if (selectedImage) dialog.current?.showModal();
   }, [selectedImage]);
@@ -83,7 +101,7 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
       });
       setContent('');
       setImages([]);
-      reload();
+      refresh();
     } catch (reason) {
       setError(reason);
     } finally {
@@ -117,6 +135,7 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
         <CardBody className="gap-2">
           <p><strong>{formatThousands(current.quantity)}</strong> chiếc · <strong>{formatVnd(current.unitPrice)}</strong> / chiếc · thành tiền {formatVnd(current.totalAmount)}</p>
           <p className="text-sm text-ink-muted">Hoàn thành {formatCalendarDate(current.completionDate)} · phiên bản {current.versionNo}</p>
+          <LiveBadge className="w-fit" />
           <p className="text-sm">Trạng thái báo giá: {bid.status === 'SUBMITTED' ? 'Đã gửi' : bid.status === 'WITHDRAWN' ? 'Đã rút' : bid.status === 'ACCEPTED' ? 'Được chọn' : bid.status === 'REJECTED' ? 'Không được chọn' : 'Đã hủy'}</p>
           {bid.status === 'SUBMITTED' && !buyer && <ButtonLink variant="secondary" to={`/xuong/bao-gia/${bid.id}/sua`}>Sửa hoặc rút báo giá</ButtonLink>}
         </CardBody>

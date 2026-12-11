@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { useParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
+import { useLiveNews } from '../../shared/api/useLiveNews';
 import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
-import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge, useConfirm } from '../../shared/ui';
+import { Button, Card, ErrorBanner, LiveBadge, PageHeader, SkeletonText, StatusBadge, useConfirm } from '../../shared/ui';
 import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, getQuoteRequestHistory, listRequestAllotments, listRequestBids } from './api';
 import { StatusHistoryList } from './StatusHistoryList';
 import { celebrate } from '../../shared/ui/celebrate';
@@ -16,6 +17,7 @@ import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
 import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 import { ActionLink } from '../../shared/ui/ActionLink';
+import { allotmentChanges, bidChanges, requestStatusChange } from './liveChanges';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -23,6 +25,16 @@ type ManagementData = {
   allotments: Schemas['Allotment'][];
   history: Schemas['StatusHistoryItem'][];
 };
+
+const LIVE_MS = 8000;
+
+function liveNews(before: ManagementData, after: ManagementData): string[] {
+  return [
+    ...requestStatusChange(before.request.status, after.request.status),
+    ...bidChanges(before.bids, after.bids),
+    ...allotmentChanges(before.allotments, after.allotments),
+  ];
+}
 
 function bidStatusText(status: Schemas['BidCompareRow']['status']): string {
   if (status === 'SUBMITTED') return 'Đang gửi';
@@ -48,7 +60,9 @@ export default function QuoteRequestManagementPage() {
     ]);
     return { request, bids: result.items, allotments: allotments.items, history: history.items };
   }, [requestId, sort]);
-  const { resource, reload } = useLoad(load);
+  // Bids, allotments and status arrive without reloading the page (criterion 4: AJAX, no reload).
+  const { resource, reload } = useLoad(load, { liveMs: LIVE_MS });
+  useLiveNews(resource.status === 'ready' ? resource.data : undefined, liveNews);
   const unsealed = useUnsealed(resource.status === 'ready' ? resource.data.bids : undefined);
   const selected = useMemo(() => {
     if (resource.status !== 'ready') return [];
@@ -142,7 +156,10 @@ export default function QuoteRequestManagementPage() {
                 <p className="text-sm text-ink-muted">{resource.data.request.category?.name}</p>
                 <h2 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h2>
               </div>
-              <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
+              <div className="flex flex-wrap items-center gap-2">
+                {!['DELIVERED', 'CANCELLED', 'EXPIRED'].includes(resource.data.request.status) && <LiveBadge />}
+                <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
+              </div>
             </div>
             <dl className="grid gap-3 text-sm sm:grid-cols-3">
               <div><dt className="text-ink-muted">Số lượng yêu cầu</dt><dd className="font-semibold">{formatThousands(resource.data.request.quantity ?? 0)} chiếc</dd></div>
