@@ -23,6 +23,7 @@ import {
   useToast,
 } from '../../shared/ui';
 import { createProduct, getMyProduct, listCategories, updateProduct } from './api';
+import { LeafPreview } from './preview/LeafPreview';
 
 const path = '/xuong/san-pham';
 const formColumns = 'grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
@@ -53,6 +54,8 @@ function ProductForm({
   const [images, setImages] = useState<MediaInput[]>(() =>
     (product?.images ?? []).map(({ id, alt }) => ({ mediaId: id, alt })),
   );
+  const [cover, setCover] = useState<Schemas['ImageRef'] | undefined>(product?.images[0]);
+  const showCover = useCallback((list: Schemas['ImageRef'][]) => setCover(list[0]), []);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -141,7 +144,13 @@ function ProductForm({
                 <Button
                   variant="secondary"
                   onClick={async () => {
-                    if (await askConfirm({ message: 'Tải bản mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.', confirmLabel: 'Tải bản mới', tone: 'danger' }))
+                    if (
+                      await askConfirm({
+                        message: 'Tải bản mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.',
+                        confirmLabel: 'Tải bản mới',
+                        tone: 'danger',
+                      })
+                    )
                       reload();
                   }}
                 >
@@ -231,12 +240,19 @@ function ProductForm({
                 </FormField>
               </div>
               <div className="grid min-w-0 content-start gap-4">
+                <LeafPreview
+                  cover={cover}
+                  name={form.name}
+                  referencePrice={form.referencePrice ? Number(form.referencePrice) : undefined}
+                  isPublic={form.status === 'PUBLIC'}
+                />
                 <ImageUploader
                   fallbackAlt={form.name.trim() || 'Ảnh sản phẩm'}
                   context="PRODUCT"
                   value={images}
                   initialImages={product?.images}
                   onUploadingChange={setUploading}
+                  onImagesChange={showCover}
                   onChange={(value) => {
                     setImages(value);
                     setFields((previous) => ({ ...previous, images: '' }));

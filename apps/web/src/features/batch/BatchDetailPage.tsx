@@ -17,10 +17,21 @@ import {
   StatusBadge,
   useConfirm,
 } from '../../shared/ui';
-import { completeBatch, deleteBatch, deleteBatchMilestone, getMyBatch, updateBatch } from './api';
+import {
+  completeBatch,
+  deleteBatch,
+  deleteBatchMilestone,
+  getMyBatch,
+  listProcessStages,
+  updateBatch,
+} from './api';
 import { BatchForm } from './BatchForm';
 import { BatchQr } from './BatchQr';
+import { TagSheet } from './tags/TagSheet';
 import { MilestoneTimeline, MilestoneTimelineSkeleton } from './MilestoneTimeline';
+import { BambooTally } from './tally/BambooTally';
+
+const loadStages = (signal: AbortSignal) => listProcessStages(signal);
 
 const listPath = '/xuong/lo';
 const detailColumns = 'grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
@@ -33,13 +44,15 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
   const [error, setError] = useState<unknown>();
   const inProduction = batch.status === 'IN_PRODUCTION';
   const base = `${listPath}/${batch.id}`;
+  // The tally is an extra view over the log: if stages fail to load the page still works without it.
+  const stages = useLoad(loadStages).resource;
 
   async function confirmAction(
     message: string,
     action: () => Promise<unknown>,
     after: () => void = reload,
   ) {
-    if (pending || !await askConfirm(message)) return;
+    if (pending || !(await askConfirm(message))) return;
     setError(undefined);
     setPending(true);
     try {
@@ -145,6 +158,7 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
         </Card>
         <BatchQr code={batch.code} publicUrl={batch.publicUrl} />
       </div>
+      <TagSheet batch={batch} />
       <section aria-labelledby="batch-allotments">
         <h2 id="batch-allotments" className="mb-2 font-display text-xl font-semibold">
           Phần việc đã gắn
@@ -176,6 +190,15 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
             <ButtonLink to={`${base}/moc/moi`}>Thêm mốc</ButtonLink>
           )}
         </div>
+        {stages.status === 'ready' && stages.data.items.length > 0 && (
+          <div className="mb-6">
+            <BambooTally
+              stages={stages.data.items}
+              milestones={batch.milestones}
+              addPath={inProduction && !pending ? `${base}/moc/moi` : undefined}
+            />
+          </div>
+        )}
         {batch.milestones.length ? (
           <MilestoneTimeline
             milestones={batch.milestones}

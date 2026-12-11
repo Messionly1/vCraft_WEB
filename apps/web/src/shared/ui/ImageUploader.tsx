@@ -24,6 +24,8 @@ export interface ImageUploaderProps {
   value: Schemas['MediaInput'][];
   initialImages?: Schemas['ImageRef'][];
   onChange(value: Schemas['MediaInput'][]): void;
+  /** Images in their current order (local previews included), e.g. for a live preview of the cover. */
+  onImagesChange?(images: Schemas['ImageRef'][]): void;
   /** true while any image is still uploading (forms disable Save). */
   onUploadingChange?(uploading: boolean): void;
   onStateChange?: (state: { uploading: number; failed: number }) => void;
@@ -129,6 +131,14 @@ function ActionIcon({ d }: { d: string }) {
   );
 }
 
+/** What the tile shows: the local preview while uploading, then the stored image. */
+function itemImage(item: UploaderItem): Schemas['ImageRef'] | undefined {
+  const preview = item.previewUrl;
+  return preview
+    ? { id: item.key, isPrivate: false, urls: { thumb: preview, medium: preview, large: preview } }
+    : item.media?.image;
+}
+
 function ItemPreview({ item, fallbackAlt }: { item: UploaderItem; fallbackAlt?: string }) {
   if (isDocumentItem(item)) {
     return (
@@ -154,10 +164,7 @@ function ItemPreview({ item, fallbackAlt }: { item: UploaderItem; fallbackAlt?: 
       </div>
     );
   }
-  const preview = item.previewUrl;
-  const image: Schemas['ImageRef'] | undefined = preview
-    ? { id: item.key, isPrivate: false, urls: { thumb: preview, medium: preview, large: preview } }
-    : item.media?.image;
+  const image = itemImage(item);
   return (
     <ImageFrame
       image={image && { ...image, alt: item.alt || undefined }}
@@ -173,6 +180,7 @@ export function ImageUploader({
   value,
   initialImages,
   onChange,
+  onImagesChange,
   onUploadingChange,
   onStateChange,
   max,
@@ -189,6 +197,15 @@ export function ImageUploader({
   const [items, setItems] = useState(() => syncSavedItems([], value, initialImages));
   const uploading = items.some((item) => item.status === 'uploading');
   useEffect(() => onUploadingChange?.(uploading), [onUploadingChange, uploading]);
+  useEffect(() => {
+    if (!onImagesChange) return;
+    onImagesChange(
+      items.flatMap((item) => {
+        const image = item.status === 'error' || isDocumentItem(item) ? undefined : itemImage(item);
+        return image ? [{ ...image, alt: item.alt || undefined }] : [];
+      }),
+    );
+  }, [items, onImagesChange]);
   const currentItems = useRef(items);
   const onValueChange = useRef(onChange);
   const onUploadStateChange = useRef(onStateChange);
