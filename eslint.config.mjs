@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/*.gen.ts',
       'apps/api/prisma/migrations/**',
+      // Editor extension runtime, git-ignored but still picked up by `eslint .`.
+      '.github/modernize/**',
     ],
   },
   js.configs.recommended,

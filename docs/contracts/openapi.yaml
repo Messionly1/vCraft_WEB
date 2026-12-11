@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: vCraft API
-  version: 1.4.0
+  version: 1.5.0
   description: |
-    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.3.
+    HỢP ĐỒNG API giữa 3 dev của vCraft (Nhóm 7, INT3306). Nguồn: docs/03-SRS.md v1.2, docs/04-design.md v1.11.
     ĐÓNG BĂNG sau 21/11/2026: muốn đổi phải mở PR và được 2 người còn lại duyệt (04-design §13).
 
     **Extension dùng trong file**
@@ -1525,7 +1525,7 @@ paths:
       x-roles: [BUYER]
       x-fr: [FR-RFQ-09, FR-RFQ-14, FR-RFQ-21, FR-NTF-01]
       x-owner: Huy
-      x-errors: [ERR-RFQ-01, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-15]
+      x-errors: [ERR-RFQ-01, ERR-RFQ-06, ERR-RFQ-07, ERR-RFQ-08, ERR-RFQ-09, ERR-RFQ-13, ERR-RFQ-15]
       parameters:
         - {$ref: '#/components/parameters/RequestId'}
       requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/CancelInput'}}}}

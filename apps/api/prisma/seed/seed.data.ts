@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AccountStatus, BatchStatus, ProductStatus, ShowroomStatus } from '@prisma/client';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
@@ -45,9 +45,43 @@ export function createRandom(seed: number) {
 // Khớp số ảnh thật trong prisma/seed/assets/<context>/.
 export const IMAGE_POOLS = { SHOWROOM: 24, PRODUCT: 16, MILESTONE: 15 } as const;
 export type ImageContext = keyof typeof IMAGE_POOLS;
-// "v2": ảnh thật thay ảnh SVG. Đổi ID để URL đổi, vì /media trả `immutable` nên trình duyệt giữ ảnh cũ.
+const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
+const poolLists = new Map<ImageContext, string[]>();
+/** Ảnh thật của một nhóm trong prisma/seed/assets/<context>/, theo thứ tự tên tệp. Rỗng thì dùng ảnh vẽ. */
+export function poolPhotos(context: ImageContext): string[] {
+  let list = poolLists.get(context);
+  if (!list) {
+    const directory = path.join(ASSET_DIR, context.toLowerCase());
+    try {
+      list = readdirSync(directory)
+        .filter((file) => PHOTO_EXT.test(file))
+        .sort()
+        .map((file) => path.join(directory, file));
+    } catch {
+      list = [];
+    }
+    poolLists.set(context, list);
+  }
+  return list;
+}
+
+const poolHashes = new Map<string, string>();
+function poolPhotoHash(context: ImageContext, index: number) {
+  const photos = poolPhotos(context);
+  if (photos.length === 0) return 'drawn';
+  const file = photos[index % photos.length]!;
+  let hash = poolHashes.get(file);
+  if (!hash) {
+    hash = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 12);
+    poolHashes.set(file, hash);
+  }
+  return hash;
+}
+
+// "v2": ảnh thật thay ảnh SVG. Mã băm nội dung trong ID: thay một ảnh trong assets/ thì URL đổi theo,
+// vì /media trả `immutable` nên trình duyệt giữ ảnh cũ (giống workshopImageId bên dưới).
 export const imageId = (context: ImageContext, index: number) =>
-  fixtureId(`image:v2:${context}:${index}`);
+  fixtureId(`image:v2:${context}:${index}:${poolPhotoHash(context, index)}`);
 
 const families = ['Nguyễn', 'Trần', 'Đỗ', 'Phạm', 'Lê', 'Vũ', 'Hoàng', 'Bùi', 'Đặng', 'Đinh'];
 const households = [
