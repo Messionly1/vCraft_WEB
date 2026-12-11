@@ -14,6 +14,7 @@ import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
 import { requestJourneyStage, WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
+import { ActionLink } from '../../shared/ui/ActionLink';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -121,11 +122,11 @@ export default function QuoteRequestManagementPage() {
         breadcrumbs={[{ label: 'Yêu cầu của tôi', to: '/mua-si/yeu-cau' }]}
         title="Quản lý yêu cầu"
         actions={
-          <Link className="inline-flex min-h-11 items-center text-brand hover:underline" to={`/san-yeu-cau/${requestId}`}>
+          <ActionLink to={`/san-yeu-cau/${requestId}`}>
             {resource.status === 'ready' && !['SENT', 'BIDDING'].includes(resource.data.request.status)
               ? 'Xem trên sàn'
               : 'Xem trên sàn, sửa hoặc hủy'}
-          </Link>
+          </ActionLink>
         }
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
