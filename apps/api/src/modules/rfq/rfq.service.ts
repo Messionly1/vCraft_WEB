@@ -414,7 +414,7 @@ export async function cancelQuoteRequest(
         [...new Set(bids.map((bid) => bid.artisanId))].map((artisanId) => ({
           recipientId: artisanId,
           type: 'NTF_08' as const,
-          summary: `Yêu cầu ${current.title} đã bị người mua hủy`,
+          summary: rfqNotificationSummaries.requestCancelledByBuyer(current.title),
           targetType: 'QUOTE_REQUEST' as const,
           targetId: requestId,
           quoteRequestId: requestId,
