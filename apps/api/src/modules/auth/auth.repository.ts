@@ -84,6 +84,14 @@ export async function rotateSession(
   return { session } as const;
 }
 
+/** A live session by its current token hash (rotation grace replay, auth.grace.ts). */
+export function findLiveSession(tokenHash: string, now: Date) {
+  return prisma.session.findFirst({
+    where: { tokenHash, expiresAt: { gt: now } },
+    select: { ...sessionSelect, user: { select: { ...currentUserSelect, lockReason: true } } },
+  });
+}
+
 export async function deleteSession(tokenHash: string) {
   try {
     return await prisma.session.delete({ where: { tokenHash }, select: { id: true } });
