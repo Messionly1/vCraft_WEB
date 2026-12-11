@@ -18,11 +18,6 @@ interface Flake {
   life: number;
 }
 
-/**
- * A photo hidden under a pen sketch of itself on draft paper. Wind from a fast pointer
- * (mouse swing or horizontal swipe) blows the paper away; "Quạt một cái" does it for keyboard users.
- * The photo underneath keeps its alt text; the overlay is decoration only.
- */
 /** Fallback when fetch or createImageBitmap is not available. */
 function loadImage(src: string) {
   return new Promise<HTMLImageElement | null>((resolve) => {
@@ -34,6 +29,11 @@ function loadImage(src: string) {
   });
 }
 
+/**
+ * A photo hidden under a pen sketch of itself on draft paper. Wind from a fast pointer
+ * (mouse swing or horizontal swipe) blows the paper away; "Quạt một cái" does it for keyboard users.
+ * The photo underneath keeps its alt text; the overlay is decoration only.
+ */
 export function WindReveal({ src, children }: { src: string; children: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
