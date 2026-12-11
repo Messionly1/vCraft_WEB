@@ -39,9 +39,17 @@ export function BidFan({
   );
   const byId = new Map(bids.map((bid) => [bid.id, bid]));
   const width = paperWidth(ribs.length);
-  const share = needed > 0 ? picked / needed : 0;
+  // After acceptance the edge shows what was accepted, not the (empty) live selection.
+  const pickedQty = canSelect
+    ? picked
+    : bids
+        .filter(({ status }) => status === 'ACCEPTED')
+        .reduce((sum, bid) => sum + bid.quantity, 0);
+  const share = needed > 0 ? pickedQty / needed : 0;
   const edge = edgeArc(share, RIB_MAX + 9);
-  const shown = byId.get(focused ?? '') ?? bids.find((bid) => selectedIds.has(bid.id));
+  const shown =
+    byId.get(focused ?? '') ??
+    bids.find((bid) => selectedIds.has(bid.id) || bid.status === 'ACCEPTED');
 
   function onKey(event: KeyboardEvent, bid: Bid) {
     if (event.key === ' ' || event.key === 'Enter') {
@@ -67,8 +75,9 @@ export function BidFan({
         )}
         {ribs.map((rib, index) => {
           const bid = byId.get(rib.id)!;
-          const checked = selectedIds.has(rib.id);
-          const dead = bid.status !== 'SUBMITTED';
+          const won = bid.status === 'ACCEPTED';
+          const checked = selectedIds.has(rib.id) || won;
+          const dead = bid.status !== 'SUBMITTED' && !won;
           return (
             <g
               key={rib.id}
@@ -101,13 +110,22 @@ export function BidFan({
         <circle r="7" className="vc-bidfan-hub" />
         <circle r="2.2" className="vc-bidfan-pin" />
       </svg>
-      <figcaption className="grid min-h-[3rem] justify-items-center text-center text-sm" aria-live="polite">
+      <figcaption
+        className="grid min-h-[3rem] justify-items-center text-center text-sm"
+        aria-live="polite"
+      >
         {shown ? (
           <>
             <span className="font-semibold">{shown.artisan.name}</span>
             <span className="text-ink-muted">
               {formatVnd(shown.unitPrice)}/chiếc · {formatThousands(shown.quantity)} chiếc ·{' '}
-              {selectedIds.has(shown.id) ? 'đã chọn' : shown.status === 'SUBMITTED' ? 'chưa chọn' : 'không chọn được'}
+              {shown.status === 'ACCEPTED'
+                ? 'đã chốt'
+                : selectedIds.has(shown.id)
+                  ? 'đã chọn'
+                  : shown.status === 'SUBMITTED'
+                    ? 'chưa chọn'
+                    : 'không chọn được'}
             </span>
           </>
         ) : (

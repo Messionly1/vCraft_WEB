@@ -238,3 +238,13 @@
     animation: none;
   }
 }
+.vc-fanclu-open {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 9999px;
+  background: #2f6b3a;
+  box-shadow: 0 0 0 2px #fcf9f2;
+}

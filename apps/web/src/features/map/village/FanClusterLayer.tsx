@@ -1,7 +1,9 @@
-// Cụm quạt trên bản đồ (SCR-07): ở mức zoom hiện tại, các xưởng có ghim chồng lên nhau được gom dưới
-// một bó quạt gập kèm số xưởng. Chạm (hoặc Enter) vào bó quạt: các xưởng xòe ra theo một cung như nan
-// quạt quanh khuy, mỗi nan nối khuy với ghim của một xưởng. Chạm ra ngoài bản đồ hoặc đổi zoom để gập
-// lại. Xưởng đang được chọn (thẻ bên cạnh, hành trình) luôn được xòe ra để thấy được.
+// Cụm quạt trên bản đồ (SCR-07): chỉ khi người xem thu nhỏ bản đồ xa hơn khung vừa đủ mọi xưởng (mức
+// mở đầu), các xưởng có ghim chồng lên nhau mới được gom dưới một bó quạt gập kèm số xưởng; ở mức mở đầu
+// và gần hơn, mọi ghim đều hiện đúng tọa độ (FR-MAP-01). Bó quạt có nan son và chấm xanh khi trong cụm
+// có xưởng đang mở cửa. Chạm (hoặc Enter) vào bó quạt: các xưởng xòe ra theo một cung như nan quạt quanh
+// khuy. Bấm khuy (X), bấm ra ngoài bản đồ hoặc đổi zoom để gập lại. Cụm chứa xưởng đang được chọn hay
+// đang rê chuột tự xòe ra, trừ khi người xem vừa tự gập nó.
 import { divIcon, point, type DivIcon } from 'leaflet';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Marker, useMap, useMapEvents } from 'react-leaflet';
@@ -14,16 +16,16 @@ export interface Placement {
   visible: boolean;
 }
 
-const FOLDED =
+const folded = (anyOpen: boolean) =>
   '<g transform="rotate(-20)"><path d="M-3 4L3 4L5.5 -17L-5.5 -17Z" fill="#8B5A2B" stroke="#FCF9F2" stroke-width="1.4" stroke-linejoin="round"/></g>' +
   '<g transform="rotate(20)"><path d="M-3 4L3 4L5.5 -17L-5.5 -17Z" fill="#6B5E50" stroke="#FCF9F2" stroke-width="1.4" stroke-linejoin="round"/></g>' +
-  '<path d="M-3 4L3 4L6 -19L-6 -19Z" fill="#C4362A" stroke="#F6CF5A" stroke-width="1.6" stroke-linejoin="round"/>' +
+  `<path d="M-3 4L3 4L6 -19L-6 -19Z" fill="${anyOpen ? '#C4362A' : '#6B5E50'}" stroke="${anyOpen ? '#F6CF5A' : '#FCF9F2'}" stroke-width="1.6" stroke-linejoin="round"/>` +
   '<circle r="3" cy="4" fill="#3A2412" stroke="#F6CF5A" stroke-width="1.2"/>';
 
 const icons = new Map<string, DivIcon>();
 
-function clusterIcon(count: number, open: boolean, offsets: Point[]): DivIcon {
-  const key = `${count}-${open}`;
+function clusterIcon(count: number, open: boolean, offsets: Point[], openNow: number): DivIcon {
+  const key = `${count}-${open}-${open ? 0 : Math.min(1, openNow)}`;
   let icon = icons.get(key);
   if (icon) return icon;
   if (!open) {
@@ -31,8 +33,10 @@ function clusterIcon(count: number, open: boolean, offsets: Point[]): DivIcon {
       className: 'vc-pin-icon',
       html:
         `<span aria-hidden="true" class="vc-fanclu">` +
-        `<svg viewBox="-24 -24 48 34" width="48" height="34">${FOLDED}</svg>` +
-        `<span class="vc-fanclu-count">${count}</span></span>`,
+        `<svg viewBox="-24 -24 48 34" width="48" height="34">${folded(openNow > 0)}</svg>` +
+        `<span class="vc-fanclu-count">${count}</span>` +
+        (openNow > 0 ? '<span class="vc-fanclu-open"></span>' : '') +
+        `</span>`,
       iconSize: [48, 48],
       iconAnchor: [24, 36],
     });
@@ -74,26 +78,42 @@ function clusterIcon(count: number, open: boolean, offsets: Point[]): DivIcon {
 
 export function FanClusterLayer({
   pins,
-  focusId,
+  focusIds,
   children,
 }: {
   pins: Pin[];
-  /** Workshop that must be visible (hovered card, tour stop, flight target). */
-  focusId: string | undefined;
+  /** Workshops to show spread when they sit in a cluster (flight target, hovered card, tour stop). */
+  focusIds: (string | undefined)[];
   children: (place: (pin: Pin) => Placement) => ReactNode;
 }) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());
-  const [openKey, setOpenKey] = useState<string>();
+  /** Zoom that frames every workshop (set by FitWorkshops); pins are only gathered further out. */
+  const [fitZoom, setFitZoom] = useState(() => map.getZoom());
+  /** Clusters the viewer spread by hand. */
+  const [spread, setSpread] = useState<ReadonlySet<string>>(() => new Set());
+  /** Clusters the viewer folded by hand: they stay folded even when they hold a focused workshop. */
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const syncZoom = () => setZoom(map.getZoom());
-  useMapEvents({ zoomend: syncZoom, moveend: syncZoom, click: () => setOpenKey(undefined) });
   // FitWorkshops frames the pins (without animation) in an effect that runs before this layer
   // listens, so read the zoom again after mount and whenever the set of pins changes.
-  useEffect(syncZoom, [map, pins]);
-  // A new zoom regroups the pins: fold whatever was spread.
-  useEffect(() => setOpenKey(undefined), [zoom]);
+  // Keyed by the ids (like FitWorkshops): the parent passes a new array on every render.
+  const pinsKey = pins.map(({ showroomId }) => showroomId).join(',');
+  useEffect(() => {
+    setZoom(map.getZoom());
+    setFitZoom(map.getZoom());
+  }, [map, pinsKey]);
+  // A new zoom regroups the pins: start again from folded clusters.
+  useEffect(() => {
+    setSpread(new Set());
+    setFolded(new Set());
+  }, [zoom]);
+  // A newly focused workshop must be visible again, even in a cluster folded before.
+  const focusKey = focusIds.filter(Boolean).join(',');
+  useEffect(() => setFolded(new Set()), [focusKey]);
 
   const groups = useMemo(() => {
+    if (zoom >= fitZoom) return [];
     const points = pins.map((pin) => {
       const p = map.project([pin.latitude, pin.longitude], zoom);
       return { x: p.x, y: p.y };
@@ -109,21 +129,46 @@ export function FanClusterLayer({
           offsets: fanOffsets(members.length),
         };
       });
-  }, [map, pins, zoom]);
+  }, [map, pins, zoom, fitZoom]);
+
+  const isOpen = (group: (typeof groups)[number]) =>
+    !folded.has(group.key) &&
+    (spread.has(group.key) || group.members.some((pin) => focusIds.includes(pin.showroomId)));
+  const openKeys = groups.filter(isOpen).map(({ key }) => key);
+  useMapEvents({
+    zoomend: syncZoom,
+    moveend: syncZoom,
+    // A tap on the map folds every spread cluster.
+    click: () => {
+      if (openKeys.length === 0) return;
+      setSpread(new Set());
+      setFolded((current) => new Set([...current, ...openKeys]));
+    },
+  });
+  const toggle = (key: string, open: boolean) => {
+    const without = (set: ReadonlySet<string>) => new Set([...set].filter((k) => k !== key));
+    if (open) {
+      setSpread(without);
+      setFolded((current) => new Set([...current, key]));
+    } else {
+      setFolded(without);
+      setSpread((current) => new Set([...current, key]));
+    }
+  };
 
   const placements = new Map<string, Placement>();
   const toLatLng = (p: Point): [number, number] => {
     const ll = map.unproject(point(p.x, p.y), zoom);
     return [ll.lat, ll.lng];
   };
-  const isOpen = (group: (typeof groups)[number]) =>
-    group.key === openKey || group.members.some((pin) => pin.showroomId === focusId);
   for (const group of groups) {
     const open = isOpen(group);
     group.members.forEach((pin, i) => {
       const o = group.offsets[i]!;
       placements.set(pin.showroomId, {
-        position: open ? toLatLng({ x: group.center.x + o.x, y: group.center.y + o.y }) : toLatLng(group.center),
+        position: open
+          ? toLatLng({ x: group.center.x + o.x, y: group.center.y + o.y })
+          : toLatLng(group.center),
         visible: open,
       });
     });
@@ -135,18 +180,20 @@ export function FanClusterLayer({
     <>
       {groups.map((group) => {
         const open = isOpen(group);
+        const openNow = group.members.filter(({ isOpenNow }) => isOpenNow).length;
         return (
           <Marker
-            key={group.key}
+            // Leaflet sets a marker's title only when it is created: a new key per state renames it.
+            key={`${group.key}|${open}`}
             position={toLatLng(group.center)}
-            icon={clusterIcon(group.members.length, open, group.offsets)}
+            icon={clusterIcon(group.members.length, open, group.offsets, openNow)}
             zIndexOffset={open ? -500 : 500}
             title={
               open
                 ? 'Gập các xưởng lại'
-                : `${group.members.length} xưởng ở gần nhau: ${group.members.map(({ name }) => name).join(', ')}. Bấm để xòe ra`
+                : `${group.members.length} xưởng ở gần nhau (${openNow} đang mở cửa): ${group.members.map(({ name }) => name).join(', ')}. Bấm để xòe ra`
             }
-            eventHandlers={{ click: () => setOpenKey(open ? undefined : group.key) }}
+            eventHandlers={{ click: () => toggle(group.key, open) }}
           />
         );
       })}

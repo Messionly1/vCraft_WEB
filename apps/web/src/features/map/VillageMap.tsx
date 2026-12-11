@@ -209,7 +209,7 @@ export function VillageMap({
             />
           </>
         )}
-        <FanClusterLayer pins={route} focusId={focus?.showroomId ?? activeId}>
+        <FanClusterLayer pins={route} focusIds={[focus?.showroomId, activeId]}>
         {(place) => route.map((pin, i) => place(pin).visible && (
           <Marker
             key={pin.showroomId}
