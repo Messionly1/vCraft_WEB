@@ -9,6 +9,7 @@ import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
 import { RoleGuide } from './RoleGuide';
 import { guideKey } from './guideContent';
+import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
 
@@ -99,6 +100,7 @@ export function AppLayout() {
             </ul>
           </nav>
           <div className="ml-auto flex min-w-0 items-center gap-1 text-sm sm:gap-2">
+            <QuickNavigation user={user} />
             <button
               type="button"
               aria-expanded={mobileOpen}
