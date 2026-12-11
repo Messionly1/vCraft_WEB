@@ -12,6 +12,7 @@ import { IncenseCountdown } from './visual/IncenseCountdown';
 import { RequestStatusFan } from './visual/RequestStatusFan';
 import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
+import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -165,7 +166,8 @@ export default function QuoteRequestManagementPage() {
                       <div><p className="font-semibold">{allotment.artisan?.name}</p><p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · {formatVnd(allotment.unitPrice)}/chiếc</p></div>
                       <StatusBadge kind="allotment" status={allotment.status} />
                     </div>
-                    <p className="text-sm">Tiến độ: <strong>{allotment.progressPercent}%</strong> · Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
+                    <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} compact />
+                    <p className="text-sm text-ink-muted">Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
                     {allotment.batches.length > 0 && <ul className="grid gap-1 text-sm">{allotment.batches.map((batch) => <li key={batch.id}><Link className="inline-flex min-h-touch items-center text-brand underline" to={batch.publicUrl}>Lô {batch.code} · {batch.productName}</Link></li>)}</ul>}
                     {allotment.progressUpdates.length > 0 && (
                       <div className="grid gap-1 text-sm text-ink-muted">

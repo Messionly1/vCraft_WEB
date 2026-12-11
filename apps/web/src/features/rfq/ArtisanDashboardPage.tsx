@@ -15,6 +15,7 @@ import {
 import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
 import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
 import { Ledger, MatchSeal } from './visual/Ledger';
+import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 
 async function firstActiveAllotments(signal: AbortSignal) {
   const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
@@ -173,7 +174,7 @@ export default function ArtisanDashboardPage() {
                     <CardBody>
                       <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
                       <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>
-                      <p className="text-sm">Tiến độ {allotment.progressPercent}%{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</p>
+                      <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} compact />
                       <StatusBadge kind="allotment" status={allotment.status} />
                     </CardBody>
                   </Card>
