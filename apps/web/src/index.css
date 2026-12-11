@@ -563,7 +563,10 @@ html[data-vt='fan'] [data-vt-logo] {
   animation-delay: 80ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  .vc-bell-ring,
+  /* the ring class sits on the bell icon itself: stop its motion but keep it visible */
+  .vc-bell-ring {
+    animation: none;
+  }
   .vc-ink-splash > span {
     animation: none;
     opacity: 0;

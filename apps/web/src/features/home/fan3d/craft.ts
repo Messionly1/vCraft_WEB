@@ -17,8 +17,8 @@ const PAINT_HOURS: Record<PatternId, number> = {
 };
 
 /**
- * Rough hand-work hours for ONE fan of this design, by layer. Figures are the partner workshops'
- * order of magnitude for a fully hand-made fan; drying in the sun (2–3 days) is not counted.
+ * Rough hand-work hours for ONE fan of this design, by layer. Illustrative figures guessed from the
+ * stage names, not measured at the workshops; drying in the sun (2–3 days) is not counted.
  */
 export function craftHours(design: FanDesign, inked: boolean): HourLine[] {
   const lines: HourLine[] = [

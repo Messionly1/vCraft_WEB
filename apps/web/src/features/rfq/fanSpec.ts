@@ -36,7 +36,9 @@ export const DEFAULT_SPEC: FanSpec = { ribs: 20, ribCm: 25, face: 'giay-do', log
 /** Paper band: the leaf covers the outer part of the ribs (as on the partner workshops' fans). */
 export const LEAF_SHARE = 0.55;
 
-const SENTENCE = /Thông số chế tác: [^\n]*\./;
+// Stops at the first full stop: the generated line has none inside, and the buyer may keep writing
+// after it on the same line ("… giữa mặt quạt. Giao trước Tết.").
+const SENTENCE = /Thông số chế tác: [^\n.]*\./;
 
 /** The one line written into the description. */
 export function specSentence(spec: FanSpec) {

@@ -346,19 +346,38 @@ describeDb('AUTH endpoints and admin seed', () => {
   });
 
   describe('session lifecycle', () => {
-    it('allows only one concurrent rotation and the winner can refresh again', async () => {
+    it('rotates once for concurrent refreshes and hands every caller the same new cookie', async () => {
       const user = await account();
       const start = await login(user.email).expect(200);
       const claims = rememberSession(start);
       const oldCookie = cookie(start);
-      const results = await Promise.all([refresh(oldCookie), refresh(oldCookie)]);
-      expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
-      const rotated = results.find((r) => r.status === 200)!;
-      expect(rememberSession(rotated).sid).toBe(claims.sid);
-      expect(cookie(rotated)).not.toBe(oldCookie);
-      expect(results.find((r) => r.status === 401)?.body.code).toBe('ERR-AUTH-01');
+      const results = await Promise.all([refresh(oldCookie), refresh(oldCookie), refresh(oldCookie)]);
+      expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+      const cookies = new Set(results.map((r) => cookie(r)));
+      expect(cookies.size).toBe(1);
+      const [rotated] = [...cookies];
+      expect(rotated).not.toBe(oldCookie);
+      for (const res of results) expect(rememberSession(res).sid).toBe(claims.sid);
+      // The winner can keep rotating; once it has, the stale grace entry no longer works.
+      const next = await refresh(rotated!).expect(200);
       expect((await refresh(oldCookie).expect(401)).body.code).toBe('ERR-AUTH-01');
-      await refresh(cookie(rotated)).expect(200);
+      await refresh(cookie(next)).expect(200);
+    });
+
+    it('does not replay a rotation after logout', async () => {
+      const user = await account();
+      const start = await login(user.email).expect(200);
+      const oldCookie = cookie(start);
+      const rotated = await refresh(oldCookie).expect(200);
+      await logout(cookie(rotated)).expect(204);
+      expect((await refresh(oldCookie).expect(401)).body.code).toBe('ERR-AUTH-01');
+    });
+
+    it('does not replay a rotation for a different cookie', async () => {
+      const user = await account();
+      const start = await login(user.email).expect(200);
+      await refresh(cookie(start)).expect(200);
+      expect((await refresh('vc_rt=not-the-old-cookie').expect(401)).body.code).toBe('ERR-AUTH-01');
     });
 
     it('distinguishes expiry from a missing session and commits expired-row cleanup', async () => {

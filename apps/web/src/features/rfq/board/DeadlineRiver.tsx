@@ -81,8 +81,8 @@ export function DeadlineRiver({
               </span>
             ))}
           </div>
-          <div className="vc-dock" aria-hidden="true">
-            <span className="vc-dock-sign">Bến hạn</span>
+          <div className="vc-river-dock" aria-hidden="true">
+            <span className="vc-river-dock-sign">Bến hạn</span>
           </div>
           <ol className="vc-boats">
             {boats.map((boat, index) => {

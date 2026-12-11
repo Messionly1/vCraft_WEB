@@ -339,7 +339,7 @@ export function Blueprint({
             ))}
           </ul>
           <p className="text-xs text-ink-muted">
-            Tỉ trọng ước lượng theo kinh nghiệm các xưởng, không phải giá. Giá do từng hộ gửi trong
+            Tỉ trọng là số minh họa, chưa đo ở xưởng, và không phải giá. Giá do từng hộ gửi trong
             báo giá kín.
           </p>
         </div>

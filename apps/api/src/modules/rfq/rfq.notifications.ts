@@ -5,6 +5,9 @@ export const rfqNotificationSummaries = {
   requestExpired(title: string): string {
     return `Yêu cầu ${title} đã hết hạn`;
   },
+  requestCancelledByBuyer(title: string): string {
+    return `Yêu cầu ${title} đã bị người mua hủy`;
+  },
   bidAccepted(title: string, quantity: number): string {
     return `Báo giá của bạn cho ${title} đã được chọn: ${quantity} chiếc`;
   },

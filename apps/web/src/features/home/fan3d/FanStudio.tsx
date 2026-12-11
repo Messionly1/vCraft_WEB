@@ -265,8 +265,8 @@ function HoursEstimate({ design, inked }: { design: FanDesign; inked: boolean })
         ))}
       </ul>
       <p className="mt-2 text-xs text-ink-muted">
-        Số ước lượng theo cách làm thủ công hoàn toàn; khi đặt sỉ, xưởng chia công cho nhiều thợ và
-        báo thời gian giao trong báo giá.
+        Số minh họa cho cách làm thủ công hoàn toàn, chưa đo ở xưởng; khi đặt sỉ, xưởng chia công
+        cho nhiều thợ và báo thời gian giao trong báo giá.
       </p>
     </details>
   );

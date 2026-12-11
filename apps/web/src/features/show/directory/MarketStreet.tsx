@@ -81,9 +81,9 @@ function Bunting() {
 
 function Lantern({ lit }: { lit: boolean }) {
   return (
-    <span className={cn('vc-lantern', lit && 'is-lit')} aria-hidden="true">
-      <span className="vc-lantern-body" />
-      <span className="vc-lantern-tassel" />
+    <span className={cn('vc-stall-lantern', lit && 'is-lit')} aria-hidden="true">
+      <span className="vc-stall-lantern-body" />
+      <span className="vc-stall-lantern-tassel" />
     </span>
   );
 }
@@ -91,10 +91,10 @@ function Lantern({ lit }: { lit: boolean }) {
 function Fan({ fan, index }: { fan: StallFan; index: number }) {
   return (
     <span
-      className="vc-hang"
+      className="vc-stall-hang"
       style={{ ['--k' as string]: index, ['--tilt' as string]: `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
     >
-      <span className="vc-hang-thread" />
+      <span className="vc-stall-thread" />
       <span className="vc-fan">
         <span className="vc-fan-ribs" />
         <img src={fan.src} alt="" loading="lazy" decoding="async" className="vc-fan-leaf" />
