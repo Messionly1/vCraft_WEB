@@ -218,7 +218,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
                 <span key={colour} style={{ background: colour }} />
               ))}
             </span>
-            Sắc màu của xưởng, lấy từ ảnh sản phẩm
+            Sắc màu của xưởng
           </p>
         )}
       </header>

@@ -83,6 +83,8 @@ export function threadStatus(thread: Thread, partial = false) {
   if (thread.key === 'other') return 'Hồ sơ và tài khoản';
   if (partial) {
     const latest = thread.items[0];
+    // NTF-05 is a message, sent at any stage (even in production): it says nothing about progress.
+    if (latest?.type === 'NTF_05') return 'Thông báo mới nhất: tin nhắn mới';
     const ending = latest && ENDING[latest.type];
     const stage = latest ? (STAGE[latest.type] ?? -1) : -1;
     if (ending) return `Thông báo mới nhất: ${ENDING_TEXT[ending].toLowerCase()}`;

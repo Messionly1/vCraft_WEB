@@ -59,5 +59,7 @@ describe('notification threads', () => {
     const [ended] = groupThreads([item('NTF_09', 'q2'), item('NTF_02', 'q2')]);
     expect(threadStatus(ended!, true)).toBe('Thông báo mới nhất: yêu cầu đã hủy');
     expect(threadStatus(groupThreads([item('NTF_16')])[0]!, true)).toBe('Hồ sơ và tài khoản');
+    const [message] = groupThreads([item('NTF_05', 'q3'), item('NTF_11', 'q3', true)]);
+    expect(threadStatus(message!, true)).toBe('Thông báo mới nhất: tin nhắn mới');
   });
 });
