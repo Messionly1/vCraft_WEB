@@ -1,0 +1,56 @@
+/* "Sắc màu của xưởng" (SCR-03). The accent only colours decoration, never text, so contrast
+   rules (NFR-14) do not depend on the photos. */
+
+.vc-shop-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: theme('colors.ink.muted');
+}
+
+.vc-shop-chips {
+  display: flex;
+  overflow: hidden;
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 2px theme('colors.paper.light'),
+    0 0 0 3px theme('colors.paper.edge');
+}
+
+.vc-shop-chips > span {
+  width: 1.75rem;
+  height: 0.9rem;
+}
+
+/* short dyed rule before each section title */
+.vc-shop-rule {
+  display: block;
+  width: 3rem;
+  height: 4px;
+  margin-bottom: 0.6rem;
+  border-radius: 2px;
+  background: var(--shop-accent, theme('colors.brand.300'));
+  transition: background-color 600ms ease;
+}
+
+/* dyed edge under the hero, like the paper band of a fan */
+.vc-shop-band {
+  height: 6px;
+  margin-top: -0.5rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: linear-gradient(
+    90deg,
+    var(--shop-accent, theme('colors.brand.300')),
+    color-mix(in srgb, var(--shop-accent, #d3ac72) 35%, transparent)
+  );
+  transition: background 600ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-shop-rule,
+  .vc-shop-band {
+    transition: none;
+  }
+}

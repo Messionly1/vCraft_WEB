@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -31,6 +32,8 @@ import { SectionNav } from './detail/SectionNav';
 import { ShowroomHero } from './detail/ShowroomHero';
 import { certificateCaption, showroomSections, splitLead } from './detail/sections';
 import { useShowroomLoad } from './useShowroomLoad';
+import { useWorkshopPalette } from './palette/useWorkshopPalette';
+import './palette/palette.css';
 
 const ShowroomMap = lazy(() => import('./ShowroomMap'));
 
@@ -68,6 +71,7 @@ const proseClass = 'max-w-[36rem] whitespace-pre-line break-words leading-relaxe
 function Block({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="space-y-4 border-t border-paper-dark pt-7">
+      <span className="vc-shop-rule" aria-hidden="true" />
       <h2 className="text-2xl font-semibold text-brand-dark">{title}</h2>
       {children}
     </section>
@@ -181,13 +185,39 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
   );
   const [certificateIndex, setCertificateIndex] = useState<number | null>(null);
   const [featured, ...otherArtisans] = artisans;
+  // "Sắc màu của xưởng": accent read from this workshop's own product photos (decoration only).
+  const photoUrls = useMemo(
+    () =>
+      [...featuredProducts, ...products]
+        .flatMap(({ thumbnail }) =>
+          thumbnail && !thumbnail.isPrivate ? [thumbnail.urls.thumb] : [],
+        )
+        .filter((url, index, all) => all.indexOf(url) === index)
+        .slice(0, 12),
+    [featuredProducts, products],
+  );
+  const palette = useWorkshopPalette(photoUrls);
   return (
-    <article className={`${pageClass} space-y-6 pb-28 lg:pb-12`}>
+    <article
+      className={`${pageClass} space-y-6 pb-28 lg:pb-12`}
+      style={palette.accent ? ({ '--shop-accent': palette.accent } as CSSProperties) : undefined}
+    >
       <header className="space-y-4">
         <Link to="/showroom" className={linkClass}>
           Về danh bạ hộ
         </Link>
         <ShowroomHero showroom={showroom} />
+        <div className="vc-shop-band" aria-hidden="true" />
+        {palette.chips.length > 1 && (
+          <p className="vc-shop-palette">
+            <span className="vc-shop-chips" aria-hidden="true">
+              {palette.chips.map((colour) => (
+                <span key={colour} style={{ background: colour }} />
+              ))}
+            </span>
+            Sắc màu của xưởng, lấy từ ảnh sản phẩm
+          </p>
+        )}
       </header>
       <SectionNav sections={sections} />
       <div className={showroomColumns}>

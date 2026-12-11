@@ -1,0 +1,51 @@
+/* "Sợi chỉ yêu cầu" (SCR-17): thread headers with a five-fold journey fan. */
+
+.vc-thread {
+  position: relative;
+}
+
+/* the thread: a dyed string down the left of a request's notifications */
+.vc-thread-items {
+  margin-left: 1.25rem;
+  border-left: 2px solid theme('colors.brand.200');
+}
+
+.vc-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem 0.4rem;
+  background: theme('colors.paper.light');
+}
+
+.vc-thread-fan {
+  width: 3.25rem;
+  flex: none;
+}
+
+.vc-thread-fan path {
+  stroke: theme('colors.brand.700');
+  stroke-width: 0.6;
+  stroke-opacity: 0.5;
+}
+
+.vc-thread-fan .is-done {
+  fill: theme('colors.brand.200');
+}
+
+.vc-thread-fan .is-now {
+  fill: theme('colors.accent.DEFAULT');
+}
+
+.vc-thread-fan .is-wait {
+  fill: none;
+  stroke-dasharray: 1.5 1.5;
+}
+
+.vc-thread-rivet {
+  fill: theme('colors.brand.900');
+}
+
+.vc-thread-head[data-ending] .vc-thread-fan {
+  opacity: 0.55;
+}
