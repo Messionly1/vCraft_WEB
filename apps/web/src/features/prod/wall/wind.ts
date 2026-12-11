@@ -39,21 +39,30 @@ interface Fan {
   give: number;
 }
 
-/** Returns a ref callback to register each swinging element (it gets `--gust` in degrees). */
+/**
+ * Returns a ref callback to register each swinging element. The swing is written straight to the
+ * element's `transform`: a custom property (`--gust`) is inherited, so changing it every frame made
+ * the browser restyle each fan's whole subtree (~1.5 s of style recalc per 4 s scroll at 4× CPU).
+ */
 export function useWind(container: React.RefObject<HTMLElement | null>) {
   const fans = useRef(new Map<HTMLElement, Fan>());
   const frame = useRef(0);
+  // Fans on screen, kept by an IntersectionObserver so a scroll never measures every fan.
+  const visible = useRef(new Set<HTMLElement>());
+  const observer = useRef<IntersectionObserver | null>(null);
 
   const loop = useCallback(() => {
     let moving = false;
     for (const [element, fan] of fans.current) {
       if (!element.isConnected) {
         fans.current.delete(element);
+        visible.current.delete(element);
+        observer.current?.unobserve(element);
         continue;
       }
       if (atRest(fan.swing)) continue;
       fan.swing = stepSwing(fan.swing);
-      element.style.setProperty('--gust', `${fan.swing.angle.toFixed(2)}deg`);
+      element.style.transform = atRest(fan.swing) ? '' : `rotate(${fan.swing.angle.toFixed(2)}deg)`;
       moving = true;
     }
     frame.current = moving ? requestAnimationFrame(loop) : 0;
@@ -96,17 +105,31 @@ export function useWind(container: React.RefObject<HTMLElement | null>) {
       const dy = window.scrollY - lastY;
       lastY = window.scrollY;
       const amount = Math.max(-1.6, Math.min(1.6, dy * 0.035));
-      const height = window.innerHeight;
-      for (const [element, fan] of fans.current) {
-        const box = element.getBoundingClientRect();
-        if (box.bottom < 0 || box.top > height) continue;
-        push(fan, amount);
+      for (const element of visible.current) {
+        const fan = fans.current.get(element);
+        if (fan) push(fan, amount);
       }
     };
     root.addEventListener('pointermove', onMove, { passive: true });
     root.addEventListener('pointerleave', onLeave);
     window.addEventListener('scroll', onScroll, { passive: true });
+    const seen = visible.current;
+    const io =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+              const target = entry.target as HTMLElement;
+              if (entry.isIntersecting && target.isConnected) seen.add(target);
+              else seen.delete(target);
+            }
+          });
+    observer.current = io;
+    for (const element of fans.current.keys()) io?.observe(element);
     return () => {
+      io?.disconnect();
+      observer.current = null;
+      seen.clear();
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('scroll', onScroll);
@@ -119,6 +142,8 @@ export function useWind(container: React.RefObject<HTMLElement | null>) {
     if (!element) return;
     if (!fans.current.has(element)) {
       fans.current.set(element, { swing: { angle: 0, velocity: 0 }, give });
+      // Before the effect runs there is no observer yet; the effect observes every fan it finds.
+      observer.current?.observe(element);
     }
   }, []);
 }

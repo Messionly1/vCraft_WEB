@@ -61,7 +61,9 @@ function MapWhenNear({ children }: { children: ReactNode }) {
 }
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const pageClass = 'mx-auto w-full min-w-0 max-w-page px-4 py-8 sm:py-12';
-const proseClass = 'whitespace-pre-line break-words leading-relaxed text-ink-muted';
+// ~75 Vietnamese characters a line (36rem; this font's ch is wider than an average letter):
+// long lines across the wide column tire the eye.
+const proseClass = 'max-w-[36rem] whitespace-pre-line break-words leading-relaxed text-ink-muted';
 
 function Block({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
@@ -191,7 +193,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
       <div className={showroomColumns}>
         <div className="min-w-0 space-y-8">
           <Block id="cau-chuyen" title="Câu chuyện làm nghề">
-            <p className="whitespace-pre-line break-words font-display text-lg leading-relaxed text-ink first-letter:float-left first-letter:mr-2 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.85] first-letter:text-accent sm:text-xl">
+            <p className="max-w-[36rem] whitespace-pre-line break-words font-display text-lg leading-relaxed text-ink first-letter:float-left first-letter:mr-2 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.85] first-letter:text-accent sm:text-xl">
               {lead}
             </p>
             {rest && <p className={proseClass}>{rest}</p>}
