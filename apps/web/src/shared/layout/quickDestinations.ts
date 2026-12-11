@@ -36,6 +36,7 @@ export function quickDestinations(user: QuickAccount): QuickDestination[] {
         ? [
             { to: '/xuong', label: 'Bảng làm việc xưởng', group: 'Xưởng' },
             { to: '/xuong/showroom', label: 'Quản lý showroom', group: 'Xưởng' },
+            { to: '/xuong/san-pham', label: 'Sản phẩm của xưởng', group: 'Xưởng' },
             { to: '/xuong/bao-gia', label: 'Báo giá của tôi', group: 'Xưởng' },
             { to: '/xuong/phan-viec', label: 'Phần việc của tôi', group: 'Xưởng' },
             { to: '/xuong/lo', label: 'Lô sản xuất', group: 'Xưởng' },
@@ -45,6 +46,12 @@ export function quickDestinations(user: QuickAccount): QuickDestination[] {
             { to: '/quan-tri/ho-so', label: 'Hồ sơ chờ duyệt', group: 'Quản trị' },
             { to: '/quan-tri/dieu-phoi', label: 'Giám sát yêu cầu', group: 'Quản trị' },
             { to: '/quan-tri/nhat-ky', label: 'Nhật ký quản trị', group: 'Quản trị' },
+            { to: '/quan-tri/tin-tuc', label: 'Quản lý tin tức', group: 'Quản trị' },
+            {
+              to: '/quan-tri/tai-khoan/tao-nghe-nhan',
+              label: 'Tạo tài khoản hộ',
+              group: 'Quản trị',
+            },
           ];
   return [
     ...PUBLIC,

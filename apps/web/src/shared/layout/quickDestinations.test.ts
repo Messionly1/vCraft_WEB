@@ -34,4 +34,17 @@ describe('quick navigation', () => {
       '/ban-do',
     ]);
   });
+
+  it('includes the remaining artisan and admin destinations', () => {
+    expect(
+      quickDestinations({
+        role: 'ARTISAN',
+        mustChangePassword: false,
+        artisanProfileStatus: 'APPROVED',
+      }).map(({ to }) => to),
+    ).toContain('/xuong/san-pham');
+    expect(
+      quickDestinations({ role: 'ADMIN', mustChangePassword: false }).map(({ to }) => to),
+    ).toEqual(expect.arrayContaining(['/quan-tri/tin-tuc', '/quan-tri/tai-khoan/tao-nghe-nhan']));
+  });
 });

@@ -10,10 +10,26 @@ export function QuickNavigation({ user }: { user: CurrentUser | null }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const destinations = useMemo(() => quickDestinations(user), [user]);
   const results = findDestinations(destinations, query);
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const container = list.current;
+      const item = container?.children.item(selected);
+      if (!(item instanceof HTMLElement) || !container) return;
+      const bounds = item.getBoundingClientRect();
+      const viewport = container.getBoundingClientRect();
+      if (bounds.top < viewport.top) container.scrollTop += bounds.top - viewport.top;
+      else if (bounds.bottom > viewport.bottom)
+        container.scrollTop += bounds.bottom - viewport.bottom;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, query, selected]);
 
   useEffect(() => setOpen(false), [location.key]);
   useEffect(() => {
@@ -33,6 +49,7 @@ export function QuickNavigation({ user }: { user: CurrentUser | null }) {
         event.target.closest('input, textarea, select, [contenteditable="true"]')
       )
         return;
+      if (document.querySelector('dialog[open]')) return;
       event.preventDefault();
       setQuery('');
       setSelected(0);
@@ -65,7 +82,6 @@ export function QuickNavigation({ user }: { user: CurrentUser | null }) {
         aria-label="Điều hướng nhanh"
       >
         <span aria-hidden="true">⌕</span>
-        <span className="sm:hidden">Tìm</span>
         <span className="hidden sm:inline">
           Đi nhanh{' '}
           <kbd className="ml-1 rounded border border-paper-edge px-1 font-sans text-[10px]">
@@ -113,14 +129,27 @@ export function QuickNavigation({ user }: { user: CurrentUser | null }) {
             }}
             placeholder="Tìm trang hoặc công việc…"
             aria-label="Tìm trang"
+            aria-controls="vc-quick-navigation-results"
+            aria-activedescendant={
+              results[selected] ? `vc-quick-navigation-option-${selected}` : undefined
+            }
             className="min-h-touch w-full rounded-control border border-paper-edge bg-paper px-3 text-base"
           />
         </div>
-        <div className="max-h-[55vh] overflow-y-auto p-2">
+        <div
+          ref={list}
+          id="vc-quick-navigation-results"
+          role="listbox"
+          aria-label="Trang phù hợp"
+          className="max-h-[55vh] overflow-y-auto p-2"
+        >
           {results.length ? (
             results.map((item, index) => (
               <button
                 key={item.to}
+                id={`vc-quick-navigation-option-${index}`}
+                role="option"
+                aria-selected={selected === index}
                 type="button"
                 onMouseEnter={() => setSelected(index)}
                 onClick={() => choose(item.to)}
