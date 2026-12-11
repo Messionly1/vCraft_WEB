@@ -560,11 +560,13 @@
   );
   mix-blend-mode: soft-light;
 }
+/* Night on light paper: an indigo wash, not grey; dark themes just deepen. */
 .vc-th-time.is-night {
-  background: linear-gradient(180deg, rgb(12 22 64 / 0.55), rgb(12 22 64 / 0.3));
+  background: linear-gradient(180deg, rgb(92 112 196 / 0.3), rgb(120 120 200 / 0.1));
   mix-blend-mode: multiply;
 }
 .vc-th-hero.is-dark .vc-th-time.is-night {
+  background: linear-gradient(180deg, rgb(12 22 64 / 0.55), rgb(12 22 64 / 0.3));
   opacity: 0.75;
 }
 .vc-th-peach {
