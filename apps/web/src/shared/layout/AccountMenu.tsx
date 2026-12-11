@@ -30,7 +30,13 @@ export function AccountMenu({ user, logout }: { user: CurrentUser; logout: () =>
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div
+      ref={root}
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={trigger}
         type="button"
