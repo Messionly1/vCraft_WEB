@@ -1,7 +1,7 @@
 import { listArtisanProfiles } from './api';
 import { Page, RequestStatus, useRequest } from './ui';
 import { ActionLink } from '../../shared/ui/ActionLink';
-import { ButtonLink, Card, CardBody } from '../../shared/ui';
+import { ButtonLink, Card } from '../../shared/ui';
 
 const loadPending = (signal: AbortSignal) => listArtisanProfiles({}, signal);
 
@@ -34,8 +34,7 @@ export default function DashboardPage() {
             Mở hàng chờ duyệt
           </ButtonLink>
         </Card>
-        <Card>
-          <CardBody className="gap-3">
+        <Card padded className="grid content-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-dark">
               Công việc quản trị
             </p>
@@ -47,7 +46,6 @@ export default function DashboardPage() {
               <ActionLink to="/quan-tri/tai-khoan/tao-nghe-nhan">Tạo tài khoản hộ</ActionLink>
               <ActionLink to="/quan-tri/nhat-ky">Xem nhật ký</ActionLink>
             </nav>
-          </CardBody>
         </Card>
       </div>
     </Page>
