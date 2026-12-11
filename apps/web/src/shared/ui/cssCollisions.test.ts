@@ -54,4 +54,21 @@ describe('feature CSS', () => {
       .map(([name, files]) => `${name}: ${files.join(', ')}`);
     expect(clashes).toEqual([]);
   });
+  it('scopes every feature selector to a vc- class, so a page never styles shared elements', () => {
+    const loose: string[] = [];
+    for (const [file, css] of Object.entries(sheets)) {
+      if (!file.startsWith('/src/features/')) continue;
+      const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const [, selector] of text.matchAll(/([^{};]+)\{/g)) {
+        const trimmed = selector!.trim();
+        if (trimmed.startsWith('@') || /^(from|to|[\d.]+%)(\s*,|$)/.test(trimmed)) continue;
+        for (const part of trimmed.split(',')) {
+          const one = part.trim();
+          // View-transition pseudo-elements are scoped by their vc- view-transition-class.
+          if (one && !/\.vc-|\(\*\.vc-/.test(one)) loose.push(`${file}: ${one}`);
+        }
+      }
+    }
+    expect(loose).toEqual([]);
+  });
 });
