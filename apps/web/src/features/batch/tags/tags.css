@@ -1,0 +1,116 @@
+/* "Tem treo cán quạt": hang tags in millimetres. Same markup for the on-screen sample and print. */
+
+.vc-htag {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: var(--tag-w);
+  height: var(--tag-h);
+  padding: var(--tag-pad);
+  padding-top: calc(var(--tag-pad) + 3.2mm);
+  background: #fffdf7;
+  color: #2b2118;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  /* red seal frame, like the square triện of the workshop */
+  outline: 0.5mm solid #b3261e;
+  outline-offset: -1.6mm;
+  box-shadow: inset 0 0 0 0.25mm #b3261e;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* hole for the string that ties the tag to the fan handle */
+.vc-htag-hole {
+  position: absolute;
+  top: 1.9mm;
+  left: 50%;
+  width: 2.4mm;
+  height: 2.4mm;
+  translate: -50% 0;
+  border-radius: 9999px;
+  border: 0.25mm dashed #6e4622;
+}
+
+.vc-htag-village {
+  margin-bottom: 0.6mm;
+  font-family: Lora, Georgia, serif;
+  font-size: 1.9mm;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8c1c16;
+  white-space: nowrap;
+}
+
+.vc-htag-qr {
+  display: block;
+  width: var(--tag-qr);
+  height: var(--tag-qr);
+}
+
+.vc-htag-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.vc-htag-code {
+  margin-top: 0.8mm;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 2mm;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vc-htag-hint {
+  font-size: 1.6mm;
+  color: #6b5e50;
+  white-space: nowrap;
+}
+
+/* On screen: a sample tag, scaled up and hung slightly askew */
+.vc-htag-preview {
+  display: grid;
+  justify-items: center;
+  min-width: 9rem;
+}
+
+.vc-htag-zoom {
+  zoom: 1.6;
+  rotate: -3deg;
+  filter: drop-shadow(0 2px 3px rgb(43 33 24 / 0.2));
+}
+
+.vc-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  body.vc-printing-tags > :not(.vc-print-sheet) {
+    display: none !important;
+  }
+
+  body.vc-printing-tags {
+    background: #fff !important;
+  }
+
+  body.vc-printing-tags .vc-print-sheet {
+    display: grid;
+    grid-template-columns: repeat(var(--tag-cols), var(--tag-w));
+    grid-auto-rows: var(--tag-h);
+    /* cut lines: dashed borders between tags */
+    gap: 0;
+  }
+
+  body.vc-printing-tags .vc-print-sheet .vc-htag {
+    border: 0.2mm dashed #9c8e7d;
+    break-inside: avoid;
+  }
+}
