@@ -1,6 +1,6 @@
 /* "Tem treo cán quạt": hang tags in millimetres. Same markup for the on-screen sample and print. */
 
-.vc-tag {
+.vc-htag {
   position: relative;
   box-sizing: border-box;
   display: grid;
@@ -22,7 +22,7 @@
 }
 
 /* hole for the string that ties the tag to the fan handle */
-.vc-tag-hole {
+.vc-htag-hole {
   position: absolute;
   top: 1.9mm;
   left: 50%;
@@ -33,7 +33,7 @@
   border: 0.25mm dashed #6e4622;
 }
 
-.vc-tag-village {
+.vc-htag-village {
   margin-bottom: 0.6mm;
   font-family: Lora, Georgia, serif;
   font-size: 1.9mm;
@@ -44,19 +44,19 @@
   white-space: nowrap;
 }
 
-.vc-tag-qr {
+.vc-htag-qr {
   display: block;
   width: var(--tag-qr);
   height: var(--tag-qr);
 }
 
-.vc-tag-qr svg {
+.vc-htag-qr svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.vc-tag-code {
+.vc-htag-code {
   margin-top: 0.8mm;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 2mm;
@@ -64,20 +64,20 @@
   white-space: nowrap;
 }
 
-.vc-tag-hint {
+.vc-htag-hint {
   font-size: 1.6mm;
   color: #6b5e50;
   white-space: nowrap;
 }
 
 /* On screen: a sample tag, scaled up and hung slightly askew */
-.vc-tag-preview {
+.vc-htag-preview {
   display: grid;
   justify-items: center;
   min-width: 9rem;
 }
 
-.vc-tag-zoom {
+.vc-htag-zoom {
   zoom: 1.6;
   rotate: -3deg;
   filter: drop-shadow(0 2px 3px rgb(43 33 24 / 0.2));
@@ -109,7 +109,7 @@
     gap: 0;
   }
 
-  body.vc-printing-tags .vc-print-sheet .vc-tag {
+  body.vc-printing-tags .vc-print-sheet .vc-htag {
     border: 0.2mm dashed #9c8e7d;
     break-inside: avoid;
   }

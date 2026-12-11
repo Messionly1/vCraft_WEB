@@ -34,12 +34,12 @@ type Batch = Pick<Schemas['MyBatchDetail'], 'code' | 'publicUrl' | 'quantity'>;
 
 function Tag({ svg, batch }: { svg: string; batch: Batch }) {
   return (
-    <div className="vc-tag">
-      <span className="vc-tag-hole" aria-hidden="true" />
-      <span className="vc-tag-village">Quạt Chàng Sơn</span>
-      <span className="vc-tag-qr" dangerouslySetInnerHTML={{ __html: svg }} />
-      <span className="vc-tag-code">{batch.code}</span>
-      <span className="vc-tag-hint">Quét xem nhật ký lô</span>
+    <div className="vc-htag">
+      <span className="vc-htag-hole" aria-hidden="true" />
+      <span className="vc-htag-village">Quạt Chàng Sơn</span>
+      <span className="vc-htag-qr" dangerouslySetInnerHTML={{ __html: svg }} />
+      <span className="vc-htag-code">{batch.code}</span>
+      <span className="vc-htag-hint">Quét xem nhật ký lô</span>
     </div>
   );
 }
@@ -139,9 +139,9 @@ export function TagSheet({ batch }: { batch: Batch }) {
               )}
             </div>
           </div>
-          <div className="vc-tag-preview" style={style}>
+          <div className="vc-htag-preview" style={style}>
             {resource.status === 'ready' ? (
-              <div className="vc-tag-zoom" role="img" aria-label={`Mẫu tem của lô ${batch.code}`}>
+              <div className="vc-htag-zoom" role="img" aria-label={`Mẫu tem của lô ${batch.code}`}>
                 <Tag svg={resource.data} batch={batch} />
               </div>
             ) : resource.status === 'error' ? (
