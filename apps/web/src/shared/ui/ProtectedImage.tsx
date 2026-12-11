@@ -11,6 +11,7 @@ export interface ProtectedImageProps {
   width?: number;
   height?: number;
   priority?: boolean;
+  'data-loaded'?: string;
 }
 
 export function ProtectedImage(props: ProtectedImageProps) {
@@ -26,6 +27,7 @@ function ProtectedImageSource({
   width,
   height,
   priority = false,
+  'data-loaded': loaded,
 }: ProtectedImageProps) {
   const frame = useRef<HTMLSpanElement>(null);
   const [url, setUrl] = useState<string>();
@@ -85,6 +87,7 @@ function ProtectedImageSource({
           draggable={false}
           onLoad={onLoad}
           onError={onError}
+          data-loaded={loaded}
         />
       )}
     </span>

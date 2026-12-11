@@ -1,7 +1,17 @@
 // Khối "Cấu tạo chiếc quạt" ở trang chủ: các lớp của quạt và góc nhìn dựng sẵn.
 // Tên công đoạn khớp 9 công đoạn mẫu trong seed (prod.seed.ts STAGES).
 
+import type { CraftSound } from '../../../shared/lib/fanSound';
+
 export type LayerId = 'ribs' | 'leaf' | 'art' | 'rivet';
+
+/** Sound each layer makes when picked (shared/lib/fanSound.ts). */
+export const LAYER_SOUND: Record<LayerId, CraftSound> = {
+  ribs: 'tre',
+  leaf: 'giay',
+  art: 'mau',
+  rivet: 'chot',
+};
 
 export interface FanLayer {
   id: LayerId;

@@ -2,7 +2,16 @@ import { divIcon, latLngBounds, type DivIcon, type Marker as LeafletMarker } fro
 import 'leaflet/dist/leaflet.css';
 import './villageMap.css';
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { MapContainer, Marker, Pane, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
+import {
+  MapContainer,
+  Marker,
+  Pane,
+  Polyline,
+  Popup,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { todayHoursLabel } from '../../shared/lib/openingHours';
@@ -172,6 +181,7 @@ export function VillageMap({
         {/* Sky tint over the tiles but under the route and pins, so lanterns stay bright. */}
         <Pane name="vc-sky" style={{ zIndex: 250, pointerEvents: 'none' }}>
           <div aria-hidden="true" className="vc-sky-tint" />
+          <div aria-hidden="true" className="vc-woodcut" />
         </Pane>
         <TileLayer
           url={config.tileUrl}
@@ -211,6 +221,30 @@ export function VillageMap({
             title={`${i + 1}. ${pin.name}: ${openStatus(pin.isOpenNow)}`}
             eventHandlers={{ click: () => onSelect(pin) }}
           >
+            {/* Hover card: a silk ribbon flutters in the breeze over what the workshop makes. */}
+            <Tooltip direction="right" offset={[22, -12]} opacity={1} className="vc-silk-tip">
+              <span aria-hidden="true" className="vc-silk" />
+              <span className="block font-display text-base font-semibold leading-snug">
+                {pin.name}
+              </span>
+              {pin.categories.length > 0 && (
+                <span className="mt-1 block text-xs text-ink-muted">
+                  Làm: {pin.categories.map((c) => c.name.replace(/^Quạt\s+/i, '')).join(' · ')}
+                </span>
+              )}
+              <span className="mt-1.5 flex flex-wrap gap-1.5 whitespace-nowrap text-xs font-semibold">
+                <span
+                  className={`rounded-pill px-2 py-0.5 ${pin.isOpenNow ? 'bg-success-soft text-success' : 'bg-paper-dark text-ink-muted'}`}
+                >
+                  {openStatus(pin.isOpenNow)}
+                </span>
+                {pin.acceptsVisitors && (
+                  <span className="rounded-pill bg-cham-soft px-2 py-0.5 text-cham">
+                    Đón khách tham quan
+                  </span>
+                )}
+              </span>
+            </Tooltip>
             <Popup minWidth={240} maxWidth={260}>
               <article className="grid gap-2 text-sm text-ink">
                 <div className="-mx-1 overflow-hidden rounded-control">

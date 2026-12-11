@@ -21,14 +21,20 @@ function MenuLink({ to, label }: { to: string; label: string }) {
   return (
     <NavLink
       to={to}
+      viewTransition
       {...prefetch}
       className={({ isActive }) =>
-        `inline-flex min-h-touch items-center rounded-control px-2 ${
+        `relative inline-flex min-h-touch items-center rounded-control px-2 ${
           isActive ? 'font-semibold text-accent' : 'hover:text-brand'
         }`
       }
     >
-      {label}
+      {({ isActive }) => (
+        <>
+          {label}
+          {isActive && <span aria-hidden="true" className="vc-nav-ink" />}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -37,12 +43,13 @@ export function AppLayout() {
   const { status, user, logout } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
+      <header className="vc-site-header z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
         {/* 360 px: hàng 1 logo + tài khoản, hàng 2 menu cuộn ngang trong thanh (không cuộn cả trang).
             Mọi link / nút cao ≥ 44 px (NFR-14). */}
-        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 px-4 py-1 sm:py-2">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-3 px-4 py-1 sm:gap-x-6 sm:py-2">
           <Link
             to="/"
+            viewTransition
             aria-label="vCraft – Trang chủ"
             data-vt-logo
             className="flex min-h-touch min-w-touch items-center justify-center text-brand-dark sm:justify-start"
@@ -62,22 +69,40 @@ export function AppLayout() {
               ))}
             </ul>
           </nav>
-          <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
+          <div className="ml-auto flex min-w-0 items-center gap-1 text-sm sm:gap-2">
+            <SoundToggle placement="inline" />
             {status === 'authenticated' && user ? (
               <>
                 <NotificationBell key={user.id} />
                 <Link
                   to={WORKSPACE[user.role]}
-                  className="inline-flex min-h-touch min-w-0 max-w-[10rem] items-center px-1 hover:text-brand"
+                  className="inline-flex min-h-touch min-w-0 max-w-[7.5rem] items-center px-1 hover:text-brand sm:max-w-[10rem]"
                 >
                   <span className="truncate">{user.displayName}</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => void logout()}
-                  className="inline-flex min-h-touch items-center px-1 text-ink-muted hover:text-accent"
+                  aria-label="Đăng xuất"
+                  title="Đăng xuất"
+                  className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center px-1 text-ink-muted hover:text-accent sm:min-w-0"
                 >
-                  Đăng xuất
+                  {/* Phones: an icon, so the account row fits beside the logo. */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="sm:hidden"
+                  >
+                    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" />
+                  </svg>
+                  <span className="hidden sm:inline">Đăng xuất</span>
                 </button>
               </>
             ) : (

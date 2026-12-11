@@ -3,6 +3,7 @@ import { useScrollProgress } from '../../shared/lib/scrollProgress';
 import { cn } from '../../shared/ui';
 import { BuildingFan } from './fan/BuildingFan';
 import { currentStep } from './fan/build';
+import { WindReveal } from './WindReveal';
 import step01s from './assets/steps/01-480.webp';
 import step01 from './assets/steps/01-lg.webp';
 import step02s from './assets/steps/02-480.webp';
@@ -146,17 +147,19 @@ export function VillageStory() {
           </div>
         </div>
         <figure className="mt-10 sm:mt-14">
-          <img
-            src={village800}
-            srcSet={`${village800} 800w, ${village1200} 1200w, ${village1600} 1600w`}
-            sizes="(min-width: 1200px) 1104px, 100vw"
-            width={1600}
-            height={900}
-            loading="lazy"
-            decoding="async"
-            alt="Hai người phụ nữ và một cậu bé ngồi giữa sân trải kín những chiếc quạt nhiều màu"
-            className="aspect-video w-full rounded-card object-cover"
-          />
+          <WindReveal src={village1200}>
+            <img
+              src={village800}
+              srcSet={`${village800} 800w, ${village1200} 1200w, ${village1600} 1600w`}
+              sizes="(min-width: 1200px) 1104px, 100vw"
+              width={1600}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              alt="Hai người phụ nữ và một cậu bé ngồi giữa sân trải kín những chiếc quạt nhiều màu"
+              className="aspect-video w-full rounded-card object-cover"
+            />
+          </WindReveal>
           <figcaption className="mt-3 text-sm text-ink-muted">
             Quạt vừa phất bày kín sân xưởng nhà bà Thuận ở Chàng Sơn.{' '}
             <span className="text-xs">Ảnh: NVCC, qua báo Dân Việt</span>

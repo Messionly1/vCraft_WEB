@@ -46,6 +46,12 @@ export default {
           muted: '#6B5E50', // chữ phụ (vẫn ≥ 4,5:1 trên paper / paper-dark)
           faint: '#9C8E7D', // CHỈ dùng cho viền, biểu tượng trang trí; không dùng cho chữ
         },
+        // Xanh chàm: màu nhấn thứ hai (mực chàm nhuộm vải, nét bút vẽ tay), dùng tiết chế cạnh sơn son
+        cham: {
+          DEFAULT: '#24477A',
+          dark: '#1A3358',
+          soft: '#E4EAF3',
+        },
         // Màu trạng thái (StatusBadge, ErrorBanner, thông báo). fg dùng cho chữ, soft cho nền
         success: { DEFAULT: '#2F6B3A', soft: '#E6F1E4' },
         warning: { DEFAULT: '#8A5A00', soft: '#FBF0D5' },
@@ -70,7 +76,8 @@ export default {
         pill: '9999px', // nhãn trạng thái
       },
       boxShadow: {
-        card: '0 1px 2px rgb(43 33 24 / 0.06), 0 2px 8px rgb(43 33 24 / 0.06)',
+        // Giấy đặt trên bàn: mép trên bắt sáng, bóng ấm sát mép và một quầng mềm hơi lệch xuống.
+        card: 'inset 0 1px 0 rgb(255 255 255 / 0.55), 0 1px 1px rgb(60 40 20 / 0.07), 0 4px 12px -4px rgb(60 40 20 / 0.12)',
         raised: '0 4px 12px rgb(43 33 24 / 0.10), 0 12px 32px rgb(43 33 24 / 0.08)',
         focus: '0 0 0 2px #6E4622', // brand-700 đặc, vòng focus của ô nhập (≥ 3:1, WCAG 1.4.11)
       },

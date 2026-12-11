@@ -93,6 +93,7 @@ export default function QuoteRequestBoardPage() {
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
+        eyebrow="Mua sỉ · Báo giá kín"
         title="Sàn yêu cầu"
         description="Yêu cầu đặt làm sỉ từ các Buyer, không bán lẻ."
         actions={
