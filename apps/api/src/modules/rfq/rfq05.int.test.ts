@@ -301,8 +301,16 @@ describe('TASK-RFQ-05 API integration', () => {
       .post(`/api/v1/quote-requests/${draft.body.id}/cancel`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({});
-    expect(cancelDraft.status).toBe(404);
-    expect(cancelDraft.body.code).toBe('ERR-RFQ-15');
+    expect(cancelDraft.status).toBe(409);
+    expect(cancelDraft.body.code).toBe('ERR-RFQ-06');
+    expect(cancelDraft.body.details).toEqual({ currentStatus: 'DRAFT' });
+    expect(
+      await prisma.quoteRequest.findUniqueOrThrow({ where: { id: draft.body.id } }),
+    ).toMatchObject({
+      status: 'DRAFT',
+      cancelledAt: null,
+    });
+    expect(await prisma.statusHistory.count({ where: { quoteRequestId: draft.body.id } })).toBe(1);
 
     const invalidList = await request(app)
       .get('/api/v1/me/quote-requests?status=INVALID&page=0')

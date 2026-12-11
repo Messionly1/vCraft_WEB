@@ -211,7 +211,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ~~#29: chuyển thẻ mất thay đổi chưa lưu~~ xong ở #46. ~~Thẻ Tùy biến~~ xong ở #39; sau này có thể thêm nút "Lên đầu" / "Xuống cuối".
 
 **RFQ / BID (Huy)**: #23, #24, #43 đã sửa hết, approve 23/11. Còn mở:
-- #43 (nhỏ): hủy nháp ra `ERR-RFQ-15` vì `cancelQuoteRequest` chưa có `ERR-RFQ-06`; NTF-08 viết cứng; `withRequestAndUserLock` lặp phần hết hạn của `withRequestLock`.
+- #43 (nhỏ): ~~hủy nháp ra `ERR-RFQ-15` vì `cancelQuoteRequest` chưa có `ERR-RFQ-06`~~ (contract #155 đã merge; sửa code trong PR này); ~~NTF-08 viết cứng~~ (đã sửa ở #156). Còn: `withRequestAndUserLock` lặp phần hết hạn của `withRequestLock`.
 - ~~#57: đã sửa thông báo `ERR-BID-09`, nguồn mã lỗi và cách xử lý lỗi `showroomRef`. Review 24/11 của Trí yêu cầu bổ sung quyền ADMIN đọc ảnh mẫu sau khi yêu cầu đóng, và kiểm tra lại trạng thái Artisan trong transaction sửa / rút báo giá.~~ (đã sửa trong code, kiểm 09/12)
 - ~~#58: form không đọc `?referenceProductId=` (CTA #33); ô chọn sản phẩm chỉ có trang 1 `/products`, khi sửa thì sản phẩm cũ có thể không hiện; chưa kiểm trên trình duyệt.~~ (đã sửa trong code, kiểm 09/12)
 - ~~#59: `acceptBids` phải dùng `withRequestAndUserLock`; tách kiểm Submitted (3) trước phiên bản (4); `details.bids` dùng mapper `BidCompareRow` thật.~~ (đã sửa trong code, kiểm 09/12)
