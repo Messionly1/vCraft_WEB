@@ -17,13 +17,15 @@ export function RoleGuide({
 }) {
   const [index, setIndex] = useState(0);
   const root = useRef<HTMLElement>(null);
+  const handledReplayToken = useRef(0);
   const key = guideKey(user);
   const steps = guideSteps(user);
   const step = steps[Math.min(index, steps.length - 1)];
 
   useEffect(() => setIndex(0), [key]);
   useEffect(() => {
-    if (!open || replayToken === 0) return;
+    if (!open || replayToken === handledReplayToken.current) return;
+    handledReplayToken.current = replayToken;
     setIndex(0);
     root.current?.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
