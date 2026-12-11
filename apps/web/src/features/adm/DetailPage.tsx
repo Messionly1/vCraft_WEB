@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { approveArtisanProfile, getArtisanProfile, rejectArtisanProfile } from './api';
+import { stampSeal } from '../../shared/ui/stampSeal';
 import { ProfileImages } from './ProfileImages';
 import {
   Badge,
@@ -44,8 +45,10 @@ function Review({ id }: { id: string }) {
     }
     setBusy(true);
     try {
-      if (decision === 'approve') await approveArtisanProfile(id);
-      else await rejectArtisanProfile(id, { reason: reason.trim() });
+      if (decision === 'approve') {
+        await approveArtisanProfile(id);
+        stampSeal('Đã duyệt');
+      } else await rejectArtisanProfile(id, { reason: reason.trim() });
       setDecision(undefined);
       reload();
     } catch (err) {

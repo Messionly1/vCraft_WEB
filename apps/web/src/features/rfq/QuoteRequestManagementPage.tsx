@@ -8,8 +8,10 @@ import { Button, Card, ErrorBanner, PageHeader, SkeletonText, StatusBadge, useCo
 import { acceptBids, confirmAllotmentDelivery, getQuoteRequest, getQuoteRequestHistory, listRequestAllotments, listRequestBids } from './api';
 import { StatusHistoryList } from './StatusHistoryList';
 import { celebrate } from '../../shared/ui/celebrate';
+import { stampSeal } from '../../shared/ui/stampSeal';
 import { IncenseCountdown } from './visual/IncenseCountdown';
 import { RequestStatusFan } from './visual/RequestStatusFan';
+import { BidFan } from './visual/BidFan';
 import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
 
@@ -77,6 +79,7 @@ export default function QuoteRequestManagementPage() {
         selections: selected.map(({ id, currentVersion }) => ({ bidId: id, seenVersion: currentVersion })),
       });
       setSelectedIds(new Set());
+      stampSeal('Đã chốt');
       celebrate();
       reload();
     } catch (error) {
@@ -211,6 +214,14 @@ export default function QuoteRequestManagementPage() {
               <p className="rounded-control bg-paper-muted p-4 text-sm text-ink-muted">Chưa có báo giá nào.</p>
             ) : (
               <>
+              <BidFan
+                bids={resource.data.bids}
+                selectedIds={selectedIds}
+                canSelect={resource.data.request.status === 'BIDDING'}
+                needed={resource.data.request.quantity ?? 0}
+                picked={totalQuantity}
+                onToggle={toggle}
+              />
               {/* < 640 px: mỗi báo giá là một thẻ, ô chọn nằm trong label cao ≥ 44 px (NFR-14, issue #93) */}
               <ul className="grid gap-3 sm:hidden">
                 {resource.data.bids.map((bid) => {

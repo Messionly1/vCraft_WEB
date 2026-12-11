@@ -15,18 +15,19 @@ import {
 import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
 import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
 import { Ledger, MatchSeal } from './visual/Ledger';
+import { ProgressFan } from './visual/ProgressFan';
 
 async function firstActiveAllotments(signal: AbortSignal) {
   const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
   let page = 1;
-  // One more than shown, so the ledger can tell "4" from "more than 4".
-  while (active.length < 5) {
+  // The progress fan shows up to 8; one more than that tells "8" from "more than 8".
+  while (active.length < 9) {
     const result = await listMyAllotments({ page }, signal);
     active.push(...result.items.filter(({ status }) => status !== 'DELIVERED'));
     if (page * result.meta.pageSize >= result.meta.total || result.items.length === 0) break;
     page += 1;
   }
-  return { items: active.slice(0, 4), more: active.length > 4 };
+  return { items: active.slice(0, 8), more: active.length > 8 };
 }
 
 export default function ArtisanDashboardPage() {
@@ -166,9 +167,22 @@ export default function ArtisanDashboardPage() {
               <h2 className="font-display text-xl font-semibold">Phần việc đang làm</h2>
               <Link to="/xuong/phan-viec" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">Xem tất cả</Link>
             </div>
+            {resource.data.allotments.length > 0 && (
+              <ProgressFan
+                more={resource.data.moreAllotments}
+                items={resource.data.allotments.map((allotment) => ({
+                  id: allotment.id,
+                  title: allotment.quoteRequest.title,
+                  quantity: allotment.quantity,
+                  progressPercent: allotment.progressPercent,
+                  committedDate: allotment.committedDate,
+                  isOverdue: allotment.isOverdue,
+                }))}
+              />
+            )}
             {resource.data.allotments.length ? (
               <ul className="grid gap-3 sm:grid-cols-2">
-                {resource.data.allotments.map((allotment) => (
+                {resource.data.allotments.slice(0, 4).map((allotment) => (
                   <Card as="li" key={allotment.id}>
                     <CardBody>
                       <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
