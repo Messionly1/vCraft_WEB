@@ -1,0 +1,91 @@
+/* Fan range: a small fan rides the thumb and opens with the value (FanRange.tsx). */
+.vc-fanrange {
+  position: relative;
+  display: block;
+  padding-top: 1.75rem;
+  --thumb: 28px;
+}
+.vc-fanrange-rider {
+  position: absolute;
+  top: 0;
+  left: calc(var(--share) * (100% - var(--thumb)) + var(--thumb) / 2);
+  width: 48px;
+  height: 28px;
+  margin-left: -24px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgb(43 33 24 / 0.25));
+}
+.vc-fanrange-rider svg {
+  overflow: visible;
+}
+.vc-fanrange-rib {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(calc(var(--k) * var(--open)));
+  transition: transform 0.18s ease-out;
+}
+.vc-fanrange-paper {
+  fill: #c4362a;
+  stroke: #8c1c16;
+  stroke-width: 0.5;
+}
+.vc-fanrange-rib:nth-child(even) .vc-fanrange-paper {
+  fill: #e35d4f;
+}
+.vc-fanrange-stick {
+  stroke: #6e4622;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.vc-fanrange-hub {
+  fill: #3a2412;
+  stroke: #f6cf5a;
+  stroke-width: 1;
+}
+.vc-fanrange-input {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.vc-fanrange-input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f0dca4, #c9a45e 50%, #9c7a3c);
+  box-shadow: inset 0 1px 2px rgb(43 33 24 / 0.3);
+}
+.vc-fanrange-input::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f0dca4, #c9a45e 50%, #9c7a3c);
+}
+/* The thumb is the fan's rivet. */
+.vc-fanrange-input::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 50%;
+  border: 3px solid #f6cf5a;
+  background: radial-gradient(circle at 40% 35%, #6e4622, #3a2412 65%);
+  box-shadow: 0 2px 5px rgb(43 33 24 / 0.4);
+}
+.vc-fanrange-input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid #f6cf5a;
+  background: radial-gradient(circle at 40% 35%, #6e4622, #3a2412 65%);
+}
+.vc-fanrange-input:focus-visible {
+  outline: 2px solid #6e4622;
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-fanrange-rib {
+    transition: none;
+  }
+}

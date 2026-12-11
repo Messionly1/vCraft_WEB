@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatThousands } from '../../shared/lib/format';
 import { Button, cn } from '../../shared/ui';
+import { FanRange } from '../../shared/ui/FanRange';
 import {
   DEFAULT_SPEC,
   FACES,
@@ -270,13 +271,11 @@ export function Blueprint({
               <span className="font-medium">Số nan</span>
               <span className="tabular-nums text-ink-muted">{spec.ribs} nan</span>
             </span>
-            <input
-              type="range"
+            <FanRange
               min={RIBS_MIN}
               max={RIBS_MAX}
               value={spec.ribs}
               onChange={(event) => set({ ribs: Number(event.target.value) })}
-              className="min-h-touch w-full accent-cham"
             />
           </label>
           <label className="grid gap-1 text-sm">
@@ -284,13 +283,11 @@ export function Blueprint({
               <span className="font-medium">Chiều dài nan</span>
               <span className="tabular-nums text-ink-muted">{spec.ribCm} cm</span>
             </span>
-            <input
-              type="range"
+            <FanRange
               min={RIB_CM_MIN}
               max={RIB_CM_MAX}
               value={spec.ribCm}
               onChange={(event) => set({ ribCm: Number(event.target.value) })}
-              className="min-h-touch w-full accent-cham"
             />
           </label>
           <Chips

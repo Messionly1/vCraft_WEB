@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { formatVnd } from '../../../shared/lib/format';
 import { ButtonLink, Input, cn } from '../../../shared/ui';
+import { FanRange } from '../../../shared/ui/FanRange';
 import {
   BUNDLE,
   QTY_MAX,
@@ -67,15 +68,13 @@ export function WholesaleEstimator({
           <label htmlFor={sliderId} className="sr-only">
             Số lượng {name}
           </label>
-          <input
+          <FanRange
             id={sliderId}
-            type="range"
             min={0}
             max={SLIDER_MAX}
             value={quantityToSlider(quantity)}
             onChange={(event) => setQuantity(sliderToQuantity(Number(event.target.value)))}
             aria-valuetext={`${quantity.toLocaleString('vi-VN')} chiếc`}
-            className="vc-range w-full"
           />
           <div className="flex justify-between text-xs text-ink-muted">
             <span>{QTY_MIN.toLocaleString('vi-VN')}</span>

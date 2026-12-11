@@ -26,8 +26,8 @@ function sealSvg(lines: string[]) {
     .join('');
   return (
     `<svg viewBox="0 0 120 120" width="100%" height="100%">` +
-    `<defs><filter id="vc-stamp-ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/>` +
-    `<feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -2.2 1.4"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>` +
+    `<defs><filter id="vc-stamp-ink"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="7"/>` +
+    `<feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.1 1.55"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>` +
     `<g filter="url(#vc-stamp-ink)">` +
     `<rect x="6" y="6" width="108" height="108" rx="10" fill="none" stroke="${INK}" stroke-width="7"/>` +
     `<rect x="15" y="15" width="90" height="90" rx="5" fill="none" stroke="${INK}" stroke-width="1.6"/>` +
