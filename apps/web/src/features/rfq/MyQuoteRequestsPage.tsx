@@ -121,7 +121,7 @@ export default function MyQuoteRequestsPage() {
                       >
                         {item.title}
                       </Link>
-                      <div className="flex items-center gap-1">
+                      <div className="flex w-full items-center gap-1 sm:w-auto">
                         <RequestStatusFan status={item.status} size="sm" />
                         <StatusBadge kind="quoteRequest" status={item.status} />
                       </div>

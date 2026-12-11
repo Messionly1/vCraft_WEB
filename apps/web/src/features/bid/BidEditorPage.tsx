@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
-import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
+import { formatCalendarDate, formatThousands, formatVnd, vietnamToday } from '../../shared/lib/format';
 import { uploadMedia } from '../../shared/api/media';
 import {
   Button,
@@ -20,7 +20,7 @@ import {
   useConfirm,
 } from '../../shared/ui';
 import { getBid, getQuoteRequestForBid, resubmitBid, reviseBid, submitBid } from './api';
-import { parseVndDigits, validateBidForm, vietnamToday, vndCaretPosition } from './bidForm';
+import { MAX_UNIT_PRICE_DIGITS, parseVndDigits, validateBidForm, vndCaretPosition } from './bidForm';
 
 type MediaInput = Schemas['MediaInput'];
 
@@ -98,6 +98,22 @@ export default function BidEditorPage() {
     setErrors((previous) => ({ ...previous, [key]: validation[key] ?? '' }));
   }
 
+  function handleUnitPriceChange(value: string, selectionStart: number | null) {
+    const digits = parseVndDigits(value);
+    if (digits !== null) {
+      priceDigitsBeforeCaret.current = value
+        .slice(0, selectionStart ?? value.length)
+        .replace(/\D/g, '').length;
+      setUnitPrice(digits);
+      setErrors((previous) => ({ ...previous, unitPrice: '' }));
+    } else if (/^[\d.]*$/.test(value) && value.replace(/\D/g, '').length > MAX_UNIT_PRICE_DIGITS) {
+      setErrors((previous) => ({
+        ...previous,
+        unitPrice: `Đơn giá tối đa ${MAX_UNIT_PRICE_DIGITS} chữ số.`,
+      }));
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(undefined);
@@ -170,7 +186,15 @@ export default function BidEditorPage() {
         <form className="grid min-w-0 gap-4" onSubmit={(event) => void save(event)}>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Đơn giá mỗi chiếc (đồng)" required error={errors.unitPrice}>
-              <Input ref={unitPriceInput} inputMode="numeric" value={unitPrice ? formatThousands(Number(unitPrice)) : ''} onChange={(event) => { const digits = parseVndDigits(event.target.value); if (digits !== null) { priceDigitsBeforeCaret.current = event.target.value.slice(0, event.target.selectionStart ?? event.target.value.length).replace(/\D/g, '').length; setUnitPrice(digits); setErrors((previous) => ({ ...previous, unitPrice: '' })); } }} onBlur={() => validateOnBlur('unitPrice')} />
+              <Input
+                ref={unitPriceInput}
+                inputMode="numeric"
+                value={unitPrice ? formatThousands(Number(unitPrice)) : ''}
+                onChange={(event) =>
+                  handleUnitPriceChange(event.target.value, event.target.selectionStart)
+                }
+                onBlur={() => validateOnBlur('unitPrice')}
+              />
             </FormField>
             <FormField label="Số lượng nhận" required error={errors.quantity} hint={`Tối đa ${formatThousands(requestQuantity)} chiếc`}>
               <Input inputMode="numeric" type="number" min={1} max={requestQuantity} value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={() => validateOnBlur('quantity')} />
