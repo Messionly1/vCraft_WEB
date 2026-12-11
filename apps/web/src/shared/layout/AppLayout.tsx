@@ -1,11 +1,16 @@
 // Khung trang: thanh điều hướng (logo, menu công khai, chuông thông báo, menu tài khoản) + nội dung (SRS §7).
 // Trí hoàn thiện giao diện theo design system (TASK-MEDIA-01); Thắng gắn chuông (TASK-NTF-02).
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
-import { WORKSPACE } from '../auth/workspace';
 import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
+import { AccountMenu } from './AccountMenu';
+import { RoleGuide } from './RoleGuide';
+import { guideKey } from './guideContent';
+import { QuickNavigation } from './QuickNavigation';
+import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
 
 const NAV = [
@@ -41,6 +46,31 @@ function MenuLink({ to, label }: { to: string; label: string }) {
 
 export function AppLayout() {
   const { status, user, logout } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideReplayToken, setGuideReplayToken] = useState(0);
+  const location = useLocation();
+  useEffect(() => setMobileOpen(false), [location.key]);
+  const key = guideKey(user);
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (!user) return;
+    const landing = user ? homeFor(user) : '/';
+    if (location.pathname !== landing) return;
+    try {
+      setGuideOpen(localStorage.getItem(`vc-guide:${key}`) !== 'done');
+    } catch {
+      setGuideOpen(true);
+    }
+  }, [key, location.pathname, status, user]);
+  function closeGuide() {
+    setGuideOpen(false);
+    try {
+      localStorage.setItem(`vc-guide:${key}`, 'done');
+    } catch {
+      /* Private browsing can deny storage. */
+    }
+  }
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="vc-site-header z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
@@ -59,9 +89,10 @@ export function AppLayout() {
           </Link>
           <nav
             aria-label="Menu chính"
-            className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-2 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:order-none sm:[mask-image:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0"
+            id="vc-mobile-nav"
+            className={`${mobileOpen ? 'block' : 'hidden'} order-last w-full border-t border-paper-edge py-2 sm:order-none sm:mx-0 sm:block sm:w-auto sm:border-0 sm:p-0`}
           >
-            <ul className="flex gap-1 whitespace-nowrap text-sm">
+            <ul className="grid gap-1 text-sm sm:flex sm:whitespace-nowrap">
               {NAV.map((n) => (
                 <li key={n.to}>
                   <MenuLink to={n.to} label={n.label} />
@@ -70,40 +101,21 @@ export function AppLayout() {
             </ul>
           </nav>
           <div className="ml-auto flex min-w-0 items-center gap-1 text-sm sm:gap-2">
+            <QuickNavigation user={user} />
+            <button
+              type="button"
+              aria-expanded={mobileOpen}
+              aria-controls="vc-mobile-nav"
+              onClick={() => setMobileOpen((value) => !value)}
+              className="inline-flex min-h-touch items-center gap-1 rounded-control px-2 font-semibold text-brand-dark hover:bg-brand-50 sm:hidden"
+            >
+              <span aria-hidden="true">{mobileOpen ? '×' : '☰'}</span> Menu
+            </button>
             <SoundToggle placement="inline" />
             {status === 'authenticated' && user ? (
               <>
                 <NotificationBell key={user.id} />
-                <Link
-                  to={WORKSPACE[user.role]}
-                  className="inline-flex min-h-touch min-w-0 max-w-[7.5rem] items-center px-1 hover:text-brand sm:max-w-[10rem]"
-                >
-                  <span className="truncate">{user.displayName}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  aria-label="Đăng xuất"
-                  title="Đăng xuất"
-                  className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center px-1 text-ink-muted hover:text-accent sm:min-w-0"
-                >
-                  {/* Phones: an icon, so the account row fits beside the logo. */}
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="sm:hidden"
-                  >
-                    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" />
-                  </svg>
-                  <span className="hidden sm:inline">Đăng xuất</span>
-                </button>
+                <AccountMenu user={user} logout={logout} />
               </>
             ) : (
               <ButtonLink to="/dang-nhap">Đăng nhập</ButtonLink>
@@ -112,10 +124,21 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
+        <RoleGuide user={user} open={guideOpen} onClose={closeGuide} replayToken={guideReplayToken} />
         <Outlet />
       </main>
       <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
         vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
+        <button
+          type="button"
+          onClick={() => {
+            setGuideReplayToken((value) => value + 1);
+            setGuideOpen(true);
+          }}
+          className="ml-3 inline-flex min-h-touch items-center font-semibold text-brand-dark underline underline-offset-4 hover:text-accent"
+        >
+          Xem lại hướng dẫn
+        </button>
       </footer>
       <SoundToggle />
       <NavigationProgress />

@@ -16,6 +16,7 @@ import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests
 import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
 import { Ledger, MatchSeal } from './visual/Ledger';
 import { ProgressFan } from './visual/ProgressFan';
+import { ActionLink } from '../../shared/ui/ActionLink';
 
 async function firstActiveAllotments(signal: AbortSignal) {
   const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
@@ -103,9 +104,9 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Yêu cầu phù hợp mới</h2>
-                <Link to="/san-yeu-cau" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">
+                <ActionLink to="/san-yeu-cau">
                   Xem sàn
-                </Link>
+                </ActionLink>
               </div>
               {resource.data.requests.length ? (
                 <ul className="grid gap-3">
@@ -133,9 +134,9 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Báo giá đang chờ</h2>
-                <Link to="/xuong/bao-gia" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">
+                <ActionLink to="/xuong/bao-gia">
                   Xem tất cả
-                </Link>
+                </ActionLink>
               </div>
               {resource.data.bids.length ? (
                 <ul className="grid gap-3">
@@ -165,7 +166,7 @@ export default function ArtisanDashboardPage() {
           <section className="grid content-start gap-3">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-xl font-semibold">Phần việc đang làm</h2>
-              <Link to="/xuong/phan-viec" className="inline-flex min-h-touch items-center text-sm font-semibold text-brand">Xem tất cả</Link>
+              <ActionLink to="/xuong/phan-viec">Xem tất cả</ActionLink>
             </div>
             {resource.data.allotments.length > 0 && (
               <ProgressFan

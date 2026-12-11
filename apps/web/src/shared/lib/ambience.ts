@@ -1,168 +1,161 @@
+// Nhạc nền làng nghề (không lời), phát lặp ở âm lượng nhỏ. Chỉ chạy khi người dùng đã bật âm thanh
+// và đã chạm / bấm vào trang (trình duyệt chặn tự phát âm thanh). Tệp: public/audio/village-music.mp3,
+// nguồn và sự đồng ý ghi ở public/audio/CREDITS.md.
+//
+// Âm lượng đi qua một GainNode của Web Audio: iOS bỏ qua HTMLMediaElement.volume, nên chỉnh volume
+// trực tiếp thì iPhone phát to hết cỡ và không tăng / giảm âm dần được. Không có Web Audio thì quay về
+// chỉnh volume của thẻ audio.
 import { audioContext } from './fanSound';
 
-// Nền âm thanh làng nghề, tổng hợp bằng Web Audio (không có tệp âm thanh, không vướng bản quyền):
-// gió lùa qua lá tre, chim ríu rít, tiếng gõ chẻ tre từ xa và chuông gió tre. Rất nhỏ, chỉ chạy khi
-// người dùng đã bật âm thanh và đã chạm / bấm vào trang (trình duyệt chặn tự phát âm thanh).
+const SRC = '/audio/village-music.mp3';
+const VOLUME = 0.35;
+const FADE_IN_S = 2.5;
+const FADE_OUT_S = 0.8;
+const RESUME_FADE_S = 1;
 
-interface Running {
-  master: GainNode;
-  wind: AudioBufferSourceNode;
-  lfo: OscillatorNode;
-  timers: number[];
-}
+let audio: HTMLAudioElement | undefined;
+let gain: GainNode | undefined;
+/** The user wants music (setting on and started); cleared only by stopAmbience. */
+let wanted = false;
+/** Bumped by every start / stop, so a play() that settles late knows it is stale. */
+let attempt = 0;
+let pending: Promise<boolean> | undefined;
+let pauseTimer: number | undefined;
+let fadeTimer: number | undefined;
+let visibilityBound = false;
 
-let running: Running | undefined;
-
-const rand = (a: number, b: number) => a + Math.random() * (b - a);
-
-function noiseBuffer(ctx: AudioContext, seconds: number) {
-  const length = Math.floor(ctx.sampleRate * seconds);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  // Brown-ish noise: soft and low, like wind rather than hiss.
-  let last = 0;
-  for (let i = 0; i < length; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-    data[i] = last * 3.5;
-  }
-  return buffer;
-}
-
-/** A small bird: a few quick rising whistles. */
-function chirp(ctx: AudioContext, out: AudioNode) {
-  const notes = Math.floor(rand(2, 5));
-  let t = ctx.currentTime + 0.05;
-  const pitch = rand(2600, 3600);
-  for (let i = 0; i < notes; i++) {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    const len = rand(0.05, 0.11);
-    osc.frequency.setValueAtTime(pitch * rand(0.85, 1), t);
-    osc.frequency.exponentialRampToValueAtTime(pitch * rand(1.15, 1.45), t + len);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    const pan = ctx.createStereoPanner();
-    pan.pan.value = rand(-0.8, 0.8);
-    osc.connect(gain).connect(pan).connect(out);
-    osc.start(t);
-    osc.stop(t + len + 0.02);
-    t += len + rand(0.04, 0.12);
-  }
-}
-
-/** Distant bamboo being split: two or three dull wooden knocks. */
-function knock(ctx: AudioContext, out: AudioNode) {
-  const hits = Math.floor(rand(2, 4));
-  let t = ctx.currentTime + 0.05;
-  for (let i = 0; i < hits; i++) {
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(rand(380, 460), t);
-    osc.frequency.exponentialRampToValueAtTime(220, t + 0.09);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.07, t + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1400;
-    osc.connect(filter).connect(gain).connect(out);
-    osc.start(t);
-    osc.stop(t + 0.15);
-    t += rand(0.28, 0.42);
-  }
-}
-
-/** Bamboo wind chime: a few hollow pentatonic tones. */
-function windChime(ctx: AudioContext, out: AudioNode) {
-  const scale = [392, 440, 523.25, 587.33, 659.25, 783.99];
-  let t = ctx.currentTime + 0.05;
-  for (let i = 0; i < Math.floor(rand(2, 5)); i++) {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = scale[Math.floor(Math.random() * scale.length)]!;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.035, t + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-    osc.connect(gain).connect(out);
-    osc.start(t);
-    osc.stop(t + 1.5);
-    t += rand(0.12, 0.35);
-  }
-}
-
-/** Start the village soundscape (no-op if already playing or audio is unavailable). */
-export function startAmbience() {
-  if (running) return;
+function element(): HTMLAudioElement {
+  if (audio) return audio;
+  const el = Object.assign(new Audio(SRC), { loop: true, preload: 'auto' });
+  audio = el;
   const ctx = audioContext();
-  if (!ctx) return;
-  try {
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 2.5);
-    master.connect(ctx.destination);
+  if (ctx) {
+    try {
+      const source = ctx.createMediaElementSource(el);
+      gain = ctx.createGain();
+      gain.gain.value = 0;
+      source.connect(gain).connect(ctx.destination);
+    } catch {
+      gain = undefined;
+    }
+  }
+  return el;
+}
 
-    // Wind through bamboo leaves: filtered noise that swells and fades slowly.
-    const wind = ctx.createBufferSource();
-    wind.buffer = noiseBuffer(ctx, 6);
-    wind.loop = true;
-    const leaves = ctx.createBiquadFilter();
-    leaves.type = 'bandpass';
-    leaves.frequency.value = 700;
-    leaves.Q.value = 0.6;
-    const swell = ctx.createGain();
-    swell.gain.value = 0.05;
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.07;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.035;
-    lfo.connect(depth).connect(swell.gain);
-    wind.connect(leaves).connect(swell).connect(master);
-    wind.start();
-    lfo.start();
+/** Current level, 0…1. */
+function level(): number {
+  return gain ? gain.gain.value : (audio?.volume ?? 0);
+}
 
-    const timers: number[] = [];
-    const every = (min: number, max: number, play: () => void) => {
-      const next = () => {
-        timers.push(
-          window.setTimeout(
-            () => {
-              if (!document.hidden) play();
-              next();
-            },
-            rand(min, max),
-          ),
-        );
-      };
-      next();
-    };
-    every(3500, 9000, () => chirp(ctx, master));
-    every(9000, 20000, () => knock(ctx, master));
-    every(14000, 30000, () => windChime(ctx, master));
-    running = { master, wind, lfo, timers };
-  } catch {
-    // Audio is decoration only.
+function setLevel(value: number) {
+  window.clearInterval(fadeTimer);
+  if (gain) {
+    const now = gain.context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(value, now);
+  } else if (audio) {
+    audio.volume = value;
   }
 }
 
-/** Fade the soundscape out and stop it. */
-export function stopAmbience() {
-  const current = running;
-  if (!current) return;
-  running = undefined;
-  current.timers.forEach((id) => window.clearTimeout(id));
-  try {
-    const ctx = current.master.context;
-    current.master.gain.cancelScheduledValues(ctx.currentTime);
-    current.master.gain.setValueAtTime(current.master.gain.value, ctx.currentTime);
-    current.master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.8);
-    current.wind.stop(ctx.currentTime + 0.9);
-    current.lfo.stop(ctx.currentTime + 0.9);
-    window.setTimeout(() => current.master.disconnect(), 1000);
-  } catch {
-    // Already stopped.
+function fadeTo(target: number, seconds: number) {
+  window.clearInterval(fadeTimer);
+  if (gain) {
+    const now = gain.context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(target, now + Math.max(0.05, seconds));
+    return;
   }
+  const el = audio;
+  if (!el) return;
+  const start = el.volume;
+  const began = performance.now();
+  const ms = Math.max(50, seconds * 1000);
+  fadeTimer = window.setInterval(() => {
+    const k = Math.min(1, (performance.now() - began) / ms);
+    el.volume = start + (target - start) * k;
+    if (k >= 1) window.clearInterval(fadeTimer);
+  }, 50);
+}
+
+function onVisibility() {
+  const el = audio;
+  if (!el || !wanted) return;
+  if (document.hidden) {
+    el.pause();
+    return;
+  }
+  // Also covers a load that the tab switch interrupted (play() rejected with AbortError).
+  setLevel(0);
+  void el.play().then(
+    () => {
+      if (wanted) fadeTo(VOLUME, RESUME_FADE_S);
+      else el.pause();
+    },
+    () => {},
+  );
+}
+
+/**
+ * Start the background music. Resolves true once it is playing, false when the browser blocked it
+ * (no user gesture yet) or audio is unavailable; the caller then retries on the next gesture.
+ * Call it from inside a click / key handler so the audio context can resume.
+ */
+export function startAmbience(): Promise<boolean> {
+  if (typeof Audio === 'undefined') return Promise.resolve(false);
+  try {
+    const el = element();
+    audioContext(); // resume the context inside this gesture
+    if (!visibilityBound) {
+      document.addEventListener('visibilitychange', onVisibility);
+      visibilityBound = true;
+    }
+    wanted = true;
+    window.clearTimeout(pauseTimer);
+    if (pending) return pending;
+    if (!el.paused) {
+      // Turned back on during the fade-out: rise again from where it is.
+      fadeTo(VOLUME, FADE_IN_S * (1 - level() / VOLUME));
+      return Promise.resolve(true);
+    }
+    const mine = ++attempt;
+    setLevel(0);
+    const play = el.play().then(
+      () => {
+        if (pending === play) pending = undefined;
+        // Turned off (or restarted) while the file was still loading.
+        if (!wanted) {
+          el.pause();
+          return false;
+        }
+        if (mine === attempt) fadeTo(VOLUME, FADE_IN_S);
+        return true;
+      },
+      () => {
+        if (pending === play) pending = undefined;
+        // NotAllowedError: no gesture yet. AbortError: pause() from a tab switch interrupted the
+        // load; `wanted` stays set, so the tab coming back starts it again.
+        return false;
+      },
+    );
+    pending = play;
+    return play;
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+/** Fade the music out and pause it. */
+export function stopAmbience() {
+  wanted = false;
+  attempt += 1;
+  pending = undefined;
+  const el = audio;
+  if (!el || el.paused) return;
+  fadeTo(0, FADE_OUT_S);
+  window.clearTimeout(pauseTimer);
+  pauseTimer = window.setTimeout(() => {
+    if (!wanted) el.pause();
+  }, FADE_OUT_S * 1000 + 50);
 }

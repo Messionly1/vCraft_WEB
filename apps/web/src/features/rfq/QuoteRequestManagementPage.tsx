@@ -14,6 +14,8 @@ import { RequestStatusFan } from './visual/RequestStatusFan';
 import { BidFan } from './visual/BidFan';
 import { Envelope } from './visual/SealedEnvelopes';
 import { useUnsealed } from './visual/useUnsealed';
+import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
+import { ActionLink } from '../../shared/ui/ActionLink';
 
 type ManagementData = {
   request: Schemas['QuoteRequestDetail'];
@@ -122,11 +124,11 @@ export default function QuoteRequestManagementPage() {
         breadcrumbs={[{ label: 'Yêu cầu của tôi', to: '/mua-si/yeu-cau' }]}
         title="Quản lý yêu cầu"
         actions={
-          <Link className="inline-flex min-h-11 items-center text-brand hover:underline" to={`/san-yeu-cau/${requestId}`}>
+          <ActionLink to={`/san-yeu-cau/${requestId}`}>
             {resource.status === 'ready' && !['SENT', 'BIDDING'].includes(resource.data.request.status)
               ? 'Xem trên sàn'
               : 'Xem trên sàn, sửa hoặc hủy'}
-          </Link>
+          </ActionLink>
         }
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
@@ -138,7 +140,7 @@ export default function QuoteRequestManagementPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-ink-muted">{resource.data.request.category?.name}</p>
-                <h1 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h1>
+                <h2 className="font-display text-2xl font-bold text-ink">{resource.data.request.title}</h2>
               </div>
               <StatusBadge kind="quoteRequest" status={resource.data.request.status} />
             </div>
@@ -168,7 +170,8 @@ export default function QuoteRequestManagementPage() {
                       <div><p className="font-semibold">{allotment.artisan?.name}</p><p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · {formatVnd(allotment.unitPrice)}/chiếc</p></div>
                       <StatusBadge kind="allotment" status={allotment.status} />
                     </div>
-                    <p className="text-sm">Tiến độ: <strong>{allotment.progressPercent}%</strong> · Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
+                    <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} compact />
+                    <p className="text-sm text-ink-muted">Hoàn thành cam kết {formatCalendarDate(allotment.committedDate)}</p>
                     {allotment.batches.length > 0 && <ul className="grid gap-1 text-sm">{allotment.batches.map((batch) => <li key={batch.id}><Link className="inline-flex min-h-touch items-center text-brand underline" to={batch.publicUrl}>Lô {batch.code} · {batch.productName}</Link></li>)}</ul>}
                     {allotment.progressUpdates.length > 0 && (
                       <div className="grid gap-1 text-sm text-ink-muted">

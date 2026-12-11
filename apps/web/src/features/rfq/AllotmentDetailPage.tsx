@@ -6,6 +6,8 @@ import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib
 import { Button, Card, ErrorBanner, FormField, Input, PageHeader, Select, SkeletonText, StatusBadge, Textarea, useConfirm } from '../../shared/ui';
 import { listMyBatches } from '../batch/api';
 import { addAllotmentProgress, getAllotment, handOverAllotment, linkAllotmentBatch, startAllotment, unlinkAllotmentBatch } from './api';
+import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
+import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
 
 type PageData = {
   allotment: Schemas['Allotment'];
@@ -91,18 +93,24 @@ export default function AllotmentDetailPage() {
         const availableBatches = batches;
         return (
           <>
+            <WholesaleJourney
+              current={allotment.status === 'DELIVERED' && allotment.batches.length > 0 ? 'trace' : allotment.status === 'HANDED_OVER' || allotment.status === 'DELIVERED' ? 'handover' : 'production'}
+              links={{ request: `/san-yeu-cau/${allotment.quoteRequest.id}`, trace: allotment.batches[0]?.publicUrl }}
+              note="Tiến độ phần việc do xưởng cập nhật. Nhật ký và ảnh thực tế nằm trong hộ chiếu QR của từng lô."
+            />
             {actionError != null && <ErrorBanner error={actionError} onRetry={reload} />}
             <Card padded className="grid gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><p className="text-sm text-ink-muted">{allotment.artisan?.name}</p><h1 className="font-display text-2xl font-bold">{allotment.quoteRequest.title}</h1></div>
+                <div><p className="text-sm text-ink-muted">{allotment.artisan?.name}</p><h2 className="font-display text-2xl font-bold">{allotment.quoteRequest.title}</h2></div>
                 <StatusBadge kind="allotment" status={allotment.status} />
               </div>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-ink-muted">Số lượng</dt><dd className="font-semibold">{formatThousands(allotment.quantity)} chiếc</dd></div>
                 <div><dt className="text-ink-muted">Đơn giá</dt><dd className="font-semibold">{formatVnd(allotment.unitPrice)}</dd></div>
                 <div><dt className="text-ink-muted">Thành tiền</dt><dd className="font-semibold">{formatVnd(allotment.totalAmount)}</dd></div>
-                <div><dt className="text-ink-muted">Hoàn thành cam kết</dt><dd className="font-semibold">{formatCalendarDate(allotment.committedDate)}{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</dd></div>
+                <div><dt className="text-ink-muted">Hoàn thành cam kết</dt><dd className="font-semibold">{formatCalendarDate(allotment.committedDate)}</dd></div>
               </dl>
+              <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} />
               {allotment.buyerContact && <div className="rounded-control bg-brand-50 p-4 text-sm"><h2 className="mb-1 font-semibold">Liên hệ người mua</h2><p>{allotment.buyerContact.email}</p>{allotment.buyerContact.phone && <p>{allotment.buyerContact.phone}</p>}</div>}
               {allotment.status === 'AWARDED' && <Button loading={pending} onClick={() => void mutate(() => startAllotment(allotmentId))}>Bắt đầu sản xuất</Button>}
               {canEdit && (

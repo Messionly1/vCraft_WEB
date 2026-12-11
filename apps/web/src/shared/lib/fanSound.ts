@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 // Âm thanh của trang, tổng hợp bằng Web Audio, không cần tệp âm thanh: tiếng "xoạt" giấy khi mở /
-// gập quạt, tiếng chuông ở mỗi điểm của hành trình trên bản đồ, và nền âm thanh làng nghề
+// gập quạt, tiếng chuông ở mỗi điểm của hành trình trên bản đồ. Nhạc nền làng nghề là tệp mp3
 // (ambience.ts). Mặc định TẮT; người dùng bật bằng nút ở góc trang, lựa chọn lưu trong localStorage.
 
 const KEY = 'vcraft:sound';

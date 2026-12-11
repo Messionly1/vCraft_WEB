@@ -4,7 +4,6 @@ import { apiFetch, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
 import {
-  ButtonLink,
   Card,
   CardBody,
   EmptyState,
@@ -17,6 +16,7 @@ import { ProductCard } from '../prod/PublicProductListPage';
 import { DirectoryCard } from '../show/ShowroomDirectoryPage';
 import { FanShowcase } from './fan3d/FanShowcase';
 import { FanHero } from './fan/FanHero';
+import { ActionLink } from '../../shared/ui/ActionLink';
 import { FanSteps, VillageStory } from './HomeStory';
 
 function getHome(signal: AbortSignal) {
@@ -47,14 +47,9 @@ function HomeBlock({
     <section>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold text-ink sm:text-3xl">{title}</h2>
-        <ButtonLink
-          variant="ghost"
-          to={path}
-          aria-label={`Xem tất cả: ${title}`}
-          className="shrink-0"
-        >
+        <ActionLink to={path} aria-label={`Xem tất cả: ${title}`} className="shrink-0">
           Xem tất cả
-        </ButtonLink>
+        </ActionLink>
       </div>
       {status === 'loading' && (
         <div role="status" aria-label={`Đang tải: ${title}`} className={`grid gap-4 ${grid}`}>

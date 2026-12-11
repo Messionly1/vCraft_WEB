@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { startAmbience, stopAmbience } from '../lib/ambience';
-import { playFanSound, useSoundSetting } from '../lib/fanSound';
+import { playFanSound, soundEnabled, useSoundSetting } from '../lib/fanSound';
 import { cn } from './cn';
 
 /**
- * Corner switch for every sound of the site (fan rustle, walk chimes, village soundscape).
- * Off by default. When it was left on, the soundscape waits for the first tap or key press,
- * because browsers block sound that starts by itself.
+ * Corner switch for every sound of the site (fan rustle, walk chimes, village background music).
+ * Off by default. When it was left on, the soundscape waits for a tap or key press (and keeps
+ * waiting until one is allowed to start it), because browsers block sound that starts by itself.
  *
  * `floating` (from sm up) sits in the bottom-left corner and owns the soundscape; `inline`
  * (phones) sits in the header, where a floating pill would cover the page's content.
@@ -21,12 +21,28 @@ export function SoundToggle({ placement = 'floating' }: { placement?: 'floating'
       stopAmbience();
       return;
     }
-    const start = () => startAmbience();
-    window.addEventListener('pointerdown', start, { once: true });
-    window.addEventListener('keydown', start, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', start);
+    // `click` and `keydown` count as the user gesture that allows sound on every browser; a touch
+    // `pointerdown` does not (mobile browsers reject play() there). Keep listening until it plays.
+    let done = false;
+    const stop = () => {
+      window.removeEventListener('click', start);
       window.removeEventListener('keydown', start);
+    };
+    const start = () => {
+      // The click that turns sound off also reaches this listener before React removes it.
+      if (!soundEnabled()) return;
+      void startAmbience().then((playing) => {
+        if (playing && !done) {
+          done = true;
+          stop();
+        }
+      });
+    };
+    window.addEventListener('click', start);
+    window.addEventListener('keydown', start);
+    return () => {
+      done = true;
+      stop();
     };
   }, [on, floating]);
 
@@ -40,7 +56,7 @@ export function SoundToggle({ placement = 'floating' }: { placement?: 'floating'
         toggle();
         if (!on) {
           // This click is the gesture browsers ask for.
-          startAmbience();
+          void startAmbience();
           window.setTimeout(() => playFanSound('open'), 0);
         }
       }}
