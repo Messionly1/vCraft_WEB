@@ -383,7 +383,10 @@ export async function cancelQuoteRequest(
         throw rfqErrors.create('ERR-RFQ-07');
       }
       if (current.status !== 'SENT' && current.status !== 'BIDDING') {
-        throw rfqErrors.create('ERR-RFQ-15');
+        throw rfqErrors.create('ERR-RFQ-06', {
+          params: { status: REQUEST_STATUS_LABELS[current.status] },
+          details: { currentStatus: current.status },
+        });
       }
 
       await transition(tx, {
