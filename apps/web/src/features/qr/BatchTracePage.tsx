@@ -22,6 +22,7 @@ import { getBatchTrace } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
 import { ShareBar } from './trace/ShareBar';
 import { dateRangeLabel, tracePhotos, traceSummary } from './trace/summary';
+import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 
 type Milestone = Parameters<typeof traceSummary>[0][number];
 
@@ -128,6 +129,11 @@ export default function BatchTracePage() {
       : undefined;
   return (
     <article className={`${pageWidth} grid gap-6`}>
+      <WholesaleJourney
+        current="trace"
+        links={productPath ? { sample: productPath } : {}}
+        note="Hộ chiếu này ghi các mốc và ảnh sản xuất của riêng lô quạt được quét."
+      />
       <header className="overflow-hidden rounded-card border border-paper-edge bg-paper-light">
         <ImageFrame
           image={showroom.coverImage}
