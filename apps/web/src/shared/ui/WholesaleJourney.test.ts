@@ -10,12 +10,12 @@ describe('request journey stage', () => {
     expect(requestJourneyStage(2, [{ status: 'DELIVERED', batches: [{}] }])).toBe('trace');
   });
 
-  it('does not show trace while another allotment is still in production', () => {
+  it('does not advance past production while another allotment is still in progress', () => {
     expect(
       requestJourneyStage(2, [
         { status: 'DELIVERED', batches: [{}] },
         { status: 'IN_PRODUCTION', batches: [] },
       ]),
-    ).toBe('handover');
+    ).toBe('production');
   });
 });
