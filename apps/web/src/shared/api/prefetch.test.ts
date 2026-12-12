@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { homeRoutes } from '../../features/home/routes';
 import { prodRoutes } from '../../features/prod/routes';
 import { qrRoutes } from '../../features/qr/routes';
+import { rfqRoutes } from '../../features/rfq/routes';
 import { showRoutes } from '../../features/show/routes';
 import { useShowroomLoad } from '../../features/show/useShowroomLoad';
 import { ApiError, apiFetch, tokenStore, type AuthSession } from './client';
@@ -29,7 +30,13 @@ const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8
 const inlineScript = html.match(/<script id="vc-prefetch">([\s\S]*?)<\/script>/)?.[1];
 if (inlineScript === undefined) throw new Error('Missing vc-prefetch script');
 
-const handler = createStaticHandler([...homeRoutes, ...showRoutes, ...prodRoutes, ...qrRoutes]);
+const handler = createStaticHandler([
+  ...homeRoutes,
+  ...showRoutes,
+  ...prodRoutes,
+  ...qrRoutes,
+  ...rfqRoutes,
+]);
 const url = '/api/v1/trace/CS-ABCDE-FGHIJ';
 
 function runPrefetch(
@@ -76,6 +83,7 @@ describe('inline public page prefetch', () => {
     { pathname: '/san-pham', hook: useLoad, loaderIndex: 0 },
     { pathname: '/showroom/Qu%E1%BA%A1t%2FTu%E1%BA%A5n', hook: useShowroomLoad, loaderIndex: 0 },
     { pathname: '/lo/cs-abcde-fghij%20', hook: useLoad, loaderIndex: 0 },
+    { pathname: '/san-yeu-cau', hook: useLoad, loaderIndex: 0 },
   ])('requests the same URL as the page at $pathname', async ({ pathname, hook, loaderIndex }) => {
     const prefetch = runPrefetch(pathname);
     const context = await handler.query(new Request(`http://localhost${pathname}`));
@@ -101,14 +109,17 @@ describe('inline public page prefetch', () => {
     expect(prefetch.window.__vcPrefetch).toEqual({ [requestedUrl]: prefetch.promise });
   });
 
-  it.each(['/xuong/showroom', '/me/products', '/san-pham/product', '/showroom/slug/nested'])(
-    'skips %s',
-    (pathname) => {
-      const prefetch = runPrefetch(pathname);
-      expect(prefetch.fetch).not.toHaveBeenCalled();
-      expect(prefetch.window.__vcPrefetch).toBeUndefined();
-    },
-  );
+  it.each([
+    '/xuong/showroom',
+    '/me/products',
+    '/san-pham/product',
+    '/showroom/slug/nested',
+    '/san-yeu-cau/request-id',
+  ])('skips %s', (pathname) => {
+    const prefetch = runPrefetch(pathname);
+    expect(prefetch.fetch).not.toHaveBeenCalled();
+    expect(prefetch.window.__vcPrefetch).toBeUndefined();
+  });
 
   it('skips a URL with a query string', () => {
     expect(runPrefetch('/san-pham', '?page=1').fetch).not.toHaveBeenCalled();
