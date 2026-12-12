@@ -514,6 +514,14 @@
   }
 }
 
+/* Decor stands still while the page loads, off screen and in a hidden tab (useDecorLive).
+   Only the backdrop, the air and the footer scene: the title entrance keeps playing. */
+.vc-th-hero[data-decor='still'] :is(.vc-th-backdrop, .vc-th-air) *,
+.vc-th-hero[data-decor='still'] :is(.vc-th-sheen, .vc-th-gloss),
+.vc-th-night[data-decor='still'] svg * {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vc-th-write,
   .vc-th-in,

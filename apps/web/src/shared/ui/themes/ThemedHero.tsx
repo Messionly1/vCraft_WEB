@@ -1,7 +1,8 @@
 // Dải đầu trang theo chủ đề nghệ thuật của từng khu (05-ui-spec §2.4): cùng một bố cục với trang chủ
 // (nhãn giãn chữ, tên thư pháp, câu dẫn in nghiêng, đoạn mô tả, nút) trên phông nền riêng của khu,
 // có lớp "không khí" nhẹ (bụi vàng, cánh hoa, giấy hội, đốm đèn) và mép dưới chuyển sang nền giấy.
-// Chuyển động chỉ dùng transform / opacity; "giảm chuyển động" thì đứng yên.
+// Chuyển động chỉ dùng transform / opacity; "giảm chuyển động" thì đứng yên. Phông nền chỉ chuyển
+// động khi hero đang trên màn hình và trang đã tải xong (useDecorLive).
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { loadBrushFont } from '../../lib/brushFont';
@@ -16,6 +17,7 @@ import {
 } from './backdrops';
 import { seeded } from './random';
 import { SeasonAir, SeasonLayer, useVillageSeason } from './SeasonLayer';
+import { useDecorLive } from './useDecorLive';
 import './themes.css';
 
 export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang' | 'xuong';
@@ -209,11 +211,13 @@ export function ThemedHero({
   className?: string;
 }) {
   useEffect(() => void loadBrushFont(), []);
+  const decor = useDecorLive<HTMLElement>();
   const t = THEMES[theme];
   const Backdrop = t.backdrop;
   const season = useVillageSeason();
   return (
     <section
+      ref={decor}
       className={cn(
         'vc-th-hero relative isolate overflow-hidden',
         `is-${theme}`,
@@ -314,8 +318,10 @@ export function HeroAction({ children, to }: { children: ReactNode; to: string }
 export function ThemeStrip({ theme, className }: { theme: ArtTheme; className?: string }) {
   const Backdrop = THEMES[theme].backdrop;
   const season = useVillageSeason();
+  const decor = useDecorLive<HTMLDivElement>();
   return (
     <div
+      ref={decor}
       aria-hidden="true"
       className={cn(
         'vc-th-hero vc-th-strip relative isolate overflow-hidden',
