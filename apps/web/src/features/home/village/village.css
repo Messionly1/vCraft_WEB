@@ -1,605 +1,1049 @@
-/* SCR-01 "Làng hôm nay": drying cord + lane of gates, village-hall notice board, three doors.
-   Class and keyframe names are vc-lane-*, vc-dinh-*, vc-door-* (globally unique, see #164).
-   Motion is transform / opacity only and never infinite (decor-animation perf). */
+/*
+ * SCR-01 "Đêm hội làng": the three scenes after the craft steps. Dusk on the lane, the festival night at the
+ * communal hall, the village gate under the moon. Names are vc-lane-*, vc-dinh-*, vc-gate-*, vc-night-*.
+ * Motion is transform / opacity only, finite, and off under prefers-reduced-motion.
+ */
 
-/* ───────────────────────── Ngõ làng ───────────────────────── */
+/* ---------- shared: headings, lanterns, stars ------------------------------------------------------ */
+
+.vc-night-head {
+  max-width: 42rem;
+}
+
+.vc-night-head.is-center {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.vc-night-kicker {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #d3ac72;
+}
+
+.vc-night-title {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.4rem;
+}
+
+.vc-night-head.is-center .vc-night-title {
+  align-items: center;
+}
+
+.vc-night-brush,
+.vc-dinh-plaque-title {
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-weight: 400;
+  line-height: 1;
+  padding: 0.05em 0.3em 0.12em 0;
+  background: linear-gradient(
+    100deg,
+    #b8741a 0%,
+    #f6cf5a 24%,
+    #fff3c4 35%,
+    #e9b42f 48%,
+    #b8741a 64%,
+    #f6cf5a 84%,
+    #c98a2a 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgb(60 10 6 / 0.6)) drop-shadow(0 0 22px rgb(246 207 90 / 0.2));
+}
+
+.vc-night-brush {
+  font-size: clamp(3.6rem, 10vw, 6.75rem);
+}
+
+.vc-night-sub {
+  margin-top: 0.2rem;
+  font-family: Lora, Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.2rem, 2.6vw, 1.65rem);
+  color: #f2e6cf;
+}
+
+.vc-night-lead {
+  margin-top: 1rem;
+  max-width: 36rem;
+  line-height: 1.7;
+  color: rgb(252 249 242 / 0.78);
+}
+
+.vc-night-lantern {
+  --vc-lantern-w: 22px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--vc-lantern-w);
+  pointer-events: none;
+}
+
+.vc-night-lantern-cap {
+  width: 58%;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(#f6cf5a, #8b5a2b);
+}
+
+.vc-night-lantern-cap.is-low {
+  width: 44%;
+}
+
+.vc-night-lantern-body {
+  width: 100%;
+  aspect-ratio: 22 / 26;
+  border-radius: 48% / 46%;
+  background:
+    repeating-linear-gradient(90deg, rgb(110 20 10 / 0.32) 0 1px, transparent 1px 25%),
+    radial-gradient(circle at 50% 42%, #ffe6a8 0%, #ff9d4a 30%, #e0452c 62%, #8c1c16 100%);
+  box-shadow:
+    0 0 14px 4px rgb(255 130 60 / 0.45),
+    0 0 46px 16px rgb(255 110 40 / 0.16);
+}
+
+.vc-night-lantern.is-out .vc-night-lantern-body {
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 25%),
+    radial-gradient(circle at 50% 40%, #7a3a2a, #4a1a12 72%);
+  box-shadow: none;
+}
+
+.vc-night-lantern-tassel {
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: linear-gradient(#e0452c, #f6cf5a);
+}
+
+.vc-night-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 6% 10%, rgb(255 246 220 / 0.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 14% 26%, rgb(255 246 220 / 0.6) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 23% 8%, rgb(255 246 220 / 0.8) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 31% 19%, rgb(255 246 220 / 0.5) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 42% 5%, rgb(255 246 220 / 0.7) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 48% 22%, rgb(255 246 220 / 0.45) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 57% 12%, rgb(255 246 220 / 0.85) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 66% 4%, rgb(255 246 220 / 0.55) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 72% 24%, rgb(255 246 220 / 0.7) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 81% 9%, rgb(255 246 220 / 0.9) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 88% 20%, rgb(255 246 220 / 0.5) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 95% 6%, rgb(255 246 220 / 0.75) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 36% 32%, rgb(255 246 220 / 0.4) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 62% 34%, rgb(255 246 220 / 0.4) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 92% 36%, rgb(255 246 220 / 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 3% 38%, rgb(255 246 220 / 0.35) 0 1px, transparent 1.6px);
+  pointer-events: none;
+}
+
+/* ---------- Scene 1: the lane at dusk --------------------------------------------------------------- */
 
 .vc-lane {
-  padding: 3.5rem 0 1rem;
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgb(252 249 242 / 0.9), transparent 70%),
-    #f7f1e3;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fcf9f2;
+  background: #170907;
 }
 
-@media (min-width: 640px) {
-  .vc-lane {
-    padding-top: 5rem;
-  }
+.vc-lane-sky {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: clamp(7rem, 13vw, 10rem);
+  background: linear-gradient(
+    180deg,
+    #2b2118 0%,
+    #35180f 20%,
+    #561f13 40%,
+    #8f3519 58%,
+    #cc6130 76%,
+    #eb954a 90%,
+    #f3ad5e 100%
+  );
 }
 
-.vc-lane-scene {
-  margin-top: 2rem;
+.vc-lane-sun {
+  position: absolute;
+  right: 12%;
+  bottom: clamp(2.5rem, 5vw, 4rem);
+  z-index: -1;
+  width: clamp(9rem, 16vw, 14rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff4c8 0%, #ffd27e 34%, #f5893e 60%, rgb(245 137 62 / 0) 71%);
+  box-shadow: 0 0 140px 60px rgb(246 150 70 / 0.3);
+}
+
+.vc-lane-birds {
+  position: absolute;
+  top: 34%;
+  right: 22%;
+  z-index: -1;
+  width: clamp(7rem, 12vw, 10rem);
+  opacity: 0.8;
+}
+
+.vc-lane-skyline {
+  position: absolute;
+  inset: auto 0 -1px;
+  z-index: -1;
+  width: 100%;
+  height: clamp(7rem, 14vw, 12rem);
+}
+
+.vc-lane-flies {
+  z-index: 0;
 }
 
 .vc-lane-row-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px dashed #dccba8;
-  padding-bottom: 0.4rem;
+  margin-bottom: 1.4rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px dashed rgb(211 172 114 / 0.32);
 }
 
 .vc-lane-label {
   font-family: Lora, Georgia, serif;
-  font-size: 1.125rem;
+  font-size: 1.3rem;
   font-weight: 600;
-  color: #6e4622;
-  letter-spacing: 0.02em;
+  color: #f6dfa4;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
 }
 
-/* A wooden way-sign rather than a button: an arrow-shaped plank. */
-.vc-lane-sign {
-  position: relative;
+.vc-lane-sign,
+.vc-dinh-more {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   min-height: 2.75rem;
-  padding: 0 1.1rem 0 0.85rem;
-  color: #fcf9f2;
+  padding: 0 1.1rem;
+  border: 1px solid rgb(246 207 90 / 0.55);
+  border-radius: 999px;
+  background: rgb(20 6 4 / 0.28);
   font-size: 0.875rem;
   font-weight: 600;
-  background: linear-gradient(180deg, #8b5a2b, #6e4622);
-  clip-path: polygon(0 18%, 86% 18%, 100% 50%, 86% 82%, 0 82%);
-  transition: transform 0.25s ease;
+  color: #f6dfa4;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
 }
 
 .vc-lane-sign:hover,
-.vc-lane-sign:focus-visible {
-  transform: translateX(4px);
+.vc-lane-sign:focus-visible,
+.vc-dinh-more:hover,
+.vc-dinh-more:focus-visible {
+  background: #f6cf5a;
+  color: #2b120c;
 }
 
-.vc-lane-sign:focus-visible {
-  outline: 2px solid #b3261e;
-  outline-offset: 3px;
-}
-
-/* Horizontal scroller on small screens; on wide screens everything fits. */
 .vc-lane-scroll {
+  position: relative;
+  z-index: 1;
   overflow-x: auto;
-  overscroll-behavior-x: contain;
+  padding: 0 1rem;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  padding: 0 1rem 0.5rem;
+  scrollbar-width: none;
 }
 
-@media (min-width: 640px) {
+.vc-lane-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
   .vc-lane-scroll {
-    padding-inline: 1.5rem;
+    overflow: visible;
+    padding: 0;
   }
 }
 
 .vc-lane-line {
-  --vc-lane-n: 8;
   position: relative;
+  width: max(100%, calc(var(--vc-lane-n) * 8.5rem));
+  max-width: calc(72rem - 3rem);
   margin: 0 auto;
-  width: max(calc(var(--vc-lane-n) * 9.5rem), 100%);
-  max-width: none;
-  padding-top: 0.25rem;
+  padding: 0 0.75rem;
 }
 
-@media (min-width: 1024px) {
-  .vc-lane-line {
-    width: 100%;
-    max-width: calc(72rem - 3rem);
-  }
+/* bamboo poles holding the cord */
+.vc-lane-line::before,
+.vc-lane-line::after {
+  content: '';
+  position: absolute;
+  top: -1.4rem;
+  width: 10px;
+  height: 9rem;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 34px, rgb(50 24 8 / 0.65) 34px 37px),
+    linear-gradient(90deg, #5d3f1c, #c49a52 42%, #7d5a2a);
+  box-shadow: 2px 4px 8px rgb(0 0 0 / 0.35);
+}
+
+.vc-lane-line::before {
+  left: -2px;
+}
+
+.vc-lane-line::after {
+  right: -2px;
 }
 
 .vc-lane-cord {
   position: absolute;
-  inset: 0.25rem 0 auto;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 80px;
   overflow: visible;
-  pointer-events: none;
 }
 
 .vc-lane-cord path {
-  stroke: #8b5a2b;
-  stroke-width: 2;
+  stroke: #e2bd78;
+  stroke-width: 1.8;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 2px 1px rgb(43 33 24 / 0.18));
+}
+
+.vc-lane-cord-lamp {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.vc-lane-cord-lamp::before {
+  content: '';
+  width: 1px;
+  height: 10px;
+  background: #e2bd78;
+}
+
+.vc-lane-cord-lamp .vc-night-lantern {
+  --vc-lantern-w: 18px;
 }
 
 .vc-lane-fans {
   position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(var(--vc-lane-n), minmax(0, 1fr));
-  gap: 0.5rem;
+  align-items: start;
+  list-style: none;
 }
 
 .vc-lane-hang {
+  display: flex;
+  justify-content: center;
+  padding-top: calc(6px + var(--vc-lane-drop));
   scroll-snap-align: center;
-  padding-top: calc(var(--vc-lane-drop, 0px) + 0.25rem);
 }
 
 .vc-lane-fan {
+  position: relative;
   display: flex;
+  width: min(92%, 9.4rem);
   flex-direction: column;
   align-items: center;
   outline: none;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.35s;
 }
 
-.vc-lane-fan.is-dim {
-  opacity: 0.38;
-}
-
-/* Clothes-peg (kẹp tre) gripping the cord. */
 .vc-lane-peg {
-  position: relative;
-  z-index: 2;
-  width: 0.55rem;
-  height: 1.15rem;
-  border-radius: 2px 2px 3px 3px;
-  background: linear-gradient(90deg, #c1904f 0 45%, #a8733a 45% 55%, #c1904f 55%);
-  box-shadow: 0 1px 2px rgb(43 33 24 / 0.35);
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 3;
+  width: 8px;
+  height: 20px;
+  margin-left: -4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7a4f22, #d8ad6a 50%, #7a4f22);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.4);
 }
 
 .vc-lane-swing {
+  position: relative;
   display: flex;
+  width: 100%;
   flex-direction: column;
   align-items: center;
-  margin-top: -0.2rem;
+  transform: rotate(var(--vc-lane-tilt));
   transform-origin: 50% 0;
-  transform: rotate(var(--vc-lane-tilt, 0deg));
-  transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+/* warm halo behind a fan that is pointed at */
+.vc-lane-swing::before {
+  content: '';
+  position: absolute;
+  top: -12%;
+  left: -18%;
+  width: 136%;
+  height: 80%;
+  background: radial-gradient(ellipse at 50% 55%, rgb(255 222 140 / 0.6), transparent 64%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.vc-lane-fanart {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 8px 10px rgb(40 8 2 / 0.45));
+}
+
+.vc-lane-thread {
+  position: relative;
+  width: 1.5px;
+  height: 14px;
+  margin-top: -6px;
+  background: #b3261e;
+}
+
+.vc-lane-tag {
+  position: relative;
+  display: grid;
+  width: 96%;
+  gap: 2px;
+  padding: 0.55rem 0.45rem 0.5rem;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fbf1da, #f1e1bd);
+  box-shadow: 0 8px 16px rgb(30 6 2 / 0.4);
+  text-align: center;
+  color: #2b2118;
+}
+
+.vc-lane-tag::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: #8b5a2b;
+}
+
+.vc-lane-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: Lora, Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.vc-lane-price {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #b3261e;
+}
+
+.vc-lane-house-of {
+  overflow: hidden;
+  font-size: 0.68rem;
+  color: #6b5e50;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .vc-lane-fan:hover .vc-lane-swing,
 .vc-lane-fan:focus-visible .vc-lane-swing,
 .vc-lane-fan.is-kin .vc-lane-swing {
-  transform: rotate(0deg) translateY(-6px);
-  animation: vc-lane-sway 1.4s ease-out 1;
+  animation: vc-lane-sway 1.5s ease-in-out 1;
+}
+
+.vc-lane-fan:hover .vc-lane-swing::before,
+.vc-lane-fan:focus-visible .vc-lane-swing::before,
+.vc-lane-fan.is-kin .vc-lane-swing::before {
+  opacity: 1;
+}
+
+.vc-lane-fan:focus-visible .vc-lane-tag {
+  outline: 2px solid #f6cf5a;
+  outline-offset: 3px;
+}
+
+.vc-lane-fan.is-dim,
+.vc-lane-house.is-dim {
+  opacity: 0.42;
 }
 
 @keyframes vc-lane-sway {
   0% {
-    transform: rotate(var(--vc-lane-tilt, 0deg)) translateY(0);
+    transform: rotate(var(--vc-lane-tilt));
   }
-  30% {
-    transform: rotate(-4deg) translateY(-6px);
+  22% {
+    transform: rotate(calc(var(--vc-lane-tilt) + 7deg));
   }
-  55% {
-    transform: rotate(2.5deg) translateY(-6px);
+  50% {
+    transform: rotate(calc(var(--vc-lane-tilt) - 5deg));
   }
-  78% {
-    transform: rotate(-1deg) translateY(-6px);
+  76% {
+    transform: rotate(calc(var(--vc-lane-tilt) + 2.5deg));
   }
   100% {
-    transform: rotate(0deg) translateY(-6px);
+    transform: rotate(var(--vc-lane-tilt));
   }
 }
 
-/* The paper leaf of an open fan: half an ellipse with a bite at the pivot, photo inside, folds over it. */
-.vc-lane-leaf {
+/* the lane of houses */
+
+.vc-lane-village {
   position: relative;
-  display: block;
-  width: min(8.5rem, 100%);
-  aspect-ratio: 2 / 1.25;
-  overflow: hidden;
-  border-radius: 999px 999px 0 0 / 100% 100% 0 0;
-  background: #ede3cc;
-  -webkit-mask-image: radial-gradient(circle at 50% 100%, transparent 0 22%, #000 calc(22% + 1px));
-  mask-image: radial-gradient(circle at 50% 100%, transparent 0 22%, #000 calc(22% + 1px));
-  box-shadow: inset 0 0 0 2px rgb(193 144 79 / 0.65);
-  transition: box-shadow 0.3s ease;
+  isolation: isolate;
+  padding: 1.5rem 0 3.5rem;
+  background: linear-gradient(180deg, #2e110c 0%, #24100b 45%, #190a07 100%);
 }
 
-.vc-lane-leaf img,
-.vc-lane-leaf-blank {
+.vc-lane-street {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.vc-lane-leaf-blank {
-  background: repeating-linear-gradient(135deg, #f2e6cf 0 6px, #ede3cc 6px 12px);
-}
-
-.vc-lane-folds {
-  position: absolute;
-  inset: 0;
+  inset: auto 0 0;
+  z-index: 0;
+  height: 11rem;
   background:
-    repeating-conic-gradient(
-      from -90deg at 50% 100%,
-      rgb(43 33 24 / 0.16) 0deg 0.6deg,
-      transparent 0.6deg 11.25deg
-    ),
-    linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 40%, rgb(43 33 24 / 0.12));
+    linear-gradient(180deg, #24100b 0%, rgb(36 16 11 / 0) 30%, rgb(10 4 3 / 0.5) 100%),
+    repeating-linear-gradient(90deg, transparent 0 44px, rgb(0 0 0 / 0.32) 44px 46px),
+    repeating-linear-gradient(0deg, #2c1711 0 15px, #1c0d09 15px 17px);
   pointer-events: none;
 }
 
-.vc-lane-fan:hover .vc-lane-leaf,
-.vc-lane-fan:focus-visible .vc-lane-leaf,
-.vc-lane-fan.is-kin .vc-lane-leaf {
-  box-shadow:
-    inset 0 0 0 2px #c1904f,
-    0 0 0 3px rgb(179 38 30 / 0.0);
-}
-
-.vc-lane-fan:focus-visible .vc-lane-leaf {
-  outline: 2px solid #b3261e;
-  outline-offset: 2px;
-}
-
-/* Bamboo ribs fanning out under the leaf, meeting at the pivot. */
-.vc-lane-ribs {
-  width: 2.6rem;
-  height: 1.3rem;
-  margin-top: -1.3rem;
-  border-radius: 999px 999px 0 0;
-  background: repeating-conic-gradient(from -90deg at 50% 100%, #8b5a2b 0deg 4deg, transparent 4deg 15deg);
-  -webkit-mask-image: linear-gradient(#000, #000);
-  position: relative;
-}
-
-.vc-lane-ribs::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -0.2rem;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  translate: -50% 0;
-  background: #b3261e;
-  box-shadow: 0 0 0 2px #f7f1e3;
-}
-
-/* Paper tag tied under the fan. */
-.vc-lane-tag {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  margin-top: 0.55rem;
-  max-width: 9rem;
-  padding: 0.35rem 0.55rem 0.45rem;
-  text-align: center;
-  background: #fcf9f2;
-  border: 1px solid #dccba8;
-  border-radius: 3px;
-  box-shadow: 0 6px 14px -10px rgb(43 33 24 / 0.6);
-}
-
-.vc-lane-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-family: Lora, Georgia, serif;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #2b2118;
-}
-
-.vc-lane-price {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #8c1c16;
-}
-
-.vc-lane-house {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 0.6875rem;
-  color: #6b5e50;
-}
-
-/* Gates along the lane. */
-.vc-lane-gates {
+.vc-lane-houses {
   display: grid;
+  width: max-content;
+  grid-auto-columns: 11.25rem;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(11.5rem, 1fr);
-  gap: 1rem;
-  margin: 1.25rem auto 0;
-  max-width: calc(72rem - 3rem);
+  gap: 1.25rem;
+  margin: 0 auto;
+  padding: 0.5rem 0.25rem 0;
+  list-style: none;
 }
 
 @media (min-width: 1024px) {
-  .vc-lane-gates {
+  .vc-lane-houses {
+    width: auto;
+    max-width: calc(72rem - 3rem);
     grid-auto-flow: row;
-    grid-template-columns: repeat(var(--vc-lane-gate-count, 6), minmax(0, 1fr));
+    grid-template-columns: repeat(var(--vc-lane-house-count, 6), minmax(0, 1fr));
+    gap: 1.5rem;
   }
 }
 
-.vc-lane-gates > li {
-  scroll-snap-align: start;
+.vc-lane-lot {
+  scroll-snap-align: center;
 }
 
-.vc-lane-gate {
+.vc-lane-house {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: 100%;
+  color: inherit;
   outline: none;
   transition:
-    opacity 0.3s ease,
-    transform 0.35s ease;
+    opacity 0.35s,
+    transform 0.35s;
 }
 
-.vc-lane-gate.is-dim {
-  opacity: 0.45;
+.vc-lane-house-body {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
 }
 
-.vc-lane-gate:hover,
-.vc-lane-gate:focus-visible,
-.vc-lane-gate.is-kin {
-  transform: translateY(-4px);
-}
-
-.vc-lane-roof {
+.vc-lane-house-roof {
   position: relative;
   z-index: 2;
-  width: 112%;
-  height: 2.6rem;
-  margin-bottom: -0.55rem;
-  filter: drop-shadow(0 3px 2px rgb(43 33 24 / 0.25));
-}
-
-.vc-lane-portal {
-  position: relative;
-  width: 100%;
-  padding: 0 0.55rem;
-  background: linear-gradient(90deg, #6e4622 0 0.55rem, transparent 0.55rem calc(100% - 0.55rem), #6e4622 0);
-}
-
-/* The yard seen through the arched opening. */
-.vc-lane-yard {
-  position: relative;
   display: block;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 46% 46% 0 0 / 22% 22% 0 0;
-  background: #3a2412;
-  box-shadow: inset 0 10px 18px -8px rgb(0 0 0 / 0.55);
+  width: 114%;
+  height: 3.4rem;
+  margin-left: -7%;
 }
 
-.vc-lane-yard img {
+.vc-lane-house-lamp {
+  position: absolute;
+  top: 2.9rem;
+  right: 0;
+  z-index: 3;
+}
+
+.vc-lane-house-lamp.vc-night-lantern {
+  --vc-lantern-w: 17px;
+}
+
+.vc-lane-house-lamp::before {
+  content: '';
+  width: 1px;
+  height: 9px;
+  background: #d9b26a;
+}
+
+.vc-lane-house-wall {
+  position: relative;
+  display: flex;
+  height: 12.5rem;
+  justify-content: center;
+  margin: -4px 7% 0;
+  padding: 1rem 0 0;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.5), transparent 32%),
+    repeating-linear-gradient(0deg, transparent 0 13px, rgb(0 0 0 / 0.14) 13px 14px),
+    linear-gradient(90deg, #44201a, #5a2c1f 50%, #44201a);
+  box-shadow: inset 0 -12px 18px rgb(0 0 0 / 0.35);
+}
+
+.vc-lane-house-door {
+  position: relative;
+  width: 74%;
+  height: 100%;
+  overflow: hidden;
+  border: 4px solid #1f0c08;
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  background: #3a1a0e;
+  box-shadow:
+    0 0 0 1.5px #c9963f,
+    0 0 26px 4px rgb(255 160 70 / 0.26);
+  perspective: 480px;
+  transition: box-shadow 0.4s;
+}
+
+.vc-lane-house-room {
+  position: absolute;
+  inset: 0;
+}
+
+.vc-lane-house-room img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.02);
-  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  filter: sepia(0.18) saturate(1.05) brightness(0.88);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.vc-lane-gate:hover .vc-lane-yard img,
-.vc-lane-gate:focus-visible .vc-lane-yard img,
-.vc-lane-gate.is-kin .vc-lane-yard img {
-  transform: scale(1.09);
-}
-
-.vc-lane-gate:focus-visible .vc-lane-yard {
-  outline: 3px solid #b3261e;
-  outline-offset: 2px;
-}
-
-/* Lantern on the right pillar: lit when the house welcomes visitors. */
-.vc-lane-lamp {
-  position: absolute;
-  top: 18%;
-  right: -0.15rem;
-  width: 0.85rem;
-  height: 1.15rem;
-  border-radius: 45%;
-  background: #8a7b6a;
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25);
-}
-
-.vc-lane-lamp::before {
+.vc-lane-house-room::after {
   content: '';
   position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 100%, rgb(255 168 80 / 0.38), transparent 70%),
+    linear-gradient(180deg, rgb(30 10 4 / 0.4), transparent 40%);
+}
+
+.vc-lane-house-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(90deg, #5e100b, #9c2a1c 50%, #5e100b);
+  box-shadow: inset 0 0 0 2px rgb(246 207 90 / 0.3);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vc-lane-house-leaf.is-left {
+  left: 0;
+  transform: rotateY(74deg);
+  transform-origin: 0 50%;
+}
+
+.vc-lane-house-leaf.is-right {
+  right: 0;
+  transform: rotateY(-74deg);
+  transform-origin: 100% 50%;
+}
+
+.vc-lane-house-step {
+  display: block;
+  height: 8px;
+  margin: 0 3%;
+  border-radius: 2px;
+  background: linear-gradient(#6a4a38, #2a1a12);
+}
+
+.vc-lane-house-pool {
+  position: absolute;
+  top: calc(3.4rem + 12.5rem - 0.5rem);
   left: 50%;
-  top: -0.45rem;
-  width: 1px;
-  height: 0.45rem;
-  background: #3a2412;
+  z-index: 0;
+  width: 140%;
+  height: 5rem;
+  background: radial-gradient(ellipse 50% 50% at 50% 25%, rgb(255 160 70 / 0.3), transparent 72%);
+  opacity: 0.75;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+  pointer-events: none;
 }
 
-.vc-lane-lamp.is-lit {
-  background: radial-gradient(circle at 50% 40%, #ffb38a, #d93b2b 60%, #8c1c16);
-  box-shadow:
-    0 0 14px 4px rgb(255 140 70 / 0.45),
-    inset 0 -3px 0 rgb(0 0 0 / 0.2);
-}
-
-.vc-lane-plaque {
+.vc-lane-house-plaque {
   position: relative;
   z-index: 1;
-  width: calc(100% + 0.6rem);
-  margin-top: -0.2rem;
-  padding: 0.45rem 0.55rem;
-  text-align: center;
-  background: linear-gradient(180deg, #8c1c16, #6f1510);
-  border: 2px solid #c1904f;
+  max-width: 100%;
+  margin-top: 1rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #c9963f;
   border-radius: 3px;
-  box-shadow: 0 6px 12px -8px rgb(43 33 24 / 0.8);
-}
-
-.vc-lane-plaque-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  background: linear-gradient(180deg, #9c2a1c, #6e130d);
+  box-shadow:
+    inset 0 0 0 2px #6e130d,
+    inset 0 0 0 3px rgb(246 207 90 / 0.5),
+    0 6px 14px rgb(0 0 0 / 0.45);
   font-family: Lora, Georgia, serif;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  line-height: 1.25;
-  color: #f2e6cf;
-}
-
-.vc-lane-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  margin-top: 0.55rem;
+  line-height: 1.3;
   text-align: center;
-  font-size: 0.75rem;
-  color: #6b5e50;
+  color: #f6dfa4;
 }
 
-.vc-lane-trades {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: #6e4622;
+.vc-lane-house-meta {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  text-align: center;
+  color: rgb(252 249 242 / 0.72);
 }
 
-.vc-lane-count {
-  margin-top: 0.15rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: #fdf0ee;
-  color: #8c1c16;
+.vc-lane-house-open.is-open {
+  color: #f6cf5a;
+}
+
+.vc-lane-house-fans {
   font-weight: 600;
+  color: #ffb37a;
 }
 
-/* Brick lane underfoot. */
-.vc-lane-street {
-  height: 1.1rem;
-  margin: 1rem auto 0;
-  max-width: calc(72rem - 3rem);
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 34px, rgb(247 241 227 / 0.6) 34px 36px),
-    linear-gradient(180deg, #b0603f, #8f4a2e);
-  opacity: 0.85;
+.vc-lane-house:hover,
+.vc-lane-house:focus-visible,
+.vc-lane-house.is-kin {
+  transform: translateY(-4px);
 }
 
-/* ───────────────────────── Bảng tin đình ───────────────────────── */
+.vc-lane-house:hover .vc-lane-house-door,
+.vc-lane-house:focus-visible .vc-lane-house-door,
+.vc-lane-house.is-kin .vc-lane-house-door {
+  box-shadow:
+    0 0 0 1.5px #f6cf5a,
+    0 0 40px 10px rgb(255 170 80 / 0.45);
+}
+
+.vc-lane-house:hover .vc-lane-house-room img,
+.vc-lane-house:focus-visible .vc-lane-house-room img,
+.vc-lane-house.is-kin .vc-lane-house-room img {
+  transform: scale(1.07);
+}
+
+.vc-lane-house:hover .vc-lane-house-leaf.is-left,
+.vc-lane-house:focus-visible .vc-lane-house-leaf.is-left,
+.vc-lane-house.is-kin .vc-lane-house-leaf.is-left {
+  transform: rotateY(84deg);
+}
+
+.vc-lane-house:hover .vc-lane-house-leaf.is-right,
+.vc-lane-house:focus-visible .vc-lane-house-leaf.is-right,
+.vc-lane-house.is-kin .vc-lane-house-leaf.is-right {
+  transform: rotateY(-84deg);
+}
+
+.vc-lane-house:hover .vc-lane-house-pool,
+.vc-lane-house:focus-visible .vc-lane-house-pool,
+.vc-lane-house.is-kin .vc-lane-house-pool {
+  opacity: 1;
+  transform: translateX(-50%) scale(1.15);
+}
+
+.vc-lane-house:focus-visible .vc-lane-house-plaque {
+  outline: 2px solid #f6cf5a;
+  outline-offset: 3px;
+}
+
+/* ---------- Scene 2: the communal hall on festival night ------------------------------------------- */
 
 .vc-dinh {
-  padding: 3.5rem 0;
-  background: linear-gradient(180deg, #f7f1e3, #efe5d0);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 3rem 0 4.5rem;
+  color: #fcf9f2;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 30%, rgb(255 140 60 / 0.1), transparent 70%),
+    linear-gradient(180deg, #190a07 0%, #1d0a08 40%, #250c09 100%);
 }
 
-.vc-dinh-frame {
+.vc-dinh-night {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, #000 0%, #000 30%, transparent 60%);
+}
+
+.vc-dinh-embers {
+  z-index: 0;
+}
+
+.vc-dinh-hall {
   position: relative;
 }
 
 .vc-dinh-roof {
+  position: relative;
+  z-index: 2;
   display: block;
-  width: calc(100% + 2rem);
-  height: 3.6rem;
-  margin: 0 -1rem -0.6rem;
-  filter: drop-shadow(0 4px 3px rgb(43 33 24 / 0.3));
+  width: 100%;
+  height: clamp(5.5rem, 15vw, 10.5rem);
+  filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.5));
+}
+
+.vc-dinh-eave-lamps {
+  position: absolute;
+  top: calc(clamp(5.5rem, 15vw, 10.5rem) * 0.9);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 0;
+}
+
+.vc-dinh-eave-lamp {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+.vc-dinh-eave-lamp::before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  background: #d9b26a;
+}
+
+.vc-dinh-eave-lamp.is-long::before {
+  height: 34px;
+}
+
+.vc-dinh-eave-lamp .vc-night-lantern {
+  --vc-lantern-w: 26px;
+}
+
+@media (max-width: 639px) {
+  .vc-dinh-eave-lamp:nth-child(2),
+  .vc-dinh-eave-lamp:nth-child(3) {
+    display: none;
+  }
+
+  .vc-dinh-eave-lamp .vc-night-lantern {
+    --vc-lantern-w: 18px;
+  }
+}
+
+/* hoành phi: the lacquered horizontal plaque */
+.vc-dinh-plaque {
+  position: relative;
+  z-index: 3;
+  width: fit-content;
+  max-width: calc(100% - 3rem);
+  margin: -0.4rem auto 0;
+  padding: 0.6rem 2.2rem 0.75rem;
+  border: 2px solid #d6a04e;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #a82a1c, #7a160f 60%, #5e100b);
+  box-shadow:
+    inset 0 0 0 4px #7a160f,
+    inset 0 0 0 5px rgb(246 207 90 / 0.6),
+    0 14px 30px rgb(0 0 0 / 0.5),
+    0 0 70px rgb(246 150 60 / 0.16);
+  text-align: center;
+}
+
+.vc-dinh-plaque::before,
+.vc-dinh-plaque::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 72%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8a5a2b, #e4b860 50%, #8a5a2b);
+  transform: translateY(-50%);
+}
+
+.vc-dinh-plaque::before {
+  left: -11px;
+}
+
+.vc-dinh-plaque::after {
+  right: -11px;
+}
+
+.vc-dinh-plaque-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #f2d48a;
+}
+
+.vc-dinh-plaque-title {
+  display: block;
+  font-size: clamp(2.3rem, 5.6vw, 3.7rem);
+  padding-inline: 0.15em;
+}
+
+.vc-dinh-bay {
   position: relative;
   z-index: 1;
+  display: grid;
+  margin-top: 1.6rem;
+}
+
+@media (min-width: 1024px) {
+  .vc-dinh-bay {
+    grid-template-columns: 4.4rem minmax(0, 1fr) 4.4rem;
+    gap: 1.4rem;
+    margin-inline: 2rem;
+  }
+}
+
+.vc-dinh-pillar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .vc-dinh-pillar {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding: 2.5rem 0.55rem;
+    border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(90deg, #4a0d08, #a3261a 32%, #cf4a30 50%, #8c1c16 72%, #4a0d08);
+    box-shadow: 0 14px 30px rgb(0 0 0 / 0.5);
+  }
+
+  .vc-dinh-pillar::after {
+    content: '';
+    position: absolute;
+    bottom: -0.6rem;
+    left: -0.5rem;
+    right: -0.5rem;
+    height: 1rem;
+    border-radius: 3px;
+    background: linear-gradient(#6a5a4c, #3a2e26);
+  }
+}
+
+.vc-dinh-pillar-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  width: 100%;
+  padding: 1.1rem 0.2rem;
+  border: 1.5px solid #d6a04e;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #2a0c08, #3a120c);
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #f2c75c;
+  text-shadow: 0 0 12px rgb(246 207 90 / 0.35);
 }
 
 .vc-dinh-board {
   position: relative;
-  padding: 2.5rem 1rem 1.5rem;
+  display: grid;
+  gap: 2.25rem;
+  padding: 1.75rem 1rem 2rem;
+  border: 2px solid #8a5a2b;
   border-radius: 4px;
   background:
-    repeating-linear-gradient(
-      90deg,
-      rgb(255 255 255 / 0.025) 0 2px,
-      transparent 2px 9px,
-      rgb(0 0 0 / 0.05) 9px 10px,
-      transparent 10px 23px
-    ),
-    linear-gradient(180deg, #6b4127, #553220);
-  border: 6px solid #3f2414;
+    radial-gradient(ellipse 60% 30% at 50% 0%, rgb(255 170 80 / 0.12), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.09) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #3a160d, #2a0f09);
   box-shadow:
-    inset 0 0 0 2px #8b5a2b,
-    0 22px 40px -26px rgb(43 33 24 / 0.9);
+    inset 0 0 0 5px #200c08,
+    inset 0 0 0 6px rgb(214 160 78 / 0.5),
+    inset 0 24px 50px rgb(0 0 0 / 0.45),
+    0 20px 50px rgb(0 0 0 / 0.5);
 }
 
 @media (min-width: 640px) {
   .vc-dinh-board {
-    padding: 3rem 2rem 2rem;
+    padding: 2rem 1.75rem 2.25rem;
   }
 }
 
-/* Lacquered horizontal plaque (hoành phi) hung at the top of the board. */
-.vc-dinh-plaque {
-  position: absolute;
-  top: -1.2rem;
-  left: 50%;
-  translate: -50% 0;
-  z-index: 2;
-  white-space: nowrap;
-  padding: 0.45rem 1.4rem;
-  font-family: Lora, Georgia, serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #f2d48a;
-  background: linear-gradient(180deg, #a32119, #7d1711);
-  border: 2px solid #d3ac72;
-  outline: 3px solid #7d1711;
-  border-radius: 3px;
-  box-shadow: 0 8px 16px -8px rgb(0 0 0 / 0.6);
-}
-
-@media (min-width: 640px) {
-  .vc-dinh-plaque {
-    font-size: 1.4rem;
-    padding-inline: 2rem;
+@media (min-width: 1024px) {
+  .vc-dinh-board.has-both {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 2.25rem;
   }
 }
 
-.vc-dinh-cols {
-  display: grid;
-  gap: 2rem;
+.vc-dinh-col {
+  display: flex;
+  flex-direction: column;
 }
 
-@media (min-width: 900px) {
-  .vc-dinh-cols.has-both {
-    grid-template-columns: 1.3fr 1fr;
-  }
+.vc-dinh-col > .vc-dinh-more {
+  align-self: flex-start;
 }
 
 .vc-dinh-col-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-  color: #f2e6cf;
+  gap: 0.2rem 0.6rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgb(214 160 78 / 0.25);
 }
 
 .vc-dinh-col-head h3 {
   font-family: Lora, Georgia, serif;
   font-size: 1.15rem;
   font-weight: 600;
-  color: #f6ecd8;
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+  color: #f6dfa4;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
 }
 
 .vc-dinh-col-head span {
   font-size: 0.8125rem;
-  color: #d3ac72;
   font-style: italic;
+  color: #d3ac72;
 }
 
 .vc-dinh-list {
   display: grid;
-  gap: 1.1rem;
+  gap: 1.35rem;
+  list-style: none;
 }
 
 .vc-dinh-pinned {
-  transform: rotate(var(--vc-dinh-tilt, 0deg));
-  transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.5, 1);
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.5));
+  transform: rotate(var(--vc-dinh-tilt));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .vc-dinh-pinned:hover,
@@ -607,60 +1051,59 @@
   transform: rotate(0deg) translateY(-3px);
 }
 
-.vc-dinh-pin {
+.vc-dinh-nail {
   position: absolute;
-  top: -0.35rem;
+  top: 8px;
   left: 50%;
   z-index: 2;
-  width: 0.8rem;
-  height: 0.8rem;
-  translate: -50% 0;
-  border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #f6dfa6, #b8862f 60%, #6e4622);
-  box-shadow: 0 2px 3px rgb(0 0 0 / 0.45);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff2c0, #d6a04e 42%, #6e4622 85%);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.45);
 }
 
-.vc-dinh-pin.is-red {
-  background: radial-gradient(circle at 35% 35%, #ff9b8f, #b3261e 60%, #6f1510);
+.vc-dinh-nail.is-red {
+  background: radial-gradient(circle at 35% 30%, #ffc6b0, #d23a26 45%, #6e130d 88%);
 }
 
-/* News: a sheet of dó paper pinned to the board. */
+/* rice paper with deckled edges */
 .vc-dinh-note {
   position: relative;
-  display: flex;
-  gap: 0.85rem;
-  min-height: 2.75rem;
-  padding: 0.8rem;
-  background:
-    radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / 0.55), transparent 60%),
-    #f7f0de;
-  border-radius: 2px;
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 0.08),
-    0 14px 22px -16px rgb(0 0 0 / 0.8);
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 1.3rem 1rem 1rem;
   outline: none;
-}
-
-.vc-dinh-note:focus-visible,
-.vc-dinh-notice:focus-visible {
-  outline: 3px solid #f2d48a;
-  outline-offset: 3px;
-}
-
-.vc-dinh-photo {
-  flex: none;
-  width: 6.5rem;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border: 3px solid #fcf9f2;
-  box-shadow: 0 2px 6px rgb(43 33 24 / 0.3);
-  rotate: -2deg;
+  background:
+    radial-gradient(ellipse at 28% 18%, rgb(255 255 255 / 0.55), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgb(170 120 60 / 0.16), transparent 60%),
+    linear-gradient(180deg, #f7ebd2, #ecdbb6);
+  color: #2b2118;
+  clip-path: polygon(
+    0% 2%, 4% 0%, 9% 1.5%, 15% 0.3%, 22% 1.6%, 30% 0.2%, 38% 1.4%, 46% 0%, 55% 1.5%, 63% 0.4%, 71% 1.7%,
+    79% 0.2%, 87% 1.3%, 94% 0%, 100% 1.8%, 99.4% 20%, 100% 40%, 99.3% 60%, 100% 80%, 99.5% 98%, 94% 100%,
+    86% 98.6%, 78% 100%, 70% 98.4%, 61% 100%, 52% 98.7%, 43% 100%, 34% 98.5%, 25% 100%, 16% 98.6%, 8% 100%,
+    0% 98.2%, 0.6% 80%, 0% 60%, 0.7% 40%, 0% 20%
+  );
 }
 
 @media (min-width: 640px) {
-  .vc-dinh-photo {
-    width: 7.5rem;
+  .vc-dinh-note {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    padding: 1.35rem 1.2rem 1.1rem;
   }
+}
+
+.vc-dinh-photo {
+  align-self: start;
+  aspect-ratio: 1;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  border: 3px solid #fffaf0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  transform: rotate(-2deg);
 }
 
 .vc-dinh-photo img {
@@ -670,117 +1113,120 @@
 }
 
 .vc-dinh-note-text {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  gap: 0.2rem;
+  align-content: start;
+  gap: 0.25rem;
 }
 
 .vc-dinh-kind {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #24477a;
 }
 
 .vc-dinh-hot {
-  padding: 0 0.35rem;
+  padding: 0 0.3rem;
   border: 1px solid #b3261e;
   border-radius: 2px;
+  letter-spacing: 0.06em;
   color: #b3261e;
 }
 
-.vc-dinh-note-title {
+.vc-dinh-note-title,
+.vc-dinh-notice-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-family: Lora, Georgia, serif;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.3;
-  color: #2b2118;
+  line-height: 1.32;
+  transition: color 0.2s;
 }
 
 .vc-dinh-note-excerpt {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.875rem;
-  color: #6b5e50;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #5b4e40;
 }
 
 .vc-dinh-date {
-  margin-top: auto;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: #8b5a2b;
 }
 
-/* Quote request: a sealed notice (cáo thị) with double red border. */
+.vc-dinh-note:hover .vc-dinh-note-title,
+.vc-dinh-note:focus-visible .vc-dinh-note-title,
+.vc-dinh-notice:hover .vc-dinh-notice-title,
+.vc-dinh-notice:focus-visible .vc-dinh-notice-title {
+  color: #8c1c16;
+}
+
+.vc-dinh-note:focus-visible,
+.vc-dinh-notice:focus-visible {
+  outline: 3px solid #f6cf5a;
+  outline-offset: -6px;
+}
+
+/* cáo thị: aged yellow paper, double vermilion rule, a seal */
 .vc-dinh-notice {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.9rem 1rem 0.85rem;
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgb(255 255 255 / 0.5), transparent 60%),
-    #f4e9cf;
-  border: 4px double #b3261e;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem 1rem;
+  padding: 1.6rem 1.3rem 1.05rem;
   border-radius: 2px;
-  box-shadow: 0 14px 22px -16px rgb(0 0 0 / 0.85);
   outline: none;
+  background: radial-gradient(ellipse at 50% 40%, #f7e6b6 0%, #edd394 70%, #dcb970 100%);
+  box-shadow:
+    inset 0 0 0 5px #f3dda4,
+    inset 0 0 0 6.5px #b3261e,
+    inset 0 0 0 9px #f3dda4,
+    inset 0 0 0 10px #b3261e,
+    inset 0 0 30px rgb(140 80 20 / 0.25);
+  color: #2b2118;
 }
 
 .vc-dinh-notice-head {
   display: flex;
-  align-items: center;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 0.2rem 0.75rem;
 }
 
 .vc-dinh-notice-word {
   font-family: Lora, Georgia, serif;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
   color: #8c1c16;
 }
 
-/* Vermilion seal, stamped a little crooked. */
-.vc-dinh-seal {
+.vc-dinh-notice-cat {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #24477a;
+}
+
+.vc-dinh-notice-body {
   display: grid;
-  place-items: center;
-  width: 3.4rem;
-  height: 3.4rem;
-  margin: -0.4rem -0.3rem -1.4rem 0;
-  border: 2px solid #b3261e;
-  border-radius: 999px;
-  outline: 1px solid rgb(179 38 30 / 0.5);
-  outline-offset: 2px;
-  color: #b3261e;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1.05;
-  text-align: center;
-  text-transform: uppercase;
-  rotate: -14deg;
-  opacity: 0.85;
-  transition:
-    rotate 0.35s ease,
-    scale 0.35s ease;
-}
-
-.vc-dinh-notice:hover .vc-dinh-seal,
-.vc-dinh-notice:focus-visible .vc-dinh-seal {
-  rotate: -6deg;
-  scale: 1.06;
-}
-
-.vc-dinh-seal.is-closed {
-  color: #6b5e50;
-  border-color: #6b5e50;
-  outline-color: rgb(107 94 80 / 0.5);
+  min-width: 0;
+  gap: 0.2rem;
 }
 
 .vc-dinh-qty {
@@ -791,290 +1237,517 @@
 
 .vc-dinh-qty-num {
   font-family: Lora, Georgia, serif;
-  font-size: 2rem;
+  font-size: 2.2rem;
   font-weight: 700;
   line-height: 1;
-  color: #2b2118;
+  color: #5a1a10;
 }
 
 .vc-dinh-qty-unit {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: #6b5e50;
 }
 
-.vc-dinh-notice-title {
+.vc-dinh-seal {
+  display: grid;
+  width: 4.1rem;
+  height: 4.1rem;
+  align-self: center;
+  place-items: center;
+  border: 3px solid #b3261e;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px #f1d99c,
+    inset 0 0 0 3.5px #b3261e;
   font-family: Lora, Georgia, serif;
-  font-weight: 600;
-  line-height: 1.3;
-  color: #6e4622;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-transform: uppercase;
+  color: #b3261e;
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+  transform: rotate(-9deg);
 }
 
-.vc-dinh-notice-cat {
-  font-size: 0.8125rem;
-  color: #24477a;
+.vc-dinh-seal.is-closed {
+  border-color: #6b5e50;
+  box-shadow:
+    inset 0 0 0 2px #f1d99c,
+    inset 0 0 0 3.5px #6b5e50;
+  color: #6b5e50;
 }
 
-/* Incense stick burning down: how much of the bidding window is left. */
-.vc-dinh-incense {
+/* a stick of incense: what is left of it is the time left to bid */
+.vc-dinh-joss {
   position: relative;
-  height: 4px;
-  margin: 0.35rem 0 0.1rem;
-  border-radius: 999px;
-  background: rgb(107 94 80 / 0.25);
+  display: flex;
+  grid-column: 1 / -1;
+  height: 26px;
+  align-items: center;
+  margin-top: 0.3rem;
 }
 
-.vc-dinh-incense span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #8b5a2b, #c1904f);
-}
-
-.vc-dinh-incense span::after {
+.vc-dinh-joss::after {
   content: '';
   position: absolute;
-  right: -2px;
   top: 50%;
-  width: 6px;
-  height: 6px;
-  translate: 0 -50%;
-  border-radius: 999px;
-  background: #e35d4f;
-  box-shadow: 0 0 6px 2px rgb(227 93 79 / 0.55);
+  left: 14px;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(110 90 70 / 0.4) 0 3px, transparent 3px 7px);
+}
+
+.vc-dinh-joss-holder {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 14px;
+  height: 12px;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(#8b5a2b, #3a2412);
+}
+
+.vc-dinh-joss-stick {
+  position: relative;
+  z-index: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #b3261e 0 12px, #7a3a1e 12px);
+}
+
+.vc-dinh-joss-tip {
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff1c0, #ff8a3a 50%, #d23a26);
+  box-shadow: 0 0 8px 3px rgb(255 120 40 / 0.55);
+}
+
+.vc-dinh-joss-smoke {
+  position: absolute;
+  right: -7px;
+  bottom: 3px;
+  width: 12px;
+  height: 24px;
+  overflow: visible;
+}
+
+.vc-dinh-joss-smoke path {
+  stroke: rgb(90 70 60 / 0.45);
+  stroke-width: 1.3;
 }
 
 .vc-dinh-notice-foot {
   display: flex;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  font-size: 0.8125rem;
-  color: #2b2118;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.78rem;
+  color: #3a2a1c;
 }
 
 .vc-dinh-left {
-  white-space: nowrap;
+  font-weight: 700;
   color: #8c1c16;
+  white-space: nowrap;
+}
+
+.vc-dinh-bids {
   font-weight: 600;
+  color: #24477a;
 }
 
 .vc-dinh-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  margin-top: 0.75rem;
-  color: #f2d48a;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: rgb(242 212 138 / 0.4);
-  text-underline-offset: 4px;
-  transition: text-decoration-color 0.2s ease;
+  margin-top: 1.4rem;
 }
 
-.vc-dinh-more:hover,
-.vc-dinh-more:focus-visible {
-  text-decoration-color: #f2d48a;
+.vc-dinh-plinth {
+  position: relative;
+  z-index: 1;
+  height: 1.8rem;
+  margin: 0 -0.25rem;
+  background: linear-gradient(180deg, #6a5a4c 0 45%, #4a3e34 45% 55%, #3a2e26 55%);
+  clip-path: polygon(1.5% 0, 98.5% 0, 100% 100%, 0 100%);
 }
 
-/* ───────────────────────── Ba lối vào ───────────────────────── */
+/* ---------- Scene 3: the village gate under the moon ----------------------------------------------- */
 
-.vc-doors {
-  padding: 3.5rem 0 4.5rem;
-  background: linear-gradient(180deg, #efe5d0, #e9dcc0);
+.vc-gate {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fcf9f2;
+  background: linear-gradient(180deg, #250c09 0%, #1c0d10 30%, #141320 65%, #0f1a1d 100%);
 }
 
-.vc-doors-row {
+.vc-gate-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.vc-gate-moon {
+  position: absolute;
+  top: clamp(19rem, 24vw, 22rem);
+  left: 50%;
+  width: clamp(15rem, 34vw, 26rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 40%, rgb(205 175 115 / 0.28) 0 7%, transparent 8%),
+    radial-gradient(circle at 62% 30%, rgb(205 175 115 / 0.2) 0 5%, transparent 6%),
+    radial-gradient(circle at 56% 64%, rgb(205 175 115 / 0.22) 0 9%, transparent 10%),
+    radial-gradient(circle at 42% 40%, #fffdf2 0%, #f9ecc4 42%, #ecd69a 74%, #d6b46c 100%);
+  box-shadow:
+    0 0 80px 20px rgb(255 240 200 / 0.2),
+    0 0 260px 90px rgb(255 230 170 / 0.09);
+  opacity: 0.92;
+  transform: translateX(-50%);
+}
+
+.vc-gate-hills {
+  position: absolute;
+  left: -4%;
+  bottom: 0;
+  z-index: -1;
+  width: 108%;
+  height: min(42%, 24rem);
+}
+
+.vc-gate-mist {
+  position: absolute;
+  inset: auto 0 14%;
+  z-index: -1;
+  height: 28%;
+  background: linear-gradient(180deg, transparent, rgb(200 225 215 / 0.08) 50%, transparent);
+  pointer-events: none;
+}
+
+.vc-gate-row {
   display: grid;
-  gap: 2rem;
-  margin-top: 2.25rem;
+  justify-items: center;
+  gap: 3.75rem;
+  margin-top: 3rem;
+  list-style: none;
 }
 
 @media (min-width: 768px) {
-  .vc-doors-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .vc-gate-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+    align-items: end;
     gap: 1.5rem;
+    margin-top: 4rem;
   }
 }
 
-.vc-door {
+.vc-gate-lot {
+  width: 100%;
+  max-width: 15rem;
+}
+
+@media (min-width: 768px) {
+  .vc-gate-lot {
+    max-width: 17rem;
+  }
+}
+
+.vc-gate-lot.is-main {
+  max-width: 20rem;
+}
+
+.vc-gate-arch {
   display: flex;
   flex-direction: column;
   align-items: center;
+  color: inherit;
+  text-align: center;
   outline: none;
 }
 
-.vc-door-frame {
+.vc-gate-build {
   position: relative;
-  width: min(13rem, 70%);
-  aspect-ratio: 3 / 4;
+  display: block;
+  width: 100%;
   perspective: 900px;
-  border: 0.6rem solid #5b3420;
-  border-bottom-width: 0.9rem;
-  border-radius: 48% 48% 4px 4px / 26% 26% 4px 4px;
-  background: #3a2412;
-  box-shadow:
-    inset 0 0 0 2px #8b5a2b,
-    0 20px 30px -22px rgb(43 33 24 / 0.9);
-  overflow: hidden;
 }
 
-/* What is behind the door: warm lamplight and the glyph of the path. */
-.vc-door-inside {
+.vc-gate-roof {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: 120%;
+  height: 4rem;
+  margin-left: -10%;
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.5));
+}
+
+.vc-gate-lot.is-main .vc-gate-roof {
+  height: 4.8rem;
+}
+
+.vc-gate-board {
+  position: relative;
+  z-index: 4;
+  display: block;
+  width: fit-content;
+  max-width: 86%;
+  margin: -0.55rem auto 0;
+  padding: 0.15rem 0.85rem 0.25rem;
+  border: 1px solid #d6a04e;
+  border-radius: 3px;
+  background: linear-gradient(#8c1c16, #5e100b);
+  box-shadow:
+    inset 0 0 0 2px #5e100b,
+    inset 0 0 0 3px rgb(246 207 90 / 0.45),
+    0 6px 12px rgb(0 0 0 / 0.45);
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-size: 1.45rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: #f6cf5a;
+}
+
+.vc-gate-opening {
+  position: relative;
+  display: block;
+  width: 72%;
+  aspect-ratio: 3 / 4;
+  margin: 0.9rem auto 0;
+  border-radius: 999px 999px 0 0;
+}
+
+.vc-gate-lot.is-main .vc-gate-opening {
+  aspect-ratio: 3 / 4.15;
+}
+
+/* lime-washed masonry around the arch, pale in the moonlight */
+.vc-gate-opening::before {
+  content: '';
+  position: absolute;
+  inset: -16px -18px 0;
+  z-index: -1;
+  border-radius: 999px 999px 0 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 17px, rgb(0 0 0 / 0.12) 17px 18px),
+    linear-gradient(90deg, #4a443c, #7a7264 22%, #5c564c 50%, #7a7264 78%, #4a443c);
+  box-shadow: 0 16px 30px rgb(0 0 0 / 0.5);
+}
+
+.vc-gate-opening::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 60px 16px rgb(255 190 90 / 0.45);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+
+.vc-gate-inside {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  color: #6f1510;
-  background: radial-gradient(70% 60% at 50% 45%, #ffe3a8, #f0b25c 55%, #b4672a);
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 72%, #fff3c4 0%, #f6c25a 35%, #d4762e 70%, #7a2a12 100%);
+  box-shadow: inset 0 0 30px rgb(80 20 0 / 0.5);
+  color: #7a160f;
 }
 
-.vc-door-glyph {
-  width: 46%;
+.vc-gate-glyph {
+  width: 42%;
   height: auto;
-  opacity: 0.85;
+  opacity: 0;
   transform: scale(0.8);
   transition:
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s,
-    opacity 0.6s ease 0.12s;
+    opacity 0.5s 0.15s,
+    transform 0.6s 0.15s;
 }
 
-/* Two panelled leaves (cửa bức bàn) hinged on the jambs. */
-.vc-door-leaf {
+.vc-gate-leaf {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 50%;
-  backface-visibility: hidden;
+  padding: 22% 16% 10%;
   background:
-    linear-gradient(90deg, transparent 0 14%, rgb(0 0 0 / 0.18) 14% 16%, transparent 16% 84%, rgb(0 0 0 / 0.18) 84% 86%, transparent 86%),
-    repeating-linear-gradient(180deg, transparent 0 22%, rgb(0 0 0 / 0.2) 22% 23.5%, transparent 23.5% 24%),
-    linear-gradient(90deg, #7a4a28, #8b5a2b 50%, #744525);
-  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.15);
-  transition: transform 0.75s cubic-bezier(0.25, 0.8, 0.25, 1);
+    radial-gradient(circle, #f6cf5a 0 1.7px, rgb(110 60 10 / 0.6) 2.2px, transparent 2.9px) 0 0 / 15px 15px,
+    linear-gradient(90deg, #5e100b, #9c2a1c 18%, #b3301f 50%, #9c2a1c 82%, #5e100b);
+  background-clip: content-box, border-box;
+  background-origin: content-box, border-box;
+  box-shadow:
+    inset 0 0 0 3px #4a0d08,
+    inset 0 0 0 4px rgb(246 207 90 / 0.35);
+  transition: transform 0.95s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.vc-door-leaf.is-left {
+.vc-gate-leaf.is-left {
   left: 0;
+  border-radius: 100% 0 0 0 / 37.5% 0 0 0;
   transform-origin: 0 50%;
-  border-right: 1px solid rgb(0 0 0 / 0.35);
 }
 
-.vc-door-leaf.is-right {
+.vc-gate-leaf.is-right {
   right: 0;
+  border-radius: 0 100% 0 0 / 0 37.5% 0 0;
   transform-origin: 100% 50%;
 }
 
-.vc-door-ring {
+.vc-gate-ring {
   position: absolute;
-  top: 52%;
-  width: 0.7rem;
-  height: 0.7rem;
-  border: 2px solid #d3ac72;
-  border-radius: 999px;
+  top: 56%;
+  width: 18%;
+  aspect-ratio: 1;
+  border: 2.5px solid #f6cf5a;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
 }
 
-.vc-door-leaf.is-left .vc-door-ring {
-  right: 0.4rem;
+.vc-gate-leaf.is-left .vc-gate-ring {
+  right: 8%;
 }
 
-.vc-door-leaf.is-right .vc-door-ring {
-  left: 0.4rem;
+.vc-gate-leaf.is-right .vc-gate-ring {
+  left: 8%;
 }
 
-.vc-door:hover .vc-door-leaf.is-left,
-.vc-door:focus-visible .vc-door-leaf.is-left,
-.vc-doors-row.is-swung .vc-door-leaf.is-left {
-  transform: rotateY(-74deg);
+.vc-gate-beam {
+  position: absolute;
+  bottom: -3.4rem;
+  left: 50%;
+  width: 130%;
+  height: 3.8rem;
+  background: radial-gradient(ellipse 50% 60% at 50% 0%, rgb(255 200 110 / 0.42), transparent 72%);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.6s;
+  pointer-events: none;
 }
 
-.vc-door:hover .vc-door-leaf.is-right,
-.vc-door:focus-visible .vc-door-leaf.is-right,
-.vc-doors-row.is-swung .vc-door-leaf.is-right {
-  transform: rotateY(74deg);
+.vc-gate-build::after {
+  content: '';
+  display: block;
+  width: 88%;
+  height: 10px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: linear-gradient(#7a7264, #3a352e);
 }
 
-.vc-door:hover .vc-door-glyph,
-.vc-door:focus-visible .vc-door-glyph,
-.vc-doors-row.is-swung .vc-door-glyph {
+.vc-gate-arch:hover .vc-gate-leaf.is-left,
+.vc-gate-arch:focus-visible .vc-gate-leaf.is-left,
+.vc-gate-row.is-swung .vc-gate-leaf.is-left {
+  transform: rotateY(-100deg);
+}
+
+.vc-gate-arch:hover .vc-gate-leaf.is-right,
+.vc-gate-arch:focus-visible .vc-gate-leaf.is-right,
+.vc-gate-row.is-swung .vc-gate-leaf.is-right {
+  transform: rotateY(100deg);
+}
+
+.vc-gate-arch:hover .vc-gate-glyph,
+.vc-gate-arch:focus-visible .vc-gate-glyph,
+.vc-gate-row.is-swung .vc-gate-glyph {
   opacity: 1;
   transform: scale(1);
 }
 
-.vc-door:focus-visible .vc-door-frame {
-  outline: 3px solid #b3261e;
-  outline-offset: 4px;
+.vc-gate-arch:hover .vc-gate-opening::after,
+.vc-gate-arch:focus-visible .vc-gate-opening::after,
+.vc-gate-row.is-swung .vc-gate-opening::after,
+.vc-gate-arch:hover .vc-gate-beam,
+.vc-gate-arch:focus-visible .vc-gate-beam,
+.vc-gate-row.is-swung .vc-gate-beam {
+  opacity: 1;
 }
 
-.vc-door-sign {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: 19rem;
-  margin-top: 1.1rem;
-  text-align: center;
+.vc-gate-text {
+  position: relative;
+  display: grid;
+  max-width: 18rem;
+  justify-items: center;
+  gap: 0.45rem;
+  margin-top: 1.7rem;
 }
 
-.vc-door-title {
+.vc-gate-title {
   font-family: Lora, Georgia, serif;
   font-size: 1.3rem;
   font-weight: 600;
-  color: #2b2118;
+  color: #f6dfa4;
 }
 
-.vc-door-lead {
-  font-size: 0.9rem;
-  color: #6b5e50;
+.vc-gate-lead {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: rgb(252 249 242 / 0.76);
 }
 
-.vc-door-cta {
+.vc-gate-cta {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.35rem;
-  padding: 0.5rem 1rem;
+  gap: 0.4rem;
   min-height: 2.75rem;
+  margin-top: 0.4rem;
+  padding: 0 1.25rem;
   border-radius: 999px;
-  color: #fcf9f2;
-  background: #8b5a2b;
+  background: linear-gradient(90deg, #d3ac72, #e4cba0 50%, #d3ac72);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+  font-size: 0.875rem;
   font-weight: 600;
-  font-size: 0.9rem;
-  transition:
-    background-color 0.25s ease,
-    transform 0.25s ease;
+  color: #2b2118;
+  transition: transform 0.2s;
 }
 
-.vc-door:hover .vc-door-cta,
-.vc-door:focus-visible .vc-door-cta {
-  background: #b3261e;
+.vc-gate-lot.is-main .vc-gate-cta {
+  background: linear-gradient(90deg, #f6cf5a, #fff3c4 50%, #f6cf5a);
+}
+
+.vc-gate-arch:hover .vc-gate-cta {
   transform: translateY(-2px);
 }
 
+.vc-gate-arch:focus-visible .vc-gate-cta {
+  outline: 2px solid #f6cf5a;
+  outline-offset: 3px;
+}
+
+/* ---------- reduced motion -------------------------------------------------------------------------- */
+
 @media (prefers-reduced-motion: reduce) {
+  .vc-lane-fan,
   .vc-lane-swing,
-  .vc-lane-gate,
-  .vc-lane-yard img,
+  .vc-lane-swing::before,
+  .vc-lane-house,
+  .vc-lane-house-door,
+  .vc-lane-house-room img,
+  .vc-lane-house-leaf,
+  .vc-lane-house-pool,
   .vc-dinh-pinned,
-  .vc-dinh-seal,
-  .vc-door-leaf,
-  .vc-door-glyph,
-  .vc-door-cta,
-  .vc-lane-sign {
-    transition: none;
+  .vc-gate-leaf,
+  .vc-gate-glyph,
+  .vc-gate-beam,
+  .vc-gate-opening::after,
+  .vc-gate-cta {
     animation: none !important;
+    transition: none !important;
   }
 
-  .vc-door-leaf.is-left {
-    transform: rotateY(-74deg);
-  }
-
-  .vc-door-leaf.is-right {
-    transform: rotateY(74deg);
-  }
-
-  .vc-door-glyph {
-    opacity: 1;
+  .vc-lane-house:hover,
+  .vc-lane-house:focus-visible,
+  .vc-lane-house.is-kin,
+  .vc-dinh-pinned:hover,
+  .vc-dinh-pinned:focus-within {
     transform: none;
   }
 }

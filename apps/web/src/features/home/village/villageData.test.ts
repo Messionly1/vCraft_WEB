@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doorsFor, fansPerShowroom, hangDrop, tiltFor } from './villageData';
+import { cordDrop, doorsFor, fanShape, fansPerShowroom, hangDrop, tiltFor } from './villageData';
 
 describe('hangDrop', () => {
   it('sags most in the middle and mirrors around it', () => {
@@ -57,5 +57,26 @@ describe('doorsFor', () => {
 
   it('points artisans to the request board and their workshop', () => {
     expect(doorsFor('ARTISAN').map(({ to }) => to)).toEqual(['/ban-do', '/san-yeu-cau', '/xuong']);
+  });
+});
+
+describe('cordDrop', () => {
+  it('matches hangDrop at the centre of each slot and clamps outside the cord', () => {
+    expect(cordDrop(0.5, 30)).toBe(30);
+    expect(cordDrop(1.5 / 8, 30)).toBe(hangDrop(1, 8, 30));
+    expect(cordDrop(-1, 30)).toBe(0);
+    expect(cordDrop(2, 30)).toBe(0);
+  });
+});
+
+describe('fanShape', () => {
+  it('gives one pleat per fold, one rib per fold edge and a symmetric leaf', () => {
+    const shape = fanShape(14, 140, 34, 96, 100);
+    expect(shape.pleats).toHaveLength(14);
+    expect(shape.ribs).toHaveLength(15);
+    // Leaf starts at the left outer corner and ends its outer arc at the mirrored right corner.
+    expect(shape.leaf.startsWith('M-90.2 67.2 A96 96 0 0 1 90.2 67.2')).toBe(true);
+    expect(shape.guards[0]).toBe('M0 100 L-92.1 66.5');
+    expect(shape.guards[1]).toBe('M0 100 L92.1 66.5');
   });
 });
