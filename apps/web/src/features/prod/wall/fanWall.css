@@ -179,6 +179,36 @@
   opacity: 0;
 }
 
+/* Reading the photo (is it one whole fan?): stay hidden, then fade in either way. */
+.vc-leaf {
+  transition: opacity 260ms ease;
+}
+.vc-leaf.is-reading {
+  opacity: 0;
+}
+
+/* ── Cut-out fan: the photo is one whole fan, hung as itself (cutout.ts) ── */
+.vc-leaf.is-cutout .vc-leaf-photo {
+  aspect-ratio: 3 / 2;
+  clip-path: none;
+  container-type: inline-size;
+}
+.vc-leaf-cut {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  transform-origin: 50% 100%;
+}
+.vc-wall-link:hover .vc-leaf.is-cutout .vc-leaf-cut,
+.vc-wall-link:focus-visible .vc-leaf.is-cutout .vc-leaf-cut,
+.vc-wall-item.is-near .vc-leaf.is-cutout .vc-leaf-cut {
+  transform: translateY(-3%) scale(1.05);
+}
+
 /* ── Price tag: a paper slip on a thread under the rivet ── */
 .vc-tag {
   position: relative;
@@ -403,7 +433,9 @@
   .vc-gust {
     transform: none;
   }
-  .vc-leaf-photo {
+  .vc-leaf-photo,
+  .vc-leaf,
+  .vc-leaf-cut {
     transition: none;
   }
 }
