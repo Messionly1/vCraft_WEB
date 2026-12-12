@@ -47,11 +47,13 @@
   "artisans": [
     {
       "name": "Trần Văn An",
-      "bio": "Chủ xưởng, hơn 30 năm vót nan và ghép khung; thuộc lòng độ dày nan cho từng kiểu quạt múa."
+      "bio": "Chủ xưởng, hơn 30 năm vót nan và ghép khung; thuộc lòng độ dày nan cho từng kiểu quạt múa.",
+      "portrait": "workshops/xuong-quat-hoa-an/portraits/tran-van-an.jpg"
     },
     {
       "name": "Nguyễn Thị Hoa",
-      "bio": "Vợ ông An, vẽ mặt quạt và phối màu lụa cho các bộ quạt đồng diễn."
+      "bio": "Vợ ông An, vẽ mặt quạt và phối màu lụa cho các bộ quạt đồng diễn.",
+      "portrait": "workshops/xuong-quat-hoa-an/portraits/nguyen-thi-hoa.jpg"
     }
   ],
   "certificates": [],
