@@ -1460,7 +1460,13 @@
 }
 
 .vc-gate-lot.is-main {
-  max-width: 20rem;
+  max-width: 16.5rem;
+}
+
+@media (min-width: 768px) {
+  .vc-gate-lot.is-main {
+    max-width: 20rem;
+  }
 }
 
 .vc-gate-arch {
