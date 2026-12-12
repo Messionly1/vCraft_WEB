@@ -86,32 +86,6 @@
       ]
     },
     {
-      "key": "mua-xoe-dong-dien",
-      "name": "Quạt xòe đồng diễn nan đỏ viền lông hồng",
-      "category": "Quạt biểu diễn (múa)",
-      "material": "Lụa, viền lông vũ, nan tre sơn đỏ",
-      "dimensions": "Nan 33 cm, xòe tròn 180°",
-      "referencePrice": 85000,
-      "description": "Quạt múa xòe tròn cho các tiết mục đồng diễn: mặt lụa hồng sen, viền lông vũ mềm, nan tre sơn đỏ bóng. Khi cả đội mở quạt cùng lúc, sân khấu như nở một vòng hoa. Nhận làm theo bộ, đồng màu từng chiếc.",
-      "images": [
-        "workshops/xuong-quat-hoa-an/products/03-quat-xoe-dong-dien.jpg"
-      ],
-      "featured": true
-    },
-    {
-      "key": "mua-trang-vien-cam",
-      "name": "Quạt múa vải trắng chuyển cam cho tiết mục múa cổ",
-      "category": "Quạt biểu diễn (múa)",
-      "material": "Vải voan, nan tre",
-      "dimensions": "Nan 30 cm",
-      "referencePrice": 75000,
-      "description": "Mặt quạt vải voan trắng nhuộm chuyển sắc sang cam ở mép, nhẹ tay để diễn viên xoay, hất quạt mà không mỏi. Hợp các tiết mục múa cổ, múa sân đình và chụp ảnh áo dài.",
-      "images": [
-        "workshops/xuong-quat-hoa-an/products/04-quat-mua-den-mieu.jpg"
-      ],
-      "featured": true
-    },
-    {
       "key": "mua-ngu-sac",
       "name": "Quạt múa ngũ sắc cho đội đồng diễn lễ hội",
       "category": "Quạt biểu diễn (múa)",
@@ -135,7 +109,8 @@
       "images": [
         "workshops/xuong-quat-hoa-an/products/06-quat-mua-lua.jpg",
         "workshops/xuong-quat-hoa-an/products/06b-quat-mua-lua.jpg"
-      ]
+      ],
+      "featured": true
     },
     {
       "key": "son-thuy-muc-tau",

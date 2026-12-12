@@ -387,6 +387,18 @@
       "images": [
         "product/15-qcs-24.jpg"
       ]
+    },
+    {
+      "key": "mua-trang-vien-cam",
+      "name": "Quạt múa vải trắng chuyển cam cho tiết mục múa cổ",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Vải voan, nan tre",
+      "dimensions": "Nan 30 cm",
+      "referencePrice": 75000,
+      "description": "Mặt quạt vải voan trắng nhuộm chuyển sắc sang cam ở mép, nhẹ tay để xoay, hất quạt mà không mỏi. Hợp các tiết mục múa cổ, múa sân đình và đặc biệt được khách chọn làm đạo cụ chụp ảnh áo dài tại xưởng.",
+      "images": [
+        "workshops/quat-chang-son/web/products/quat-mua-trang-vien-cam.jpg"
+      ]
     }
   ],
   "batches": [
