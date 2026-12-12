@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../cn';
 import './themes.css';
+import { useDecorLive } from './useDecorLive';
 
 export type DividerKind = 'may' | 'song' | 'hoivan';
 
@@ -103,8 +104,9 @@ export function SealHeading({
 
 /** Night village scene for the footer: tiled roofs, bamboo, hanging lanterns, stars. */
 export function VillageNightScene({ children }: { children?: ReactNode }) {
+  const decor = useDecorLive<HTMLElement>();
   return (
-    <footer className="vc-th-night relative isolate overflow-hidden text-paper-light">
+    <footer ref={decor} className="vc-th-night relative isolate overflow-hidden text-paper-light">
       <svg
         viewBox="0 0 1440 260"
         preserveAspectRatio="xMidYMax slice"
