@@ -63,9 +63,29 @@ describe('cutoutMask', () => {
     expect(cut!.alpha[36 * W + 30]).toBe(255);
   });
 
-  it('leaves scenes alone: dark or busy background', () => {
-    const dark = picture(W, H, (x, y) => (inFan(x, y, 60, 66, 50) ? RED : [40, 30, 20]));
-    expect(cutoutMask(dark, W, H)).toBeNull();
+  it('cuts a fan out of a dark printed cloth too', () => {
+    const cloth = picture(W, H, (x, y) =>
+      inFan(x, y, 60, 66, 50) ? WHITE : (x + y) % 6 < 3 ? [90, 20, 25] : [30, 10, 12],
+    );
+    const cut = cutoutMask(cloth, W, H);
+    expect(cut).not.toBeNull();
+    expect(cut!.alpha[2 * W + 2]).toBe(0);
+    expect(cut!.alpha[40 * W + 60]).toBe(255);
+  });
+
+  it('ignores black video bars', () => {
+    const dark: Rgb = [20, 20, 20];
+    const data = picture(W, H + 16, (x, y) =>
+      y < 8 || y >= H + 8 ? [0, 0, 0] : inFan(x, y - 8, 60, 66, 50) ? dark : WHITE,
+    );
+    const cut = cutoutMask(data, W, H + 16);
+    expect(cut).not.toBeNull();
+    // The black fan is kept although it is as dark as the bars.
+    expect(cut!.alpha[(40 + 8) * W + 60]).toBe(255);
+    expect(cut!.alpha[2 * W + 60]).toBe(0);
+  });
+
+  it('leaves scenes alone: busy background', () => {
     const busy = picture(W, H, (x, y) => [(x * 37) % 255, (y * 53) % 255, ((x + y) * 19) % 255]);
     expect(cutoutMask(busy, W, H)).toBeNull();
   });
