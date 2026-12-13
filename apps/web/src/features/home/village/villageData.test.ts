@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cordDrop,
-  fanShape,
-  fansPerShowroom,
-  hangDrop,
-  pickTaleBatch,
-  taleSpanDays,
-  taleSteps,
-  tiltFor,
-} from './villageData';
+import { cordDrop, fanShape, fansPerShowroom, hangDrop, tiltFor } from './villageData';
 
 describe('hangDrop', () => {
   it('sags most in the middle and mirrors around it', () => {
@@ -43,33 +34,6 @@ describe('fansPerShowroom', () => {
     expect(counts.get('a')).toBe(2);
     expect(counts.get('b')).toBe(1);
     expect(counts.get('c')).toBeUndefined();
-  });
-});
-
-describe('pickTaleBatch', () => {
-  it('prefers a finished batch, else the first one, else none', () => {
-    const p = (...b: Array<[string, string]>) => ({
-      recentBatches: b.map(([code, status]) => ({ code, status })),
-    });
-    expect(pickTaleBatch([p(['A', 'IN_PRODUCTION']), p(), p(['B', 'COMPLETED'])])).toBe('B');
-    expect(pickTaleBatch([p(), p(['A', 'IN_PRODUCTION'])])).toBe('A');
-    expect(pickTaleBatch([p()])).toBeNull();
-  });
-});
-
-describe('taleSteps / taleSpanDays', () => {
-  const m = (performedDate: string, createdAt = '2026-01-01T00:00:00Z') => ({
-    performedDate,
-    createdAt,
-  });
-  it('orders oldest first and counts the rest', () => {
-    const { shown, more } = taleSteps([m('2026-11-03'), m('2026-11-01'), m('2026-11-02')], 2);
-    expect(shown.map(({ performedDate }) => performedDate)).toEqual(['2026-11-01', '2026-11-02']);
-    expect(more).toBe(1);
-  });
-  it('counts working days from first to last milestone', () => {
-    expect(taleSpanDays([m('2026-11-01'), m('2026-11-12')])).toBe(12);
-    expect(taleSpanDays([])).toBe(0);
   });
 });
 

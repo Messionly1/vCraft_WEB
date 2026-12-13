@@ -1,5 +1,5 @@
 // Pure helpers for the "Làng hôm nay" scenes of SCR-01 (FR-SHOW-11): the drying line and lane of gates,
-// the communal notice board and the closing tale of one traced batch.
+// the communal notice board (the closing wish lanterns live in wishData.ts).
 
 /**
  * Drop (px) of a peg below the cord ends, for the item at `index` of `count` spread evenly along a cord
@@ -86,38 +86,4 @@ export function fansPerShowroom(
   const counts = new Map<string, number>();
   for (const { showroom } of products) counts.set(showroom.id, (counts.get(showroom.id) ?? 0) + 1);
   return counts;
-}
-
-type BatchRef = { code: string; status: string };
-
-/**
- * The batch the closing scene tells: the first finished batch among the latest products (a whole
- * story from bamboo to the finished fan), otherwise the first batch still in production.
- */
-export function pickTaleBatch(products: Array<{ recentBatches: BatchRef[] }>): string | null {
-  const all = products.flatMap(({ recentBatches }) => recentBatches);
-  return (all.find(({ status }) => status === 'COMPLETED') ?? all[0])?.code ?? null;
-}
-
-type Dated = { performedDate: string; createdAt: string };
-
-/** Milestones oldest first, at most `max` shown; the rest is only counted. */
-export function taleSteps<T extends Dated>(
-  milestones: readonly T[],
-  max: number,
-): { shown: T[]; more: number } {
-  const sorted = [...milestones].sort(
-    (a, b) =>
-      a.performedDate.localeCompare(b.performedDate) || a.createdAt.localeCompare(b.createdAt),
-  );
-  return { shown: sorted.slice(0, max), more: Math.max(0, sorted.length - max) };
-}
-
-/** Whole days from the first to the last milestone, counting both ends ("làm trong 12 ngày"). */
-export function taleSpanDays(milestones: readonly Dated[]): number {
-  if (milestones.length === 0) return 0;
-  const days = milestones.map(({ performedDate }) =>
-    Date.parse(`${performedDate.slice(0, 10)}T00:00:00Z`),
-  );
-  return Math.round((Math.max(...days) - Math.min(...days)) / 86_400_000) + 1;
 }

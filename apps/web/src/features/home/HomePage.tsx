@@ -5,7 +5,7 @@ import { FanShowcase } from './fan3d/FanShowcase';
 import { FanHero } from './fan/FanHero';
 import { FanSteps, VillageStory } from './HomeStory';
 import { DinhBoard } from './village/DinhBoard';
-import { VillageTale } from './village/VillageTale';
+import { VillageWish } from './village/VillageWish';
 import { VillageLane } from './village/VillageLane';
 import './village/village.css';
 
@@ -39,7 +39,7 @@ export default function HomePage() {
           <DinhBoard loading={loading} news={data?.news ?? []} requests={data?.openRequests ?? []} />
         </>
       )}
-      {resource.status !== 'error' && <VillageTale loading={loading} products={data?.latestProducts ?? []} />}
+      <VillageWish />
     </>
   );
 }

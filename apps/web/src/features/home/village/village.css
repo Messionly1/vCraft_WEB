@@ -1,6 +1,6 @@
 /*
  * SCR-01 "Đêm hội làng": the three scenes after the craft steps. Dusk on the lane, the festival night at the
- * communal hall, the tale of one traced batch under the moon. Names are vc-lane-*, vc-dinh-*, vc-gate-*, vc-tale-*, vc-night-*.
+ * communal hall, wish lanterns under the moon. Names are vc-lane-*, vc-dinh-*, vc-gate-*, vc-wish-*, vc-night-*.
  * Motion is transform / opacity only, finite, and off under prefers-reduced-motion.
  */
 
@@ -177,7 +177,13 @@
   width: clamp(9rem, 16vw, 14rem);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff4c8 0%, #ffd27e 34%, #f5893e 60%, rgb(245 137 62 / 0) 71%);
+  background: radial-gradient(
+    circle,
+    #fff4c8 0%,
+    #ffd27e 34%,
+    #f5893e 60%,
+    rgb(245 137 62 / 0) 71%
+  );
   box-shadow: 0 0 140px 60px rgb(246 150 70 / 0.3);
 }
 
@@ -1082,10 +1088,42 @@
     linear-gradient(180deg, #f7ebd2, #ecdbb6);
   color: #2b2118;
   clip-path: polygon(
-    0% 2%, 4% 0%, 9% 1.5%, 15% 0.3%, 22% 1.6%, 30% 0.2%, 38% 1.4%, 46% 0%, 55% 1.5%, 63% 0.4%, 71% 1.7%,
-    79% 0.2%, 87% 1.3%, 94% 0%, 100% 1.8%, 99.4% 20%, 100% 40%, 99.3% 60%, 100% 80%, 99.5% 98%, 94% 100%,
-    86% 98.6%, 78% 100%, 70% 98.4%, 61% 100%, 52% 98.7%, 43% 100%, 34% 98.5%, 25% 100%, 16% 98.6%, 8% 100%,
-    0% 98.2%, 0.6% 80%, 0% 60%, 0.7% 40%, 0% 20%
+    0% 2%,
+    4% 0%,
+    9% 1.5%,
+    15% 0.3%,
+    22% 1.6%,
+    30% 0.2%,
+    38% 1.4%,
+    46% 0%,
+    55% 1.5%,
+    63% 0.4%,
+    71% 1.7%,
+    79% 0.2%,
+    87% 1.3%,
+    94% 0%,
+    100% 1.8%,
+    99.4% 20%,
+    100% 40%,
+    99.3% 60%,
+    100% 80%,
+    99.5% 98%,
+    94% 100%,
+    86% 98.6%,
+    78% 100%,
+    70% 98.4%,
+    61% 100%,
+    52% 98.7%,
+    43% 100%,
+    34% 98.5%,
+    25% 100%,
+    16% 98.6%,
+    8% 100%,
+    0% 98.2%,
+    0.6% 80%,
+    0% 60%,
+    0.7% 40%,
+    0% 20%
   );
 }
 
@@ -1412,12 +1450,100 @@
   pointer-events: none;
 }
 
-/* the moon rises behind the hanging QR tag */
-.vc-tale-moon {
+.vc-wish {
+  --vc-wish-ink: #5a2414;
+}
+
+.vc-wish .vc-night-brush {
+  text-wrap: balance;
+}
+
+/* lanterns already in the sky rise from behind the hills */
+.vc-wish-drifts {
   position: absolute;
-  top: clamp(14rem, 20vw, 17rem);
-  right: clamp(-4rem, 6vw, 8rem);
-  width: clamp(14rem, 28vw, 24rem);
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vc-wish-drift {
+  position: absolute;
+  bottom: 6%;
+  left: calc(5% + var(--i) * 13.5%);
+  opacity: 0;
+  animation: vc-wish-rise calc(26s + var(--i) * 2.6s) linear infinite;
+  animation-delay: calc(var(--i) * -4.7s);
+  animation-play-state: paused;
+  will-change: transform, opacity;
+}
+
+.vc-wish.is-live .vc-wish-drift {
+  animation-play-state: running;
+}
+
+@keyframes vc-wish-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.62);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  45% {
+    transform: translate3d(1.6rem, -22rem, 0) scale(0.5);
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-1.2rem, -46rem, 0) scale(0.32);
+    opacity: 0;
+  }
+}
+
+/* the sky box: the moon, this visitor's lanterns and the one in flight */
+.vc-wish-heaven {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 22rem;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .vc-wish-heaven {
+    height: 58%;
+  }
+}
+
+/* phones: the moon and the lanterns get their own strip of sky above the heading */
+@media (max-width: 1023px) {
+  .vc-wish-stage {
+    padding-top: 13rem;
+  }
+
+  .vc-wish-moon {
+    top: 6.5rem;
+    left: 74%;
+  }
+}
+
+/* the top of the scene fades from the hall above, so the moon's glow has no hard edge */
+.vc-wish-heaven::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3rem;
+  background: linear-gradient(180deg, #250c09, rgb(37 12 9 / 0));
+}
+
+.vc-wish-moon {
+  position: absolute;
+  top: 29%;
+  left: 72%;
+  z-index: -1;
+  width: clamp(7rem, 17vw, 14rem);
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -1426,336 +1552,481 @@
     radial-gradient(circle at 56% 64%, rgb(205 175 115 / 0.22) 0 9%, transparent 10%),
     radial-gradient(circle at 42% 40%, #fffdf2 0%, #f9ecc4 42%, #ecd69a 74%, #d6b46c 100%);
   box-shadow:
-    0 0 80px 20px rgb(255 240 200 / 0.2),
-    0 0 260px 90px rgb(255 230 170 / 0.09);
-  opacity: 0.85;
+    0 0 70px 16px rgb(255 240 200 / 0.2),
+    0 0 220px 70px rgb(255 230 170 / 0.08);
+  opacity: 0.9;
+  transform: translate(-50%, -50%);
 }
 
-.vc-tale .vc-night-brush {
-  text-wrap: balance;
+/* a sky lantern: paper body lit from inside, a flame at the mouth, a warm halo */
+.vc-wish-lantern {
+  position: relative;
+  display: block;
+  width: 2.4rem;
+  height: 3rem;
 }
 
-.vc-tale-empty {
-  max-width: 40rem;
-  margin: 2.5rem auto 0;
-  text-align: center;
-  color: #e9dcc0;
-  line-height: 1.7;
+.vc-wish-halo {
+  position: absolute;
+  inset: -105% -125%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 196 107 / 0.55),
+    rgb(255 150 60 / 0.16) 55%,
+    transparent
+  );
 }
 
-.vc-tale-grid {
-  display: grid;
-  gap: 2.5rem;
-  margin-top: 2.75rem;
-  align-items: start;
+.vc-wish-body {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(10% 2%, 22% 0, 78% 0, 90% 2%, 82% 100%, 18% 100%);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 21%, rgb(150 60 20 / 0.2) 21% 23%),
+    radial-gradient(ellipse 72% 62% at 50% 88%, #fff6cf 0%, #ffd27a 30%, #f28b2e 64%, #b4441a 100%);
 }
 
-@media (min-width: 900px) {
-  .vc-tale-grid {
-    grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.65fr);
-    gap: 3.5rem;
+.vc-wish-flame {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 30%;
+  height: 22%;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(#fffbe9 20%, #ffd97f 60%, transparent 72%);
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+}
+
+.vc-wish.is-live .vc-wish-halo {
+  animation: vc-wish-flicker 2.8s ease-in-out infinite alternate;
+}
+
+.vc-wish.is-live .vc-wish-flame {
+  animation: vc-wish-flame 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes vc-wish-flicker {
+  from {
+    opacity: 0.78;
+  }
+  to {
+    opacity: 1;
   }
 }
 
-/* the logbook: rice paper with a red rule, like a page torn from the batch's diary */
-.vc-tale-scroll {
-  position: relative;
-  padding: 1.5rem 1.25rem 1.25rem;
-  border-radius: 0.35rem;
-  color: #2b1d14;
-  background:
-    linear-gradient(90deg, transparent 2.6rem, rgb(178 38 30 / 0.35) 2.6rem 2.7rem, transparent 2.7rem),
-    radial-gradient(120% 90% at 20% 0%, #fbf4e2 0%, #f1e4c6 70%, #e6d3a8 100%);
+@keyframes vc-wish-flame {
+  from {
+    transform: translateX(-50%) scale(0.9, 0.82);
+  }
+  to {
+    transform: translateX(-50%) scale(1.05, 1.12);
+  }
+}
+
+/* this visitor's lanterns resting by the moon: tap to read the wish */
+.vc-wish-mine {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.vc-wish-mine .vc-wish-lantern {
+  width: 1.45rem;
+  height: 1.85rem;
+}
+
+.vc-wish.is-live .vc-wish-mine .vc-wish-lantern {
+  animation: vc-wish-bob calc(4.4s + var(--i) * 0.37s) ease-in-out infinite alternate;
+}
+
+@keyframes vc-wish-bob {
+  from {
+    transform: translate3d(0, 3px, 0) rotate(-2deg);
+  }
+  to {
+    transform: translate3d(0, -4px, 0) rotate(2deg);
+  }
+}
+
+.vc-wish-mine:focus-visible {
+  outline: 2px solid #f6cf5a;
+  outline-offset: 2px;
+}
+
+.vc-wish-note {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.4rem 0.75rem 0.45rem;
+  border-radius: 0.3rem;
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  color: var(--vc-wish-ink);
+  background: linear-gradient(180deg, #fdf5df, #f1e1bb);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.5) inset,
-    0 18px 40px -12px rgb(0 0 0 / 0.55);
+    0 0 0 1px rgb(201 154 69 / 0.6),
+    0 10px 24px -10px rgb(0 0 0 / 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 0.1rem) scale(0.95);
+  transform-origin: 50% 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+.vc-wish-mine:hover .vc-wish-note,
+.vc-wish-mine:focus-visible .vc-wish-note,
+.vc-wish-mine.is-open .vc-wish-note {
+  opacity: 1;
+  transform: translate(-50%, 0.35rem) scale(1);
+}
+
+.vc-wish-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vc-wish-flyer .vc-wish-lantern {
+  width: 2.8rem;
+  height: 3.5rem;
+}
+
+/* stage: words and form on the left, the paper fan on the right */
+.vc-wish-stage {
+  z-index: 2;
+  display: grid;
+  gap: 2.75rem;
+  align-items: center;
+  pointer-events: none;
+}
+
+.vc-wish-copy,
+.vc-wish-fanbox {
+  pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+  .vc-wish-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 3rem;
+    min-height: 44rem;
+  }
+}
+
+.vc-wish-lead {
+  max-width: 34rem;
+  margin-top: 1.1rem;
+  line-height: 1.7;
+  color: #e9dcc0;
+}
+
+.vc-wish-form {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 31rem;
+  margin-top: 1.9rem;
+}
+
+.vc-wish-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #d3ac72;
+}
+
+.vc-wish-field {
+  position: relative;
+}
+
+.vc-wish-field input {
+  width: 100%;
+  min-height: 3.4rem;
+  padding: 0.35rem 4.4rem 0.2rem 1.1rem;
+  border: 1px solid rgb(201 154 69 / 0.7);
+  border-radius: 0.75rem;
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-size: 1.55rem;
+  color: #3a1e12;
+  background: linear-gradient(180deg, #fdf6e3, #f3e4c2);
+  box-shadow: inset 0 2px 6px rgb(90 50 20 / 0.16);
+  transition: box-shadow 0.2s ease;
+}
+
+.vc-wish-field input::placeholder {
+  color: rgb(90 36 20 / 0.42);
+}
+
+.vc-wish-field input:focus {
+  outline: none;
+  box-shadow:
+    inset 0 2px 6px rgb(90 50 20 / 0.16),
+    0 0 0 3px rgb(246 207 90 / 0.6),
+    0 0 28px rgb(255 196 107 / 0.25);
+}
+
+.vc-wish-counter {
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: #8a6a4a;
+  transform: translateY(-50%);
+}
+
+.vc-wish-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.vc-wish-ideas button {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(211 172 114 / 0.45);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  color: #ecd9b4;
+  background: rgb(255 255 255 / 0.04);
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 @media (min-width: 640px) {
-  .vc-tale-scroll {
-    padding: 1.9rem 2rem 1.6rem;
+  .vc-wish-ideas button {
+    min-height: 2.25rem;
   }
 }
 
-.vc-tale-head {
-  display: flex;
-  gap: 0.9rem;
-  align-items: center;
-  padding-left: 1.75rem;
+.vc-wish-ideas button:hover:not(:disabled) {
+  border-color: #f6cf5a;
+  color: #fff4d6;
+  background: rgb(246 207 90 / 0.1);
 }
 
-.vc-tale-thumb {
-  flex: none;
-  width: 3.75rem;
-  height: 3.75rem;
-  overflow: hidden;
-  border-radius: 0.3rem;
-  box-shadow: 0 0 0 2px #fffaf0, 0 4px 10px -4px rgb(0 0 0 / 0.45);
-}
-
-.vc-tale-code {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #a6231b;
-}
-
-.vc-tale-name {
-  display: block;
-  font-family: Lora, Georgia, serif;
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.vc-tale-by {
-  display: block;
-  font-size: 0.85rem;
-  color: #6b5643;
-}
-
-.vc-tale-facts {
-  margin: 0.9rem 0 0;
-  padding-left: 1.75rem;
-  font-size: 0.85rem;
-  color: #6b5643;
-}
-
-/* the gold thread through the milestones draws itself down when the scene comes into view */
-.vc-tale-steps {
-  position: relative;
-  display: grid;
-  gap: 0.35rem;
-  margin: 1.1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.vc-tale-steps::before {
-  content: '';
-  position: absolute;
-  top: 0.9rem;
-  bottom: 0.9rem;
-  left: 3.95rem;
-  width: 2px;
-  background: linear-gradient(#c99a45, #a6231b);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 1.4s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-
-.vc-tale.is-seen .vc-tale-steps::before {
-  transform: scaleY(1);
-}
-
-.vc-tale-step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 3rem 0.9rem minmax(0, 1fr) auto;
-  gap: 0.6rem;
-  align-items: center;
-  min-height: 3.4rem;
-  padding: 0.3rem 0;
-  opacity: 0;
-  transform: translateY(0.5rem);
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
-  transition-delay: calc(var(--i, 0) * 140ms + 200ms);
-}
-
-.vc-tale.is-seen .vc-tale-step {
-  opacity: 1;
-  transform: none;
-}
-
-.vc-tale-date {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #8a5a1c;
-  text-align: right;
-}
-
-.vc-tale-dot {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  background: #fffaf0;
-  box-shadow:
-    0 0 0 2px #b5832f,
-    0 0 0 4px rgb(181 131 47 / 0.18);
-}
-
-.vc-tale-stage {
-  display: block;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.vc-tale-desc {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: #5d4a3a;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-}
-
-.vc-tale-shot {
-  width: 3.4rem;
-  height: 2.6rem;
-  overflow: hidden;
-  border-radius: 0.25rem;
-  box-shadow: 0 0 0 2px #fffaf0, 0 3px 8px -3px rgb(0 0 0 / 0.4);
-}
-
-@media (max-width: 479px) {
-  .vc-tale-step {
-    grid-template-columns: 2.6rem 0.8rem minmax(0, 1fr);
-  }
-
-  .vc-tale-steps::before {
-    left: 3.4rem;
-  }
-
-  .vc-tale-shot {
-    display: none;
-  }
-}
-
-.vc-tale-more {
-  margin: 0.6rem 0 0;
-  padding-left: 4.5rem;
-  font-size: 0.82rem;
-  font-style: italic;
-  color: #6b5643;
-}
-
-.vc-tale-wait {
-  min-height: 18rem;
-  display: grid;
-  place-items: center;
-  color: #6b5643;
-  font-style: italic;
-}
-
-/* the QR tag hangs on a red cord, swings once into rest when seen */
-.vc-tale-tagwrap {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  padding-top: 2.5rem;
-}
-
-.vc-tale-cord {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 2px;
-  height: 3.1rem;
-  background: linear-gradient(#7d1a14, #b2261e);
-  transform: translateX(-50%);
-}
-
-.vc-tale-tag {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-  width: min(100%, 17rem);
-  padding: 2rem 1.25rem 1.3rem;
-  border-radius: 0.6rem 0.6rem 0.4rem 0.4rem;
-  text-align: center;
-  color: #2b1d14;
-  background: linear-gradient(180deg, #fffaf0, #f2e6cb);
-  box-shadow:
-    0 0 0 1px rgb(201 154 69 / 0.6),
-    0 0 0 5px #fffaf0,
-    0 0 0 6px rgb(178 38 30 / 0.55),
-    0 24px 50px -14px rgb(0 0 0 / 0.6);
-  transform: rotate(-7deg);
-  transform-origin: 50% -0.5rem;
-  transition: transform 1.6s cubic-bezier(0.25, 1.6, 0.4, 1);
-}
-
-.vc-tale.is-seen .vc-tale-tag {
-  transform: rotate(0deg);
-}
-
-.vc-tale-hole {
-  position: absolute;
-  top: 0.6rem;
-  left: 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: #1c0d10;
-  box-shadow: 0 0 0 2px #c99a45;
-  transform: translateX(-50%);
-}
-
-.vc-tale-tag-kicker {
-  margin: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #a6231b;
-}
-
-.vc-tale-qr {
-  display: block;
-  width: 100%;
-  max-width: 12rem;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 0.25rem;
-  image-rendering: pixelated;
-}
-
-.vc-tale-qr.is-blank {
-  background: repeating-linear-gradient(45deg, #efe2c4 0 6px, #f7eed9 6px 12px);
-}
-
-.vc-tale-tag-code {
-  margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.vc-tale-tag-hint {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #6b5643;
-}
-
-.vc-tale-link {
+.vc-wish-send {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  margin-top: 0.2rem;
-  padding: 0 1.1rem;
+  justify-self: start;
+  gap: 0.65rem;
+  min-height: 3.15rem;
+  padding: 0 1.6rem 0 1.15rem;
   border-radius: 999px;
   font-weight: 700;
-  color: #fffaf0;
-  background: linear-gradient(180deg, #b2261e, #8a1c15);
-  box-shadow: 0 6px 16px -6px rgb(138 28 21 / 0.7);
+  color: #3a1405;
+  background: linear-gradient(180deg, #ffdc85, #f0a43a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 12px 28px -10px rgb(240 164 58 / 0.85);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
 }
 
-.vc-tale-link:hover {
-  background: linear-gradient(180deg, #c22e24, #94201a);
+.vc-wish-send:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 16px 34px -10px rgb(255 180 70 / 0.95);
 }
 
-.vc-tale-link:focus-visible {
+.vc-wish-send:focus-visible,
+.vc-wish-ideas button:focus-visible,
+.vc-wish-count button:focus-visible {
   outline: 2px solid #f6cf5a;
   outline-offset: 3px;
+}
+
+.vc-wish-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.vc-wish-lantern.is-icon {
+  width: 1.05rem;
+  height: 1.35rem;
+}
+
+.vc-wish-lantern.is-icon .vc-wish-halo {
+  display: none;
+}
+
+.vc-wish-status {
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  color: #f3d9a4;
+}
+
+.vc-wish-count {
+  font-size: 0.85rem;
+  color: #cdbb98;
+}
+
+.vc-wish-count button {
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: #f6cf5a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* the paper fan the wish is brushed on; its pleats fold into one stick on release */
+.vc-wish-fanbox {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 36rem);
+  transition:
+    transform 0.5s ease,
+    opacity 0.35s ease;
+}
+
+@media (min-width: 1024px) {
+  .vc-wish-fanbox {
+    margin-top: 9rem;
+  }
+}
+
+.vc-wish-fanbox::before {
+  content: '';
+  position: absolute;
+  inset: -12% -8% 10%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 214 150 / 0.2), transparent);
+}
+
+.vc-wish-fanbox.is-away {
+  transform: translateY(-0.4rem) scale(0.97);
+}
+
+.vc-wish-fanbox.is-gone {
+  opacity: 0;
+  transform: translateY(-1.2rem) scale(0.82);
+  transition-duration: 0.28s;
+}
+
+.vc-wish-fan {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.45));
+}
+
+.vc-wish-fan-shadow {
+  position: absolute;
+  bottom: -0.6rem;
+  left: 50%;
+  width: 46%;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
+  transform: translateX(-50%);
+}
+
+.vc-wish-pleat,
+.vc-wish-guard {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform 0.62s cubic-bezier(0.65, 0, 0.35, 1);
+  transition-delay: var(--d, 0ms);
+}
+
+.vc-wish-fan.is-folded .vc-wish-pleat,
+.vc-wish-fan.is-folded .vc-wish-guard {
+  transform: rotate(var(--to));
+}
+
+.vc-wish-rib {
+  stroke: #8a5a2b;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.vc-wish-lit {
+  fill: rgb(255 255 255 / 0.2);
+}
+
+.vc-wish-shade {
+  fill: rgb(120 80 30 / 0.13);
+}
+
+.vc-wish-band {
+  fill: none;
+  stroke: #b2261e;
+  stroke-width: 7;
+}
+
+.vc-wish-gold {
+  fill: none;
+  stroke: #c99a45;
+  stroke-width: 2;
+}
+
+.vc-wish-guard path {
+  fill: #5a3418;
+}
+
+.vc-wish-rivet {
+  fill: #d8ae5c;
+  stroke: #5a3418;
+  stroke-width: 2;
+}
+
+.vc-wish-rivet-dot {
+  fill: #5a3418;
+}
+
+.vc-wish-words {
+  transition: opacity 0.25s ease;
+}
+
+.vc-wish-fan.is-folded .vc-wish-words {
+  opacity: 0;
+}
+
+.vc-wish-ink {
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  fill: var(--vc-wish-ink);
+}
+
+.vc-wish-ink.is-hint {
+  fill: rgb(90 36 20 / 0.3);
+}
+
+.vc-wish-seal rect {
+  fill: none;
+  stroke: #b2261e;
+  stroke-width: 2;
+}
+
+.vc-wish-seal text {
+  font-family: Lora, Georgia, serif;
+  font-weight: 700;
+  fill: #b2261e;
+  text-anchor: middle;
 }
 
 /* ---------- reduced motion -------------------------------------------------------------------------- */
@@ -1770,9 +2041,15 @@
   .vc-lane-house-leaf,
   .vc-lane-house-pool,
   .vc-dinh-pinned,
-  .vc-tale-step,
-  .vc-tale-steps::before,
-  .vc-tale-tag {
+  .vc-wish-pleat,
+  .vc-wish-guard,
+  .vc-wish-words,
+  .vc-wish-fanbox,
+  .vc-wish-drift,
+  .vc-wish-mine,
+  .vc-wish-halo,
+  .vc-wish-flame,
+  .vc-wish-note {
     animation: none !important;
     transition: none !important;
   }
@@ -1785,13 +2062,7 @@
     transform: none;
   }
 
-  .vc-tale-step,
-  .vc-tale-tag {
-    opacity: 1;
-    transform: none;
-  }
-
-  .vc-tale-steps::before {
-    transform: none;
+  .vc-wish-drift {
+    display: none;
   }
 }

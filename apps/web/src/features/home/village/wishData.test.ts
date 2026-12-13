@@ -1,0 +1,69 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addWish,
+  cleanWish,
+  MAX_WISHES,
+  readWishes,
+  wishFontSize,
+  wishLines,
+  wishSpot,
+} from './wishData';
+
+describe('wish text', () => {
+  it('cleans spaces and caps the length', () => {
+    expect(cleanWish('  Bình   an \n nhé ')).toBe('Bình an nhé');
+    expect(cleanWish('a'.repeat(80))).toHaveLength(60);
+  });
+
+  it('keeps short wishes on one line and splits long ones near the middle', () => {
+    expect(wishLines('Bình an')).toEqual(['Bình an']);
+    expect(wishLines('')).toEqual([]);
+    expect(wishLines('Mong được về Chàng Sơn làm quạt cùng bà')).toEqual([
+      'Mong được về Chàng',
+      'Sơn làm quạt cùng bà',
+    ]);
+    expect(wishLines('x'.repeat(30))).toEqual(['x'.repeat(15), 'x'.repeat(15)]);
+  });
+
+  it('sizes the brush to the longest line', () => {
+    expect(wishFontSize(['Bình an'])).toBe(30);
+    expect(wishFontSize(['Mong được về Chàng', 'Sơn làm quạt cùng bà'])).toBe(20);
+  });
+});
+
+describe('wishSpot', () => {
+  it('stays inside the sky box and spreads the lanterns', () => {
+    const spots = Array.from({ length: MAX_WISHES }, (_, i) => wishSpot(i));
+    for (const { x, y } of spots) {
+      expect(x).toBeGreaterThanOrEqual(6);
+      expect(x).toBeLessThanOrEqual(94);
+      expect(y).toBeGreaterThanOrEqual(5);
+      expect(y).toBeLessThanOrEqual(48);
+    }
+    expect(new Set(spots.map(({ x, y }) => `${x}:${y}`)).size).toBe(MAX_WISHES);
+  });
+});
+
+describe('stored wishes', () => {
+  beforeEach(() => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+      removeItem: (key: string) => void data.delete(key),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('round-trips, drops the oldest past the limit and ignores junk', () => {
+    let wishes = readWishes();
+    for (let i = 0; i < MAX_WISHES + 2; i += 1) wishes = addWish(wishes, `điều ước ${i}`, 1000 + i);
+    expect(readWishes()).toHaveLength(MAX_WISHES);
+    expect(readWishes()[0]?.text).toBe('điều ước 2');
+    expect(addWish([], '   ')).toEqual([]);
+    localStorage.setItem('vc-wish-lanterns', '{"no":1}');
+    expect(readWishes()).toEqual([]);
+    localStorage.setItem('vc-wish-lanterns', '[{"id":"a","text":" hi ","at":1},{"bad":true}]');
+    expect(readWishes()).toEqual([{ id: 'a', text: 'hi', at: 1 }]);
+  });
+});
