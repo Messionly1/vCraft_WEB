@@ -21,6 +21,7 @@ import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/Milestone
 import { getBatchTrace } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
 import { ShareBar } from './trace/ShareBar';
+import { ShareCard } from './trace/ShareCard';
 import { Handscroll } from './trace/Handscroll';
 import { InkVignette } from './trace/InkVignette';
 import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
@@ -221,7 +222,11 @@ export default function BatchTracePage() {
                 </p>
               )}
               <div className="mt-4">
-                <ShareBar code={batch.code} title={`${product.name} · ${showroom.name}`} />
+                <ShareBar
+                  code={batch.code}
+                  title={`${product.name} · ${showroom.name}`}
+                  extra={<ShareCard trace={resource.data} />}
+                />
               </div>
             </div>
           </CardBody>
