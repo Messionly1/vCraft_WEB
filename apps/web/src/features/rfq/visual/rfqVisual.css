@@ -116,9 +116,10 @@
   transform-origin: bottom center;
   animation: vc-smoke 3.2s ease-in-out infinite;
 }
+/* Opacity and scale only: a filter would repaint the whole tilted notice every frame. */
 @keyframes vc-ember {
   50% {
-    filter: brightness(1.35);
+    opacity: 0.75;
     transform: scale(1.15);
   }
 }
