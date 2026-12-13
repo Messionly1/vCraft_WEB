@@ -1,9 +1,9 @@
-// "Thả đèn gửi lời chúc" (SCR-01 closing scene): pure helpers. Wishes stay on the visitor's device only
+// "Gửi lời theo gió" (SCR-01 closing scene): pure helpers. Wishes stay on the visitor's device only
 // (no API for them: the contract is frozen), at most MAX_WISHES, newest last.
 
 export const WISH_MAX_LENGTH = 60;
 export const MAX_WISHES = 12;
-const STORAGE_KEY = 'vc-wish-lanterns';
+const STORAGE_KEY = 'vc-wish-fans';
 
 export type Wish = { id: string; text: string; at: number };
 
@@ -13,32 +13,41 @@ export function cleanWish(text: string): string {
 }
 
 /**
- * Lines brushed on the fan leaf: one line up to 24 characters, otherwise two lines split at the space
- * nearest the middle (a long word is cut in half), outer line first.
+ * Lines brushed on the fan leaf: one line up to 20 characters, otherwise two lines split at a space a
+ * little past the middle, so the outer (longer) arc carries the longer half. A long word is cut.
  */
 export function wishLines(text: string): string[] {
   const clean = cleanWish(text);
-  if (clean.length <= 24) return clean ? [clean] : [];
-  const middle = clean.length / 2;
+  if (clean.length <= 20) return clean ? [clean] : [];
+  const aim = clean.length * 0.54;
   let cut = -1;
   for (let i = 0; i < clean.length; i += 1) {
-    if (clean[i] === ' ' && (cut < 0 || Math.abs(i - middle) < Math.abs(cut - middle))) cut = i;
+    if (clean[i] === ' ' && (cut < 0 || Math.abs(i - aim) < Math.abs(cut - aim))) cut = i;
   }
-  if (cut < 0) cut = Math.round(middle);
+  if (cut < 0) cut = Math.round(aim);
   return [clean.slice(0, cut).trim(), clean.slice(cut).trim()].filter(Boolean);
 }
 
-/** Brush size (SVG units) for the longest line, so short wishes are large and long ones still fit. */
-export function wishFontSize(lines: string[]): number {
-  const longest = Math.max(0, ...lines.map((line) => line.length));
-  if (longest <= 10) return 30;
-  if (longest <= 16) return 25;
-  if (longest <= 24) return 20;
-  return 17;
+/** Arc radii (SVG units) the lines sit on: one line in the middle of the leaf, two lines either side. */
+export function wishRadii(count: number): number[] {
+  return count > 1 ? [168, 132] : [150];
 }
 
 /**
- * Where the n-th lantern rests in the sky, in % of the sky box: a loose golden-angle cloud around the
+ * Brush size per line so it fills its arc without running past it: the arc spans `spanDeg` degrees at
+ * the line's radius, a brush character is about 0.5 em wide; capped so short wishes stay elegant.
+ */
+export function wishFontSizes(lines: string[], spanDeg = 112): number[] {
+  const radii = wishRadii(lines.length);
+  const cap = lines.length > 1 ? 34 : 44;
+  return lines.map((line, i) => {
+    const arc = ((radii[i] ?? 150) * spanDeg * Math.PI) / 180;
+    return Math.round(Math.min(cap, arc / (Math.max(line.length, 1) * 0.5)));
+  });
+}
+
+/**
+ * Where the n-th little fan rests in the sky, in % of the sky box: a loose golden-angle cloud around the
  * moon, kept inside the box and above the hills.
  */
 export function wishSpot(
@@ -101,7 +110,7 @@ export function saveWishes(wishes: Wish[]) {
   try {
     storage()?.setItem(STORAGE_KEY, JSON.stringify(wishes));
   } catch {
-    /* blocked or full: the lanterns still fly for this visit */
+    /* blocked or full: the fans still fly for this visit */
   }
 }
 

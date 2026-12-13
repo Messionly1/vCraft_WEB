@@ -8,142 +8,247 @@ import {
   saveWishes,
   WISH_IDEAS,
   WISH_MAX_LENGTH,
-  wishFontSize,
+  wishFontSizes,
   wishLines,
+  wishRadii,
   wishSpot,
   type Wish,
 } from './wishData';
 
-// SCR-01 closing scene (FR-SHOW-11): "Thả đèn gửi lời chúc". The visitor brushes a wish on a paper fan;
-// on release its pleats fold into one stick, the fan turns into a sky lantern and the lantern sways up
-// to rest by the moon, next to the ones this visitor sent before (tap one to read it again). Wishes stay
-// on this device only. Motion is transform / opacity; loops run only while the scene is on screen; with
-// reduced motion the lantern simply appears in the sky.
+// SCR-01 closing scene (FR-SHOW-11): "Gửi lời theo gió". The visitor brushes a wish onto a hand-painted
+// paper fan; on release the fan waves a few strokes (gusts curl up around it), then rides its own wind
+// up to rest by the moon as a little fan beside the ones this visitor sent before; tap one to read it.
+// Wishes stay on this device only. Motion is transform / opacity; loops run only while the scene is on
+// screen; with reduced motion the little fan simply appears in the sky.
 
-const PLEATS = 16;
-const SPREAD = 160; // degrees, from guard to guard
-const OUTER = 200;
-const INNER = 76;
-const FOLD_MS = 720;
-const FLIGHT_MS = 3400;
+const SPREAD = 164; // degrees, guard to guard
+const OUTER = 205;
+const INNER = 84;
+const PLEATS = 18;
+const TEXT_SPAN = 112; // degrees the wish may cover
+const WAVE_MS = 1150;
+const FLIGHT_MS = 2900;
 
-type Phase = 'idle' | 'fold' | 'fly';
+type Phase = 'idle' | 'wave' | 'fly' | 'return';
 
-function pt(deg: number, r: number): string {
+function pt(deg: number, r: number): [number, number] {
   const rad = (deg * Math.PI) / 180;
-  return `${(Math.sin(rad) * r).toFixed(1)} ${(-Math.cos(rad) * r).toFixed(1)}`;
+  return [Math.round(Math.sin(rad) * r * 10) / 10, Math.round(-Math.cos(rad) * r * 10) / 10];
 }
 
+const P = (deg: number, r: number) => pt(deg, r).join(' ');
+
 function wedge(a: number, b: number, r1: number, r2: number): string {
-  return `M${pt(a, r1)} L${pt(a, r2)} A${r2} ${r2} 0 0 1 ${pt(b, r2)} L${pt(b, r1)} A${r1} ${r1} 0 0 0 ${pt(a, r1)}Z`;
+  return `M${P(a, r1)} L${P(a, r2)} A${r2} ${r2} 0 0 1 ${P(b, r2)} L${P(b, r1)} A${r1} ${r1} 0 0 0 ${P(a, r1)}Z`;
 }
 
 function arc(a: number, b: number, r: number): string {
-  return `M${pt(a, r)} A${r} ${r} 0 0 1 ${pt(b, r)}`;
+  return `M${P(a, r)} A${r} ${r} 0 0 1 ${P(b, r)}`;
 }
 
+const HALF = SPREAD / 2;
 const STEP = SPREAD / PLEATS;
-const PLEAT_SHAPES = Array.from({ length: PLEATS }, (_, i) => {
-  const a = -SPREAD / 2 + i * STEP;
-  const b = a + STEP;
-  return { a, b, mid: (a + b) / 2, i };
-});
+const PLEAT_EDGES = Array.from({ length: PLEATS + 1 }, (_, i) => -HALF + i * STEP);
 
-function Lantern({ className }: { className?: string }) {
+/** A bamboo leaf: a slim pointed blade from `x y`, `len` long, turned `deg`. */
+function leaf(x: number, y: number, len: number, deg: number) {
   return (
-    <span className={cn('vc-wish-lantern', className)} aria-hidden="true">
-      <span className="vc-wish-halo" />
-      <span className="vc-wish-body" />
-      <span className="vc-wish-flame" />
-    </span>
+    <path
+      key={`${x}-${y}-${deg}`}
+      d={`M0 0 Q${len * 0.45} ${-len * 0.13} ${len} 0 Q${len * 0.45} ${len * 0.1} 0 0Z`}
+      transform={`translate(${x} ${y}) rotate(${deg})`}
+    />
   );
 }
 
-function PaperFan({ text, folded }: { text: string; folded: boolean }) {
+function PaintedFan({ text }: { text: string }) {
   const id = useId().replace(/:/g, '');
   const lines = wishLines(text);
-  const size = wishFontSize(lines);
-  const radii = lines.length > 1 ? [166, 134] : [150];
+  const radii = wishRadii(Math.max(lines.length, 1));
+  const sizes = wishFontSizes(lines.length ? lines : ['lời chúc của bạn…'], TEXT_SPAN);
+  const sun = pt(70, 168);
+  return (
+    <svg className="vc-wish-fan" viewBox="-232 -230 464 330" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={`${id}-paper`} cx="0" cy="0" r={OUTER} gradientUnits="userSpaceOnUse">
+          <stop offset="0.4" stopColor="#fdf6e2" />
+          <stop offset="0.8" stopColor="#f6e8c6" />
+          <stop offset="1" stopColor="#ead5a4" />
+        </radialGradient>
+        <linearGradient id={`${id}-lacquer`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#4a110b" />
+          <stop offset="0.45" stopColor="#9b2a1c" />
+          <stop offset="1" stopColor="#5a160e" />
+        </linearGradient>
+        <linearGradient id={`${id}-tassel`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c8372d" />
+          <stop offset="1" stopColor="#7d1a12" />
+        </linearGradient>
+        <radialGradient id={`${id}-gold`} cx="0.35" cy="0.35" r="0.8">
+          <stop offset="0" stopColor="#fbe7a6" />
+          <stop offset="1" stopColor="#a87a2c" />
+        </radialGradient>
+        <clipPath id={`${id}-leaf`}>
+          <path d={wedge(-HALF, HALF, INNER, OUTER)} />
+        </clipPath>
+        {radii.map((r, i) => (
+          <path key={r} id={`${id}-line${i}`} d={arc(-TEXT_SPAN / 2, TEXT_SPAN / 2, r)} />
+        ))}
+      </defs>
+
+      {/* bamboo ribs fanning out from the rivet */}
+      <g className="vc-wish-ribs">
+        {PLEAT_EDGES.map((deg) => {
+          const [x, y] = pt(deg, INNER + 4);
+          return (
+            <g key={deg}>
+              <line x1="0" y1="0" x2={x} y2={y} className="vc-wish-rib" />
+              <line x1="0" y1="0" x2={x} y2={y} className="vc-wish-rib-lit" />
+            </g>
+          );
+        })}
+      </g>
+
+      {/* the painted leaf */}
+      <g clipPath={`url(#${id}-leaf)`}>
+        <path d={wedge(-HALF, HALF, INNER, OUTER)} fill={`url(#${id}-paper)`} />
+        <circle cx={sun[0]} cy={sun[1]} r="18" className="vc-wish-sun" />
+        <g className="vc-wish-swallows">
+          <path
+            d="M-6 0 Q-3 -4 0 0 Q3 -4 6 0"
+            transform={`translate(${sun[0] - 52} ${sun[1] + 4}) scale(1.6)`}
+          />
+          <path
+            d="M-6 0 Q-3 -4 0 0 Q3 -4 6 0"
+            transform={`translate(${sun[0] - 30} ${sun[1] - 18}) scale(1.15)`}
+          />
+        </g>
+        <path
+          className="vc-wish-hill is-far"
+          d="M-232 -40 Q-200 -78 -168 -60 Q-140 -104 -100 -82 Q-66 -118 -30 -96 Q0 -112 34 -94 Q70 -124 104 -86 Q140 -108 170 -66 Q200 -84 232 -46 V20 H-232Z"
+        />
+        <path
+          className="vc-wish-hill is-near"
+          d="M-232 -14 Q-196 -52 -160 -34 Q-120 -72 -84 -48 Q-46 -88 -8 -66 Q30 -92 64 -62 Q104 -84 140 -44 Q180 -62 232 -20 V20 H-232Z"
+        />
+        <g className="vc-wish-bamboo">
+          <path d={`M${P(-70, 92)} L${P(-63, 208)}`} />
+          <path d={`M${P(-61, 90)} L${P(-56, 190)}`} className="is-thin" />
+          {[110, 140, 170].map((r) => {
+            const [x, y] = pt(-68, r);
+            return (
+              <rect
+                key={r}
+                x={x - 3.4}
+                y={y - 1}
+                width="6.8"
+                height="2"
+                rx="1"
+                transform={`rotate(-68 ${x} ${y})`}
+              />
+            );
+          })}
+        </g>
+        <g className="vc-wish-leaves">
+          {leaf(...pt(-66, 150), 30, -20)}
+          {leaf(...pt(-66, 150), 26, 18)}
+          {leaf(...pt(-64, 178), 34, -36)}
+          {leaf(...pt(-64, 178), 28, 4)}
+          {leaf(...pt(-60, 128), 24, -8)}
+        </g>
+        {PLEAT_EDGES.slice(0, -1).map((deg, i) => (
+          <path
+            key={deg}
+            d={wedge(deg, deg + STEP, INNER, OUTER)}
+            className={i % 2 ? 'vc-wish-shade' : 'vc-wish-lit'}
+          />
+        ))}
+        <path d={arc(-HALF, HALF, OUTER - 12)} className="vc-wish-band" />
+        <path d={arc(-HALF, HALF, OUTER - 4)} className="vc-wish-gold" />
+        <path d={arc(-HALF, HALF, OUTER - 19)} className="vc-wish-gold is-thin" />
+        <path d={arc(-HALF, HALF, INNER + 6)} className="vc-wish-gold" />
+      </g>
+
+      {/* the wish, brushed across the middle of the leaf */}
+      <g className="vc-wish-words">
+        {(lines.length ? lines : ['lời chúc của bạn…']).map((line, i) => (
+          <text
+            key={i}
+            className={cn('vc-wish-ink', !lines.length && 'is-hint')}
+            fontSize={sizes[i]}
+          >
+            <textPath
+              href={`#${id}-line${i}`}
+              startOffset="50%"
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {line}
+            </textPath>
+          </text>
+        ))}
+      </g>
+      <g className="vc-wish-seal" transform={`translate(${P(62, 116)}) rotate(14)`}>
+        <rect x="-14" y="-14" width="28" height="28" rx="3" />
+        <text y="-2" fontSize="9.5">
+          CHÀNG
+        </text>
+        <text y="9" fontSize="9.5">
+          SƠN
+        </text>
+      </g>
+
+      {/* lacquered guard sticks with gold tips */}
+      {[-HALF - 1.6, HALF + 1.6].map((deg) => {
+        const [x1, y1] = pt(deg, 10);
+        const [x2, y2] = pt(deg, OUTER + 8);
+        const [gx, gy] = pt(deg, OUTER + 2);
+        return (
+          <g key={deg}>
+            <line
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={`url(#${id}-lacquer)`}
+              className="vc-wish-guard"
+            />
+            <circle cx={gx} cy={gy} r="4.5" fill={`url(#${id}-gold)`} />
+          </g>
+        );
+      })}
+
+      {/* silk tassel hanging from the rivet */}
+      <g className="vc-wish-tassel">
+        <path d="M0 6 C 2 18 -2 26 0 36" className="vc-wish-cord" />
+        <circle cy="38" r="5.5" fill={`url(#${id}-tassel)`} />
+        <rect x="-4.5" y="43" width="9" height="4" rx="1" fill={`url(#${id}-gold)`} />
+        <path d="M-5 47 L-8 86 Q0 90 8 86 L5 47Z" fill={`url(#${id}-tassel)`} />
+        <path d="M-3 50 L-4 84 M0 50 L0 86 M3 50 L4 84" className="vc-wish-strands" />
+      </g>
+      <circle r="10" fill={`url(#${id}-gold)`} className="vc-wish-rivet" />
+      <circle r="3.2" className="vc-wish-rivet-dot" />
+    </svg>
+  );
+}
+
+/** The little fan a wish becomes in the sky (and the decor fans drifting up behind the hills). */
+function MiniFan({ className }: { className?: string }) {
   return (
     <svg
-      className={cn('vc-wish-fan', folded && 'is-folded')}
-      viewBox="-215 -212 430 236"
+      className={cn('vc-wish-mini', className)}
+      viewBox="-60 -58 120 72"
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient
-          id={`${id}-paper`}
-          x1="0"
-          y1="-200"
-          x2="0"
-          y2="0"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0" stopColor="#fbf1d8" />
-          <stop offset="1" stopColor="#efdcb2" />
-        </linearGradient>
-        {radii.map((r, i) => (
-          <path key={r} id={`${id}-line${i}`} d={arc(-66, 66, r)} />
-        ))}
-      </defs>
-      {PLEAT_SHAPES.map(({ a, b, mid, i }) => (
-        <g
-          key={i}
-          className="vc-wish-pleat"
-          style={{ ['--to' as string]: `${-mid}deg`, ['--d' as string]: `${Math.abs(mid) * 3}ms` }}
-        >
-          <line
-            x1="0"
-            y1="0"
-            x2={pt(a, INNER).split(' ')[0]}
-            y2={pt(a, INNER).split(' ')[1]}
-            className="vc-wish-rib"
-          />
-          <path d={wedge(a, b, INNER, OUTER)} fill={`url(#${id}-paper)`} />
-          <path d={wedge(a, b, INNER, OUTER)} className={i % 2 ? 'vc-wish-shade' : 'vc-wish-lit'} />
-          <path d={arc(a, b, OUTER - 7)} className="vc-wish-band" />
-          <path d={arc(a, b, INNER + 7)} className="vc-wish-gold" />
-        </g>
-      ))}
-      <g className="vc-wish-guard" style={{ ['--to' as string]: `${SPREAD / 2}deg` }}>
-        <path
-          d={`M${pt(-SPREAD / 2 - 1.2, 6)} L${pt(-SPREAD / 2 - 1.2, OUTER + 6)} L${pt(-SPREAD / 2 + 1.4, OUTER + 6)} L${pt(-SPREAD / 2 + 1.4, 6)}Z`}
-        />
-      </g>
-      <g className="vc-wish-guard" style={{ ['--to' as string]: `${-SPREAD / 2}deg` }}>
-        <path
-          d={`M${pt(SPREAD / 2 - 1.4, 6)} L${pt(SPREAD / 2 - 1.4, OUTER + 6)} L${pt(SPREAD / 2 + 1.2, OUTER + 6)} L${pt(SPREAD / 2 + 1.2, 6)}Z`}
-        />
-      </g>
-      <g className="vc-wish-words">
-        {lines.length ? (
-          lines.map((line, i) => (
-            <text key={i} className="vc-wish-ink" fontSize={size}>
-              <textPath href={`#${id}-line${i}`} startOffset="50%" textAnchor="middle">
-                {line}
-              </textPath>
-            </text>
-          ))
-        ) : (
-          <text className="vc-wish-ink is-hint" fontSize={24}>
-            <textPath href={`#${id}-line0`} startOffset="50%" textAnchor="middle">
-              lời chúc của bạn…
-            </textPath>
-          </text>
-        )}
-        <g className="vc-wish-seal" transform="translate(118 -58) rotate(12)">
-          <rect x="-13" y="-13" width="26" height="26" rx="3" />
-          <text y="-1" fontSize="9">
-            CHÀNG
-          </text>
-          <text y="9" fontSize="9">
-            SƠN
-          </text>
-        </g>
-      </g>
-      <circle r="7.5" className="vc-wish-rivet" />
-      <circle r="2.6" className="vc-wish-rivet-dot" />
+      <path d={wedge(-80, 80, 20, 54)} className="vc-wish-mini-leaf" />
+      <path d={arc(-80, 80, 50)} className="vc-wish-mini-band" />
+      <circle cx={pt(46, 38)[0]} cy={pt(46, 38)[1]} r="6" className="vc-wish-mini-sun" />
+      {[-80, -40, 0, 40, 80].map((deg) => {
+        const [x, y] = pt(deg, 22);
+        return <line key={deg} x1="0" y1="0" x2={x} y2={y} className="vc-wish-mini-rib" />;
+      })}
+      <circle r="3.5" className="vc-wish-mini-rivet" />
     </svg>
   );
 }
@@ -152,7 +257,6 @@ export function VillageWish() {
   const root = useRef<HTMLElement>(null);
   const heaven = useRef<HTMLDivElement>(null);
   const fanBox = useRef<HTMLDivElement>(null);
-  const flyer = useRef<HTMLSpanElement>(null);
   const timers = useRef<number[]>([]);
   const flight = useRef<Animation>();
   const [wishes, setWishes] = useState<Wish[]>([]);
@@ -161,7 +265,10 @@ export function VillageWish() {
   const [live, setLive] = useState(false);
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<string>();
+  const [fresh, setFresh] = useState<string>();
+  const [sent, setSent] = useState('');
   const clean = cleanWish(text);
+  const busy = phase === 'wave' || phase === 'fly';
 
   useEffect(() => setWishes(readWishes()), []);
   useEffect(
@@ -172,7 +279,7 @@ export function VillageWish() {
     [],
   );
 
-  // Loops (rising lanterns, bobbing, flicker) only run while the scene is on screen.
+  // Loops (drifting fans, bobbing) only run while the scene is on screen.
   useEffect(() => {
     const el = root.current;
     if (!el || typeof IntersectionObserver === 'undefined') return setLive(true);
@@ -184,62 +291,69 @@ export function VillageWish() {
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
   function land(wish: string) {
-    // The resting lantern takes over from the flyer at the same spot.
-    flight.current?.cancel();
-    flight.current = undefined;
-    setWishes((current) => addWish(current, wish));
+    const next = addWish(wishes, wish);
+    setWishes(next);
+    setFresh(next.at(-1)?.id);
     setText('');
-    setPhase('idle');
-    setStatus('Đèn đã bay lên cạnh trăng. Chạm vào một chiếc đèn để đọc lại lời chúc.');
+    setSent('');
+    setPhase('return');
+    // The big fan comes back fresh only after the little one has taken its place in the sky.
+    later(() => {
+      flight.current?.cancel();
+      flight.current = undefined;
+    }, 0);
+    later(() => setPhase('idle'), 700);
+    later(() => setFresh(undefined), 1600);
+    setStatus(
+      'Quạt đã cưỡi gió lên đậu cạnh trăng. Chạm vào một chiếc quạt nhỏ để đọc lại lời chúc.',
+    );
   }
 
   function release(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!clean || phase !== 'idle') return;
+    if (!clean || busy) return;
     const wish = clean;
+    setSent(wish);
     setStatus('');
     setOpen(undefined);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (still || typeof Element.prototype.animate !== 'function') return land(wish);
 
-    setPhase('fold');
+    setPhase('wave');
     later(() => {
       const sky = heaven.current?.getBoundingClientRect();
-      const fan = fanBox.current?.getBoundingClientRect();
-      const el = flyer.current;
-      if (!sky || !fan || !el) return land(wish);
+      const box = fanBox.current;
+      const fan = box?.getBoundingClientRect();
+      if (!sky || !box || !fan) return land(wish);
       setPhase('fly');
-      // Start where the folded fan stands; end exactly where this lantern will rest.
+      // Fly from where the fan stands to exactly where its little fan will rest.
       const spot = wishSpot(Math.min(wishes.length, 11));
-      const from = {
-        x: fan.left + fan.width / 2 - sky.left,
-        y: fan.top + fan.height * 0.42 - sky.top,
-      };
-      const to = { x: (spot.x / 100) * sky.width, y: (spot.y / 100) * sky.height };
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const at = (f: number, sway: number, s: number) =>
-        `translate(${(from.x + dx * f + sway).toFixed(1)}px, ${(from.y + dy * f).toFixed(1)}px) translate(-50%, -50%) scale(${s})`;
-      flight.current = el.animate(
+      const dx = sky.left + (spot.x / 100) * sky.width - (fan.left + fan.width / 2);
+      const dy = sky.top + (spot.y / 100) * sky.height - (fan.top + fan.height / 2);
+      const end = 64 / fan.width;
+      const at = (fx: number, fy: number, sway: number, scale: number, turn: number) =>
+        `translate(${(dx * fx + sway).toFixed(1)}px, ${(dy * fy).toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${turn}deg)`;
+      flight.current = box.animate(
         [
-          { transform: at(0, 0, 0.3), opacity: 0 },
-          { transform: at(0.02, 0, 1.08), opacity: 1, offset: 0.1 },
-          { transform: at(0.22, 26, 1), offset: 0.3 },
-          { transform: at(0.48, -22, 0.86), offset: 0.55 },
-          { transform: at(0.76, 14, 0.7), offset: 0.8 },
-          { transform: at(1, 0, 0.6), opacity: 1 },
+          { transform: at(0, 0, 0, 1, 0), opacity: 1 },
+          { transform: at(0.03, 0.12, -8, 0.94, -7), offset: 0.14 },
+          { transform: at(0.22, 0.36, 34, 0.7, 11), offset: 0.36 },
+          { transform: at(0.52, 0.64, -30, 0.44, -13), offset: 0.6 },
+          { transform: at(0.84, 0.9, 14, Math.max(end * 1.5, 0.2), 7), offset: 0.84 },
+          { transform: at(1, 1, 0, end, 0), opacity: 1, offset: 0.97 },
+          { transform: at(1, 1, 0, end, 0), opacity: 0 },
         ],
-        { duration: FLIGHT_MS, easing: 'cubic-bezier(0.42, 0.05, 0.3, 1)', fill: 'both' },
+        { duration: FLIGHT_MS, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'forwards' },
       );
       flight.current.onfinish = () => land(wish);
-    }, FOLD_MS);
+    }, WAVE_MS);
   }
 
   function clearMine() {
     saveWishes([]);
     setWishes([]);
     setOpen(undefined);
-    setStatus('Đã gỡ các chiếc đèn của bạn trên máy này.');
+    setStatus('Đã gỡ các chiếc quạt của bạn trên máy này.');
   }
 
   return (
@@ -254,7 +368,7 @@ export function VillageWish() {
       <div className="vc-wish-drifts" aria-hidden="true">
         {Array.from({ length: 7 }, (_, i) => (
           <span key={i} className="vc-wish-drift" style={{ ['--i' as string]: i }}>
-            <Lantern />
+            <MiniFan />
           </span>
         ))}
       </div>
@@ -271,26 +385,19 @@ export function VillageWish() {
             <button
               key={wish.id}
               type="button"
-              className={cn('vc-wish-mine', shown && 'is-open')}
+              className={cn('vc-wish-mine', shown && 'is-open', fresh === wish.id && 'is-fresh')}
               style={{ left: `${spot.x}%`, top: `${spot.y}%`, ['--i' as string]: index }}
               aria-label={`Lời chúc của bạn: ${wish.text}`}
               aria-expanded={shown}
               onClick={() => setOpen(shown ? undefined : wish.id)}
             >
-              <Lantern />
+              <MiniFan />
               <span className="vc-wish-note" aria-hidden="true">
                 {wish.text}
               </span>
             </button>
           );
         })}
-        <span
-          ref={flyer}
-          className={cn('vc-wish-flyer', phase === 'fly' && 'is-flying')}
-          aria-hidden="true"
-        >
-          <Lantern />
-        </span>
       </div>
 
       <div className="vc-wish-stage relative mx-auto w-full max-w-page px-4 pb-28 pt-16 sm:px-6 sm:pb-36 sm:pt-24">
@@ -298,12 +405,13 @@ export function VillageWish() {
           <BrushHeading
             id="vc-wish-title"
             kicker="Trước khi rời làng"
-            title="Thả đèn gửi lời chúc"
-            sub="viết lên lá quạt, gió đưa lên trăng"
+            title="Gửi lời theo gió"
+            sub="viết lên lá quạt, quạt vẫy gió bay lên trăng"
           >
             <p className="vc-wish-lead">
-              Mỗi chiếc quạt Chàng Sơn gói một lời gửi gắm. Viết một lời chúc lên lá quạt: quạt sẽ
-              gập lại thành đèn trời và bay lên cạnh trăng. Lời chúc chỉ lưu trên máy của bạn.
+              Mỗi chiếc quạt Chàng Sơn gói một lời gửi gắm. Viết một lời chúc lên lá quạt rồi vẫy:
+              quạt sẽ cưỡi chính làn gió ấy bay lên đậu cạnh trăng. Lời chúc chỉ lưu trên máy của
+              bạn.
             </p>
           </BrushHeading>
 
@@ -318,7 +426,7 @@ export function VillageWish() {
                 maxLength={WISH_MAX_LENGTH}
                 autoComplete="off"
                 placeholder="Viết lời chúc của bạn…"
-                disabled={phase !== 'idle'}
+                disabled={busy}
                 onChange={(event) => setText(event.target.value)}
               />
               <span className="vc-wish-counter" aria-hidden="true">
@@ -330,25 +438,26 @@ export function VillageWish() {
                 <button
                   key={idea}
                   type="button"
-                  disabled={phase !== 'idle'}
+                  disabled={busy}
+                  aria-pressed={text === idea}
                   onClick={() => setText(idea)}
                 >
                   {idea}
                 </button>
               ))}
             </div>
-            <button type="submit" className="vc-wish-send" disabled={!clean || phase !== 'idle'}>
-              <Lantern className="is-icon" />
-              {phase === 'idle' ? 'Thả đèn' : 'Đèn đang bay…'}
+            <button type="submit" className="vc-wish-send" disabled={!clean || busy}>
+              <MiniFan className="is-icon" />
+              {busy ? 'Quạt đang bay…' : 'Vẫy quạt gửi gió'}
             </button>
             <p className="vc-wish-status" role="status" aria-live="polite">
               {status}
             </p>
             {wishes.length > 0 && (
               <p className="vc-wish-count">
-                Trên trời Chàng Sơn có {wishes.length} chiếc đèn của bạn.{' '}
-                <button type="button" onClick={clearMine} disabled={phase !== 'idle'}>
-                  Gỡ đèn của tôi
+                Trên trời Chàng Sơn có {wishes.length} chiếc quạt của bạn.{' '}
+                <button type="button" onClick={clearMine} disabled={busy}>
+                  Gỡ quạt của tôi
                 </button>
               </p>
             )}
@@ -359,11 +468,19 @@ export function VillageWish() {
           ref={fanBox}
           className={cn(
             'vc-wish-fanbox',
-            phase !== 'idle' && 'is-away',
-            phase === 'fly' && 'is-gone',
+            phase === 'wave' && 'is-waving',
+            phase === 'fly' && 'is-flying',
+            phase === 'return' && 'is-return',
           )}
         >
-          <PaperFan text={phase === 'idle' ? text : clean || text} folded={phase !== 'idle'} />
+          <span className="vc-wish-gusts" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className="vc-wish-gust" style={{ ['--i' as string]: i }} />
+            ))}
+          </span>
+          <div className="vc-wish-swing">
+            <PaintedFan text={busy ? sent : text} />
+          </div>
           <span className="vc-wish-fan-shadow" aria-hidden="true" />
         </div>
       </div>

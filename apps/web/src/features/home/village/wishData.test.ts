@@ -4,7 +4,7 @@ import {
   cleanWish,
   MAX_WISHES,
   readWishes,
-  wishFontSize,
+  wishFontSizes,
   wishLines,
   wishSpot,
 } from './wishData';
@@ -15,19 +15,23 @@ describe('wish text', () => {
     expect(cleanWish('a'.repeat(80))).toHaveLength(60);
   });
 
-  it('keeps short wishes on one line and splits long ones near the middle', () => {
-    expect(wishLines('Bình an')).toEqual(['Bình an']);
+  it('keeps short wishes on one line and gives the outer arc the longer half', () => {
+    expect(wishLines('Bình an cho cả nhà')).toEqual(['Bình an cho cả nhà']);
     expect(wishLines('')).toEqual([]);
-    expect(wishLines('Mong được về Chàng Sơn làm quạt cùng bà')).toEqual([
+    expect(wishLines('Mong được về Chàng Sơn làm quạt')).toEqual([
       'Mong được về Chàng',
-      'Sơn làm quạt cùng bà',
+      'Sơn làm quạt',
     ]);
-    expect(wishLines('x'.repeat(30))).toEqual(['x'.repeat(15), 'x'.repeat(15)]);
+    expect(wishLines('x'.repeat(30))).toEqual(['x'.repeat(16), 'x'.repeat(14)]);
   });
 
-  it('sizes the brush to the longest line', () => {
-    expect(wishFontSize(['Bình an'])).toBe(30);
-    expect(wishFontSize(['Mong được về Chàng', 'Sơn làm quạt cùng bà'])).toBe(20);
+  it('sizes each line to fill its arc, capped for short wishes', () => {
+    expect(wishFontSizes(['An'])).toEqual([44]);
+    const [outer, inner] = wishFontSizes(['Mong được về Chàng Sơn', 'làm quạt cùng bà nội']);
+    expect(outer).toBeLessThanOrEqual(34);
+    expect(inner).toBeLessThan(outer!);
+    const [long] = wishFontSizes(['x'.repeat(20)]);
+    expect(long! * 20 * 0.5).toBeLessThanOrEqual((150 * 112 * Math.PI) / 180 + 1);
   });
 });
 
@@ -61,9 +65,9 @@ describe('stored wishes', () => {
     expect(readWishes()).toHaveLength(MAX_WISHES);
     expect(readWishes()[0]?.text).toBe('điều ước 2');
     expect(addWish([], '   ')).toEqual([]);
-    localStorage.setItem('vc-wish-lanterns', '{"no":1}');
+    localStorage.setItem('vc-wish-fans', '{"no":1}');
     expect(readWishes()).toEqual([]);
-    localStorage.setItem('vc-wish-lanterns', '[{"id":"a","text":" hi ","at":1},{"bad":true}]');
+    localStorage.setItem('vc-wish-fans', '[{"id":"a","text":" hi ","at":1},{"bad":true}]');
     expect(readWishes()).toEqual([{ id: 'a', text: 'hi', at: 1 }]);
   });
 });
