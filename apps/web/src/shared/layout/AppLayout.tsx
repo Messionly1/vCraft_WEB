@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
+import { markFanSweep } from '../lib/fanSweep';
 import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
@@ -12,6 +13,8 @@ import { guideKey } from './guideContent';
 import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
+import { VillageNightScene } from '../ui/themes/Ornaments';
+import { ThemeStrip } from '../ui/themes/ThemedHero';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -28,6 +31,7 @@ function MenuLink({ to, label }: { to: string; label: string }) {
       to={to}
       viewTransition
       {...prefetch}
+      onClick={markFanSweep}
       className={({ isActive }) =>
         `relative inline-flex min-h-touch items-center rounded-control px-2 ${
           isActive ? 'font-semibold text-accent' : 'hover:text-brand'
@@ -76,7 +80,7 @@ export function AppLayout() {
       <header className="vc-site-header z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
         {/* 360 px: hàng 1 logo + tài khoản, hàng 2 menu cuộn ngang trong thanh (không cuộn cả trang).
             Mọi link / nút cao ≥ 44 px (NFR-14). */}
-        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-3 px-4 py-1 sm:gap-x-6 sm:py-2">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 px-3 py-1 sm:gap-x-6 sm:px-4 sm:py-2">
           <Link
             to="/"
             viewTransition
@@ -124,22 +128,31 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
-        <RoleGuide user={user} open={guideOpen} onClose={closeGuide} replayToken={guideReplayToken} />
+        {/* Trang của xưởng: dải "bàn xưởng" chung (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
+        {location.pathname.startsWith('/xuong') && <ThemeStrip theme="xuong" />}
+        <RoleGuide
+          user={user}
+          open={guideOpen}
+          onClose={closeGuide}
+          replayToken={guideReplayToken}
+        />
         <Outlet />
       </main>
-      <footer className="border-t border-paper-edge px-4 py-6 text-center text-xs text-ink-muted">
-        vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
-        <button
-          type="button"
-          onClick={() => {
-            setGuideReplayToken((value) => value + 1);
-            setGuideOpen(true);
-          }}
-          className="ml-3 inline-flex min-h-touch items-center font-semibold text-brand-dark underline underline-offset-4 hover:text-accent"
-        >
-          Xem lại hướng dẫn
-        </button>
-      </footer>
+      <VillageNightScene>
+        <p className="mx-auto w-fit max-w-full rounded-card bg-black/45 px-4 py-1 text-center text-xs text-paper-light/85 backdrop-blur-sm sm:text-sm">
+          vCraft – Tinh hoa làng nghề, muôn phương lan tỏa · Làng quạt Chàng Sơn
+          <button
+            type="button"
+            onClick={() => {
+              setGuideReplayToken((value) => value + 1);
+              setGuideOpen(true);
+            }}
+            className="ml-3 inline-flex min-h-touch items-center font-semibold text-[#f6cf5a] underline underline-offset-4 hover:text-paper-light"
+          >
+            Xem lại hướng dẫn
+          </button>
+        </p>
+      </VillageNightScene>
       <SoundToggle />
       <NavigationProgress />
       <ScrollRestoration />

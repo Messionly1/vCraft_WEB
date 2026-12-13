@@ -78,10 +78,12 @@ export function QuickNavigation({ user }: { user: CurrentUser | null }) {
           setSelected(0);
           setOpen(true);
         }}
-        className="inline-flex min-h-touch items-center gap-1 rounded-control border border-paper-edge px-2 text-xs font-semibold text-brand-dark hover:bg-brand-50"
+        className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 rounded-control border border-paper-edge px-2 text-xs font-semibold text-brand-dark hover:bg-brand-50"
         aria-label="Điều hướng nhanh"
       >
-        <span aria-hidden="true">⌕</span>
+        <span aria-hidden="true" className="text-base leading-none">
+          ⌕
+        </span>
         <span className="hidden sm:inline">
           Đi nhanh{' '}
           <kbd className="ml-1 rounded border border-paper-edge px-1 font-sans text-[10px]">

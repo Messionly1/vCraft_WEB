@@ -16,3 +16,15 @@ Mỗi xưởng trong `workshops/` phải đồng ý trước khi đưa ảnh và
 > Chào cô/chú/anh/chị, cháu là sinh viên nhóm 7 môn Phát triển ứng dụng Web (INT3306, Trường ĐH Công nghệ, ĐHQGHN). Nhóm cháu làm đồ án "vCraft – triển lãm số làng quạt Chàng Sơn", giới thiệu các xưởng quạt của làng (không bán hàng, không thu phí). Nhóm xin phép dùng ảnh và thông tin trên website / bài báo về xưởng mình để làm dữ liệu demo, có ghi rõ nguồn. Nếu được, cô/chú cho nhóm xin thêm vị trí xưởng và giá tham khảo một vài loại quạt ạ. Cháu cảm ơn ạ!
 
 Khi xưởng **không** đồng ý: xóa thư mục `workshops/<slug>/`, chạy lại `npm run seed`.
+
+## Hỏi thêm để thay ảnh minh họa bằng ảnh thật (13/12/2026)
+
+Đợt bổ sung 13/12 đã thêm sản phẩm và lô cho bà Thuận, anh Đoàn và Hòa An bằng ảnh minh họa Wikimedia Commons (xem `CREDITS.md`). Khi liên hệ lại các xưởng, nên hỏi:
+
+| Xưởng | Câu hỏi |
+|---|---|
+| Bà Nguyễn Thị Thuận | 4–6 ảnh sản phẩm đang bán chạy (chụp nền trơn); giá sỉ quạt vải in chữ theo mốc 500 / 1.000 / 2.000 chiếc; xưởng có nhận quạt múa không; thời gian làm một đơn 1.000 chiếc |
+| Anh Dương Văn Đoàn | Ảnh tác phẩm độ phân giải cao (quạt thủy mặc, rồng phượng, sông nước); khổ quạt phổ biến và giá theo khổ; mỗi chiếc khổ lớn mất bao lâu; tên khách sạn, triển lãm được phép nhắc |
+| Cả hai | Ảnh các công đoạn tại xưởng (chẻ nan, bồi giấy, vẽ) để thay ảnh mốc dùng chung; giờ mở cửa thật; vị trí chính xác trên bản đồ |
+
+Có ảnh thật thì thay tệp cùng tên trong `workshops/<slug>/products/`, sửa dòng tương ứng trong `CREDITS.md`, chạy lại `npm run seed`.

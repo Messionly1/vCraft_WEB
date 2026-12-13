@@ -11,7 +11,7 @@
   },
   "acceptsVisitors": false,
   "story": "Xưởng nhỏ của gia đình ông An, chuyên quạt giấy vẽ tranh và quạt múa cho các đoàn văn nghệ. Nan tre được chọn từ tre bánh tẻ, ngâm và phơi kỹ trước khi vót, nên quạt giữ dáng lâu và không cong vênh. Xưởng nhận đơn sỉ theo mẫu có sẵn hoặc vẽ theo yêu cầu.",
-  "familyHistory": null,
+  "familyHistory": "Ông An học nghề từ bố là thợ vót nan cho các xưởng trong xóm. Đầu những năm 2000, hai vợ chồng ông mở xưởng riêng: ông lo phần khung nan, bà Hoa vẽ mặt quạt. Từ khi nhận làm quạt cho các đội văn nghệ quanh vùng, xưởng chuyển hẳn sang quạt múa, quạt đồng diễn. Con trai ông hiện phụ trách nhận đơn và giao hàng.",
   "hours": [
     {
       "weekday": 1,
@@ -44,7 +44,18 @@
       "closeTime": "17:00"
     }
   ],
-  "artisans": [],
+  "artisans": [
+    {
+      "name": "Trần Văn An",
+      "bio": "Chủ xưởng, hơn 30 năm vót nan và ghép khung; thuộc lòng độ dày nan cho từng kiểu quạt múa.",
+      "portrait": "workshops/xuong-quat-hoa-an/portraits/tran-van-an.jpg"
+    },
+    {
+      "name": "Nguyễn Thị Hoa",
+      "bio": "Vợ ông An, vẽ mặt quạt và phối màu lụa cho các bộ quạt đồng diễn.",
+      "portrait": "workshops/xuong-quat-hoa-an/portraits/nguyen-thi-hoa.jpg"
+    }
+  ],
   "certificates": [],
   "gallery": [
     "workshops/xuong-quat-hoa-an/gallery/01-quat-mua.jpg",
@@ -59,7 +70,7 @@
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 35000,
-      "description": "Quạt giấy gấp, mặt quạt in tranh lầu gác nét mảnh tông nâu hồng, nan tre giữ màu tự nhiên.",
+      "description": "Quạt giấy gấp, mặt quạt in tranh lầu gác nét mảnh tông nâu hồng, nan tre giữ màu tự nhiên. Giấy được bồi hai lớp nên mặt quạt phẳng, gấp mở nhiều lần không nứt nếp.",
       "images": [
         "workshops/xuong-quat-hoa-an/products/01-quat-giay-lau-gac.jpg"
       ]
@@ -67,13 +78,64 @@
     {
       "key": "vai-do-thien-mu",
       "name": "Quạt vải đỏ vẽ cảnh chùa Thiên Mụ",
-      "category": "Quạt vải / lụa",
+      "category": "Quạt biểu diễn (múa)",
       "material": "Vải, nan tre",
       "dimensions": "Cỡ lớn, dùng múa hoặc treo",
       "referencePrice": 60000,
       "description": "Quạt vải đỏ vẽ tay cảnh chùa Thiên Mụ, cầu Trường Tiền và khóm trúc, nan tre to bản, hợp làm quạt múa hoặc treo trang trí.",
       "images": [
         "workshops/xuong-quat-hoa-an/products/02-quat-vai-do-thien-mu.jpg"
+      ]
+    },
+    {
+      "key": "mua-ngu-sac",
+      "name": "Quạt múa ngũ sắc cho đội đồng diễn lễ hội",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Lụa nhuộm ngũ sắc, nan tre",
+      "dimensions": "Nan 33 cm",
+      "referencePrice": 70000,
+      "description": "Quạt múa nhuộm ngũ sắc xanh, vàng, hồng, đỏ chuyển màu, nhìn rõ từ xa nên được các đội dân vũ, đoàn rước lễ hội đặt nhiều. Nan tre bản dày, chốt đồng chịu được mở gập liên tục cả buổi diễn.",
+      "images": [
+        "workshops/xuong-quat-hoa-an/products/05-quat-mua-le-hoi.jpg",
+        "workshops/xuong-quat-hoa-an/products/05b-quat-mua-le-hoi.jpg"
+      ]
+    },
+    {
+      "key": "mua-duoi-lua",
+      "name": "Quạt múa đuôi lụa dài vàng đỏ",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Lụa, nan tre",
+      "dimensions": "Nan 30 cm, đuôi lụa 1,2 m",
+      "referencePrice": 120000,
+      "description": "Quạt múa có đuôi lụa dài chuyển vàng sang đỏ, bay thành dải khi diễn viên vung quạt. Lụa được may nối tay vào mép quạt nên không tuột khi múa mạnh; hợp các màn diễu hành, khai mạc lễ hội.",
+      "images": [
+        "workshops/xuong-quat-hoa-an/products/06-quat-mua-lua.jpg",
+        "workshops/xuong-quat-hoa-an/products/06b-quat-mua-lua.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "son-thuy-muc-tau",
+      "name": "Quạt giấy vẽ mực tàu cây cổ thụ",
+      "category": "Quạt giấy",
+      "material": "Giấy, nan tre",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 45000,
+      "description": "Bà Hoa vẽ tay bằng mực tàu cảnh cây cổ thụ và tảng đá, đậm nhạt theo lối tranh thủy mặc. Mỗi chiếc một nét, không lặp lại hoàn toàn, nan tre để mộc cho hợp với tông mực.",
+      "images": [
+        "workshops/xuong-quat-hoa-an/products/07-quat-son-thuy.jpg"
+      ]
+    },
+    {
+      "key": "nan-dan-can-dai",
+      "name": "Quạt nan tre đan lóng mốt cán dài",
+      "category": "Quạt nan tre",
+      "material": "Nan tre đan, cán tre",
+      "dimensions": "Mặt 25 × 25 cm, cán 35 cm",
+      "referencePrice": 20000,
+      "description": "Quạt nan đan kiểu lóng mốt từ những nan tre thừa sau khi vót, cán tre dài cầm chắc tay. Món quạt quê quen thuộc, dùng quạt bếp than, làm đạo cụ múa dân gian hoặc trang trí quán ăn.",
+      "images": [
+        "workshops/xuong-quat-hoa-an/products/08-quat-nan-dan.jpg"
       ]
     }
   ],
@@ -85,6 +147,122 @@
       "quantity": 500,
       "note": "Lô quạt giấy vẽ tranh cho đơn sỉ đầu mùa.",
       "milestones": []
+    },
+    {
+      "key": "ngu-sac-hoi-lang",
+      "product": "mua-ngu-sac",
+      "status": "COMPLETED",
+      "quantity": 800,
+      "note": "Lô quạt múa ngũ sắc cho các đội dân vũ dự hội làng đầu xuân.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre bánh tẻ thân thẳng, đốt dài để nan quạt múa dẻo mà không gãy.",
+          "images": [
+            "workshops/xuong-quat-hoa-an/milestones/03-chon-tre.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Chẻ khúc tre, vót nan bản dày hơn quạt cầm tay để chịu được động tác mở gập.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/02-vot-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan ba nắng trên giàn, đảo đều cho nan khô và giữ màu vàng ngà.",
+          "images": [
+            "milestone/09-qcs-10.jpg"
+          ]
+        },
+        {
+          "stage": "Khoan lỗ, xâu chốt, ghép khung",
+          "description": "Khoan lỗ, xâu chốt đồng, ghép 800 khung theo cùng một độ xòe.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/04-ghep-khung.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi lụa nhuộm ngũ sắc lên khung, miết theo từng nếp gấp.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/05-boi-vai.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "Bà Hoa tô viền và điểm hoa văn ở mép quạt bằng màu bền nước.",
+          "images": [
+            "workshops/xuong-quat-hoa-an/milestones/01-ve-tranh.jpg"
+          ]
+        },
+        {
+          "stage": "Hoàn thiện",
+          "description": "Gắn nan cái, sơn lại đầu chốt và cắt sửa mép lụa.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/07-hoan-thien.jpg"
+          ]
+        },
+        {
+          "stage": "Kiểm phẩm",
+          "description": "Mở gập thử từng chiếc 20 lần, chiếc nào lệch nan được làm lại.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/08-kiem-pham.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Đóng 80 bó, mỗi bó 10 chiếc, giao cho ban tổ chức hội làng.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "duoi-lua-khai-mac",
+      "product": "mua-duoi-lua",
+      "status": "IN_PRODUCTION",
+      "quantity": 600,
+      "note": "Lô quạt múa đuôi lụa cho màn diễu hành khai mạc lễ hội mùa hè.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre già cho nan cái, tre bánh tẻ cho nan con.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Vót nan đều tay, nan cái để dày để giữ đuôi lụa.",
+          "images": [
+            "milestone/02-qcs-8.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Sấy nan bằng lò củi vì đang mùa mưa.",
+          "images": [
+            "milestone/08-qcs-12.jpg"
+          ]
+        },
+        {
+          "stage": "Khoan lỗ, xâu chốt, ghép khung",
+          "description": "Ghép khung, thử độ xòe với dải lụa mẫu.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "Phác mẫu phối màu vàng đỏ cho đuôi lụa, chờ khách duyệt.",
+          "images": [
+            "workshops/xuong-quat-hoa-an/milestones/02-ve-tranh.jpg"
+          ]
+        }
+      ]
     }
   ]
 }

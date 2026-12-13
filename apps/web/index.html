@@ -27,6 +27,8 @@
               path = '/showrooms?page=1'; // SCR-02
             } else if (route === 'san-pham' && segment === undefined) {
               path = '/products?sort=newest&page=1'; // SCR-04
+            } else if (route === 'san-yeu-cau' && segment === undefined) {
+              path = '/quote-requests?state=OPEN&page=1'; // SCR-10
             } else if (route === 'showroom' && segment) {
               path = '/showrooms/' + encodeURIComponent(segment); // SCR-03
             } else if (route === 'lo' && segment) {

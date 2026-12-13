@@ -90,8 +90,10 @@
       "material": "Vải, nan tre",
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 25000,
-      "description": "Quạt vải đỏ in chữ, dán tay tại xưởng, đóng bó theo đơn số lượng lớn cho lễ hội và sự kiện.",
-      "images": ["workshops/quat-ba-thuan/products/vai-do.jpg"]
+      "description": "Quạt vải đỏ in chữ, dán tay tại xưởng, đóng bó theo đơn số lượng lớn cho lễ hội và sự kiện. Chữ in có thể đổi theo tên sự kiện; xưởng giao trong khoảng hai tuần với đơn dưới 2.000 chiếc.",
+      "images": [
+        "workshops/quat-ba-thuan/products/vai-do.jpg"
+      ]
     },
     {
       "key": "trai-nghiem",
@@ -100,9 +102,188 @@
       "material": "Giấy, nan tre",
       "dimensions": "Cỡ cầm tay",
       "referencePrice": 15000,
-      "description": "Quạt giấy trắng để các bé tự vẽ, tô màu trong buổi trải nghiệm làm quạt.",
-      "images": ["workshops/quat-ba-thuan/gallery/04-tre-em.jpg"]
+      "description": "Quạt giấy trắng để các bé tự vẽ, tô màu trong buổi trải nghiệm làm quạt. Kèm bút màu và hướng dẫn của bà Thuận, mỗi bé mang về một chiếc quạt do chính mình trang trí.",
+      "images": [
+        "workshops/quat-ba-thuan/gallery/04-tre-em.jpg"
+      ]
+    },
+    {
+      "key": "qua-hong-cai-be",
+      "name": "Quạt giấy vẽ quả hồng và cải bẹ làm quà Tết",
+      "category": "Quạt giấy",
+      "material": "Giấy, mực và màu đỏ cam, nan tre",
+      "dimensions": "Cỡ cầm tay lớn",
+      "referencePrice": 35000,
+      "description": "Mặt quạt vẽ quả hồng đỏ cam cạnh bó cải bẹ, ý chúc \"hồng phát\", đủ đầy cho năm mới. Quạt được nhiều công ty đặt kèm giỏ quà Tết cho khách hàng, có thể in thêm tên đơn vị ở góc quạt.",
+      "images": [
+        "workshops/quat-ba-thuan/products/qua-hong-2.jpg",
+        "workshops/quat-ba-thuan/products/qua-hong.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "truc-xanh-nhu",
+      "name": "Quạt giấy vẽ trúc xanh ánh nhũ, nan nâu",
+      "category": "Quạt nan tre",
+      "material": "Giấy nhũ vàng, màu xanh lam, nan tre nhuộm nâu",
+      "dimensions": "Cỡ cầm tay lớn",
+      "referencePrice": 40000,
+      "description": "Nền giấy nhũ vàng ánh kim, vẽ khóm trúc xanh lam, nan tre nhuộm nâu đậm. Quạt sang mà giá mềm, hợp làm quà hội nghị, quà cảm ơn đối tác.",
+      "images": [
+        "workshops/quat-ba-thuan/products/nan-tre-truc.jpg"
+      ]
+    },
+    {
+      "key": "nan-moc",
+      "name": "Quạt nan tre mộc không bồi giấy",
+      "category": "Quạt nan tre",
+      "material": "Nan tre mộc, chốt đồng",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 18000,
+      "description": "Chỉ có những nan tre vót mỏng xếp lớp, không bồi giấy: quạt mát, nhẹ, khoe được vân tre tự nhiên. Khách du lịch thích mang theo khi đi lễ hội ngoài trời.",
+      "images": [
+        "workshops/quat-ba-thuan/products/nan-tre-cam-tay.jpg"
+      ]
+    },
+    {
+      "key": "thieu-nu-nan-trang",
+      "name": "Quạt giấy vẽ thiếu nữ, nan trắng ngà",
+      "category": "Quạt giấy",
+      "material": "Giấy, màu nước, nan tre tẩy trắng",
+      "dimensions": "Cỡ cầm tay",
+      "referencePrice": 55000,
+      "description": "Giữa mặt quạt là ô tranh thiếu nữ, hai bên điểm hoa lá nhỏ; nan tre tẩy trắng ngà, trông thanh và nhẹ. Hợp chụp ảnh áo dài và làm quà cho bạn nữ.",
+      "images": [
+        "workshops/quat-ba-thuan/products/thieu-nu.jpg"
+      ]
+    },
+    {
+      "key": "mua-do-tron",
+      "name": "Quạt múa đỏ trơn cho đội văn nghệ",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Vải đỏ, nan tre sơn đen",
+      "dimensions": "Nan 33 cm",
+      "referencePrice": 45000,
+      "description": "Quạt vải đỏ trơn, nan sơn đen, là mẫu quạt múa cơ bản các đội văn nghệ phường, trường học hay đặt. Có thể thêu hoặc in tên đội lên mặt quạt khi đặt từ 50 chiếc.",
+      "images": [
+        "workshops/quat-ba-thuan/products/mua-do.jpg"
+      ]
+    },
+    {
+      "key": "muc-tau-song-nuoc",
+      "name": "Quạt giấy vẽ mực tàu cảnh sông nước",
+      "category": "Quạt giấy",
+      "material": "Giấy, mực tàu, nan tre",
+      "dimensions": "Cỡ cầm tay lớn",
+      "referencePrice": 30000,
+      "description": "Vài nét mực tàu gợi dòng sông, con thuyền và rặng núi xa; phần giấy để trống nhiều cho thoáng. Mẫu quạt mộc mạc, được khách nước ngoài chọn làm quà lưu niệm.",
+      "images": [
+        "workshops/quat-ba-thuan/products/muc-tau.jpg"
+      ]
     }
   ],
-  "batches": []
+  "batches": [
+    {
+      "key": "hoi-cho-2026",
+      "product": "vai-do",
+      "status": "COMPLETED",
+      "quantity": 1200,
+      "note": "Lô quạt vải đỏ in chữ cho gian hàng hội chợ làng nghề và quà sự kiện.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre đều cây cho nan quạt cầm tay.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Cả nhà cùng vót nan, mỗi người một công đoạn.",
+          "images": [
+            "milestone/02-qcs-8.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan trên nong ngoài sân.",
+          "images": [
+            "milestone/09-qcs-10.jpg"
+          ]
+        },
+        {
+          "stage": "Khoan lỗ, xâu chốt, ghép khung",
+          "description": "Khoan lỗ, xâu chốt, ghép khung theo mẻ 100 chiếc.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/04-ghep-khung.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi vải đỏ đã in chữ lên khung.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/05-boi-vai.jpg"
+          ]
+        },
+        {
+          "stage": "Hoàn thiện",
+          "description": "Cắt mép vải, gắn nan cái và tua.",
+          "images": [
+            "milestone/06-qcs-11.jpg"
+          ]
+        },
+        {
+          "stage": "Kiểm phẩm",
+          "description": "Kiểm tra chữ in, độ mở đều của nan.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/08-kiem-pham.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Đóng bó, giao kịp ngày khai mạc hội chợ.",
+          "images": [
+            "workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "trai-nghiem-he",
+      "product": "trai-nghiem",
+      "status": "IN_PRODUCTION",
+      "quantity": 400,
+      "note": "Lô quạt giấy trắng chuẩn bị cho các đoàn học sinh trải nghiệm mùa hè.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre cho nan quạt nhỏ, nhẹ cho tay trẻ em.",
+          "images": [
+            "milestone/03-qcs-7.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Vót nan mỏng, mài nhẵn đầu nan để các bé cầm an toàn.",
+          "images": [
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan hai nắng.",
+          "images": [
+            "milestone/08-qcs-12.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi giấy trắng, để trống mặt quạt cho các bé tự vẽ.",
+          "images": [
+            "milestone/04-qcs-3.jpg"
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -14,6 +14,7 @@ import { sampleFromCard, type Sample } from '../../../shared/lib/sampleBook';
 import { mediaName, mediaStyle, type MediaHandoff } from '../../../shared/lib/viewTransition';
 import { ImageFrame, buttonClasses, cn } from '../../../shared/ui';
 import { getProduct, productKey } from '../api';
+import { knownCutout, loadCutout, type Cutout } from './cutout';
 import { SAMPLE_MIME, SampleButton, SampleToggle } from './SampleBook';
 import { FAN_CLIP, FRAME_CLIP, LEAF, fanPolygon, leafFrame, leafTop, ribAngles } from './fanShape';
 import type { Swatch } from './swatch';
@@ -101,14 +102,93 @@ export function FanLeaf({
   mediaId?: string | false;
   variant?: 'thumb' | 'medium';
 }) {
+  const { ref, cut } = useCutout(image, priority);
+  const media = mediaStyle(mediaId && mediaName('product', mediaId));
+  if (cut && image) {
+    // One whole fan on a plain background: hang the fan itself, no leaf clip, no painted ribs.
+    const { placement: p, mask } = cut;
+    const maskUrl = `url("${mask}")`;
+    return (
+      <div
+        ref={ref}
+        className="vc-leaf is-cutout"
+        style={{ '--tie': `${(p.tie * 100 + 1).toFixed(2)}%` } as CSSProperties}
+      >
+        <div className="vc-leaf-photo" style={media}>
+          <img
+            className="vc-leaf-cut"
+            src={image.urls[variant === 'medium' ? 'large' : 'medium']}
+            alt={image.alt?.trim() || alt}
+            width={image.width}
+            height={image.height}
+            draggable={false}
+            decoding="async"
+            style={{
+              width: `${(p.width * 100).toFixed(3)}cqw`,
+              left: `${(p.left * 100).toFixed(3)}cqw`,
+              top: `${(p.top * 100).toFixed(3)}cqw`,
+              maskImage: maskUrl,
+              WebkitMaskImage: maskUrl,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="vc-leaf">
-      <div className="vc-leaf-photo" style={mediaStyle(mediaId && mediaName('product', mediaId))}>
+    <div ref={ref} className={cn('vc-leaf', cut === undefined && 'is-reading')}>
+      <div className="vc-leaf-photo" style={media}>
         <ImageFrame image={image} alt={alt} variant={variant} ratio="3/2" priority={priority} />
       </div>
       <FanRibs />
     </div>
   );
+}
+
+/**
+ * Whether the photo is one whole fan on a plain background (then it hangs cut out), read once the
+ * leaf is near the viewport. `undefined` while reading: the leaf stays hidden so a cut-out fan never
+ * flashes as a fan inside a fan.
+ */
+function useCutout(image: Schemas['ImageRef'] | null | undefined, eager?: boolean) {
+  const url = image && !image.isPrivate ? image.urls.thumb : undefined;
+  const ref = useRef<HTMLDivElement>(null);
+  const [result, setResult] = useState<{ url: string; cut: Cutout | null }>();
+  const cached = url ? knownCutout(url) : null;
+  useEffect(() => {
+    if (!url || cached !== undefined) return;
+    let live = true;
+    const read = () =>
+      void loadCutout(url, LEAF.aspect).then((cut) => live && setResult({ url, cut }));
+    const node = ref.current;
+    if (eager || !node || typeof IntersectionObserver === 'undefined') {
+      read();
+      return () => {
+        live = false;
+      };
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        read();
+      },
+      { rootMargin: '300px' },
+    );
+    observer.observe(node);
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [url, cached, eager]);
+  const cut = !url
+    ? null
+    : cached !== undefined
+      ? cached
+      : result?.url === url
+        ? result.cut
+        : undefined;
+  return { ref, cut };
 }
 
 function dragSample(event: DragEvent, sample: Sample) {

@@ -8,5 +8,10 @@ export const devRoutes: RouteObject[] = import.meta.env.DEV
         path: '/__ui',
         lazy: () => import('./UiShowcasePage').then((m) => ({ Component: m.default })),
       },
+      {
+        // Trang xem thử năm chủ đề nghệ thuật của các khu (05-ui-spec §2.4)
+        path: '/__chu-de',
+        lazy: () => import('./ThemePreviewPage').then((m) => ({ Component: m.default })),
+      },
     ]
   : [];

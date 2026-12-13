@@ -1,0 +1,644 @@
+/* Art themes for section heroes (ThemedHero.tsx) and shared ornaments (Ornaments.tsx).
+   Only transform / opacity animate; everything stops under prefers-reduced-motion. */
+
+/* ── Hero frame ───────────────────────────────────────────── */
+.vc-th-hero {
+  min-height: 26rem;
+}
+.vc-th-hero.is-compact {
+  min-height: 0;
+}
+@media (min-width: 640px) {
+  .vc-th-hero.is-compact {
+    min-height: 22rem;
+  }
+}
+.vc-th-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.vc-th-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Keeps the text readable where it overlaps the art (mostly on phones). */
+.vc-th-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--th-scrim) 0%, var(--th-scrim) 30%, transparent 70%);
+}
+@media (max-width: 639px) {
+  /* Phones: the text sits over the art, so veil it evenly. */
+  .vc-th-scrim {
+    background: linear-gradient(180deg, var(--th-scrim) 0%, var(--th-scrim) 75%, transparent 100%);
+    opacity: 0.92;
+  }
+}
+.vc-th-edge {
+  position: absolute;
+  inset: auto 0 -1px 0;
+  width: 100%;
+  height: 3.5rem;
+  z-index: 5;
+}
+
+/* ── Theme palettes ───────────────────────────────────────── */
+.vc-th-hero.is-sonmai {
+  --th-scrim: rgb(12 4 3 / 0.82);
+  --th-kicker: #e9b94f;
+  --th-tagline: #f4e2b8;
+  --th-lead: rgb(252 249 242 / 0.86);
+  --th-title-a: #b8741a;
+  --th-title-b: #f6cf5a;
+  --th-title-c: #fff3c4;
+  --th-title-shadow: rgb(60 10 6 / 0.7);
+  --th-chip-bg: rgb(252 249 242 / 0.06);
+  --th-chip-border: rgb(233 185 79 / 0.35);
+  --th-chip-text: rgb(252 249 242 / 0.92);
+  --th-chip-dot: #e9b94f;
+  --th-action-bg: linear-gradient(90deg, #d3ac72, #f3d27a, #d3ac72);
+  --th-action-text: #2b2118;
+  background: #0c0403;
+}
+.vc-th-hero.is-lua {
+  --th-scrim: rgb(239 228 203 / 0.9);
+  --th-kicker: #8c1c16;
+  --th-tagline: #3b4a45;
+  --th-lead: #3b3128;
+  --th-title-a: #1c2724;
+  --th-title-b: #3b4a45;
+  --th-title-c: #5b6d67;
+  --th-title-shadow: rgb(255 255 255 / 0.5);
+  --th-chip-bg: rgb(255 255 255 / 0.45);
+  --th-chip-border: rgb(59 74 69 / 0.3);
+  --th-chip-text: #2b2118;
+  --th-chip-dot: #b3261e;
+  --th-action-bg: linear-gradient(90deg, #24302c, #3b4a45);
+  --th-action-text: #f6efdf;
+  background: #efe4cb;
+}
+.vc-th-hero.is-hoilang {
+  --th-scrim: rgb(110 16 12 / 0.8);
+  --th-kicker: #f2b705;
+  --th-tagline: #ffe9a8;
+  --th-lead: rgb(255 248 230 / 0.9);
+  --th-title-a: #e38a00;
+  --th-title-b: #f9c80e;
+  --th-title-c: #fff4c2;
+  --th-title-shadow: rgb(70 6 4 / 0.75);
+  --th-chip-bg: rgb(36 71 122 / 0.55);
+  --th-chip-border: rgb(242 183 5 / 0.55);
+  --th-chip-text: #fff8e6;
+  --th-chip-dot: #f2b705;
+  --th-action-bg: linear-gradient(90deg, #f2b705, #ffd84d, #f2b705);
+  --th-action-text: #3a0d08;
+  background: #9e1b14;
+}
+.vc-th-hero.is-dongho {
+  --th-scrim: rgb(239 223 189 / 0.88);
+  --th-kicker: #c0392b;
+  --th-tagline: #1d1a16;
+  --th-lead: #2b2118;
+  --th-title-a: #1d1a16;
+  --th-title-b: #1d1a16;
+  --th-title-c: #3a3128;
+  --th-title-shadow: rgb(192 57 43 / 0.45);
+  --th-chip-bg: #f7ecd2;
+  --th-chip-border: #1d1a16;
+  --th-chip-text: #1d1a16;
+  --th-chip-dot: #c0392b;
+  --th-action-bg: linear-gradient(90deg, #c0392b, #c0392b);
+  --th-action-text: #fff8e6;
+  background: #efdfbd;
+}
+.vc-th-hero.is-hoadang {
+  --th-scrim: rgb(10 19 48 / 0.82);
+  --th-kicker: #ffb54a;
+  --th-tagline: #ffd9b0;
+  --th-lead: rgb(240 244 255 / 0.86);
+  --th-title-a: #f2a65a;
+  --th-title-b: #ffe3a3;
+  --th-title-c: #ffffff;
+  --th-title-shadow: rgb(5 10 30 / 0.8);
+  --th-chip-bg: rgb(255 255 255 / 0.07);
+  --th-chip-border: rgb(255 181 74 / 0.4);
+  --th-chip-text: rgb(240 244 255 / 0.92);
+  --th-chip-dot: #ffb54a;
+  --th-action-bg: linear-gradient(90deg, #ff9a3d, #ffc46b, #ff9a3d);
+  --th-action-text: #1a1206;
+  background: #0b1633;
+}
+
+.vc-th-hero.is-xuong {
+  --th-scrim: rgb(40 22 8 / 0.78);
+  --th-kicker: #f3d27a;
+  --th-tagline: #f6e2b8;
+  --th-lead: rgb(252 249 242 / 0.88);
+  --th-title-a: #d3ac72;
+  --th-title-b: #f6cf5a;
+  --th-title-c: #fff3c4;
+  --th-title-shadow: rgb(30 14 4 / 0.75);
+  --th-chip-bg: rgb(252 249 242 / 0.1);
+  --th-chip-border: rgb(243 210 122 / 0.45);
+  --th-chip-text: #fff8e6;
+  --th-chip-dot: #b3261e;
+  --th-action-bg: linear-gradient(90deg, #f3d27a, #ffe3a3, #f3d27a);
+  --th-action-text: #2b1a0a;
+  background: #8a5a2b;
+}
+
+/* ── Hero text ────────────────────────────────────────────── */
+.vc-th-kicker {
+  color: var(--th-kicker);
+}
+.vc-th-tagline {
+  color: var(--th-tagline);
+}
+.vc-th-lead {
+  color: var(--th-lead);
+}
+.vc-th-title {
+  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-weight: 400;
+  background: linear-gradient(
+    100deg,
+    var(--th-title-a) 0%,
+    var(--th-title-b) 25%,
+    var(--th-title-c) 34%,
+    var(--th-title-b) 48%,
+    var(--th-title-a) 64%,
+    var(--th-title-b) 82%,
+    var(--th-title-a) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 var(--th-title-shadow));
+}
+.vc-th-hero.is-dongho .vc-th-title {
+  /* Woodblock print: flat black ink, slight red misregistration. */
+  filter: drop-shadow(3px 2px 0 var(--th-title-shadow));
+}
+/* Written with the brush, left to right, then one gold glint. */
+.vc-th-write {
+  mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+  mask-size: 240% 100%;
+  mask-position: 0 0;
+  animation:
+    vc-th-write 1.6s cubic-bezier(0.5, 0, 0.3, 1) 0.15s both,
+    vc-th-glint 2.4s ease-in-out 1.9s 1 both;
+}
+@keyframes vc-th-write {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes vc-th-glint {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+.vc-th-in {
+  animation: vc-th-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes vc-th-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.vc-th-stamp {
+  background: #b3261e;
+  color: #fcf9f2;
+  border: 2px solid rgb(252 249 242 / 0.35);
+  box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  transform: rotate(-8deg);
+  animation: vc-th-stamp 0.7s cubic-bezier(0.5, 0, 0.75, 0.4) 1.5s both;
+}
+@keyframes vc-th-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+  }
+}
+.vc-th-chip {
+  background: var(--th-chip-bg);
+  border: 1px solid var(--th-chip-border);
+  color: var(--th-chip-text);
+  backdrop-filter: blur(4px);
+}
+.vc-th-hero.is-dongho .vc-th-chip {
+  border-width: 2px;
+  box-shadow: 3px 3px 0 #1d1a16;
+}
+.vc-th-chip-dot {
+  background: var(--th-chip-dot);
+}
+.vc-th-action {
+  background: var(--th-action-bg);
+  color: var(--th-action-text);
+}
+.vc-th-hero.is-dongho .vc-th-action {
+  border: 2px solid #1d1a16;
+  box-shadow: 4px 4px 0 #1d1a16;
+}
+
+/* ── Backdrop life ────────────────────────────────────────── */
+.vc-th-sway {
+  animation: vc-th-sway 7s ease-in-out infinite alternate;
+}
+@keyframes vc-th-sway {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.2deg);
+  }
+}
+.vc-th-mist {
+  animation: vc-th-mist 22s ease-in-out infinite alternate;
+}
+@keyframes vc-th-mist {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(80px);
+  }
+}
+.vc-th-spin {
+  animation: vc-th-spin 160s linear infinite;
+}
+@keyframes vc-th-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.vc-th-flag {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: vc-th-flag 2.6s ease-in-out infinite alternate;
+}
+@keyframes vc-th-flag {
+  from {
+    rotate: -9deg;
+  }
+  to {
+    rotate: 9deg;
+  }
+}
+.vc-th-leap {
+  animation: vc-th-leap 5s ease-in-out infinite alternate;
+}
+@keyframes vc-th-leap {
+  to {
+    translate: 0 -14px;
+  }
+}
+.vc-th-twinkle {
+  animation: vc-th-twinkle 3.6s ease-in-out infinite alternate;
+}
+@keyframes vc-th-twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.vc-th-ripple {
+  animation: vc-th-ripple 6s ease-in-out infinite alternate;
+}
+@keyframes vc-th-ripple {
+  to {
+    translate: 24px 0;
+  }
+}
+.vc-th-bob {
+  animation: vc-th-bob 4.5s ease-in-out infinite alternate;
+}
+@keyframes vc-th-bob {
+  from {
+    translate: -6px 2px;
+    rotate: -2deg;
+  }
+  to {
+    translate: 8px -4px;
+    rotate: 2deg;
+  }
+}
+.vc-th-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vc-th-flame 0.9s ease-in-out infinite alternate;
+}
+@keyframes vc-th-flame {
+  to {
+    scale: 0.8 1.15;
+  }
+}
+/* Giấy điệp: iridescent sheen of crushed scallop shell sweeping across. */
+.vc-th-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.45) 42%,
+    rgb(190 225 255 / 0.22) 48%,
+    rgb(255 220 240 / 0.2) 53%,
+    transparent 64%
+  );
+  background-size: 300% 100%;
+  mix-blend-mode: soft-light;
+  animation: vc-th-sheen 9s ease-in-out infinite;
+}
+@keyframes vc-th-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+/* Sơn mài: a slow highlight gliding over the polished lacquer. */
+.vc-th-gloss {
+  position: absolute;
+  inset: -20% -40%;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(255 230 190 / 0.07) 50%,
+    transparent 60%
+  );
+  animation: vc-th-gloss 11s ease-in-out infinite;
+}
+@keyframes vc-th-gloss {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(30%);
+  }
+}
+
+/* ── Air (motes) ──────────────────────────────────────────── */
+.vc-th-air {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.vc-th-mote {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  will-change: transform;
+  animation-name: vc-th-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes vc-th-fall {
+  from {
+    transform: translate(0, -5vh) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--drift), 34rem) rotate(540deg);
+  }
+}
+@keyframes vc-th-rise {
+  from {
+    transform: translate(0, 34rem);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--drift), -2rem);
+    opacity: 0;
+  }
+}
+.vc-th-air.is-gold .vc-th-mote {
+  animation-name: vc-th-rise;
+  background: radial-gradient(circle, #fff3c4 0, #f6cf5a 45%, rgb(246 207 90 / 0) 70%);
+}
+.vc-th-air.is-glow .vc-th-mote {
+  animation-name: vc-th-rise;
+  background: radial-gradient(circle, #ffe3a3 0, #ff9a3d 40%, rgb(255 154 61 / 0) 72%);
+}
+.vc-th-air.is-petal .vc-th-mote {
+  border-radius: 80% 0 80% 0;
+  background: #e8a0a8;
+  opacity: 0.7;
+}
+.vc-th-air.is-petal .vc-th-mote.is-h1,
+.vc-th-air.is-petal .vc-th-mote.is-h3 {
+  background: #f3c6cc;
+}
+.vc-th-air.is-confetti .vc-th-mote {
+  border-radius: 1px;
+}
+.vc-th-mote.is-h0 {
+  background-color: #f2b705;
+}
+.vc-th-mote.is-h1 {
+  background-color: #fcf9f2;
+}
+.vc-th-mote.is-h2 {
+  background-color: #24477a;
+}
+.vc-th-mote.is-h3 {
+  background-color: #2f6b3a;
+}
+.vc-th-mote.is-h4 {
+  background-color: #ffd84d;
+}
+
+/* ── Ornaments ────────────────────────────────────────────── */
+.vc-th-divider {
+  color: #c1904f;
+}
+.vc-th-divider.is-accent {
+  color: #b3261e;
+}
+.vc-th-divider.is-cham {
+  color: #24477a;
+}
+.vc-th-divider.is-ink {
+  color: #2b2118;
+}
+.vc-th-seal {
+  background: #b3261e;
+  color: #fcf9f2;
+  transform: rotate(-6deg);
+  box-shadow:
+    inset 0 0 0 2px rgb(252 249 242 / 0.35),
+    0 3px 8px -3px rgb(140 28 22 / 0.6);
+}
+.vc-th-brushline {
+  background: linear-gradient(90deg, #b3261e, #d3ac72 70%, transparent);
+  border-radius: 9999px 2px 9999px 2px;
+  transform: skewX(-20deg);
+}
+.vc-th-night {
+  background: #1a0b08;
+}
+.vc-th-lantern {
+  animation: vc-th-lantern 3.8s ease-in-out infinite alternate;
+}
+@keyframes vc-th-lantern {
+  from {
+    rotate: -3deg;
+  }
+  to {
+    rotate: 3deg;
+  }
+}
+
+/* Decor stands still while the page loads, off screen and in a hidden tab (useDecorLive).
+   Only the backdrop, the air and the footer scene: the title entrance keeps playing. */
+.vc-th-hero[data-decor='still'] :is(.vc-th-backdrop, .vc-th-air) *,
+.vc-th-hero[data-decor='still'] :is(.vc-th-sheen, .vc-th-gloss),
+.vc-th-night[data-decor='still'] svg * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-th-write,
+  .vc-th-in,
+  .vc-th-stamp,
+  .vc-th-sway,
+  .vc-th-mist,
+  .vc-th-spin,
+  .vc-th-flag,
+  .vc-th-leap,
+  .vc-th-twinkle,
+  .vc-th-ripple,
+  .vc-th-bob,
+  .vc-th-flame,
+  .vc-th-sheen,
+  .vc-th-gloss,
+  .vc-th-lantern {
+    animation: none;
+  }
+  .vc-th-write {
+    mask-image: none;
+  }
+  .vc-th-air {
+    display: none;
+  }
+}
+
+/* ── Strip: a thin band of the theme's art on detail pages ────────────── */
+.vc-th-hero.vc-th-strip {
+  min-height: 0;
+  height: 5.5rem;
+}
+@media (min-width: 640px) {
+  .vc-th-hero.vc-th-strip {
+    height: 7rem;
+  }
+}
+.vc-th-strip .vc-th-edge {
+  height: 2.25rem;
+}
+
+/* ── Time of day and festivals (SeasonLayer.tsx) ──────────── */
+.vc-th-time {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vc-th-time.is-dawn {
+  background: linear-gradient(
+    180deg,
+    rgb(255 186 205 / 0.55),
+    rgb(180 205 240 / 0.3) 70%,
+    transparent
+  );
+  mix-blend-mode: soft-light;
+}
+.vc-th-time.is-dusk {
+  background: linear-gradient(
+    180deg,
+    rgb(255 140 60 / 0.6),
+    rgb(170 50 60 / 0.35) 75%,
+    transparent
+  );
+  mix-blend-mode: soft-light;
+}
+/* Night on light paper: an indigo wash, not grey; dark themes just deepen. */
+.vc-th-time.is-night {
+  background: linear-gradient(180deg, rgb(92 112 196 / 0.3), rgb(120 120 200 / 0.1));
+  mix-blend-mode: multiply;
+}
+.vc-th-hero.is-dark .vc-th-time.is-night {
+  background: linear-gradient(180deg, rgb(12 22 64 / 0.55), rgb(12 22 64 / 0.3));
+  opacity: 0.75;
+}
+.vc-th-peach {
+  position: absolute;
+  top: -0.5rem;
+  right: -1rem;
+  width: min(42%, 26rem);
+  height: auto;
+  transform-origin: 100% 0;
+  animation: vc-th-sway 8s ease-in-out infinite alternate;
+}
+.vc-th-blossom {
+  position: absolute;
+  top: 0;
+  border-radius: 50% 50% 50% 0;
+  background: radial-gradient(circle at 35% 35%, #ffd1dc, #f59ab4 60%, #e26d93);
+  opacity: 0.85;
+  will-change: transform;
+  animation: vc-th-fall linear infinite;
+}
+.vc-th-starlamps {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 12rem;
+  pointer-events: none;
+}
+.vc-th-starlamp {
+  position: absolute;
+  top: -1rem;
+  width: 4.6rem;
+  height: auto;
+  transform-origin: 50% 0;
+  animation: vc-th-lantern 3.4s ease-in-out infinite alternate;
+}
+@media (max-width: 639px) {
+  .vc-th-peach {
+    width: 58%;
+    opacity: 0.85;
+  }
+  .vc-th-starlamp {
+    width: 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-th-peach,
+  .vc-th-starlamp {
+    animation: none;
+  }
+}

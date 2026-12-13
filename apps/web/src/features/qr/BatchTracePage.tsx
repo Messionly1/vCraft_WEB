@@ -21,6 +21,9 @@ import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/Milestone
 import { getBatchTrace } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
 import { ShareBar } from './trace/ShareBar';
+import { Handscroll } from './trace/Handscroll';
+import { InkVignette } from './trace/InkVignette';
+import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
 import { dateRangeLabel, tracePhotos, traceSummary } from './trace/summary';
 
 type Milestone = Parameters<typeof traceSummary>[0][number];
@@ -64,29 +67,32 @@ export default function BatchTracePage() {
   );
   if (resource.status === 'loading') {
     return (
-      <section
-        className={`${pageWidth} grid gap-6`}
-        role="status"
-        aria-label="Đang tải trang truy xuất"
-      >
-        <h1 className="sr-only">Truy xuất lô sản xuất</h1>
-        <Card>
-          <Skeleton className="aspect-video rounded-none" />
-          <CardBody>
-            <SkeletonText lines={4} />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className={productColumns}>
-            <Skeleton className="aspect-[4/3]" />
-            <SkeletonText lines={5} />
-          </CardBody>
-        </Card>
-        <div className="grid gap-4">
-          <Skeleton className="h-8 w-44" />
-          <MilestoneTimelineSkeleton />
-        </div>
-      </section>
+      <>
+        <ThemeStrip theme="lua" />
+        <section
+          className={`${pageWidth} grid gap-6`}
+          role="status"
+          aria-label="Đang tải trang truy xuất"
+        >
+          <h1 className="sr-only">Truy xuất lô sản xuất</h1>
+          <Card>
+            <Skeleton className="aspect-video rounded-none" />
+            <CardBody>
+              <SkeletonText lines={4} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardBody className={productColumns}>
+              <Skeleton className="aspect-[4/3]" />
+              <SkeletonText lines={5} />
+            </CardBody>
+          </Card>
+          <div className="grid gap-4">
+            <Skeleton className="h-8 w-44" />
+            <MilestoneTimelineSkeleton />
+          </div>
+        </section>
+      </>
     );
   }
   if (resource.status === 'error') {
@@ -127,161 +133,174 @@ export default function BatchTracePage() {
       ? `/ban-do?${new URLSearchParams({ lat: String(showroom.latitude), lng: String(showroom.longitude), ...(showroom.id ? { showroomId: showroom.id } : {}) })}`
       : undefined;
   return (
-    <article className={`${pageWidth} grid gap-6`}>
-      <header className="overflow-hidden rounded-card border border-paper-edge bg-paper-light">
-        <ImageFrame
-          image={showroom.coverImage}
-          alt={showroom.name}
-          priority
-          variant="large"
-          ratio="16/9"
-          sizes="(min-width: 768px) 718px, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"
-        />
-        <div className="grid gap-3 p-4 sm:p-6">
-          <p className="text-sm font-medium text-brand">Truy xuất nguồn gốc</p>
-          <h1 className="break-words font-display text-3xl font-semibold">{showroom.name}</h1>
-          {showroom.isSuspended && (
-            <div>
-              <StatusBadge label="Hộ đang tạm ngừng hoạt động" tone="warning" />
-            </div>
-          )}
-          {showroom.storyExcerpt && (
-            <p className="whitespace-pre-wrap break-words text-ink-muted">
-              {/* API cắt đúng 300 ký tự (maxLength của storyExcerpt): thêm "…" để không trông như lỗi. */}
-              {Array.from(showroom.storyExcerpt).length >= 300
-                ? `${showroom.storyExcerpt.trimEnd()}…`
-                : showroom.storyExcerpt}
-            </p>
-          )}
-          {showroom.certificates.length > 0 && (
-            <section aria-label="Chứng nhận của xưởng">
-              <h2 className="font-semibold">Chứng nhận</h2>
-              <ul className="mt-1 grid list-disc gap-1 pl-5 text-sm text-ink-muted">
-                {showroom.certificates.map((item, index) => (
-                  <li key={index} className="break-words">
-                    {[item.name, item.issuer, item.issuedYear].filter(Boolean).join(' · ')}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      </header>
-      <Card>
-        <CardBody className={productColumns}>
+    <>
+      <ThemeStrip theme="lua" />
+      <article className={`${pageWidth} grid gap-6`}>
+        <header className="overflow-hidden rounded-card border border-paper-edge bg-paper-light">
           <ImageFrame
-            image={product.thumbnail}
-            alt={product.name}
-            variant="thumb"
-            ratio="4/3"
-            fit="contain"
+            image={showroom.coverImage}
+            alt={showroom.name}
+            priority
+            variant="large"
+            ratio="16/9"
+            sizes="(min-width: 768px) 718px, (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"
           />
-          <div className="min-w-0">
-            <h2 className="break-words text-xl font-semibold">
-              {productPath ? (
-                <Link
-                  to={productPath}
-                  className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline underline-offset-4 [overflow-wrap:anywhere]"
-                >
-                  <span className="min-w-0">{product.name}</span>
-                </Link>
-              ) : (
-                product.name
-              )}
-            </h2>
-            <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
-              <dt>Mã lô</dt>
-              <dd className="break-words font-mono">{batch.code}</dd>
-              <dt>Số lượng</dt>
-              <dd>{formatThousands(batch.quantity)} chiếc</dd>
-              <dt>Ngày bắt đầu</dt>
-              <dd>{formatCalendarDate(batch.startDate)}</dd>
-              <dt>Trạng thái</dt>
-              <dd>
-                <StatusBadge kind="batch" status={batch.status} />
-              </dd>
-              {batch.completedDate && (
-                <>
-                  <dt>Ngày hoàn thành</dt>
-                  <dd>{formatCalendarDate(batch.completedDate)}</dd>
-                </>
-              )}
-            </dl>
-            {batch.note && (
-              <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink-muted">
-                {batch.note}
+          <div className="grid gap-3 p-4 sm:p-6">
+            <p className="text-sm font-medium text-brand">Truy xuất nguồn gốc</p>
+            <h1 className="break-words font-display text-3xl font-semibold">{showroom.name}</h1>
+            {showroom.isSuspended && (
+              <div>
+                <StatusBadge label="Hộ đang tạm ngừng hoạt động" tone="warning" />
+              </div>
+            )}
+            {showroom.storyExcerpt && (
+              <p className="whitespace-pre-wrap break-words text-ink-muted">
+                {/* API cắt đúng 300 ký tự (maxLength của storyExcerpt): thêm "…" để không trông như lỗi. */}
+                {Array.from(showroom.storyExcerpt).length >= 300
+                  ? `${showroom.storyExcerpt.trimEnd()}…`
+                  : showroom.storyExcerpt}
               </p>
             )}
-            <div className="mt-4">
-              <ShareBar code={batch.code} title={`${product.name} · ${showroom.name}`} />
-            </div>
+            {showroom.certificates.length > 0 && (
+              <section aria-label="Chứng nhận của xưởng">
+                <h2 className="font-semibold">Chứng nhận</h2>
+                <ul className="mt-1 grid list-disc gap-1 pl-5 text-sm text-ink-muted">
+                  {showroom.certificates.map((item, index) => (
+                    <li key={index} className="break-words">
+                      {[item.name, item.issuer, item.issuedYear].filter(Boolean).join(' · ')}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
-        </CardBody>
-      </Card>
-      <section aria-labelledby="trace-timeline">
-        <h2 id="trace-timeline" className="mb-4 font-display text-2xl font-semibold">
-          Nhật ký sản xuất
-        </h2>
-        {milestones.length ? (
-          <>
-            <SummaryStrip milestones={milestones} />
-            {/* Hộ chiếu chiếc quạt: quạt 3D dựng dần theo các mốc đã đọc; desktop đặt cạnh nhật ký. */}
-            <div className="lg:-mx-32 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-              <TracePassport
-                milestones={milestones}
-                completed={batch.status === 'COMPLETED'}
-                progress={progress}
-                workshop={showroom.name}
-              />
-              <MilestoneTimeline
-                milestones={milestones}
-                itemRef={(index, element) => {
-                  items.current[index] = element;
-                }}
-                activeIndex={activeIndex}
-                reveal
-                onOpenPhoto={(milestoneIndex, imageIndex) =>
-                  setPhotoIndex((photos?.starts[milestoneIndex] ?? 0) + imageIndex)
-                }
-              />
-              {photos && (
-                <Lightbox
-                  items={photos.items}
-                  index={photoIndex}
-                  onIndexChange={setPhotoIndex}
-                  label={`Ảnh nhật ký sản xuất lô ${batch.code}`}
-                />
+        </header>
+        <Card>
+          <CardBody className={productColumns}>
+            <ImageFrame
+              image={product.thumbnail}
+              alt={product.name}
+              variant="thumb"
+              ratio="4/3"
+              fit="contain"
+            />
+            <div className="min-w-0">
+              <h2 className="break-words text-xl font-semibold">
+                {productPath ? (
+                  <Link
+                    to={productPath}
+                    className="inline-flex min-h-touch min-w-0 max-w-full items-center text-brand underline underline-offset-4 [overflow-wrap:anywhere]"
+                  >
+                    <span className="min-w-0">{product.name}</span>
+                  </Link>
+                ) : (
+                  product.name
+                )}
+              </h2>
+              <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
+                <dt>Mã lô</dt>
+                <dd className="break-words font-mono">{batch.code}</dd>
+                <dt>Số lượng</dt>
+                <dd>{formatThousands(batch.quantity)} chiếc</dd>
+                <dt>Ngày bắt đầu</dt>
+                <dd>{formatCalendarDate(batch.startDate)}</dd>
+                <dt>Trạng thái</dt>
+                <dd>
+                  <StatusBadge kind="batch" status={batch.status} />
+                </dd>
+                {batch.completedDate && (
+                  <>
+                    <dt>Ngày hoàn thành</dt>
+                    <dd>{formatCalendarDate(batch.completedDate)}</dd>
+                  </>
+                )}
+              </dl>
+              {batch.note && (
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink-muted">
+                  {batch.note}
+                </p>
               )}
+              <div className="mt-4">
+                <ShareBar code={batch.code} title={`${product.name} · ${showroom.name}`} />
+              </div>
             </div>
-            <div className="mt-6">
-              <TraceSeal
-                batchCode={batch.code}
-                milestones={milestones}
-                completed={batch.status === 'COMPLETED'}
-                completedDate={batch.completedDate}
-                workshop={showroom.name}
-              />
-            </div>
-          </>
-        ) : (
-          <EmptyState title="Lô đang được chuẩn bị" />
+          </CardBody>
+        </Card>
+        <section aria-labelledby="trace-timeline">
+          <div className="mb-5">
+            <Handscroll>
+              <h2 id="trace-timeline" className="font-display text-2xl font-semibold">
+                Nhật ký sản xuất
+              </h2>
+              <p className="mt-0.5 text-sm text-ink-muted">
+                Từ cây tre đến chiếc quạt trong tay bạn
+              </p>
+            </Handscroll>
+          </div>
+          {milestones.length ? (
+            <>
+              <SummaryStrip milestones={milestones} />
+              {/* Hộ chiếu chiếc quạt: quạt 3D dựng dần theo các mốc đã đọc; desktop đặt cạnh nhật ký. */}
+              <div className="lg:-mx-32 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+                <TracePassport
+                  milestones={milestones}
+                  completed={batch.status === 'COMPLETED'}
+                  progress={progress}
+                  workshop={showroom.name}
+                />
+                <MilestoneTimeline
+                  milestones={milestones}
+                  itemRef={(index, element) => {
+                    items.current[index] = element;
+                  }}
+                  activeIndex={activeIndex}
+                  reveal
+                  decorate={(milestone) => (
+                    <InkVignette stageName={milestone.stageName} className="vc-qrink" />
+                  )}
+                  onOpenPhoto={(milestoneIndex, imageIndex) =>
+                    setPhotoIndex((photos?.starts[milestoneIndex] ?? 0) + imageIndex)
+                  }
+                />
+                {photos && (
+                  <Lightbox
+                    items={photos.items}
+                    index={photoIndex}
+                    onIndexChange={setPhotoIndex}
+                    label={`Ảnh nhật ký sản xuất lô ${batch.code}`}
+                  />
+                )}
+              </div>
+              <div className="mt-6">
+                <TraceSeal
+                  batchCode={batch.code}
+                  milestones={milestones}
+                  completed={batch.status === 'COMPLETED'}
+                  completedDate={batch.completedDate}
+                  workshop={showroom.name}
+                />
+              </div>
+            </>
+          ) : (
+            <EmptyState title="Lô đang được chuẩn bị" />
+          )}
+        </section>
+        {(showroomPath || productsPath || mapPath) && (
+          <nav aria-label="Khám phá xưởng" className="grid gap-2 sm:flex sm:flex-wrap">
+            {showroomPath && <ButtonLink to={showroomPath}>Xem showroom</ButtonLink>}
+            {productsPath && (
+              <ButtonLink to={productsPath} variant="secondary">
+                Sản phẩm khác của hộ
+              </ButtonLink>
+            )}
+            {mapPath && (
+              <ButtonLink to={mapPath} variant="secondary">
+                Vị trí trên bản đồ
+              </ButtonLink>
+            )}
+          </nav>
         )}
-      </section>
-      {(showroomPath || productsPath || mapPath) && (
-        <nav aria-label="Khám phá xưởng" className="grid gap-2 sm:flex sm:flex-wrap">
-          {showroomPath && <ButtonLink to={showroomPath}>Xem showroom</ButtonLink>}
-          {productsPath && (
-            <ButtonLink to={productsPath} variant="secondary">
-              Sản phẩm khác của hộ
-            </ButtonLink>
-          )}
-          {mapPath && (
-            <ButtonLink to={mapPath} variant="secondary">
-              Vị trí trên bản đồ
-            </ButtonLink>
-          )}
-        </nav>
-      )}
-    </article>
+      </article>
+    </>
   );
 }

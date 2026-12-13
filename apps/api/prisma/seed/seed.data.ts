@@ -9,6 +9,7 @@ import { CATEGORIES, STAGES } from './prod.seed';
 import {
   ASSET_DIR,
   DEMO_CERTIFICATE_IMAGES,
+  K2_WORKSHOP,
   loadWorkshops,
   RETIRED_WORKSHOPS,
 } from './seed.workshops';
@@ -447,6 +448,12 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
   const showrooms: Showroom[] = [];
   const products: Catalog['products'] = [];
   const batches: Catalog['batches'] = [];
+  const batchSpecs: Array<{
+    workshop: (typeof workshops)[number];
+    showroomId: string;
+    productIds: Map<string, string>;
+    batch: (typeof workshops)[number]['batches'][number];
+  }> = [];
   for (const [index, workshop] of workshops.entries()) {
     // Số giả cố định theo slug, không theo thứ tự, để thêm xưởng mới không làm trùng dữ liệu cũ.
     const number = parseInt(fixtureId(`workshop:${workshop.slug}`).slice(0, 8), 16) % 100_000;
@@ -533,28 +540,37 @@ export function buildWorkshops(asOf: Date, village: Village, workshops = loadWor
       });
     }
 
-    for (const batch of workshop.batches) {
-      const id = fixtureId(`batch:workshop:${workshop.slug}:${batch.key}`);
-      const startDate = atDay(asOf, -60 + batches.length * 6);
-      batches.push({
-        id,
-        productId: productIds.get(batch.product)!,
-        showroomId,
-        status: batch.status,
-        startDate,
-        completedDate:
-          batch.status === 'COMPLETED' ? atDay(startDate, batch.milestones.length) : null,
-        quantity: batch.quantity,
-        note: batch.note,
-        milestones: batch.milestones.map((milestone, position) => ({
-          id: fixtureId(`milestone:${id}:${position}`),
-          stageName: milestone.stage,
-          performedDate: atDay(startDate, position),
-          description: milestone.description,
-          imageIds: milestone.images.map(workshopImageId),
-        })),
-      });
-    }
+    for (const batch of workshop.batches)
+      batchSpecs.push({ workshop, showroomId, productIds, batch });
+  }
+
+  // K2 luôn là lô đầu tiên (URL truy xuất in ra khi seed, QR đã in cho demo), dù xưởng xếp theo slug.
+  const isK2 = ({ workshop, batch }: (typeof batchSpecs)[number]) =>
+    workshop.slug === K2_WORKSHOP.slug && batch.key === K2_WORKSHOP.batch;
+  batchSpecs.sort((a, b) => Number(isK2(b)) - Number(isK2(a)));
+  // Cách nhau 6 ngày, lô cuối bắt đầu trước asOf đủ lâu để mọi mốc (tối đa 9) đã diễn ra.
+  const firstStart = -Math.max(60, batchSpecs.length * 6 + 10);
+  for (const { workshop, showroomId, productIds, batch } of batchSpecs) {
+    const id = fixtureId(`batch:workshop:${workshop.slug}:${batch.key}`);
+    const startDate = atDay(asOf, firstStart + batches.length * 6);
+    batches.push({
+      id,
+      productId: productIds.get(batch.product)!,
+      showroomId,
+      status: batch.status,
+      startDate,
+      completedDate:
+        batch.status === 'COMPLETED' ? atDay(startDate, batch.milestones.length) : null,
+      quantity: batch.quantity,
+      note: batch.note,
+      milestones: batch.milestones.map((milestone, position) => ({
+        id: fixtureId(`milestone:${id}:${position}`),
+        stageName: milestone.stage,
+        performedDate: atDay(startDate, position),
+        description: milestone.description,
+        imageIds: milestone.images.map(workshopImageId),
+      })),
+    });
   }
   return { showrooms, products, batches };
 }

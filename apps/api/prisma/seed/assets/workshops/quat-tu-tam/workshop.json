@@ -411,6 +411,18 @@
       "images": [
         "workshops/quat-tu-tam/products/fpt/01.jpg"
       ]
+    },
+    {
+      "key": "mua-xoe-dong-dien",
+      "name": "Quạt xòe đồng diễn nan đỏ viền lông hồng",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Lụa, viền lông vũ, nan tre sơn đỏ",
+      "dimensions": "Nan 33 cm, xòe tròn 180°",
+      "referencePrice": 85000,
+      "description": "Quạt múa xòe tròn cho các tiết mục đồng diễn và sự kiện: mặt lụa hồng sen, viền lông vũ mềm, nan tre sơn đỏ bóng. Khi cả đội mở quạt cùng lúc, sân khấu như nở một vòng hoa. Xưởng nhận làm theo bộ đồng màu và in thêm logo ban tổ chức ở nan cái.",
+      "images": [
+        "workshops/quat-tu-tam/products/mua-xoe/01.jpg"
+      ]
     }
   ],
   "batches": [
