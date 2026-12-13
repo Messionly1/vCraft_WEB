@@ -9,6 +9,7 @@ import { cn } from '../ui/cn';
 import { errorMessage } from '../ui/ErrorBanner';
 import {
   accountForKey,
+  isTypingTarget,
   usableAccounts,
   type DemoAccount,
   type DemoPasswords,
@@ -78,6 +79,7 @@ export default function DemoSwitcher({ passwords }: { passwords: DemoPasswords }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target)) return;
       const account = accountForKey(event, accounts);
       if (!account) return;
       event.preventDefault();

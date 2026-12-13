@@ -17,6 +17,9 @@ describe('inputAssist', () => {
     expect(vndInWords(1_234_567)).toBe('khoảng 1,2 triệu đồng');
     expect(vndInWords(2_000_000_000)).toBe('2 tỷ đồng');
     expect(vndInWords(900)).toBe('900 đồng');
+    expect(vndInWords(999_950)).toBe('khoảng 1 triệu đồng');
+    expect(vndInWords(999_960_000)).toBe('khoảng 1 tỷ đồng');
+    expect(vndInWords(999_999)).toBe('khoảng 1 triệu đồng');
     expect(vndInWords(0)).toBe('');
   });
 

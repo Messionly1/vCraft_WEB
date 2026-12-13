@@ -9,7 +9,14 @@ export function vndInWords(amount: number): string {
     [1e6, 'triệu'],
     [1e3, 'nghìn'],
   ];
-  for (const [size, word] of units) {
+  for (const [i, [size, word]] of units.entries()) {
+    // 999.950 rounds to "1000 nghìn": say it in the next unit up instead ("khoảng 1 triệu").
+    const up = units[i - 1];
+    if (up && Math.round((amount / size) * 10) / 10 >= 1000) {
+      const value = Math.round((amount / up[0]) * 10) / 10;
+      const text = Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',');
+      return `${Math.round(value * up[0]) === Math.round(amount) ? '' : 'khoảng '}${text} ${up[1]} đồng`;
+    }
     if (amount >= size) {
       const value = Math.round((amount / size) * 10) / 10;
       const text = Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',');

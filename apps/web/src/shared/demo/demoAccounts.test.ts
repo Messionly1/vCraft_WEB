@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountForKey, demoPasswords, usableAccounts } from './demoAccounts';
+import { accountForKey, demoPasswords, isTypingTarget, usableAccounts } from './demoAccounts';
 
 describe('demo accounts', () => {
   it('is off without a member password', () => {
@@ -24,5 +24,17 @@ describe('demo accounts', () => {
     expect(
       accountForKey({ altKey: true, ctrlKey: false, metaKey: false, key: 'a' }, accounts),
     ).toBeUndefined();
+  });
+});
+
+describe('isTypingTarget', () => {
+  // A stand-in element: `closest` answers whether it sits in a field (tests run without a DOM).
+  const el = (inField: boolean) => ({ closest: () => (inField ? {} : null) }) as unknown as Element;
+
+  it('skips shortcuts while typing in a field', () => {
+    expect(isTypingTarget(el(true))).toBe(true);
+    expect(isTypingTarget(el(false))).toBe(false);
+    expect(isTypingTarget(null)).toBe(false);
+    expect(isTypingTarget({} as EventTarget)).toBe(false);
   });
 });

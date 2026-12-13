@@ -43,6 +43,16 @@ export function usableAccounts(passwords: DemoPasswords): DemoAccount[] {
   return DEMO_ACCOUNTS.filter((account) => !account.admin || Boolean(passwords.admin));
 }
 
+/** True while the user is typing in a field: shortcuts must not fire (a switch reloads the page). */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (!target || typeof (target as Element).closest !== 'function') return false;
+  return Boolean(
+    (target as Element).closest(
+      'input, textarea, select, [contenteditable]:not([contenteditable="false"])',
+    ),
+  );
+}
+
 /** Alt+1 … Alt+7 picks the n-th usable account. */
 export function accountForKey(
   event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; key: string },

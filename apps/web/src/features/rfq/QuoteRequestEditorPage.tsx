@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { bookSummary, sampleBook } from '../../shared/lib/sampleBook';
 import { parseQuantityParam } from '../../shared/lib/quoteQuantity';
 import { useLoad } from '../../shared/api/useLoad';
+import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatThousands, formatVnd, vietnamToday } from '../../shared/lib/format';
 import {
   addDays,
@@ -147,7 +148,8 @@ function ReferenceProductPicker({
   );
 }
 
-const DRAFT_KEY = 'rfq-new';
+// One draft per account: on a shared demo machine buyer 2 must not be offered buyer 1's draft.
+const draftKeyFor = (userId: string | undefined) => `rfq-new:${userId ?? 'guest'}`;
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function hasContent(form: RequestFormState): boolean {
@@ -193,6 +195,7 @@ function RequestForm({
 }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const draftKey = draftKeyFor(useAuth().user?.id);
   // A fan designed on the home page (?mau=thiet-ke): its summary fills an empty description.
   const [draft, setDraft] = useState(() =>
     draftForNewRequest(!request, searchParams.get('mau'), readDraft),
@@ -233,14 +236,19 @@ function RequestForm({
   // A new request is saved on this device while typing; coming back offers to restore it.
   const [restorable, setRestorable] = useState(() => {
     if (request) return null;
-    const saved = readFormDraft<RequestFormState>(DRAFT_KEY);
-    return saved && Date.now() - saved.savedAt < DRAFT_TTL_MS && hasContent(saved.values) ? saved : null;
+    const saved = readFormDraft<RequestFormState>(draftKey);
+    return saved && Date.now() - saved.savedAt < DRAFT_TTL_MS && hasContent(saved.values)
+      ? saved
+      : null;
   });
+  // Saves only what the buyer typed (not the prefilled form), so an untouched page never overwrites
+  // the draft on offer; typing while the restore banner is up is saved too, newest wins.
+  const startForm = useRef(form);
   useEffect(() => {
-    if (request || restorable || !hasContent(form)) return;
-    const timer = window.setTimeout(() => writeFormDraft(DRAFT_KEY, form), 600);
+    if (request || form === startForm.current || !hasContent(form)) return;
+    const timer = window.setTimeout(() => writeFormDraft(draftKey, form), 600);
     return () => window.clearTimeout(timer);
-  }, [form, request, restorable]);
+  }, [form, request, draftKey]);
   const today = vietnamToday();
   const category = categories.find(({ id }) => id === form.categoryId);
   const quantityNumber = Number(form.quantity) || 0;
@@ -249,7 +257,12 @@ function RequestForm({
     (initialProduct?.id === form.referenceProductId ? initialProduct?.referencePrice : undefined) ??
     products.find(({ id }) => id === form.referenceProductId)?.referencePrice;
   const suggestedBudget = referencePrice && quantityNumber ? referencePrice * quantityNumber : 0;
-  const bidMax = addDays(current?.status === 'SENT' && current.postedAt ? vietnamToday(new Date(current.postedAt)) : today, 30);
+  const bidMax = addDays(
+    current?.status === 'SENT' && current.postedAt
+      ? vietnamToday(new Date(current.postedAt))
+      : today,
+    30,
+  );
 
   function update<K extends keyof RequestFormState>(key: K, value: RequestFormState[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -296,7 +309,7 @@ function RequestForm({
         { create: createQuoteRequest, update: updateQuoteRequest, publish: publishQuoteRequest },
         setCurrent,
       );
-      if (!request) clearFormDraft(DRAFT_KEY);
+      if (!request) clearFormDraft(draftKey);
       navigate(intent === 'publish' ? `/san-yeu-cau/${saved.id}` : path, {
         state: { request: saved },
       });
@@ -325,10 +338,19 @@ function RequestForm({
           >
             {error != null && <ErrorBanner error={error} />}
             {restorable && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/40 bg-paper-light p-3 text-sm" role="status">
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/40 bg-paper-light p-3 text-sm"
+                role="status"
+              >
                 <p>
                   Bạn có một yêu cầu đang soạn dở trên máy này
-                  {restorable.values.title ? <> (<strong>{restorable.values.title}</strong>)</> : null}.
+                  {restorable.values.title ? (
+                    <>
+                      {' '}
+                      (<strong>{restorable.values.title}</strong>)
+                    </>
+                  ) : null}
+                  .
                 </p>
                 <div className="flex gap-2">
                   <Button
@@ -346,7 +368,7 @@ function RequestForm({
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      clearFormDraft(DRAFT_KEY);
+                      clearFormDraft(draftKey);
                       setRestorable(null);
                     }}
                   >
@@ -436,7 +458,10 @@ function RequestForm({
                 label="Chọn nhanh số lượng"
                 value={form.quantity}
                 onPick={(value) => update('quantity', value)}
-                picks={[500, 1000, 2000, 5000, 10000].map((n) => ({ label: formatThousands(n), value: String(n) }))}
+                picks={[500, 1000, 2000, 5000, 10000].map((n) => ({
+                  label: formatThousands(n),
+                  value: String(n),
+                }))}
               />
             </FormField>
             <FormField
@@ -511,9 +536,21 @@ function RequestForm({
                   label="Chọn nhanh hạn nhận báo giá"
                   value={form.bidDeadline}
                   onPick={(value) => update('bidDeadline', value)}
-                  picks={quickDates(today, [['3 ngày', 3], ['1 tuần', 7], ['2 tuần', 14], ['30 ngày', 30]], addDays(today, 1), bidMax)}
+                  picks={quickDates(
+                    today,
+                    [
+                      ['3 ngày', 3],
+                      ['1 tuần', 7],
+                      ['2 tuần', 14],
+                      ['30 ngày', 30],
+                    ],
+                    addDays(today, 1),
+                    bidMax,
+                  )}
                 />
-                {form.bidDeadline && <p className="mt-1 text-xs text-ink-muted">{dateHint(today, form.bidDeadline)}</p>}
+                {form.bidDeadline && (
+                  <p className="mt-1 text-xs text-ink-muted">{dateHint(today, form.bidDeadline)}</p>
+                )}
               </FormField>
               <FormField
                 label="Hạn giao hàng"
@@ -533,10 +570,18 @@ function RequestForm({
                     label="Chọn nhanh hạn giao hàng, tính từ hạn nhận báo giá"
                     value={form.deliveryDeadline}
                     onPick={(value) => update('deliveryDeadline', value)}
-                    picks={quickDates(form.bidDeadline, [['+2 tuần', 14], ['+1 tháng', 30], ['+2 tháng', 60]])}
+                    picks={quickDates(form.bidDeadline, [
+                      ['+2 tuần', 14],
+                      ['+1 tháng', 30],
+                      ['+2 tháng', 60],
+                    ])}
                   />
                 )}
-                {form.deliveryDeadline && <p className="mt-1 text-xs text-ink-muted">{dateHint(today, form.deliveryDeadline)}</p>}
+                {form.deliveryDeadline && (
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {dateHint(today, form.deliveryDeadline)}
+                  </p>
+                )}
               </FormField>
             </div>
             <FormField
@@ -555,8 +600,8 @@ function RequestForm({
               />
               {suggestedBudget > 0 && String(suggestedBudget) !== form.budget && (
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                  Theo giá tham khảo của sản phẩm mẫu: {formatVnd(referencePrice ?? 0)} × {formatThousands(quantityNumber)} ≈{' '}
-                  {vndInWords(suggestedBudget)}.
+                  Theo giá tham khảo của sản phẩm mẫu: {formatVnd(referencePrice ?? 0)} ×{' '}
+                  {formatThousands(quantityNumber)} ≈ {vndInWords(suggestedBudget)}.
                   <button
                     type="button"
                     className="inline-flex min-h-touch items-center font-semibold text-brand underline sm:min-h-0"
