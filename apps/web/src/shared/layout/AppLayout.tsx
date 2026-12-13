@@ -80,7 +80,7 @@ export function AppLayout() {
       <header className="vc-site-header z-30 border-b sm:sticky sm:top-0 border-paper-edge bg-paper/95 backdrop-blur">
         {/* 360 px: hàng 1 logo + tài khoản, hàng 2 menu cuộn ngang trong thanh (không cuộn cả trang).
             Mọi link / nút cao ≥ 44 px (NFR-14). */}
-        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-3 px-4 py-1 sm:gap-x-6 sm:py-2">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 px-3 py-1 sm:gap-x-6 sm:px-4 sm:py-2">
           <Link
             to="/"
             viewTransition
