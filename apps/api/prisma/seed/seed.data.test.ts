@@ -19,6 +19,7 @@ import {
 } from './seed.data';
 import {
   ASSET_DIR,
+  K2_WORKSHOP,
   K7_WORKSHOP,
   loadWorkshops,
   RETIRED_WORKSHOPS,
@@ -296,6 +297,8 @@ describe('buildFixtures demo profile', () => {
     expect(demo.products.every(({ showroomId }) => kept.has(showroomId))).toBe(true);
     expect(demo.batches.every(({ productId }) => productIds.has(productId))).toBe(true);
     const [first] = demo.batches;
+    // K2 đứng đầu dù xưởng khác (sắp trước theo slug) cũng có lô: seed in URL của lô đầu tiên.
+    expect(first!.id).toBe(fixtureId(`batch:workshop:${K2_WORKSHOP.slug}:${K2_WORKSHOP.batch}`));
     expect(first!.milestones).toHaveLength(9);
     expect(first!.milestones.every(({ imageIds }) => imageIds.length === 2)).toBe(true);
     // K2: mỗi công đoạn có ảnh riêng, không dùng lại ảnh trong cùng lô.
