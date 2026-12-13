@@ -4,7 +4,14 @@ import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { NotFoundPage } from '../../shared/pages/ErrorPages';
-import { cn, EmptyState, ErrorBanner, Pagination, parsePageParam, SkeletonText } from '../../shared/ui';
+import {
+  cn,
+  EmptyState,
+  ErrorBanner,
+  Pagination,
+  parsePageParam,
+  SkeletonText,
+} from '../../shared/ui';
 import { getNews, listNews, types } from './api';
 import {
   LeadStory,
@@ -36,46 +43,48 @@ export function NewsList() {
   const lead = front ? (items.find(({ isPinned }) => isPinned) ?? items[0]) : undefined;
   const rest = lead ? items.filter((item) => item !== lead) : items;
   return (
-    <section className="mx-auto grid w-full max-w-page min-w-0 gap-8 px-4 py-6 sm:px-6 sm:py-10">
+    <>
       <Masthead />
-      <nav aria-label="Lọc theo loại tin" className="-mt-4 flex flex-wrap justify-center gap-2">
-        {[['', 'Tất cả'], ...Object.entries(types)].map(([key, label]) => {
-          const active = key === (type ?? '');
-          return (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={active}
-              onClick={() => setParams(key ? { type: key } : {})}
-              className={cn(
-                chipClass,
-                active
-                  ? 'border-ink bg-ink text-paper-light'
-                  : 'border-paper-edge bg-paper-light text-ink hover:border-ink',
-              )}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </nav>
-      {resource.status === 'loading' && <NewsListSkeleton front={front} />}
-      {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
-      {resource.status === 'ready' && (
-        <>
-          {items.length === 0 && <EmptyState title="Chưa có tin tức" />}
-          {lead && <LeadStory item={lead} read={read.has(lead.id)} />}
-          {rest.length > 0 && (
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((item) => (
-                <StoryCard key={item.id} item={item} read={read.has(item.id)} />
-              ))}
-            </div>
-          )}
-          <Pagination meta={resource.data.meta} />
-        </>
-      )}
-    </section>
+      <section className="mx-auto grid w-full max-w-page min-w-0 gap-8 px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
+        <nav aria-label="Lọc theo loại tin" className="flex flex-wrap justify-center gap-2">
+          {[['', 'Tất cả'], ...Object.entries(types)].map(([key, label]) => {
+            const active = key === (type ?? '');
+            return (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={active}
+                onClick={() => setParams(key ? { type: key } : {})}
+                className={cn(
+                  chipClass,
+                  active
+                    ? 'border-ink bg-ink text-paper-light'
+                    : 'border-paper-edge bg-paper-light text-ink hover:border-ink',
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+        {resource.status === 'loading' && <NewsListSkeleton front={front} />}
+        {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
+        {resource.status === 'ready' && (
+          <>
+            {items.length === 0 && <EmptyState title="Chưa có tin tức" />}
+            {lead && <LeadStory item={lead} read={read.has(lead.id)} />}
+            {rest.length > 0 && (
+              <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                {rest.map((item) => (
+                  <StoryCard key={item.id} item={item} read={read.has(item.id)} />
+                ))}
+              </div>
+            )}
+            <Pagination meta={resource.data.meta} />
+          </>
+        )}
+      </section>
+    </>
   );
 }
 

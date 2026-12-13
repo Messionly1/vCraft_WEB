@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.21 |
+| Phiên bản | 0.22 |
 | Ngày | 11/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -35,6 +35,7 @@
 | 0.19 | 11/12/2026 | Trí | SCR-03 "Sắc màu của xưởng": màu nhấn của showroom đọc từ ảnh sản phẩm của chính hộ (dải dưới ảnh bìa, vạch trước tiêu đề mục, dải màu "Sắc màu của xưởng"); chỉ tô phần trang trí, không tô chữ (NFR-14). SCR-17 "Sợi chỉ yêu cầu": trang Thông báo gom thông báo theo yêu cầu báo giá (`target.quoteRequestId`), đầu mỗi nhóm có quạt 5 nếp (Gửi đi, Báo giá, Chọn hộ, Sản xuất, Bàn giao) mở tới chặng xa nhất suy từ loại NTF; yêu cầu hủy / hết hạn ghi rõ. Danh sách thả xuống ở chuông giữ dạng phẳng (TASK-SHOW-03, TASK-NTF-02, FR-SHOW-08, FR-NTF-02). |
 | 0.20 | 11/12/2026 | Huy | Thanh điều hướng theo vai trò: menu tài khoản có liên kết phù hợp quyền, đóng khi rời bằng bàn phím; menu chính thu gọn trên điện thoại và giữ vùng chạm tối thiểu 44 px (NFR-14). |
 | 0.21 | 11/12/2026 | Trí | Đợt UX 17, họa tiết quạt. SCR-34: "Quạt báo giá", mỗi báo giá là một nan (dài theo đơn giá), chạm nan để chọn (dán giấy son), viền vàng đầy theo số lượng đã chọn; bảng vẫn là cách chọn chính (TASK-RFQ-07, FR-RFQ-13). §3 thêm `stampSeal()` (dấu son đóng xuống khi Buyer chốt báo giá và Admin duyệt hồ sơ, FR-ADM-05) và `FanRange` (thanh trượt có quạt xòe theo giá trị, núm là khuy quạt; dùng ở "Bàn tính sỉ" SCR-05, ước lượng cỡ quạt và bản vẽ quạt SCR-13). Bảng làm việc xưởng: "Quạt tiến độ", mỗi nan một phần việc đang làm, giấy dán theo % tiến độ (FR-RFQ-16); trên trang này thay quạt nhỏ trong từng thẻ của #169 (quạt nhỏ vẫn dùng ở danh sách, chi tiết phần việc và trang Buyer). SCR-07: xưởng có ghim chồng nhau gom thành bó quạt gập kèm số, chạm để xòe theo cung quạt; chỉ gom khi thu nhỏ xa hơn mức mở đầu, nên mở trang vẫn thấy đủ ghim (FR-MAP-01) (TASK-MAP-01). |
+| 0.22 | 11/12/2026 | Trí | Đợt UX 18: thêm §2.5, mỗi khu một chủ đề nghệ thuật Việt cho dải đầu trang (`ThemedHero`). Sơn mài cho SCR-02, tranh lụa cho SCR-04, hội làng cho SCR-10, tranh Đông Hồ cho SCR-08, hoa đăng cho SCR-07. Chân trang chung chuyển thành cảnh "Đêm làng". Thêm trang mẫu `/__chu-de`, chỉ có ở bản dev (TASK-MEDIA-05, FR-MEDIA-09). |
 
 ---
 
@@ -151,6 +152,25 @@ Nếu người dùng bật "giảm chuyển động" trên máy thì mọi hiệ
 - **Logo.** SVG nội tuyến gồm vành quạt cong, các nan tre hội tụ tại chốt và chữ **vCraft** bằng `font-display` đậm. Cả hai biến thể có tên truy cập “vCraft”. `size` là chiều rộng tính bằng px. Dùng `full` từ 96 px để chữ dễ đọc (160 px ở khối giới thiệu), `mark` từ 24 px ở nơi hẹp. Thanh điều hướng dùng `mark` dưới 640 px và `full` từ 640 px. Dấu quạt trong `EmptyState` chỉ để trang trí và được ẩn với trình đọc màn hình.
 - **Màu logo.** Logo kế thừa `currentColor`. Dùng `text-brand-dark` trên nền giấy dó, `text-paper-light` trên nền tre đậm. Có thể dùng `text-accent` trên `bg-accent-50` khi cần nhấn màu sơn son. Giữ nguyên tỉ lệ, chừa khoảng trống quanh logo, tránh đổ bóng hoặc đặt lên vùng ảnh nhiều chi tiết.
 - **Họa tiết.** SVG lặp các nan tre và cung cong trong ô vuông 96 / 72 / 48 px (`sparse` / `regular` / `dense`). Dùng màu kế thừa và độ mờ mặc định 10%. Đặt trong khối `relative isolate`, thêm `-z-10` để nằm sau nội dung và `overflow-hidden` trên khối nếu cần cắt theo góc bo. Lớp họa tiết phủ vùng có sẵn, giữ kích thước bố cục và cho thao tác trỏ đi qua. Dùng sau ảnh bìa hoặc nền của vùng trống, tránh phủ lên chữ hoặc dùng làm tín hiệu trạng thái.
+
+### 2.5. Chủ đề nghệ thuật theo khu
+
+Mỗi khu công khai mở đầu bằng một dải `ThemedHero` (`shared/ui/themes`). Bố cục dải giống trang chủ: nhãn giãn chữ, tên viết bút lông (Water Brush, tải khi cần), dấu son, câu dẫn in nghiêng, đoạn mô tả, rồi chip hoặc nút. Chỉ phông nền thay đổi theo khu:
+
+| Chủ đề | Khu | Nền |
+|---|---|---|
+| `sonmai` | Hộ làm nghề (SCR-02) | Sơn then đen đỏ, trăng khảm vỏ trứng, núi dát vàng, cành mai son |
+| `lua` | Sản phẩm (SCR-04) | Lụa ngà, núi thủy mặc, mặt trời son, trúc mực, cánh đào rơi |
+| `hoilang` | Sàn yêu cầu (SCR-10) | Đỏ cờ hội, mặt trống đồng xoay chậm, cờ đuôi nheo, giấy hội |
+| `dongho` | Tin tức (SCR-08) | Giấy điệp, cá chép vượt sóng nét khắc gỗ, khung viền in mộc |
+| `hoadang` | Bản đồ (SCR-07) | Đêm xanh chàm, trăng rằm, hoa đăng trôi |
+
+- **Bản gọn.** Trang làm việc dùng `compact`: dải thấp hơn, cao theo nội dung trên điện thoại, nên danh sách hoặc bản đồ hiện sớm.
+- **Dễ đọc.** Lớp phủ (`--th-scrim`) luôn nằm sau chữ. Dưới 640 px lớp phủ chuyển thành dải dọc đậm hơn.
+- **Truy cập.** Dấu son chỉ để trang trí và được ẩn với trình đọc màn hình, nên `<h1>` chỉ đọc tên trang. Mỗi trang vẫn có đúng một `<h1>`.
+- **Chuyển động.** Chỉ dùng transform và opacity. Khi bật giảm chuyển động, mọi chuyển động dừng và lớp bụi, cánh hoa, giấy hội được ẩn.
+- **Chân trang chung.** Dùng `VillageNightScene`: mái ngói cong viền vàng, đèn lồng, cửa sổ sáng đèn. Chữ trong chân trang đặt trên nền mờ để luôn đọc được.
+- **Thành phần đi kèm.** `OrnamentDivider` (mây, sóng, hồi văn) và `SealHeading` dùng cho tiêu đề mục. Xem mẫu đủ 5 chủ đề ở `/__chu-de` (chỉ có ở bản dev).
 
 ## 3. Thành phần dùng chung (`apps/web/src/shared/ui`)
 

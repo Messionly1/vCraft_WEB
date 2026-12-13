@@ -22,6 +22,7 @@ import { pinsForCards } from './directory/directoryLogic';
 import { MarketFilters, MarketStreet } from './directory/MarketStreet';
 import { linkClass, ShowroomTags } from './showroomUi';
 import { useShowroomLoad } from './useShowroomLoad';
+import { ThemedHero } from '../../shared/ui/themes/ThemedHero';
 
 async function loadFilters(signal: AbortSignal) {
   const [categories, stages] = await Promise.all([
@@ -147,104 +148,110 @@ export default function ShowroomDirectoryPage() {
   );
 
   return (
-    <section className="mx-auto max-w-page space-y-6 px-4 py-8 sm:py-12">
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-dark">
-          Làng quạt Chàng Sơn
-        </p>
-        <h1 className="mt-1 text-3xl font-bold text-brand-dark sm:text-4xl">Danh bạ hộ làm nghề</h1>
-      </div>
-
-      <MarketStreet
-        showrooms={cards}
-        pins={pins}
-        openIds={openIds}
-        total={data?.meta.total}
-        category={category?.name}
-        stage={stage?.name}
-        filters={
-          options ? (
-            <MarketFilters
-              categories={options.categories}
-              stages={options.stages}
-              categoryId={category?.id}
-              stageId={stage?.id}
-              onChange={filterBy}
-            />
-          ) : filters.result && 'error' in filters.result ? (
+    <>
+      <ThemedHero
+        theme="sonmai"
+        compact
+        kicker="Làng quạt Chàng Sơn · Danh bạ"
+        title="Hộ làm nghề"
+        tagline="Mỗi nếp nhà là một gian trưng bày"
+        stamp="Chàng Sơn"
+        lead="Đi dọc phố nghề, ghé từng hộ để xem quạt, xem lô hàng và công đoạn họ làm."
+      />
+      <section className="mx-auto max-w-page space-y-6 px-4 pb-8 pt-2 sm:pb-12">
+        <MarketStreet
+          showrooms={cards}
+          pins={pins}
+          openIds={openIds}
+          total={data?.meta.total}
+          category={category?.name}
+          stage={stage?.name}
+          filters={
+            options ? (
+              <MarketFilters
+                categories={options.categories}
+                stages={options.stages}
+                categoryId={category?.id}
+                stageId={stage?.id}
+                onChange={filterBy}
+              />
+            ) : filters.result && 'error' in filters.result ? (
+              <ErrorBanner
+                title="Không tải được bộ lọc"
+                error={
+                  filters.result.error instanceof ApiError
+                    ? filters.result.error.message
+                    : 'Vui lòng thử lại sau.'
+                }
+                onRetry={filters.retry}
+              />
+            ) : null
+          }
+          notice={
+            invalidFilter && (
+              <p className="text-sm text-warning">
+                Bộ lọc trong đường dẫn không hợp lệ. {clearLink}
+              </p>
+            )
+          }
+        >
+          {!directory.result && (
+            <div role="status" aria-label="Đang tải danh bạ hộ" className="vc-market-street">
+              {[0, 1, 2].map((slot) => (
+                <div key={slot} className="px-[0.9rem]">
+                  <Skeleton className="h-[21rem] w-full rounded-card" />
+                </div>
+              ))}
+            </div>
+          )}
+          {directory.result && 'error' in directory.result && (
             <ErrorBanner
-              title="Không tải được bộ lọc"
+              title="Không tải được danh bạ hộ"
               error={
-                filters.result.error instanceof ApiError
-                  ? filters.result.error.message
+                directory.result.error instanceof ApiError
+                  ? directory.result.error.message
                   : 'Vui lòng thử lại sau.'
               }
-              onRetry={filters.retry}
+              onRetry={directory.retry}
+              action={filtered && clearLink}
             />
-          ) : null
-        }
-        notice={
-          invalidFilter && (
-            <p className="text-sm text-warning">Bộ lọc trong đường dẫn không hợp lệ. {clearLink}</p>
-          )
-        }
-      >
-        {!directory.result && (
-          <div role="status" aria-label="Đang tải danh bạ hộ" className="vc-market-street">
-            {[0, 1, 2].map((slot) => (
-              <div key={slot} className="px-[0.9rem]">
-                <Skeleton className="h-[21rem] w-full rounded-card" />
-              </div>
-            ))}
-          </div>
-        )}
-        {directory.result && 'error' in directory.result && (
-          <ErrorBanner
-            title="Không tải được danh bạ hộ"
-            error={
-              directory.result.error instanceof ApiError
-                ? directory.result.error.message
-                : 'Vui lòng thử lại sau.'
-            }
-            onRetry={directory.retry}
-            action={filtered && clearLink}
-          />
-        )}
-        {data && data.items.length === 0 && (
-          <EmptyState
-            title="Chưa có gian hàng phù hợp"
-            description={
-              filtered
-                ? 'Thử chọn loại quạt hoặc công đoạn khác.'
-                : 'Danh bạ chưa có hộ làm nghề để hiển thị.'
-            }
-            action={filtered && clearLink}
-          />
-        )}
-      </MarketStreet>
+          )}
+          {data && data.items.length === 0 && (
+            <EmptyState
+              title="Chưa có gian hàng phù hợp"
+              description={
+                filtered
+                  ? 'Thử chọn loại quạt hoặc công đoạn khác.'
+                  : 'Danh bạ chưa có hộ làm nghề để hiển thị.'
+              }
+              action={filtered && clearLink}
+            />
+          )}
+        </MarketStreet>
 
-      {data && (pageCount > 1 || page > 1) && (
-        <nav
-          aria-label="Phân trang danh bạ"
-          className="flex flex-wrap items-center justify-center gap-4 text-sm"
-        >
-          {page > 1 && (
-            <Link className={linkClass} to={pageLink(Math.min(page - 1, pageCount))}>
-              Trang trước
-            </Link>
-          )}
-          {page <= pageCount && (
-            <span aria-current="page" className="min-h-touch content-center break-all">
-              Trang {page} / {pageCount}
-            </span>
-          )}
-          {page < pageCount && (
-            <Link className={linkClass} to={pageLink(page + 1)}>
-              Trang sau
-            </Link>
-          )}
-        </nav>
-      )}
-    </section>
+        {data && (pageCount > 1 || page > 1) && (
+          <nav
+            aria-label="Phân trang danh bạ"
+            className="flex flex-wrap items-center justify-center gap-4 text-sm"
+          >
+            {page > 1 && (
+              <Link className={linkClass} to={pageLink(Math.min(page - 1, pageCount))}>
+                Trang trước
+              </Link>
+            )}
+            {page <= pageCount && (
+              <span aria-current="page" className="min-h-touch content-center break-all">
+                Trang {page} / {pageCount}
+              </span>
+            )}
+            {page < pageCount && (
+              <Link className={linkClass} to={pageLink(page + 1)}>
+                Trang sau
+              </Link>
+            )}
+          </nav>
+        )}
+      </section>
+    </>
   );
 }
