@@ -53,7 +53,8 @@ function flyToBook(source: Element | null) {
   });
   // The clone keeps the fan clip through the inherited custom property.
   const wall = leaf.closest('.vc-wall, .vc-feature') as HTMLElement | null;
-  if (wall)
+  // A cut-out fan (cutout.ts) is already fan-shaped and keeps no clip.
+  if (wall && !leaf.closest('.is-cutout'))
     ghost.style.setProperty('clip-path', getComputedStyle(wall).getPropertyValue('--fan-clip'));
   document.body.append(ghost);
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
