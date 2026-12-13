@@ -1,0 +1,429 @@
+/* "Bàn trà" (SCR-29): lacquered table, dó paper notes, red version slips. Only transform / opacity
+   animate; the steam pauses with data-decor="still" and under reduced motion. */
+.vc-teatable {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1.25rem 0.75rem 1rem;
+  border-radius: 1.25rem;
+  color: #2b2118;
+  background:
+    radial-gradient(ellipse at 30% 0%, rgb(255 214 150 / 0.16), transparent 55%),
+    repeating-linear-gradient(
+      93deg,
+      rgb(0 0 0 / 0.06) 0 2px,
+      transparent 2px 9px,
+      rgb(255 255 255 / 0.025) 9px 10px,
+      transparent 10px 23px
+    ),
+    linear-gradient(160deg, #6b3a22, #4a2615 55%, #3a1d10);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 220 170 / 0.12),
+    inset 0 -14px 30px rgb(0 0 0 / 0.35),
+    0 18px 40px -18px rgb(43 33 24 / 0.6);
+}
+
+@media (min-width: 640px) {
+  .vc-teatable {
+    padding: 1.75rem 1.75rem 1.25rem;
+  }
+}
+
+/* Tea set */
+.vc-teatable-set {
+  position: absolute;
+  top: -1.9rem;
+  right: 1rem;
+  width: 8.5rem;
+  pointer-events: none;
+}
+
+.vc-teatable-set svg {
+  display: block;
+  width: 100%;
+}
+
+.vc-teatable-steam {
+  position: absolute;
+  bottom: 2.6rem;
+  left: 4.3rem;
+  width: 0.55rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0), rgb(255 255 255 / 0.55));
+  filter: blur(2px);
+  opacity: 0;
+  animation: vc-teatable-steam 3.6s ease-out infinite;
+}
+
+.vc-teatable-steam.is-2 {
+  left: 5.65rem;
+  animation-delay: 1.2s;
+}
+
+.vc-teatable-steam.is-3 {
+  left: 7.25rem;
+  height: 1.2rem;
+  animation-delay: 2.4s;
+}
+
+@keyframes vc-teatable-steam {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0.6rem) scale(0.7);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0.4rem, -1.6rem) scale(1.25, 1.6);
+  }
+}
+
+.vc-teatable[data-decor='still'] .vc-teatable-steam {
+  animation-play-state: paused;
+}
+
+/* Pinned quote */
+.vc-teatable-slip {
+  position: relative;
+  max-width: 34rem;
+  margin-top: 0.75rem;
+  padding: 1.1rem 1.25rem 1rem;
+  border-radius: 0.35rem;
+  background:
+    repeating-linear-gradient(0deg, rgb(168 115 58 / 0.05) 0 1px, transparent 1px 1.6rem), #fbf6ec;
+  /* One paper edge peeks out per earlier version. */
+  box-shadow:
+    0 calc(min(var(--vc-teatable-stack, 0), 1) * 4px) 0 -1px #efe4cf,
+    0 calc(min(var(--vc-teatable-stack, 0), 2) * 4px) 0 -2px #e6d8bd,
+    0 calc(min(var(--vc-teatable-stack, 0), 3) * 4px) 0 -3px #dccaa9,
+    0 14px 24px -10px rgb(0 0 0 / 0.55);
+  rotate: -0.6deg;
+}
+
+.vc-teatable-pin {
+  position: absolute;
+  top: -0.45rem;
+  left: 50%;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #c9963f 45%, #6b4a1a);
+  box-shadow: 0 3px 4px rgb(0 0 0 / 0.45);
+}
+
+.vc-teatable-slip-kicker {
+  padding-right: 6.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9e3b2b;
+}
+
+.vc-teatable-slip-facts {
+  display: grid;
+  margin-top: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .vc-teatable-slip-facts {
+    grid-template-columns: repeat(4, minmax(0, auto));
+  }
+}
+
+.vc-teatable-slip-facts dt {
+  font-size: 0.72rem;
+  color: #8a7560;
+}
+
+.vc-teatable-slip-facts dd {
+  font-family: Lora, Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #4a2a14;
+}
+
+.vc-teatable-slip-note {
+  margin-top: 0.6rem;
+  font-family: Lora, Georgia, serif;
+  font-style: italic;
+  color: #6b5a48;
+  overflow-wrap: anywhere;
+}
+
+.vc-teatable-stamp {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.9rem;
+  padding: 0.15rem 0.55rem;
+  border: 2px solid currentColor;
+  border-radius: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  rotate: 8deg;
+  opacity: 0.85;
+}
+
+.vc-teatable-stamp.is-open {
+  color: #a8733a;
+}
+
+.vc-teatable-stamp.is-sealed {
+  color: #b3261e;
+  border-width: 3px;
+  box-shadow: inset 0 0 0 2px rgb(179 38 30 / 0.25);
+}
+
+.vc-teatable-stamp.is-faded {
+  color: #8a7560;
+  opacity: 0.6;
+}
+
+.vc-teatable-slip-actions {
+  margin-top: 0.85rem;
+}
+
+/* The flow on the table */
+.vc-teatable-flow {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+
+/* A scrolling table only where there is room; phones scroll the page itself. */
+@media (min-width: 640px) {
+  .vc-teatable-flow {
+    max-height: min(68vh, 46rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: rgb(233 220 195 / 0.4) transparent;
+  }
+}
+
+.vc-teatable-day {
+  display: flex;
+  justify-content: center;
+}
+
+.vc-teatable-day span {
+  padding: 0.15rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f2e6cf;
+  background: rgb(0 0 0 / 0.28);
+}
+
+.vc-teatable-note {
+  justify-self: start;
+  width: fit-content;
+  max-width: min(34rem, 92%);
+  min-width: 10rem;
+  padding: 0.7rem 0.95rem 0.8rem;
+  border-radius: 0.2rem 0.9rem 0.9rem 0.9rem;
+  background:
+    radial-gradient(circle at 20% 30%, rgb(168 115 58 / 0.06) 0 1px, transparent 1.5px) 0 0 / 9px
+      11px,
+    #fbf6ec;
+  box-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.6);
+  rotate: var(--vc-teatable-tilt, 0deg);
+  animation: vc-teatable-lay 0.38s cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
+}
+
+.vc-teatable-note.is-mine {
+  justify-self: end;
+  border-radius: 0.9rem 0.2rem 0.9rem 0.9rem;
+  background:
+    radial-gradient(circle at 20% 30%, rgb(168 115 58 / 0.07) 0 1px, transparent 1.5px) 0 0 / 9px
+      11px,
+    #f4e7c8;
+}
+
+@keyframes vc-teatable-lay {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vc-teatable-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.vc-teatable-note-head b {
+  color: #4a2a14;
+}
+
+.vc-teatable-role {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #9e3b2b;
+}
+
+.vc-teatable-time {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: #8a7560;
+}
+
+.vc-teatable-note-text {
+  margin-top: 0.3rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.vc-teatable-photos {
+  display: grid;
+  margin-top: 0.55rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.4rem;
+}
+
+/* Version slip */
+.vc-teatable-version {
+  position: relative;
+  justify-self: center;
+  width: min(30rem, 96%);
+  padding: 0.7rem 1rem 0.75rem;
+  border-radius: 0.3rem;
+  color: #fbeee0;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #a43a2a, #85291d);
+  box-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.7);
+  animation: vc-teatable-lay 0.38s ease-out both;
+}
+
+.vc-teatable-version-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.vc-teatable-version-seal {
+  display: grid;
+  flex-shrink: 0;
+  width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border: 1.5px solid #f6d9a0;
+  border-radius: 0.3rem;
+  font-family: Lora, Georgia, serif;
+  font-weight: 700;
+  color: #f6d9a0;
+  rotate: -6deg;
+}
+
+.vc-teatable-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding-left: 2.3rem;
+}
+
+.vc-teatable-changes li {
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.vc-teatable-changes li.is-down::before {
+  content: '▼ ';
+  color: #b6e3a8;
+}
+
+.vc-teatable-changes li.is-up::before {
+  content: '▲ ';
+  color: #f6d9a0;
+}
+
+.vc-teatable-version-same {
+  margin-top: 0.35rem;
+  padding-left: 2.3rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.vc-teatable-version-note {
+  margin-top: 0.4rem;
+  padding-left: 2.3rem;
+  padding-right: 2.5rem;
+  font-family: Lora, Georgia, serif;
+  font-size: 0.85rem;
+  font-style: italic;
+  overflow-wrap: anywhere;
+  opacity: 0.92;
+}
+
+.vc-teatable-version .vc-teatable-time {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.4rem;
+  color: rgb(251 238 224 / 0.7);
+}
+
+/* Composer: a fresh sheet at the edge of the table */
+.vc-teatable-composer {
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 0.6rem;
+  background: #fbf6ec;
+  box-shadow:
+    0 -2px 0 rgb(255 220 170 / 0.15),
+    0 10px 20px -12px rgb(0 0 0 / 0.6);
+}
+
+.vc-teatable-closed {
+  padding: 0.85rem 1rem;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+  color: #f2e6cf;
+  background: rgb(0 0 0 / 0.3);
+  text-align: center;
+}
+
+.vc-teatable-empty {
+  justify-self: center;
+  padding: 1.2rem 1rem;
+  font-family: Lora, Georgia, serif;
+  font-style: italic;
+  color: #f2e6cf;
+  opacity: 0.85;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-teatable-steam {
+    display: none;
+  }
+
+  .vc-teatable-note,
+  .vc-teatable-version {
+    animation: none;
+  }
+}
