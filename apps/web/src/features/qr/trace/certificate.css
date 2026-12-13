@@ -1,0 +1,277 @@
+/* "Phiếu nguồn gốc" (SCR-06): an A5 sheet that only exists while printing. Colours are fixed (not
+   theme tokens) because they are ink on paper. */
+.vc-cert-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 0;
+  }
+
+  body.vc-cert-printing > :not(.vc-cert-sheet) {
+    display: none !important;
+  }
+
+  body.vc-cert-printing {
+    background: #fff !important;
+  }
+
+  body.vc-cert-printing .vc-cert-sheet {
+    display: block;
+    width: 148mm;
+    height: 210mm;
+    padding: 7mm;
+    box-sizing: border-box;
+    color: #2b2118;
+    background: #fbf6ec;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-after: avoid;
+    overflow: hidden;
+  }
+}
+
+.vc-cert-frame {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding: 9mm 10mm 7mm;
+  border: 0.7mm solid #9e3b2b;
+  outline: 0.25mm solid #9e3b2b;
+  outline-offset: -2mm;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(228 203 160 / 0.28), transparent 60%),
+    repeating-linear-gradient(90deg, rgb(168 115 58 / 0.035) 0 1px, transparent 1px 3mm);
+}
+
+.vc-cert-corner {
+  position: absolute;
+  width: 13mm;
+  height: 13mm;
+  color: #9e3b2b;
+}
+
+.vc-cert-corner.is-tl {
+  top: 3mm;
+  left: 3mm;
+  transform: scaleY(-1);
+}
+
+.vc-cert-corner.is-tr {
+  top: 3mm;
+  right: 3mm;
+  transform: scale(-1, -1);
+}
+
+.vc-cert-corner.is-bl {
+  bottom: 3mm;
+  left: 3mm;
+}
+
+.vc-cert-corner.is-br {
+  right: 3mm;
+  bottom: 3mm;
+  transform: scaleX(-1);
+}
+
+.vc-cert-kicker {
+  font-size: 7pt;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #9e3b2b;
+}
+
+.vc-cert-title {
+  margin-top: 1.5mm;
+  font-family: Lora, Georgia, serif;
+  font-size: 25pt;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #4a2a14;
+}
+
+.vc-cert-sub {
+  margin-top: 1mm;
+  font-size: 8pt;
+  font-style: italic;
+  color: #6b5a48;
+}
+
+.vc-cert-product {
+  margin-top: 4.5mm;
+  max-width: 100%;
+  font-family: Lora, Georgia, serif;
+  font-size: 15pt;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.vc-cert-maker {
+  margin-top: 0.8mm;
+  font-size: 9pt;
+  color: #6b5a48;
+}
+
+.vc-cert-facts {
+  display: grid;
+  width: 100%;
+  margin-top: 3.5mm;
+  grid-template-columns: 1fr 0.8fr 1.4fr;
+  border-block: 0.25mm solid #c9963f;
+}
+
+.vc-cert-facts > div {
+  padding: 1.6mm 1mm;
+}
+
+.vc-cert-facts > div + div {
+  border-left: 0.25mm solid rgb(201 150 63 / 0.6);
+}
+
+.vc-cert-facts dt {
+  font-size: 6.5pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a7560;
+}
+
+.vc-cert-facts dd {
+  margin-top: 0.4mm;
+  font-size: 8.5pt;
+  font-weight: 600;
+}
+
+.vc-cert-facts dd.is-mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 8pt;
+}
+
+.vc-cert-journey-fan {
+  width: 66mm;
+  margin-top: 5mm;
+}
+
+.vc-cert-steps {
+  display: grid;
+  width: 100%;
+  margin-top: 3mm;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  gap: 1.6mm 6mm;
+  text-align: left;
+  font-size: 8.5pt;
+}
+
+.vc-cert-steps li {
+  display: grid;
+  grid-template-columns: 4.6mm minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.8mm;
+  border-bottom: 0.2mm dotted #c9b99f;
+  padding-bottom: 1mm;
+}
+
+.vc-cert-step-no {
+  display: grid;
+  width: 4.6mm;
+  height: 4.6mm;
+  place-items: center;
+  border: 0.25mm solid #9e3b2b;
+  border-radius: 50%;
+  font-size: 6pt;
+  font-weight: 700;
+  color: #9e3b2b;
+}
+
+.vc-cert-step-name {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.vc-cert-step-date {
+  font-size: 6.5pt;
+  color: #8a7560;
+}
+
+.vc-cert-foot {
+  display: grid;
+  width: 100%;
+  padding-top: 2mm;
+  grid-template-columns: 27mm minmax(0, 1fr) 25mm;
+  align-items: center;
+  gap: 3.5mm;
+  text-align: left;
+}
+
+.vc-cert-qr {
+  margin: 0;
+}
+
+.vc-cert-qr svg {
+  display: block;
+  width: 25mm;
+  height: 25mm;
+  padding: 1mm;
+  background: #fff;
+}
+
+.vc-cert-qr figcaption {
+  margin-top: 1mm;
+  font-size: 5.6pt;
+  line-height: 1.3;
+  color: #6b5a48;
+  overflow-wrap: anywhere;
+}
+
+.vc-cert-proof-label {
+  font-size: 7pt;
+  font-weight: 700;
+}
+
+.vc-cert-hash {
+  margin-top: 0.8mm;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 6.6pt;
+  line-height: 1.45;
+  word-spacing: 0.4mm;
+  overflow-wrap: anywhere;
+}
+
+.vc-cert-proof-note {
+  margin-top: 1mm;
+  font-size: 6pt;
+  line-height: 1.35;
+  color: #6b5a48;
+}
+
+.vc-cert-seal {
+  width: 25mm;
+  height: 25mm;
+  color: #b3261e;
+  transform: rotate(-12deg);
+  opacity: 0.88;
+}
+
+.vc-cert-small {
+  max-width: 100mm;
+  margin-top: 3mm;
+  font-size: 5.8pt;
+  line-height: 1.35;
+  color: #8a7560;
+}
+
+/* Ink hills between the journey and the footer: fills the sheet without adding text. */
+.vc-cert-hills {
+  width: 100%;
+  height: 12mm;
+  margin-top: auto;
+  color: #a8733a;
+}

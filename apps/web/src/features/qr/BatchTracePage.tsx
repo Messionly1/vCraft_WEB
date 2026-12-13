@@ -21,6 +21,7 @@ import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/Milestone
 import { getBatchTrace } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
 import { ShareBar } from './trace/ShareBar';
+import { TraceCertificate } from './trace/TraceCertificate';
 import { Handscroll } from './trace/Handscroll';
 import { InkVignette } from './trace/InkVignette';
 import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
@@ -278,6 +279,14 @@ export default function BatchTracePage() {
                   completed={batch.status === 'COMPLETED'}
                   completedDate={batch.completedDate}
                   workshop={showroom.name}
+                />
+              </div>
+              <div className="mt-4">
+                <TraceCertificate
+                  batch={batch}
+                  productName={product.name}
+                  workshop={showroom.name}
+                  milestones={milestones}
                 />
               </div>
             </>
