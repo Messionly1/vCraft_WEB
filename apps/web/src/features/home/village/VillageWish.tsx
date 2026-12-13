@@ -548,10 +548,10 @@ export function VillageWish() {
   return (
     <section
       ref={root}
-      className={cn('vc-gate vc-wish', live && 'is-live')}
+      className={cn('vc-moonyard vc-wish', live && 'is-live')}
       aria-labelledby="vc-wish-title"
     >
-      <div className="vc-gate-sky" aria-hidden="true">
+      <div className="vc-moonyard-sky" aria-hidden="true">
         <span className="vc-night-stars" />
       </div>
       <div className="vc-wish-drifts" aria-hidden="true">
@@ -562,7 +562,7 @@ export function VillageWish() {
         ))}
       </div>
       <Hills />
-      <span className="vc-gate-mist" aria-hidden="true" />
+      <span className="vc-moonyard-mist" aria-hidden="true" />
       <NightSparks mode="fireflies" />
 
       <div ref={heaven} className="vc-wish-heaven">
@@ -714,30 +714,30 @@ export function VillageWish() {
 function Hills() {
   return (
     <svg
-      className="vc-gate-hills"
+      className="vc-moonyard-hills"
       viewBox="0 0 1600 400"
       preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        <linearGradient id="vc-gate-hill-far" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="vc-moonyard-hill-far" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#4f9285" />
           <stop offset="1" stopColor="#1e4f4a" stopOpacity="0.15" />
         </linearGradient>
-        <linearGradient id="vc-gate-hill-near" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="vc-moonyard-hill-near" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#24594f" />
           <stop offset="1" stopColor="#0f2b27" />
         </linearGradient>
       </defs>
       <path
         d="M0 210Q120 110 240 170Q330 60 470 150Q560 90 660 140Q780 40 930 130Q1040 80 1140 150Q1260 50 1400 140Q1500 100 1600 160V400H0Z"
-        fill="url(#vc-gate-hill-far)"
+        fill="url(#vc-moonyard-hill-far)"
         opacity="0.5"
       />
       <path
         d="M0 300Q150 210 300 262Q420 180 560 250Q700 196 820 258Q960 170 1100 250Q1250 206 1380 268Q1500 236 1600 280V400H0Z"
-        fill="url(#vc-gate-hill-near)"
+        fill="url(#vc-moonyard-hill-near)"
         opacity="0.92"
       />
     </svg>

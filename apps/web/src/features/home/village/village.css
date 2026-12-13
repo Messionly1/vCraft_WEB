@@ -1,6 +1,6 @@
 /*
  * SCR-01 "Đêm hội làng": the three scenes after the craft steps. Dusk on the lane, the festival night at the
- * communal hall, wish lanterns under the moon. Names are vc-lane-*, vc-dinh-*, vc-gate-*, vc-wish-*, vc-night-*.
+ * communal hall, wish fans riding the wind to the moon. Names are vc-lane-*, vc-dinh-*, vc-moonyard-*, vc-wish-*, vc-night-*.
  * Motion is transform / opacity only, finite, and off under prefers-reduced-motion.
  */
 
@@ -1417,7 +1417,7 @@
 
 /* ---------- Scene 3: the tale of one batch under the moon ------------------------------------------- */
 
-.vc-gate {
+.vc-moonyard {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1425,14 +1425,14 @@
   background: linear-gradient(180deg, #250c09 0%, #1c0d10 30%, #141320 65%, #0f1a1d 100%);
 }
 
-.vc-gate-sky {
+.vc-moonyard-sky {
   position: absolute;
   inset: 0;
   z-index: -2;
   pointer-events: none;
 }
 
-.vc-gate-hills {
+.vc-moonyard-hills {
   position: absolute;
   left: -4%;
   bottom: 0;
@@ -1441,7 +1441,7 @@
   height: min(42%, 24rem);
 }
 
-.vc-gate-mist {
+.vc-moonyard-mist {
   position: absolute;
   inset: auto 0 14%;
   z-index: -1;
