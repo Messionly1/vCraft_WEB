@@ -1,0 +1,284 @@
+/* Wholesale catalogue of a showroom (SCR-03): A4 pages that only exist while printing. Fixed ink
+   colours, not theme tokens. */
+.vc-catalog-sheets {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body.vc-catalog-printing > :not(.vc-catalog-sheets) {
+    display: none !important;
+  }
+
+  body.vc-catalog-printing {
+    background: #fff !important;
+  }
+
+  body.vc-catalog-printing .vc-catalog-sheets {
+    display: block;
+    color: #2b2118;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+.vc-catalog-page {
+  position: relative;
+  display: flex;
+  width: 210mm;
+  height: 297mm;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  break-after: page;
+  background: #fbf6ec;
+}
+
+.vc-catalog-page:last-child {
+  break-after: auto;
+}
+
+/* Cover */
+.vc-catalog-cover {
+  align-items: center;
+  padding: 16mm 18mm 12mm;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 22%, rgb(228 203 160 / 0.45), transparent 62%),
+    linear-gradient(#fbf6ec, #f3e8d4);
+  border-bottom: 6mm solid #9e3b2b;
+}
+
+.vc-catalog-kicker {
+  font-size: 8.5pt;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #9e3b2b;
+}
+
+.vc-catalog-fan {
+  width: 160mm;
+  margin-top: 7mm;
+  filter: drop-shadow(0 1.5mm 2mm rgb(60 36 20 / 0.25));
+}
+
+.vc-catalog-title {
+  margin-top: 6mm;
+  font-family: Lora, Georgia, serif;
+  font-size: 34pt;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #4a2a14;
+}
+
+.vc-catalog-tags {
+  margin-top: 2mm;
+  font-size: 9.5pt;
+  letter-spacing: 0.06em;
+  color: #8a5a2b;
+}
+
+.vc-catalog-lead {
+  max-width: 150mm;
+  margin-top: 6mm;
+  font-family: Lora, Georgia, serif;
+  font-size: 11.5pt;
+  font-style: italic;
+  line-height: 1.55;
+  color: #4b3a2a;
+}
+
+.vc-catalog-artisans {
+  margin-top: 4mm;
+  font-size: 9.5pt;
+  color: #6b5a48;
+}
+
+.vc-catalog-contact {
+  display: grid;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 6mm;
+  grid-template-columns: minmax(0, 1fr) 34mm;
+  gap: 8mm;
+  align-items: end;
+  border-top: 0.3mm solid #c9963f;
+  text-align: left;
+}
+
+.vc-catalog-contact dl {
+  display: grid;
+  grid-template-columns: 32mm minmax(0, 1fr);
+  gap: 1.8mm 4mm;
+  font-size: 9.5pt;
+}
+
+.vc-catalog-contact dt {
+  font-size: 7.5pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a7560;
+}
+
+.vc-catalog-contact dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vc-catalog-qr {
+  margin: 0;
+}
+
+.vc-catalog-qr svg {
+  display: block;
+  width: 32mm;
+  height: 32mm;
+  padding: 1.5mm;
+  background: #fff;
+}
+
+.vc-catalog-qr figcaption {
+  margin-top: 1.5mm;
+  font-size: 6.5pt;
+  line-height: 1.35;
+  color: #6b5a48;
+  overflow-wrap: anywhere;
+}
+
+.vc-catalog-fine {
+  margin-top: 5mm;
+  font-size: 7.5pt;
+  line-height: 1.45;
+  color: #8a7560;
+}
+
+/* Product pages */
+.vc-catalog-list {
+  padding: 12mm 14mm 10mm;
+}
+
+.vc-catalog-head,
+.vc-catalog-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 6mm;
+  font-size: 8pt;
+  color: #8a7560;
+}
+
+.vc-catalog-head {
+  padding-bottom: 3mm;
+  border-bottom: 0.3mm solid #c9963f;
+  font-family: Lora, Georgia, serif;
+  font-size: 11pt;
+  font-weight: 600;
+  color: #4a2a14;
+}
+
+.vc-catalog-head span + span {
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-size: 8pt;
+  font-weight: 500;
+  color: #8a7560;
+}
+
+.vc-catalog-grid {
+  display: grid;
+  margin-top: 6mm;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12mm 6mm;
+}
+
+.vc-catalog-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  break-inside: avoid;
+}
+
+.vc-catalog-photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 2mm;
+  background: #efe4cf;
+}
+
+.vc-catalog-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vc-catalog-nophoto {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 8pt;
+  color: #8a7560;
+}
+
+.vc-catalog-badge {
+  position: absolute;
+  top: 2mm;
+  left: 2mm;
+  padding: 0.6mm 2mm;
+  border-radius: 1mm;
+  font-size: 6.5pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #9e3b2b;
+}
+
+.vc-catalog-name {
+  margin-top: 2.5mm;
+  font-family: Lora, Georgia, serif;
+  font-size: 10.5pt;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vc-catalog-cat {
+  margin-top: 0.8mm;
+  font-size: 7.5pt;
+  color: #8a7560;
+}
+
+.vc-catalog-price {
+  margin-top: 2mm;
+  padding-top: 1.5mm;
+  border-top: 0.2mm dotted #c9b99f;
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: #9e3b2b;
+}
+
+.vc-catalog-price span {
+  font-size: 7.5pt;
+  font-weight: 500;
+  color: #8a7560;
+}
+
+.vc-catalog-foot {
+  margin-top: auto;
+  padding-top: 3mm;
+  border-top: 0.3mm solid #c9963f;
+}
+
+.vc-catalog-foot b {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #4a2a14;
+}
