@@ -22,6 +22,7 @@ import {
 import { addBatchMilestone, getMyBatch, listProcessStages, updateBatchMilestone } from './api';
 import { todayInVietnam } from './BatchForm';
 import { ShotGuidePanel } from './shot/ShotGuidePanel';
+import { DictationButton } from './voice/DictationButton';
 import { buildTally } from './tally/tally';
 
 const custom = 'custom';
@@ -161,6 +162,7 @@ function MilestoneForm({
                 onChange={(event) => setDescription(event.target.value)}
               />
             </FormField>
+            <DictationButton value={description} onChange={setDescription} max={1000} />
             <ShotGuidePanel
               stageName={
                 stage === custom ? stageName : options.find(({ id }) => id === stage)?.name
