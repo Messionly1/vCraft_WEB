@@ -121,3 +121,30 @@ export const WISH_IDEAS = [
   'Năm mới thuận buồm xuôi gió',
   'Mong được về Chàng Sơn làm quạt',
 ];
+
+const r1 = (v: number) => Math.round(v * 10) / 10 + 0; // + 0 folds -0 into 0
+
+export type FlightFrame = { x: number; y: number; turn: number; scale: number; opacity: number };
+
+/**
+ * The wind-ride from the stage to the moon, sampled into `steps + 1` frames (linear timing between
+ * them): an eased curve that rises first and then sweeps across, with a sway that dies out as the
+ * fan nears its spot, a tilt that leans into each sway, and a fade over the last few frames.
+ */
+export function flightFrames(dx: number, dy: number, endScale: number, steps = 36): FlightFrame[] {
+  const cx = -0.12 * dx;
+  const cy = 0.72 * dy;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const e = (1 - Math.cos(Math.PI * t)) / 2;
+    const calm = 1 - e;
+    const sway = 52 * Math.sin(e * Math.PI * 3) * calm;
+    return {
+      x: r1(2 * calm * e * cx + e * e * dx + sway),
+      y: r1(2 * calm * e * cy + e * e * dy),
+      turn: r1(15 * Math.cos(e * Math.PI * 3) * calm * Math.min(1, t * 6)),
+      scale: Math.round((1 + (endScale - 1) * Math.pow(e, 0.85)) * 1000) / 1000,
+      opacity: t > 0.94 ? Math.round(((1 - t) / 0.06) * 100) / 100 : 1,
+    };
+  });
+}

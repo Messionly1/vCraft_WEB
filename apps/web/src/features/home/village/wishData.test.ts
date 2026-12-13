@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addWish,
   cleanWish,
+  flightFrames,
   MAX_WISHES,
   readWishes,
   wishFontSizes,
@@ -69,5 +70,25 @@ describe('stored wishes', () => {
     expect(readWishes()).toEqual([]);
     localStorage.setItem('vc-wish-fans', '[{"id":"a","text":" hi ","at":1},{"bad":true}]');
     expect(readWishes()).toEqual([{ id: 'a', text: 'hi', at: 1 }]);
+  });
+});
+
+describe('flightFrames', () => {
+  it('starts on the stage and ends on the spot, small and faded', () => {
+    const frames = flightFrames(300, -500, 0.12);
+    expect(frames).toHaveLength(37);
+    expect(frames[0]).toEqual({ x: 0, y: 0, turn: 0, scale: 1, opacity: 1 });
+    const last = frames.at(-1)!;
+    expect(last.x).toBeCloseTo(300, 0);
+    expect(last.y).toBeCloseTo(-500, 0);
+    expect(last.scale).toBeCloseTo(0.12, 3);
+    expect(last.opacity).toBe(0);
+    expect(Math.abs(last.turn)).toBeLessThan(0.5);
+  });
+
+  it('rises before it sweeps across', () => {
+    const frames = flightFrames(400, -400, 0.2);
+    const early = frames[9]!;
+    expect(-early.y).toBeGreaterThan(Math.abs(early.x - 0));
   });
 });

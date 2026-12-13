@@ -1648,6 +1648,32 @@
   }
 }
 
+.vc-wish-mine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid rgb(255 226 150 / 0.9);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vc-wish-mine.is-fresh::after {
+  animation: vc-wish-ring 1.1s ease-out both;
+}
+
+@keyframes vc-wish-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
 .vc-wish-mine:focus-visible {
   outline: 2px solid #f6cf5a;
   outline-offset: 2px;
@@ -1865,6 +1891,15 @@
 }
 
 /* ----- the painted fan ----- */
+
+/* How far the fan is open: 1 = spread, 0 = folded shut. Every pleat turns about the rivet by its own
+   angle times (fold - 1), so animating this one number folds and opens the whole fan. */
+@property --vc-wish-fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 .vc-wish-fanbox {
   position: relative;
   justify-self: center;
@@ -1883,7 +1918,8 @@
   inset: -10% -8% 18%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 214 150 / 0.22), transparent);
+  background: radial-gradient(closest-side, rgb(255 214 150 / 0.24), transparent);
+  transition: opacity 0.4s ease;
 }
 
 .vc-wish-fanbox.is-flying .vc-wish-fan-shadow,
@@ -1892,52 +1928,25 @@
   transition: opacity 0.3s ease;
 }
 
-.vc-wish-fanbox.is-return {
-  animation: vc-wish-return 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+/* the drawing's rivet sits at 50% / 67.6% (230 / 340): everything swings about it */
+.vc-wish-flyer {
+  position: relative;
+  z-index: 1;
+  perspective: 800px;
+  perspective-origin: 50% 67.6%;
 }
 
-@keyframes vc-wish-return {
-  from {
-    opacity: 0;
-    transform: translateY(1.5rem) scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* the rivet sits at 50% / 69.7% of the drawing: the fan swings around it */
 .vc-wish-swing {
-  transform-origin: 50% 69.7%;
+  position: relative;
+  transform-origin: 50% 67.6%;
 }
 
-.vc-wish-fanbox.is-waving .vc-wish-swing {
-  animation: vc-wish-wave 1.15s cubic-bezier(0.45, 0, 0.35, 1) both;
-}
-
-@keyframes vc-wish-wave {
-  0% {
-    transform: rotate(0deg);
-  }
-  16% {
-    transform: rotate(-17deg) scale(1.02);
-  }
-  38% {
-    transform: rotate(14deg) scale(1.02);
-  }
-  60% {
-    transform: rotate(-11deg);
-  }
-  80% {
-    transform: rotate(7deg) translateY(-0.4rem);
-  }
-  100% {
-    transform: rotate(0deg) translateY(-0.9rem);
-  }
+.vc-wish-swing .vc-wish-fan {
+  position: relative;
 }
 
 .vc-wish-fan {
+  --vc-wish-fold: 1;
   display: block;
   width: 100%;
   height: auto;
@@ -1945,9 +1954,172 @@
   filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.45));
 }
 
+.vc-wish-fanbox.is-flying .vc-wish-fan {
+  filter: none;
+}
+
+.vc-wish-pleat {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(calc(var(--vc-wish-a) * (var(--vc-wish-fold) - 1) * 1deg));
+}
+
+.vc-wish-crease {
+  fill: #5a2c10;
+  opacity: calc((1 - var(--vc-wish-fold)) * 0.55);
+}
+
+/* folded, waiting below the fold of the page */
+.vc-wish-fanbox.is-shut .vc-wish-fan {
+  --vc-wish-fold: 0.04;
+}
+
+.vc-wish-fanbox.is-shut .vc-wish-swing {
+  transform: rotate(-12deg) translateY(0.6rem);
+}
+
+/* "xòe": a flick of the wrist and the pleats fan out, overshoot a hair, settle */
+.vc-wish-fanbox.is-unfold .vc-wish-fan {
+  animation: vc-wish-unfold 1.05s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.vc-wish-fanbox.is-unfold .vc-wish-swing {
+  animation: vc-wish-flick 1.05s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+
+.vc-wish-fanbox.is-unfold .vc-wish-sheen rect,
+.vc-wish-fanbox:hover .vc-wish-sheen rect {
+  animation: vc-wish-sheen 1.3s ease-in-out 0.55s both;
+}
+
+.vc-wish-fanbox.is-return .vc-wish-flyer {
+  animation: vc-wish-return 0.5s ease-out both;
+}
+
+@keyframes vc-wish-unfold {
+  0% {
+    --vc-wish-fold: 0.04;
+  }
+  58% {
+    --vc-wish-fold: 1.035;
+  }
+  78% {
+    --vc-wish-fold: 0.985;
+  }
+  100% {
+    --vc-wish-fold: 1;
+  }
+}
+
+@keyframes vc-wish-flick {
+  0% {
+    transform: rotate(-12deg) translateY(0.6rem);
+  }
+  45% {
+    transform: rotate(4deg) translateY(-0.3rem);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes vc-wish-return {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vc-wish-sheen {
+  from {
+    opacity: 0;
+    transform: translateX(-200px) skewX(-18deg);
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(300px) skewX(-18deg);
+  }
+}
+
+.vc-wish-sheen rect {
+  transform-box: view-box;
+  transform: translateX(-200px);
+  opacity: 0;
+  mix-blend-mode: soft-light;
+}
+
+/* "phẩy quạt": three strokes of the wrist. The leaf tips back, away from us, then snaps forward;
+   the last stroke is the biggest and lifts the fan off the hand. */
+.vc-wish-fanbox.is-waving .vc-wish-swing {
+  animation: vc-wish-fanning 1.9s both;
+}
+
+.vc-wish-fanbox.is-flying .vc-wish-fan {
+  transform-origin: 50% 67.6%;
+  animation: vc-wish-flap 0.46s cubic-bezier(0.45, 0, 0.55, 1) 0.2s 6 alternate both;
+}
+
+/* while it moves, the fan is one composited layer: no repaint per frame */
+.vc-wish-fanbox.is-waving .vc-wish-flyer,
+.vc-wish-fanbox.is-waving .vc-wish-swing {
+  will-change: transform;
+}
+
+@keyframes vc-wish-fanning {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  13% {
+    transform: rotateX(52deg) rotateZ(-10deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1.2);
+  }
+  25% {
+    transform: rotateX(-28deg) rotateZ(6deg);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  39% {
+    transform: rotateX(50deg) rotateZ(10deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1.2);
+  }
+  51% {
+    transform: rotateX(-26deg) rotateZ(-6deg);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  66% {
+    transform: rotateX(58deg) rotateZ(-4deg) translateY(0.3rem);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1.2);
+  }
+  80% {
+    transform: rotateX(-36deg) rotateZ(3deg) translateY(-0.8rem);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translateY(-1.4rem);
+  }
+}
+
+/* in flight the fan narrows and spreads like a wing beating (a squash, so it stays on the compositor) */
+@keyframes vc-wish-flap {
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(0.5, 0.92);
+  }
+}
+
 .vc-wish-fan-shadow {
   position: absolute;
-  bottom: 1.5rem;
+  bottom: 0.5rem;
   left: 50%;
   width: 42%;
   height: 1.2rem;
@@ -1956,70 +2128,166 @@
   transform: translateX(-50%);
 }
 
-/* gusts: curls of wind leaving the fan while it waves */
-.vc-wish-gusts {
+/* wind: a curl drawn up from the leaf on each forward snap, with a thinner echo just behind */
+.vc-wish-winds {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px rgb(255 226 160 / 0.85));
+}
+
+.vc-wish-wind {
+  fill: none;
+  stroke: rgb(255 246 222 / 0.95);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.34 1.2;
+  stroke-dashoffset: 0.34;
+  opacity: 0;
+}
+
+.vc-wish-wind.is-echo {
+  stroke: rgb(246 207 90 / 0.75);
+  stroke-width: 2.2;
+  stroke-dasharray: 0.22 1.2;
+  transform: translate(16px, 12px);
+}
+
+.vc-wish-fanbox.is-waving .vc-wish-wind {
+  animation: vc-wish-blow 0.95s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  animation-delay: calc(0.4s + var(--vc-wish-g) * 0.52s);
+}
+
+.vc-wish-fanbox.is-waving .vc-wish-wind.is-echo {
+  animation-delay: calc(0.48s + var(--vc-wish-g) * 0.52s);
+}
+
+@keyframes vc-wish-blow {
+  0% {
+    stroke-dashoffset: 0.34;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+/* peach petals flung up by each stroke */
+.vc-wish-petals {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.vc-wish-petal {
+  position: absolute;
+  left: var(--vc-wish-px);
+  top: var(--vc-wish-py);
+  width: 0.7rem;
+  height: 0.55rem;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #ffe1e6, #f08aa2 70%, #d65a7c);
+  box-shadow: 0 0 6px rgb(255 190 200 / 0.5);
+  opacity: 0;
+}
+
+.vc-wish-petal:nth-child(3n) {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 1px;
+  background: linear-gradient(135deg, #fff3c2, #e2b553);
+  box-shadow: 0 0 6px rgb(255 222 140 / 0.7);
+}
+
+.vc-wish-fanbox.is-waving .vc-wish-petal {
+  animation: vc-wish-petal 1.7s cubic-bezier(0.15, 0.6, 0.35, 1) both;
+  animation-delay: calc(0.42s + var(--vc-wish-g) * 0.52s);
+}
+
+@keyframes vc-wish-petal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.4);
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate3d(
+        calc(var(--vc-wish-dx) * 0.35 + var(--vc-wish-sw)),
+        calc(var(--vc-wish-dy) * 0.55),
+        0
+      )
+      rotate(calc(var(--vc-wish-spin) * 0.5)) scale(1);
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--vc-wish-dx), var(--vc-wish-dy), 0) rotate(var(--vc-wish-spin))
+      scale(0.8);
+  }
+}
+
+/* gold dust that trails the fan up to the moon (driven from script) */
+.vc-wish-trail {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.vc-wish-gust {
+.vc-wish-dust {
   position: absolute;
-  top: calc(18% + var(--i) * 9%);
-  left: calc(8% + var(--i) * 19%);
-  width: 6rem;
-  height: 1.6rem;
-  border-top: 2px solid rgb(255 241 210 / 0.75);
+  top: 45%;
+  left: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: -0.55rem 0 0 -0.55rem;
   border-radius: 50%;
+  background: radial-gradient(circle, #fff6d0 0 25%, rgb(246 207 90 / 0.65) 45%, transparent 70%);
   opacity: 0;
 }
 
-.vc-wish-gust:nth-child(even) {
-  border-top-color: rgb(246 207 90 / 0.6);
-  transform: scaleX(-1);
+.vc-wish-dust:nth-child(even) {
+  margin-left: 0.4rem;
+  margin-top: 0.3rem;
 }
 
-.vc-wish-fanbox.is-waving .vc-wish-gust {
-  animation: vc-wish-gust 0.9s ease-out both;
-  animation-delay: calc(var(--i) * 0.13s + 0.1s);
-}
-
-@keyframes vc-wish-gust {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 1rem, 0) scale(0.6);
-  }
-  35% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(1.5rem, -4rem, 0) scale(1.15);
-  }
-}
-
-.vc-wish-ribs .vc-wish-rib {
-  stroke: #9a6c34;
+/* ----- the painting ----- */
+.vc-wish-ribs .vc-wish-rib,
+.vc-wish-rib {
+  stroke: #8f612d;
   stroke-width: 5;
   stroke-linecap: round;
 }
 
-.vc-wish-ribs .vc-wish-rib-lit {
-  stroke: #e2be7a;
+.vc-wish-rib-lit {
+  stroke: #ecca86;
   stroke-width: 1.3;
   stroke-linecap: round;
 }
 
 .vc-wish-sun {
   fill: #c8372d;
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
-.vc-wish-swallows path {
-  fill: none;
-  stroke: #2b2420;
-  stroke-width: 1.4;
-  stroke-linecap: round;
+.vc-wish-sun-glow {
+  fill: #f2a070;
+  opacity: 0.28;
 }
 
 .vc-wish-hill.is-far {
@@ -2029,7 +2297,10 @@
 
 .vc-wish-hill.is-near {
   fill: #3f6f63;
-  opacity: 0.42;
+  fill-opacity: 0.42;
+  stroke: #c99a45;
+  stroke-width: 1.4;
+  stroke-opacity: 0.8;
 }
 
 .vc-wish-bamboo path {
@@ -2055,6 +2326,39 @@
   opacity: 0.78;
 }
 
+.vc-wish-branch path {
+  fill: none;
+  stroke: #4a2a1a;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+.vc-wish-branch path.is-thin {
+  stroke-width: 1.6;
+}
+
+.vc-wish-blossom circle {
+  fill: #f29bb0;
+  stroke: #fff2f4;
+  stroke-width: 0.6;
+}
+
+.vc-wish-blossom .vc-wish-blossom-heart {
+  fill: #e8b54a;
+  stroke: none;
+}
+
+.vc-wish-flecks rect {
+  fill: #d9ac4c;
+  opacity: 0.55;
+}
+
+.vc-wish-lotus path {
+  fill: rgb(217 172 76 / 0.16);
+  stroke: #c99a45;
+  stroke-width: 1.1;
+}
+
 .vc-wish-lit {
   fill: rgb(255 255 255 / 0.16);
 }
@@ -2066,12 +2370,19 @@
 .vc-wish-band {
   fill: none;
   stroke: #b2261e;
-  stroke-width: 10;
+  stroke-width: 11;
+}
+
+.vc-wish-clouds path {
+  fill: none;
+  stroke: #f0c867;
+  stroke-width: 1.2;
+  stroke-linecap: round;
 }
 
 .vc-wish-gold {
   fill: none;
-  stroke: #c99a45;
+  stroke: #d2a44c;
   stroke-width: 3;
 }
 
@@ -2083,7 +2394,7 @@
   font-family: 'Water Brush', Lora, Georgia, serif;
   fill: var(--vc-wish-ink);
   paint-order: stroke;
-  stroke: rgb(253 246 226 / 0.85);
+  stroke: rgb(255 248 230 / 0.88);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
@@ -2094,7 +2405,7 @@
 }
 
 .vc-wish-seal rect {
-  fill: rgb(255 250 240 / 0.5);
+  fill: rgb(255 250 240 / 0.55);
   stroke: #b2261e;
   stroke-width: 2.2;
 }
@@ -2107,8 +2418,20 @@
 }
 
 .vc-wish-guard {
-  stroke-width: 11;
+  stroke-width: 12;
   stroke-linecap: round;
+}
+
+.vc-wish-inlay {
+  stroke: #e9c46a;
+  stroke-width: 1.2;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+
+.vc-wish-pearl {
+  stroke: rgb(255 255 255 / 0.6);
+  stroke-width: 0.5;
 }
 
 .vc-wish-cord {
@@ -2124,8 +2447,14 @@
 }
 
 .vc-wish-tassel {
-  transform-box: view-box;
-  transform-origin: 0 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 50% 67.6%;
 }
 
 .vc-wish.is-live .vc-wish-tassel {
@@ -2133,7 +2462,7 @@
 }
 
 .vc-wish-fanbox.is-waving .vc-wish-tassel {
-  animation: vc-wish-tassel-flick 0.38s ease-in-out 3 alternate;
+  animation: vc-wish-tassel-flick 0.48s ease-in-out 6 alternate;
 }
 
 @keyframes vc-wish-tassel {
@@ -2147,10 +2476,10 @@
 
 @keyframes vc-wish-tassel-flick {
   from {
-    transform: rotate(-22deg);
+    transform: rotate(-26deg);
   }
   to {
-    transform: rotate(22deg);
+    transform: rotate(26deg);
   }
 }
 
@@ -2176,11 +2505,16 @@
   .vc-lane-house-pool,
   .vc-dinh-pinned,
   .vc-wish-swing,
+  .vc-wish-fan,
+  .vc-wish-flyer,
+  .vc-wish-wind,
+  .vc-wish-petal,
+  .vc-wish-sheen rect,
   .vc-wish-tassel,
-  .vc-wish-gust,
   .vc-wish-fanbox,
   .vc-wish-drift,
   .vc-wish-mine,
+  .vc-wish-mine::after,
   .vc-wish-mine .vc-wish-mini,
   .vc-wish-note {
     animation: none !important;
