@@ -24,6 +24,8 @@ import { canRequestQuoteFromProduct } from './productQuoteAction';
 import { sampleFromProduct } from '../../shared/lib/sampleBook';
 import { SampleBookDock, SampleButton } from './wall/SampleBook';
 import { Backlight } from './detail/Backlight';
+import { SilkScroll } from '../../shared/ui/themes/frames';
+import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
 import { BatchTags } from './detail/BatchTags';
 import { FanOpening } from './detail/FanOpening';
 import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
@@ -46,22 +48,24 @@ function ProductGallery({
     <div className="grid min-w-0 content-start gap-3">
       {/* Backlight outside the view-transition box: a view-transition-name makes a stacking
           context, which would keep the lit photo under the dark sheet. */}
-      <Backlight>
-        <div style={mediaStyle(mediaName('product', id))}>
-          <FanOpening playKey={activeIndex}>
-            <Loupe image={images[activeIndex]}>
-              <ImageFrame
-                image={images[activeIndex]}
-                variant="medium"
-                alt={name}
-                ratio="4/3"
-                priority={activeIndex === 0}
-                className="rounded-card"
-              />
-            </Loupe>
-          </FanOpening>
-        </div>
-      </Backlight>
+      <SilkScroll>
+        <Backlight>
+          <div style={mediaStyle(mediaName('product', id))}>
+            <FanOpening playKey={activeIndex}>
+              <Loupe image={images[activeIndex]}>
+                <ImageFrame
+                  image={images[activeIndex]}
+                  variant="medium"
+                  alt={name}
+                  ratio="4/3"
+                  priority={activeIndex === 0}
+                  className="rounded-card"
+                />
+              </Loupe>
+            </FanOpening>
+          </div>
+        </Backlight>
+      </SilkScroll>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Ảnh sản phẩm">
           {images.map((image, index) => (
@@ -210,54 +214,57 @@ export default function PublicProductDetailPage() {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-page min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      {resource.status === 'loading' && (
-        <div className="grid gap-6" role="status" aria-label="Đang tải chi tiết sản phẩm">
-          <h1 className="sr-only">Chi tiết sản phẩm</h1>
-          <Skeleton className="h-8 w-2/3" />
-          <div className={detailColumns}>
-            <div className="grid content-start gap-3">
-              <div style={mediaStyle(mediaName('product', productId))}>
-                {media ? (
-                  <ImageFrame
-                    image={media}
-                    variant="thumb"
-                    alt=""
-                    ratio="4/3"
-                    className="rounded-card"
-                  />
-                ) : (
-                  <Skeleton className="aspect-[4/3] w-full rounded-card" />
-                )}
+    <>
+      <ThemeStrip theme="lua" />
+      <section className="mx-auto grid w-full max-w-page min-w-0 gap-6 px-4 py-6 sm:px-6 sm:py-8">
+        {resource.status === 'loading' && (
+          <div className="grid gap-6" role="status" aria-label="Đang tải chi tiết sản phẩm">
+            <h1 className="sr-only">Chi tiết sản phẩm</h1>
+            <Skeleton className="h-8 w-2/3" />
+            <div className={detailColumns}>
+              <div className="grid content-start gap-3">
+                <div style={mediaStyle(mediaName('product', productId))}>
+                  {media ? (
+                    <ImageFrame
+                      image={media}
+                      variant="thumb"
+                      alt=""
+                      ratio="4/3"
+                      className="rounded-card"
+                    />
+                  ) : (
+                    <Skeleton className="aspect-[4/3] w-full rounded-card" />
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[0, 1, 2].map((item) => (
+                    <Skeleton key={item} className="aspect-[4/3] w-16" />
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <Card padded>
+                <SkeletonText lines={6} />
+              </Card>
+            </div>
+            <Card padded className="grid gap-2">
+              <Skeleton className="h-6 w-32" />
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {[0, 1, 2].map((item) => (
-                  <Skeleton key={item} className="aspect-[4/3] w-16" />
+                  <Skeleton key={item} className="h-20" />
                 ))}
               </div>
-            </div>
-            <Card padded>
-              <SkeletonText lines={6} />
             </Card>
           </div>
-          <Card padded className="grid gap-2">
-            <Skeleton className="h-6 w-32" />
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2].map((item) => (
-                <Skeleton key={item} className="h-20" />
-              ))}
-            </div>
-          </Card>
-        </div>
-      )}
-      {resource.status === 'error' && (
-        <>
-          <PageHeader title="Chi tiết sản phẩm" className="pb-0" />
-          <ErrorBanner error={resource.error} onRetry={reload} />
-        </>
-      )}
-      {resource.status === 'ready' && <ProductDetail key={productId} product={resource.data} />}
-      <SampleBookDock />
-    </section>
+        )}
+        {resource.status === 'error' && (
+          <>
+            <PageHeader title="Chi tiết sản phẩm" className="pb-0" />
+            <ErrorBanner error={resource.error} onRetry={reload} />
+          </>
+        )}
+        {resource.status === 'ready' && <ProductDetail key={productId} product={resource.data} />}
+        <SampleBookDock />
+      </section>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
 import { useAuth } from '../auth/AuthProvider';
+import { markFanSweep } from '../lib/fanSweep';
 import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
@@ -13,6 +14,7 @@ import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
 import { NavigationProgress } from './NavigationProgress';
 import { VillageNightScene } from '../ui/themes/Ornaments';
+import { ThemeStrip } from '../ui/themes/ThemedHero';
 
 const NAV = [
   { to: '/showroom', label: 'Hộ làm nghề' },
@@ -29,6 +31,7 @@ function MenuLink({ to, label }: { to: string; label: string }) {
       to={to}
       viewTransition
       {...prefetch}
+      onClick={markFanSweep}
       className={({ isActive }) =>
         `relative inline-flex min-h-touch items-center rounded-control px-2 ${
           isActive ? 'font-semibold text-accent' : 'hover:text-brand'
@@ -125,6 +128,8 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
+        {/* Trang của xưởng: dải "bàn xưởng" chung (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
+        {location.pathname.startsWith('/xuong') && <ThemeStrip theme="xuong" />}
         <RoleGuide
           user={user}
           open={guideOpen}

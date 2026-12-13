@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.22 |
-| Ngày | 11/12/2026 |
+| Phiên bản | 0.23 |
+| Ngày | 12/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -36,6 +36,7 @@
 | 0.20 | 11/12/2026 | Huy | Thanh điều hướng theo vai trò: menu tài khoản có liên kết phù hợp quyền, đóng khi rời bằng bàn phím; menu chính thu gọn trên điện thoại và giữ vùng chạm tối thiểu 44 px (NFR-14). |
 | 0.21 | 11/12/2026 | Trí | Đợt UX 17, họa tiết quạt. SCR-34: "Quạt báo giá", mỗi báo giá là một nan (dài theo đơn giá), chạm nan để chọn (dán giấy son), viền vàng đầy theo số lượng đã chọn; bảng vẫn là cách chọn chính (TASK-RFQ-07, FR-RFQ-13). §3 thêm `stampSeal()` (dấu son đóng xuống khi Buyer chốt báo giá và Admin duyệt hồ sơ, FR-ADM-05) và `FanRange` (thanh trượt có quạt xòe theo giá trị, núm là khuy quạt; dùng ở "Bàn tính sỉ" SCR-05, ước lượng cỡ quạt và bản vẽ quạt SCR-13). Bảng làm việc xưởng: "Quạt tiến độ", mỗi nan một phần việc đang làm, giấy dán theo % tiến độ (FR-RFQ-16); trên trang này thay quạt nhỏ trong từng thẻ của #169 (quạt nhỏ vẫn dùng ở danh sách, chi tiết phần việc và trang Buyer). SCR-07: xưởng có ghim chồng nhau gom thành bó quạt gập kèm số, chạm để xòe theo cung quạt; chỉ gom khi thu nhỏ xa hơn mức mở đầu, nên mở trang vẫn thấy đủ ghim (FR-MAP-01) (TASK-MAP-01). |
 | 0.22 | 11/12/2026 | Trí | Đợt UX 18: thêm §2.5, mỗi khu một chủ đề nghệ thuật Việt cho dải đầu trang (`ThemedHero`). Sơn mài cho SCR-02, tranh lụa cho SCR-04, hội làng cho SCR-10, tranh Đông Hồ cho SCR-08, hoa đăng cho SCR-07. Chân trang chung chuyển thành cảnh "Đêm làng". Thêm trang mẫu `/__chu-de`, chỉ có ở bản dev (TASK-MEDIA-05, FR-MEDIA-09). |
+| 0.23 | 12/12/2026 | Trí | Đợt UX 19, mở rộng §2.5. Trang chi tiết có `ThemeStrip` và khung tranh: sơn mài cho SCR-03, tranh lụa treo cho SCR-05, khung in mộc cho SCR-09. SCR-06: tiêu đề nhật ký nằm trên cuộn tranh ngang, mỗi mốc có tranh mực theo công đoạn (TASK-QR-01). Mở khu từ menu chính thì trang mới xòe ra như quạt. Dải chủ đề đổi sắc theo giờ Việt Nam, thêm họa tiết Tết và Trung thu (demo bằng `?gio=`, `?dip=`). SCR-12: cổng làng mở cửa (TASK-AUTH-03). SCR-15: tranh đặt trong khung in mộc (TASK-SYS-03). Trang `/xuong/*` có dải "Bàn xưởng". |
 
 ---
 
@@ -170,6 +171,17 @@ Mỗi khu công khai mở đầu bằng một dải `ThemedHero` (`shared/ui/the
 - **Truy cập.** Dấu son chỉ để trang trí và được ẩn với trình đọc màn hình, nên `<h1>` chỉ đọc tên trang. Mỗi trang vẫn có đúng một `<h1>`.
 - **Chuyển động.** Chỉ dùng transform và opacity. Khi bật giảm chuyển động, mọi chuyển động dừng và lớp bụi, cánh hoa, giấy hội được ẩn.
 - **Chân trang chung.** Dùng `VillageNightScene`: mái ngói cong viền vàng, đèn lồng, cửa sổ sáng đèn. Chữ trong chân trang đặt trên nền mờ để luôn đọc được.
+- **Trang chi tiết.** Đầu trang có `ThemeStrip` (dải mỏng cùng chủ đề với khu) và một khung trong `themes/frames.tsx`:
+  - `LacquerFrame` quanh ảnh bìa showroom;
+  - `SilkScroll` quanh ảnh sản phẩm. Khung này không dùng transform, để lớp "Soi đèn" vẫn nằm trên lớp tối;
+  - `WoodblockFrame` quanh tiêu đề bài tin và tranh của trang lỗi. `CarpMark` đánh dấu cuối bài.
+- **Trang xưởng.** Mọi trang `/xuong/*` có dải `xuong` (bàn gỗ, nan tre, dao chuốt, cuộn chỉ, con dấu), gắn một lần ở `AppLayout`.
+- **Chuyển khu.** Bấm một mục trên menu chính thì trang mới xòe ra như quạt từ chốt ở đáy màn hình (`fanSweep.ts`, `index.css`). Các điều hướng khác giữ hiệu ứng cũ. Khi bật giảm chuyển động thì tắt.
+- **Giờ và mùa** (`villageSeason.ts`, `SeasonLayer.tsx`):
+  - Theo giờ Việt Nam: sáng sớm (5–8 giờ) có sương hồng, ban ngày giữ nguyên, chiều tà (17–19 giờ) ửng cam, đêm phủ chàm.
+  - Tết, từ 7 ngày trước mùng 1 đến mùng 7: cành đào và hoa rơi.
+  - Trung thu, từ 7 ngày trước Rằm tháng Tám đến 2 ngày sau: đèn ông sao.
+  - Muốn demo thì thêm `?gio=sang|ngay|chieu|dem` và `?dip=tet|trungthu|khong` vào đường dẫn. Lựa chọn được nhớ trong phiên.
 - **Thành phần đi kèm.** `OrnamentDivider` (mây, sóng, hồi văn) và `SealHeading` dùng cho tiêu đề mục. Xem mẫu đủ 5 chủ đề ở `/__chu-de` (chỉ có ở bản dev).
 
 ## 3. Thành phần dùng chung (`apps/web/src/shared/ui`)

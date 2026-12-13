@@ -1,0 +1,81 @@
+/* Handscroll title of the QR trace page (Handscroll.tsx). Transform / clip only. */
+.vc-qrscroll {
+  container-type: inline-size;
+  position: relative;
+  margin-inline: 0.75rem;
+}
+.vc-qrscroll-paper {
+  padding: 1rem 2rem 1.1rem;
+  text-align: center;
+  background:
+    radial-gradient(circle at 30% 40%, rgb(120 90 40 / 0.06) 0 1px, transparent 1.5px) 0 0 / 9px 9px,
+    linear-gradient(180deg, #f6ecd2, #ecdcb5);
+  box-shadow:
+    0 14px 24px -18px rgb(60 40 15 / 0.6),
+    inset 0 2px 0 rgb(120 90 40 / 0.25),
+    inset 0 -2px 0 rgb(120 90 40 / 0.25);
+  clip-path: inset(0 50% 0 50%);
+  transition: clip-path 1.3s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.vc-qrscroll[data-open] .vc-qrscroll-paper {
+  clip-path: inset(0 0 0 0);
+}
+.vc-qrscroll-roll {
+  position: absolute;
+  top: -0.4rem;
+  bottom: -0.4rem;
+  width: 0.9rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3a220c, #8a5a2b 45%, #5b3716);
+  box-shadow: 0 4px 8px rgb(40 24 8 / 0.35);
+  transition: translate 1.3s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.vc-qrscroll-roll::before,
+.vc-qrscroll-roll::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1.2rem;
+  height: 0.7rem;
+  translate: -50% 0;
+  border-radius: 40%;
+  background: radial-gradient(circle at 35% 30%, #f1d08a, #b0802f 60%, #6d4a17);
+}
+.vc-qrscroll-roll::before {
+  top: -0.45rem;
+}
+.vc-qrscroll-roll::after {
+  bottom: -0.45rem;
+}
+.vc-qrscroll-roll.is-left {
+  left: -0.45rem;
+  translate: calc(50cqw - 0.5rem) 0;
+}
+.vc-qrscroll-roll.is-right {
+  right: -0.45rem;
+  translate: calc(-50cqw + 0.5rem) 0;
+}
+.vc-qrscroll[data-open] .vc-qrscroll-roll {
+  translate: 0 0;
+}
+
+/* Ink scene beside each milestone title. */
+.vc-qrink {
+  flex: none;
+  width: 5.5rem;
+  height: 3.7rem;
+  opacity: 0.9;
+}
+@media (min-width: 640px) {
+  .vc-qrink {
+    width: 7rem;
+    height: 4.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-qrscroll-paper,
+  .vc-qrscroll-roll {
+    transition: none;
+  }
+}

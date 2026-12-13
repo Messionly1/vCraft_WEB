@@ -62,6 +62,7 @@ export function MilestoneTimeline({
   activeIndex,
   onOpenPhoto,
   reveal = false,
+  decorate,
 }: {
   milestones: Milestone[];
   actions?: (milestone: Milestone) => ReactNode;
@@ -73,6 +74,8 @@ export function MilestoneTimeline({
   onOpenPhoto?: (milestoneIndex: number, imageIndex: number) => void;
   /** Milestones rise in as they are scrolled to (public trace page). */
   reveal?: boolean;
+  /** Decoration beside each milestone title, e.g. an ink scene on the public trace page. */
+  decorate?: (milestone: Milestone) => ReactNode;
 }) {
   const list = useRevealOnScroll(reveal, milestones.length);
   return (
@@ -98,11 +101,14 @@ export function MilestoneTimeline({
             )}
           >
             <CardBody className="grid gap-3">
-              <header>
-                <time dateTime={milestone.performedDate} className="text-sm text-ink-muted">
-                  {formatCalendarDate(milestone.performedDate)}
-                </time>
-                <h3 className="break-words text-lg font-semibold">{milestone.stageName}</h3>
+              <header className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <time dateTime={milestone.performedDate} className="text-sm text-ink-muted">
+                    {formatCalendarDate(milestone.performedDate)}
+                  </time>
+                  <h3 className="break-words text-lg font-semibold">{milestone.stageName}</h3>
+                </div>
+                {decorate?.(milestone)}
               </header>
               <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
               <div className={evidenceGrid}>

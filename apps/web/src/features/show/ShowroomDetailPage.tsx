@@ -30,6 +30,8 @@ import { ActionBar } from './detail/ActionBar';
 import { PhotoGrid, ZoomableImage } from './detail/PhotoGrid';
 import { SectionNav } from './detail/SectionNav';
 import { ShowroomHero } from './detail/ShowroomHero';
+import { LacquerFrame } from '../../shared/ui/themes/frames';
+import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
 import { certificateCaption, showroomSections, splitLead } from './detail/sections';
 import { useShowroomLoad } from './useShowroomLoad';
 import { useWorkshopPalette } from './palette/useWorkshopPalette';
@@ -207,7 +209,9 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
           Về danh bạ hộ
         </Link>
         <div>
-          <ShowroomHero showroom={showroom} />
+          <LacquerFrame>
+            <ShowroomHero showroom={showroom} />
+          </LacquerFrame>
           <div className="vc-shop-band" aria-hidden="true" />
         </div>
         {/* Rendered (hidden) before the photos are read, so the line never pushes the page down. */}
@@ -468,51 +472,61 @@ export default function ShowroomDetailPage() {
   );
   const { result, retry } = useShowroomLoad(load);
   const media = handoffMedia(useLocation().state);
-  if (result?.data) return <WorkshopContent showroom={result.data} />;
+  const strip = <ThemeStrip theme="sonmai" />;
+  if (result?.data)
+    return (
+      <>
+        {strip}
+        <WorkshopContent showroom={result.data} />
+      </>
+    );
   const unavailable = result?.error instanceof ApiError && result.error.code === 'ERR-SHOW-06';
   return (
-    <section className={pageClass}>
-      {result ? (
-        <>
-          <h1 className="sr-only">Showroom</h1>
-          <ErrorBanner
-            title={unavailable ? 'Không tìm thấy showroom' : 'Không tải được showroom'}
-            error={
-              result.error instanceof ApiError ? result.error.message : 'Vui lòng thử lại sau.'
-            }
-            onRetry={unavailable ? undefined : retry}
-            action={
-              unavailable && (
-                <Link to="/showroom" className={linkClass}>
-                  Về danh bạ hộ
-                </Link>
-              )
-            }
-          />
-        </>
-      ) : (
-        <>
-          <h1 className="sr-only">Showroom</h1>
-          <ShowroomSkeleton
-            detail
-            cover={
-              <div style={mediaStyle(mediaName('showroom', slug))}>
-                {media ? (
-                  <ImageFrame
-                    image={media}
-                    variant="thumb"
-                    alt=""
-                    ratio="16/9"
-                    className="rounded-card"
-                  />
-                ) : (
-                  <Skeleton className="aspect-video rounded-card" />
-                )}
-              </div>
-            }
-          />
-        </>
-      )}
-    </section>
+    <>
+      {strip}
+      <section className={pageClass}>
+        {result ? (
+          <>
+            <h1 className="sr-only">Showroom</h1>
+            <ErrorBanner
+              title={unavailable ? 'Không tìm thấy showroom' : 'Không tải được showroom'}
+              error={
+                result.error instanceof ApiError ? result.error.message : 'Vui lòng thử lại sau.'
+              }
+              onRetry={unavailable ? undefined : retry}
+              action={
+                unavailable && (
+                  <Link to="/showroom" className={linkClass}>
+                    Về danh bạ hộ
+                  </Link>
+                )
+              }
+            />
+          </>
+        ) : (
+          <>
+            <h1 className="sr-only">Showroom</h1>
+            <ShowroomSkeleton
+              detail
+              cover={
+                <div style={mediaStyle(mediaName('showroom', slug))}>
+                  {media ? (
+                    <ImageFrame
+                      image={media}
+                      variant="thumb"
+                      alt=""
+                      ratio="16/9"
+                      className="rounded-card"
+                    />
+                  ) : (
+                    <Skeleton className="aspect-video rounded-card" />
+                  )}
+                </div>
+              }
+            />
+          </>
+        )}
+      </section>
+    </>
   );
 }

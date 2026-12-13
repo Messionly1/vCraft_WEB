@@ -1,22 +1,27 @@
 // SCR-15 Trang lỗi: không tìm thấy / không có quyền, có đường về trang phù hợp (NFR-19.3).
-// 404 = chiếc quạt rách giữa đang chờ nghệ nhân dán lại; 403 = quạt gấp buộc dây đỏ.
+// Tranh đặt trong khung in mộc Đông Hồ. 404 = chiếc quạt rách giữa đang chờ nghệ nhân dán lại; 403 = quạt gấp buộc dây đỏ.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ButtonLink } from '../ui';
+import { WoodblockFrame } from '../ui/themes/frames';
+import { ThemeStrip } from '../ui/themes/ThemedHero';
 import './errorPages.css';
 
 function ErrorLayout({ art, title, message }: { art: ReactNode; title: string; message: string }) {
   return (
-    <section className="mx-auto grid max-w-xl justify-items-center px-4 py-12 text-center sm:py-16">
-      {art}
-      <h1 className="mt-6 font-display text-3xl font-semibold text-brand-dark">{title}</h1>
-      <p className="mt-3 text-ink-muted">{message}</p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <ButtonLink to="/">Về trang chủ</ButtonLink>
-        <ButtonLink to="/showroom" variant="secondary">
-          Xem các hộ làm nghề
-        </ButtonLink>
-      </div>
-    </section>
+    <>
+      <ThemeStrip theme="dongho" />
+      <section className="mx-auto grid max-w-xl justify-items-center px-4 py-10 text-center sm:py-14">
+        <WoodblockFrame className="px-8 sm:px-12">{art}</WoodblockFrame>
+        <h1 className="mt-6 font-display text-3xl font-semibold text-brand-dark">{title}</h1>
+        <p className="mt-3 text-ink-muted">{message}</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <ButtonLink to="/">Về trang chủ</ButtonLink>
+          <ButtonLink to="/showroom" variant="secondary">
+            Xem các hộ làm nghề
+          </ButtonLink>
+        </div>
+      </section>
+    </>
   );
 }
 

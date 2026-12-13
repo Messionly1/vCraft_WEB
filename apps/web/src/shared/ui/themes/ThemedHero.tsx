@@ -13,12 +13,14 @@ import {
   HoiLangBackdrop,
   LuaBackdrop,
   SonMaiBackdrop,
+  XuongBackdrop,
 } from './backdrops';
 import { seeded } from './random';
+import { SeasonAir, SeasonLayer, useVillageSeason } from './SeasonLayer';
 import { useDecorLive } from './useDecorLive';
 import './themes.css';
 
-export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang';
+export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang' | 'xuong';
 
 type Air = 'gold' | 'petal' | 'confetti' | 'glow' | 'none';
 
@@ -31,6 +33,7 @@ const THEMES: Record<
   hoilang: { backdrop: HoiLangBackdrop, dark: true, air: 'confetti', label: 'Hội làng' },
   dongho: { backdrop: DongHoBackdrop, dark: false, air: 'none', label: 'Tranh Đông Hồ' },
   hoadang: { backdrop: HoaDangBackdrop, dark: true, air: 'glow', label: 'Hoa đăng' },
+  xuong: { backdrop: XuongBackdrop, dark: true, air: 'none', label: 'Bàn xưởng' },
 };
 
 export const ART_THEMES = Object.entries(THEMES).map(([id, t]) => ({
@@ -146,6 +149,19 @@ function Edge({ theme }: { theme: ArtTheme }) {
         </svg>
       );
     }
+    case 'xuong':
+      return (
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="vc-th-edge"
+          aria-hidden="true"
+        >
+          <path d="M0 50 H1440 V80 H0Z" fill={paper} />
+          <path d="M0 50 H1440" stroke="#3a220c" strokeWidth="5" />
+          <path d="M0 56 H1440" stroke="#d3ac72" strokeWidth="1.5" opacity="0.7" />
+        </svg>
+      );
     case 'hoadang':
       return (
         <svg
@@ -198,6 +214,7 @@ export function ThemedHero({
   const decor = useDecorLive<HTMLElement>();
   const t = THEMES[theme];
   const Backdrop = t.backdrop;
+  const season = useVillageSeason();
   return (
     <section
       ref={decor}
@@ -211,11 +228,13 @@ export function ThemedHero({
     >
       <div className="vc-th-backdrop" aria-hidden="true">
         <Backdrop />
+        <SeasonLayer phase={season.phase} festival={season.festival} />
         {theme === 'dongho' && <div className="vc-th-sheen" />}
         {theme === 'sonmai' && <div className="vc-th-gloss" />}
       </div>
       <div className="vc-th-scrim" aria-hidden="true" />
       <Air kind={t.air} />
+      <SeasonAir festival={season.festival} />
       <div
         className={cn(
           'relative z-10 mx-auto max-w-page px-4 sm:px-6',
@@ -289,5 +308,33 @@ export function HeroAction({ children, to }: { children: ReactNode; to: string }
     >
       {children}
     </Link>
+  );
+}
+
+/**
+ * A thin band of a theme's art under the navigation, for detail pages: it tells the visitor which
+ * area they are in without the full hero. Decorative only.
+ */
+export function ThemeStrip({ theme, className }: { theme: ArtTheme; className?: string }) {
+  const Backdrop = THEMES[theme].backdrop;
+  const season = useVillageSeason();
+  const decor = useDecorLive<HTMLDivElement>();
+  return (
+    <div
+      ref={decor}
+      aria-hidden="true"
+      className={cn(
+        'vc-th-hero vc-th-strip relative isolate overflow-hidden',
+        `is-${theme}`,
+        THEMES[theme].dark ? 'is-dark' : 'is-light',
+        className,
+      )}
+    >
+      <div className="vc-th-backdrop">
+        <Backdrop />
+        <SeasonLayer phase={season.phase} festival={season.festival} />
+      </div>
+      <Edge theme={theme} />
+    </div>
   );
 }

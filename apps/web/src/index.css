@@ -59,6 +59,77 @@
     transform: translateY(10px);
   }
 }
+/* Mở một khu từ menu chính: trang mới xòe ra từ chốt quạt ở đáy màn hình (fanSweep.ts đặt
+   data-vt="fan" lúc bấm). Điều hướng khác giữ hiệu ứng giấy đặt xuống ở trên. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-vt='fan']::view-transition-old(root) {
+    animation: vc-fan-dim 560ms ease-in both;
+  }
+  html[data-vt='fan']::view-transition-new(root) {
+    animation: vc-fan-sweep 560ms cubic-bezier(0.3, 0.75, 0.2, 1) both;
+  }
+}
+@keyframes vc-fan-dim {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes vc-fan-sweep {
+  0% {
+    clip-path: polygon(
+      50% 118%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%,
+      -117.4% 151%
+    );
+  }
+  55% {
+    clip-path: polygon(
+      50% 118%,
+      -117.4% 151%,
+      -120% 120.8%,
+      -118.2% 90.5%,
+      -112.1% 60.9%,
+      -101.9% 32.7%,
+      -87.8% 6.8%,
+      -70.2% -16.4%,
+      -49.5% -36%,
+      -26.3% -51.8%,
+      -1.1% -63.2%,
+      25.4% -70%,
+      52.5% -72%,
+      79.5% -69.1%
+    );
+  }
+  100% {
+    clip-path: polygon(
+      50% 118%,
+      -117.4% 151%,
+      -118.9% 95.9%,
+      -106.1% 42.7%,
+      -80.2% -4.1%,
+      -43.4% -40.7%,
+      1.2% -64%,
+      50% -72%,
+      98.8% -64%,
+      143.4% -40.7%,
+      180.2% -4.1%,
+      206.1% 42.7%,
+      218.9% 95.9%,
+      217.4% 151%
+    );
+  }
+}
 .vc-site-header {
   view-transition-name: vc-header;
 }
