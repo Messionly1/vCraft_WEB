@@ -1,6 +1,6 @@
 /*
  * SCR-01 "Đêm hội làng": the three scenes after the craft steps. Dusk on the lane, the festival night at the
- * communal hall, the village gate under the moon. Names are vc-lane-*, vc-dinh-*, vc-gate-*, vc-night-*.
+ * communal hall, the tale of one traced batch under the moon. Names are vc-lane-*, vc-dinh-*, vc-gate-*, vc-tale-*, vc-night-*.
  * Motion is transform / opacity only, finite, and off under prefers-reduced-motion.
  */
 
@@ -1377,7 +1377,7 @@
   clip-path: polygon(1.5% 0, 98.5% 0, 100% 100%, 0 100%);
 }
 
-/* ---------- Scene 3: the village gate under the moon ----------------------------------------------- */
+/* ---------- Scene 3: the tale of one batch under the moon ------------------------------------------- */
 
 .vc-gate {
   position: relative;
@@ -1392,25 +1392,6 @@
   inset: 0;
   z-index: -2;
   pointer-events: none;
-}
-
-.vc-gate-moon {
-  position: absolute;
-  top: clamp(19rem, 24vw, 22rem);
-  left: 50%;
-  width: clamp(15rem, 34vw, 26rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 40%, rgb(205 175 115 / 0.28) 0 7%, transparent 8%),
-    radial-gradient(circle at 62% 30%, rgb(205 175 115 / 0.2) 0 5%, transparent 6%),
-    radial-gradient(circle at 56% 64%, rgb(205 175 115 / 0.22) 0 9%, transparent 10%),
-    radial-gradient(circle at 42% 40%, #fffdf2 0%, #f9ecc4 42%, #ecd69a 74%, #d6b46c 100%);
-  box-shadow:
-    0 0 80px 20px rgb(255 240 200 / 0.2),
-    0 0 260px 90px rgb(255 230 170 / 0.09);
-  opacity: 0.92;
-  transform: translateX(-50%);
 }
 
 .vc-gate-hills {
@@ -1431,299 +1412,348 @@
   pointer-events: none;
 }
 
-.vc-gate-row {
+/* the moon rises behind the hanging QR tag */
+.vc-tale-moon {
+  position: absolute;
+  top: clamp(14rem, 20vw, 17rem);
+  right: clamp(-4rem, 6vw, 8rem);
+  width: clamp(14rem, 28vw, 24rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 40%, rgb(205 175 115 / 0.28) 0 7%, transparent 8%),
+    radial-gradient(circle at 62% 30%, rgb(205 175 115 / 0.2) 0 5%, transparent 6%),
+    radial-gradient(circle at 56% 64%, rgb(205 175 115 / 0.22) 0 9%, transparent 10%),
+    radial-gradient(circle at 42% 40%, #fffdf2 0%, #f9ecc4 42%, #ecd69a 74%, #d6b46c 100%);
+  box-shadow:
+    0 0 80px 20px rgb(255 240 200 / 0.2),
+    0 0 260px 90px rgb(255 230 170 / 0.09);
+  opacity: 0.85;
+}
+
+.vc-tale .vc-night-brush {
+  text-wrap: balance;
+}
+
+.vc-tale-empty {
+  max-width: 40rem;
+  margin: 2.5rem auto 0;
+  text-align: center;
+  color: #e9dcc0;
+  line-height: 1.7;
+}
+
+.vc-tale-grid {
   display: grid;
-  justify-items: center;
-  gap: 3.75rem;
-  margin-top: 3rem;
+  gap: 2.5rem;
+  margin-top: 2.75rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .vc-tale-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.65fr);
+    gap: 3.5rem;
+  }
+}
+
+/* the logbook: rice paper with a red rule, like a page torn from the batch's diary */
+.vc-tale-scroll {
+  position: relative;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: 0.35rem;
+  color: #2b1d14;
+  background:
+    linear-gradient(90deg, transparent 2.6rem, rgb(178 38 30 / 0.35) 2.6rem 2.7rem, transparent 2.7rem),
+    radial-gradient(120% 90% at 20% 0%, #fbf4e2 0%, #f1e4c6 70%, #e6d3a8 100%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 18px 40px -12px rgb(0 0 0 / 0.55);
+}
+
+@media (min-width: 640px) {
+  .vc-tale-scroll {
+    padding: 1.9rem 2rem 1.6rem;
+  }
+}
+
+.vc-tale-head {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  padding-left: 1.75rem;
+}
+
+.vc-tale-thumb {
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  box-shadow: 0 0 0 2px #fffaf0, 0 4px 10px -4px rgb(0 0 0 / 0.45);
+}
+
+.vc-tale-code {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #a6231b;
+}
+
+.vc-tale-name {
+  display: block;
+  font-family: Lora, Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vc-tale-by {
+  display: block;
+  font-size: 0.85rem;
+  color: #6b5643;
+}
+
+.vc-tale-facts {
+  margin: 0.9rem 0 0;
+  padding-left: 1.75rem;
+  font-size: 0.85rem;
+  color: #6b5643;
+}
+
+/* the gold thread through the milestones draws itself down when the scene comes into view */
+.vc-tale-steps {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
   list-style: none;
 }
 
-@media (min-width: 768px) {
-  .vc-gate-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
-    align-items: end;
-    gap: 1.5rem;
-    margin-top: 4rem;
-  }
+.vc-tale-steps::before {
+  content: '';
+  position: absolute;
+  top: 0.9rem;
+  bottom: 0.9rem;
+  left: 3.95rem;
+  width: 2px;
+  background: linear-gradient(#c99a45, #a6231b);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 1.4s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 
-.vc-gate-lot {
-  width: 100%;
-  max-width: 15rem;
+.vc-tale.is-seen .vc-tale-steps::before {
+  transform: scaleY(1);
 }
 
-@media (min-width: 768px) {
-  .vc-gate-lot {
-    max-width: 17rem;
-  }
-}
-
-.vc-gate-lot.is-main {
-  max-width: 16.5rem;
-}
-
-@media (min-width: 768px) {
-  .vc-gate-lot.is-main {
-    max-width: 20rem;
-  }
-}
-
-.vc-gate-arch {
-  display: flex;
-  flex-direction: column;
+.vc-tale-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem 0.9rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
   align-items: center;
-  color: inherit;
-  text-align: center;
-  outline: none;
-}
-
-.vc-gate-build {
-  position: relative;
-  display: block;
-  width: 100%;
-  perspective: 900px;
-}
-
-.vc-gate-roof {
-  position: relative;
-  z-index: 3;
-  display: block;
-  width: 120%;
-  height: 4rem;
-  margin-left: -10%;
-  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.5));
-}
-
-.vc-gate-lot.is-main .vc-gate-roof {
-  height: 4.8rem;
-}
-
-.vc-gate-board {
-  position: relative;
-  z-index: 4;
-  display: block;
-  width: fit-content;
-  max-width: 86%;
-  margin: -0.55rem auto 0;
-  padding: 0.15rem 0.85rem 0.25rem;
-  border: 1px solid #d6a04e;
-  border-radius: 3px;
-  background: linear-gradient(#8c1c16, #5e100b);
-  box-shadow:
-    inset 0 0 0 2px #5e100b,
-    inset 0 0 0 3px rgb(246 207 90 / 0.45),
-    0 6px 12px rgb(0 0 0 / 0.45);
-  font-family: 'Water Brush', Lora, Georgia, serif;
-  font-size: 1.45rem;
-  line-height: 1.25;
-  white-space: nowrap;
-  color: #f6cf5a;
-}
-
-.vc-gate-opening {
-  position: relative;
-  display: block;
-  width: 72%;
-  aspect-ratio: 3 / 4;
-  margin: 0.9rem auto 0;
-  border-radius: 999px 999px 0 0;
-}
-
-.vc-gate-lot.is-main .vc-gate-opening {
-  aspect-ratio: 3 / 4.15;
-}
-
-/* lime-washed masonry around the arch, pale in the moonlight */
-.vc-gate-opening::before {
-  content: '';
-  position: absolute;
-  inset: -16px -18px 0;
-  z-index: -1;
-  border-radius: 999px 999px 0 0;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 17px, rgb(0 0 0 / 0.12) 17px 18px),
-    linear-gradient(90deg, #4a443c, #7a7264 22%, #5c564c 50%, #7a7264 78%, #4a443c);
-  box-shadow: 0 16px 30px rgb(0 0 0 / 0.5);
-}
-
-.vc-gate-opening::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 60px 16px rgb(255 190 90 / 0.45);
+  min-height: 3.4rem;
+  padding: 0.3rem 0;
   opacity: 0;
-  transition: opacity 0.6s;
-  pointer-events: none;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+  transition-delay: calc(var(--i, 0) * 140ms + 200ms);
 }
 
-.vc-gate-inside {
-  position: absolute;
-  inset: 0;
+.vc-tale.is-seen .vc-tale-step {
+  opacity: 1;
+  transform: none;
+}
+
+.vc-tale-date {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #8a5a1c;
+  text-align: right;
+}
+
+.vc-tale-dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow:
+    0 0 0 2px #b5832f,
+    0 0 0 4px rgb(181 131 47 / 0.18);
+}
+
+.vc-tale-stage {
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vc-tale-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #5d4a3a;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.vc-tale-shot {
+  width: 3.4rem;
+  height: 2.6rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  box-shadow: 0 0 0 2px #fffaf0, 0 3px 8px -3px rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 479px) {
+  .vc-tale-step {
+    grid-template-columns: 2.6rem 0.8rem minmax(0, 1fr);
+  }
+
+  .vc-tale-steps::before {
+    left: 3.4rem;
+  }
+
+  .vc-tale-shot {
+    display: none;
+  }
+}
+
+.vc-tale-more {
+  margin: 0.6rem 0 0;
+  padding-left: 4.5rem;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: #6b5643;
+}
+
+.vc-tale-wait {
+  min-height: 18rem;
   display: grid;
   place-items: center;
-  border-radius: inherit;
-  background: radial-gradient(ellipse at 50% 72%, #fff3c4 0%, #f6c25a 35%, #d4762e 70%, #7a2a12 100%);
-  box-shadow: inset 0 0 30px rgb(80 20 0 / 0.5);
-  color: #7a160f;
+  color: #6b5643;
+  font-style: italic;
 }
 
-.vc-gate-glyph {
-  width: 42%;
-  height: auto;
-  opacity: 0;
-  transform: scale(0.8);
-  transition:
-    opacity 0.5s 0.15s,
-    transform 0.6s 0.15s;
-}
-
-.vc-gate-leaf {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  padding: 22% 16% 10%;
-  background:
-    radial-gradient(circle, #f6cf5a 0 1.7px, rgb(110 60 10 / 0.6) 2.2px, transparent 2.9px) 0 0 / 15px 15px,
-    linear-gradient(90deg, #5e100b, #9c2a1c 18%, #b3301f 50%, #9c2a1c 82%, #5e100b);
-  background-clip: content-box, border-box;
-  background-origin: content-box, border-box;
-  box-shadow:
-    inset 0 0 0 3px #4a0d08,
-    inset 0 0 0 4px rgb(246 207 90 / 0.35);
-  transition: transform 0.95s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.vc-gate-leaf.is-left {
-  left: 0;
-  border-radius: 100% 0 0 0 / 37.5% 0 0 0;
-  transform-origin: 0 50%;
-}
-
-.vc-gate-leaf.is-right {
-  right: 0;
-  border-radius: 0 100% 0 0 / 0 37.5% 0 0;
-  transform-origin: 100% 50%;
-}
-
-.vc-gate-ring {
-  position: absolute;
-  top: 56%;
-  width: 18%;
-  aspect-ratio: 1;
-  border: 2.5px solid #f6cf5a;
-  border-radius: 50%;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
-}
-
-.vc-gate-leaf.is-left .vc-gate-ring {
-  right: 8%;
-}
-
-.vc-gate-leaf.is-right .vc-gate-ring {
-  left: 8%;
-}
-
-.vc-gate-beam {
-  position: absolute;
-  bottom: -3.4rem;
-  left: 50%;
-  width: 130%;
-  height: 3.8rem;
-  background: radial-gradient(ellipse 50% 60% at 50% 0%, rgb(255 200 110 / 0.42), transparent 72%);
-  opacity: 0;
-  transform: translateX(-50%);
-  transition: opacity 0.6s;
-  pointer-events: none;
-}
-
-.vc-gate-build::after {
-  content: '';
-  display: block;
-  width: 88%;
-  height: 10px;
-  margin: 0 auto;
-  border-radius: 2px;
-  background: linear-gradient(#7a7264, #3a352e);
-}
-
-.vc-gate-arch:hover .vc-gate-leaf.is-left,
-.vc-gate-arch:focus-visible .vc-gate-leaf.is-left,
-.vc-gate-row.is-swung .vc-gate-leaf.is-left {
-  transform: rotateY(-100deg);
-}
-
-.vc-gate-arch:hover .vc-gate-leaf.is-right,
-.vc-gate-arch:focus-visible .vc-gate-leaf.is-right,
-.vc-gate-row.is-swung .vc-gate-leaf.is-right {
-  transform: rotateY(100deg);
-}
-
-.vc-gate-arch:hover .vc-gate-glyph,
-.vc-gate-arch:focus-visible .vc-gate-glyph,
-.vc-gate-row.is-swung .vc-gate-glyph {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.vc-gate-arch:hover .vc-gate-opening::after,
-.vc-gate-arch:focus-visible .vc-gate-opening::after,
-.vc-gate-row.is-swung .vc-gate-opening::after,
-.vc-gate-arch:hover .vc-gate-beam,
-.vc-gate-arch:focus-visible .vc-gate-beam,
-.vc-gate-row.is-swung .vc-gate-beam {
-  opacity: 1;
-}
-
-.vc-gate-text {
+/* the QR tag hangs on a red cord, swings once into rest when seen */
+.vc-tale-tagwrap {
   position: relative;
   display: grid;
-  max-width: 18rem;
   justify-items: center;
-  gap: 0.45rem;
-  margin-top: 1.7rem;
+  padding-top: 2.5rem;
 }
 
-.vc-gate-title {
-  font-family: Lora, Georgia, serif;
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #f6dfa4;
+.vc-tale-cord {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 3.1rem;
+  background: linear-gradient(#7d1a14, #b2261e);
+  transform: translateX(-50%);
 }
 
-.vc-gate-lead {
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: rgb(252 249 242 / 0.76);
+.vc-tale-tag {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  width: min(100%, 17rem);
+  padding: 2rem 1.25rem 1.3rem;
+  border-radius: 0.6rem 0.6rem 0.4rem 0.4rem;
+  text-align: center;
+  color: #2b1d14;
+  background: linear-gradient(180deg, #fffaf0, #f2e6cb);
+  box-shadow:
+    0 0 0 1px rgb(201 154 69 / 0.6),
+    0 0 0 5px #fffaf0,
+    0 0 0 6px rgb(178 38 30 / 0.55),
+    0 24px 50px -14px rgb(0 0 0 / 0.6);
+  transform: rotate(-7deg);
+  transform-origin: 50% -0.5rem;
+  transition: transform 1.6s cubic-bezier(0.25, 1.6, 0.4, 1);
 }
 
-.vc-gate-cta {
+.vc-tale.is-seen .vc-tale-tag {
+  transform: rotate(0deg);
+}
+
+.vc-tale-hole {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #1c0d10;
+  box-shadow: 0 0 0 2px #c99a45;
+  transform: translateX(-50%);
+}
+
+.vc-tale-tag-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #a6231b;
+}
+
+.vc-tale-qr {
+  display: block;
+  width: 100%;
+  max-width: 12rem;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0.25rem;
+  image-rendering: pixelated;
+}
+
+.vc-tale-qr.is-blank {
+  background: repeating-linear-gradient(45deg, #efe2c4 0 6px, #f7eed9 6px 12px);
+}
+
+.vc-tale-tag-code {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.vc-tale-tag-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #6b5643;
+}
+
+.vc-tale-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   min-height: 2.75rem;
-  margin-top: 0.4rem;
-  padding: 0 1.25rem;
+  margin-top: 0.2rem;
+  padding: 0 1.1rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, #d3ac72, #e4cba0 50%, #d3ac72);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #2b2118;
-  transition: transform 0.2s;
+  font-weight: 700;
+  color: #fffaf0;
+  background: linear-gradient(180deg, #b2261e, #8a1c15);
+  box-shadow: 0 6px 16px -6px rgb(138 28 21 / 0.7);
 }
 
-.vc-gate-lot.is-main .vc-gate-cta {
-  background: linear-gradient(90deg, #f6cf5a, #fff3c4 50%, #f6cf5a);
+.vc-tale-link:hover {
+  background: linear-gradient(180deg, #c22e24, #94201a);
 }
 
-.vc-gate-arch:hover .vc-gate-cta {
-  transform: translateY(-2px);
-}
-
-.vc-gate-arch:focus-visible .vc-gate-cta {
+.vc-tale-link:focus-visible {
   outline: 2px solid #f6cf5a;
   outline-offset: 3px;
 }
@@ -1740,11 +1770,9 @@
   .vc-lane-house-leaf,
   .vc-lane-house-pool,
   .vc-dinh-pinned,
-  .vc-gate-leaf,
-  .vc-gate-glyph,
-  .vc-gate-beam,
-  .vc-gate-opening::after,
-  .vc-gate-cta {
+  .vc-tale-step,
+  .vc-tale-steps::before,
+  .vc-tale-tag {
     animation: none !important;
     transition: none !important;
   }
@@ -1754,6 +1782,16 @@
   .vc-lane-house.is-kin,
   .vc-dinh-pinned:hover,
   .vc-dinh-pinned:focus-within {
+    transform: none;
+  }
+
+  .vc-tale-step,
+  .vc-tale-tag {
+    opacity: 1;
+    transform: none;
+  }
+
+  .vc-tale-steps::before {
     transform: none;
   }
 }

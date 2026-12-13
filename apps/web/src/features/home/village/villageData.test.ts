@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { cordDrop, doorsFor, fanShape, fansPerShowroom, hangDrop, tiltFor } from './villageData';
+import {
+  cordDrop,
+  fanShape,
+  fansPerShowroom,
+  hangDrop,
+  pickTaleBatch,
+  taleSpanDays,
+  taleSteps,
+  tiltFor,
+} from './villageData';
 
 describe('hangDrop', () => {
   it('sags most in the middle and mirrors around it', () => {
@@ -37,26 +46,30 @@ describe('fansPerShowroom', () => {
   });
 });
 
-describe('doorsFor', () => {
-  it('gives every role three distinct doors that start with the village walk', () => {
-    for (const role of [undefined, null, 'BUYER', 'ARTISAN', 'ADMIN'] as const) {
-      const doors = doorsFor(role);
-      expect(doors).toHaveLength(3);
-      expect(doors[0]!.to).toBe('/ban-do');
-      expect(new Set(doors.map(({ to }) => to)).size).toBe(3);
-    }
+describe('pickTaleBatch', () => {
+  it('prefers a finished batch, else the first one, else none', () => {
+    const p = (...b: Array<[string, string]>) => ({
+      recentBatches: b.map(([code, status]) => ({ code, status })),
+    });
+    expect(pickTaleBatch([p(['A', 'IN_PRODUCTION']), p(), p(['B', 'COMPLETED'])])).toBe('B');
+    expect(pickTaleBatch([p(), p(['A', 'IN_PRODUCTION'])])).toBe('A');
+    expect(pickTaleBatch([p()])).toBeNull();
   });
+});
 
-  it('points guests to ordering and to artisan sign-up', () => {
-    expect(doorsFor(null).map(({ to }) => to)).toEqual([
-      '/ban-do',
-      '/mua-si/yeu-cau/moi',
-      '/dang-ky/nghe-nhan',
-    ]);
+describe('taleSteps / taleSpanDays', () => {
+  const m = (performedDate: string, createdAt = '2026-01-01T00:00:00Z') => ({
+    performedDate,
+    createdAt,
   });
-
-  it('points artisans to the request board and their workshop', () => {
-    expect(doorsFor('ARTISAN').map(({ to }) => to)).toEqual(['/ban-do', '/san-yeu-cau', '/xuong']);
+  it('orders oldest first and counts the rest', () => {
+    const { shown, more } = taleSteps([m('2026-11-03'), m('2026-11-01'), m('2026-11-02')], 2);
+    expect(shown.map(({ performedDate }) => performedDate)).toEqual(['2026-11-01', '2026-11-02']);
+    expect(more).toBe(1);
+  });
+  it('counts working days from first to last milestone', () => {
+    expect(taleSpanDays([m('2026-11-01'), m('2026-11-12')])).toBe(12);
+    expect(taleSpanDays([])).toBe(0);
   });
 });
 
