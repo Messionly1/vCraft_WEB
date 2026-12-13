@@ -184,6 +184,7 @@ Giấy phép: https://creativecommons.org/licenses/by-sa/4.0/
 | `workshops/quat-ba-thuan/products/thieu-nu.jpg` | [Folding Fan LACMA M.84.254.jpg](https://commons.wikimedia.org/wiki/File:Folding_Fan_LACMA_M.84.254.jpg) | Bảo tàng LACMA (tác phẩm khuyết danh) | Public domain |
 | `workshops/quat-ba-thuan/products/mua-do.jpg` | [Flickr - brewbooks - Silk Road Plant Display (1).jpg](https://commons.wikimedia.org/wiki/File:Flickr_-_brewbooks_-_Silk_Road_Plant_Display_%281%29.jpg) | brewbooks from near Seattle, USA | CC BY-SA 2.0 |
 | `workshops/quat-ba-thuan/products/muc-tau.jpg` | [HK TST 尖沙咀 Tsim Sha Tsui HKMOA 香港藝術館 Hong Kong Museum of Art 朱屺瞻 Zhu Qizhan Chinese Heritage May 2022 Px3 167.jpg](https://commons.wikimedia.org/wiki/File:HK_TST_%E5%B0%96%E6%B2%99%E5%92%80_Tsim_Sha_Tsui_HKMOA_%E9%A6%99%E6%B8%AF%E8%97%9D%E8%A1%93%E9%A4%A8_Hong_Kong_Museum_of_Art_%E6%9C%B1%E5%B1%BA%E7%9E%BB_Zhu_Qizhan_Chinese_Heritage_May_2022_Px3_167.jpg) | BORALAN ICKAROM | CC BY-SA 4.0 |
+| `workshops/quat-nghe-thuat-duong-van-doan/products/thuy-mac-son-thuy.jpg` (ảnh đại diện "Quạt tranh thủy mặc khổ lớn vẽ tay", thu về 1600 px) | [HK TST 尖沙咀 Tsim Sha Tsui HKMOA 香港藝術館 Hong Kong Museum of Art 朱屺瞻 Zhu Qizhan Chinese Heritage May 2022 Px3 166.jpg](https://commons.wikimedia.org/wiki/File:HK_TST_%E5%B0%96%E6%B2%99%E5%92%80_Tsim_Sha_Tsui_HKMOA_%E9%A6%99%E6%B8%AF%E8%97%9D%E8%A1%93%E9%A4%A8_Hong_Kong_Museum_of_Art_%E6%9C%B1%E5%B1%BA%E7%9E%BB_Zhu_Qizhan_Chinese_Heritage_May_2022_Px3_166.jpg) | BORALAN ICKAROM | CC BY-SA 4.0 |
 
 ## Quạt Chàng Sơn – Cô Tuấn (`workshops/quat-chang-son/`)
 
@@ -291,7 +292,7 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
 - Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
-- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg` cắt 4:3 (1067×800, không thu nhỏ) từ `gallery/01-ve-quat.jpg`, giữ cả tay nghệ nhân đang vẽ vì mặt quạt nằm dưới người vẽ; bản cắt dải 1080×240 cũ bị kéo mờ trong khung vuông nên đã bỏ (10/12/2026).
+- Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg` cắt 4:3 (1067×800, không thu nhỏ) từ `gallery/01-ve-quat.jpg`, giữ cả tay nghệ nhân đang vẽ vì mặt quạt nằm dưới người vẽ; bản cắt dải 1080×240 cũ bị kéo mờ trong khung vuông nên đã bỏ (10/12/2026). Từ 13/12/2026 ảnh này là ảnh thứ hai của sản phẩm; ảnh đại diện đổi sang `thuy-mac-son-thuy.jpg` (chụp trọn chiếc quạt) để thẻ sản phẩm, Tường quạt và trang Treo thử hiện mặt quạt thay vì người vẽ.
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).
 
 ## Ảnh chân dung nghệ nhân (`workshops/<slug>/portraits/`, 26/11/2026)
