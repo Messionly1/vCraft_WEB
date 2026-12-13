@@ -284,13 +284,13 @@ Các xưởng không công bố giá. Giá trong `workshop.json` là ước lư�
 - Tạp chí Việt Nam Hương Sắc (28/02/2026), bài về gia đình bà Tuấn: quạt giấy cỡ nhỏ 10.000–15.000 đ, cỡ lớn 30.000–50.000 đ; quạt gỗ trang trí tới hàng chục triệu. https://tapchivietnamhuongsac.vn/chang-son-lang-nghe-tram-tuoi-tim-cho-dung-giua-nhip-song-hien-dai-5115.html
 - Báo Hà Nội Mới (2015): quạt biểu diễn 20.000 đ; quạt sơn dầu trên vải toan của nghệ nhân Dương Văn Đoàn 1,5 triệu đến hơn 100 triệu đ. https://hanoimoi.vn/ve-lang-san-xuat-quat-giay-chang-son-392161.html
 
-Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: hỏi xưởng (xem `XIN-PHEP.md`).
+Quạt vải in và quạt tranh 1 m của Từ Tâm không có nguồn giá công khai: nhóm tự đặt theo mặt bằng quạt vải in (25–85 nghìn) và quạt tranh khổ lớn (450–600 nghìn). Đây là dữ liệu demo, chấp nhận dùng.
 
 ## Xử lý ảnh
 
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
-- Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
+- Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; chất lượng đủ cho demo, không chờ ảnh gốc.
 - Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg` cắt 4:3 (1067×800, không thu nhỏ) từ `gallery/01-ve-quat.jpg`, giữ cả tay nghệ nhân đang vẽ vì mặt quạt nằm dưới người vẽ; bản cắt dải 1080×240 cũ bị kéo mờ trong khung vuông nên đã bỏ (10/12/2026).
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).
 
