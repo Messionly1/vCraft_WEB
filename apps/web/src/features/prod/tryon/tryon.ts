@@ -80,3 +80,15 @@ export function bringToFront(items: readonly Placed[], key: string) {
   const item = items.find((i) => i.key === key);
   return item ? [...items.filter((i) => i.key !== key), item] : [...items];
 }
+
+/**
+ * Which sample hangs in each of `count` spots: the chosen one first, then the others in turn, so a
+ * whole set alternates its designs.
+ */
+export function cycleSamples(ids: readonly string[], first: string | null, count: number) {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return [];
+  const start = first && unique.includes(first) ? unique.indexOf(first) : 0;
+  const order = [...unique.slice(start), ...unique.slice(0, start)];
+  return Array.from({ length: Math.max(0, Math.round(count)) }, (_, i) => order[i % order.length]!);
+}

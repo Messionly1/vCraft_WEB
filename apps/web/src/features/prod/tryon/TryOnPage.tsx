@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -13,24 +14,39 @@ import { useAuth } from '../../../shared/auth/AuthProvider';
 import { useSampleBook, type Sample } from '../../../shared/lib/sampleBook';
 import { Button, ButtonLink, EmptyState, PageHeader, cn } from '../../../shared/ui';
 import { canRequestQuoteFromProduct } from '../productQuoteAction';
-import { loadCutout } from '../wall/cutout';
-import { FAN_CLIP, fanPolygon } from '../wall/fanShape';
 import { BACKDROPS, backdropUrl, drawBackdrop, type BackdropId } from './backdrops';
-import { arrangeArc, arrangeRow, bringToFront, clampPlaced, placedBox, type Placed } from './tryon';
+import {
+  FAN_RATIO,
+  FAN_VIEW,
+  HANG_POINT,
+  LEAF_BOX,
+  LEAF_PATH,
+  PLEAT_PATHS,
+  RIBS,
+  RIVET,
+  TASSEL,
+  coverRect,
+} from './fanArt';
+import {
+  arrangeArc,
+  arrangeRow,
+  bringToFront,
+  clampPlaced,
+  cycleSamples,
+  placedBox,
+  type Placed,
+} from './tryon';
 import './tryon.css';
 
-/** How a sample is drawn: the photo, its cut-out mask (or the fan-leaf clip) and the fan's box. */
-interface Art {
-  src: string;
-  mask: string | null;
-  /** The fan's bounding box in the photo, as fractions (whole photo when there is no mask). */
-  crop: { x: number; y: number; w: number; h: number };
-  /** Width / height of the drawn box in pixels. */
-  ratio: number;
-}
+const BAMBOO = '#c99a5f';
+const GUARD = '#7a4d26';
+const PAPER = '#efe2c4';
+const TASSEL_RED = '#b0352a';
 
-const LEAF_RATIO = 3 / 2;
-const FAN_POINTS = fanPolygon();
+/** Photo shown on a sample's fan leaf (medium size), or null for a plain paper leaf. */
+function leafPhoto(sample: Sample) {
+  return sample.image && !sample.image.isPrivate ? sample.image.urls.medium : null;
+}
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -42,95 +58,165 @@ function loadImage(src: string) {
   });
 }
 
-/** Box of the opaque pixels of a mask image, as fractions of its size. */
-async function maskBox(mask: string) {
-  const img = await loadImage(mask);
-  const { naturalWidth: w, naturalHeight: h } = img;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  let x0 = w;
-  let y0 = h;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
-      if (data[(y * w + x) * 4 + 3]! > 40) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-    }
-  }
-  if (x1 < 0) return null;
-  return { x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h, aspect: w / h };
-}
-
-/** Cut each sample's fan out once (thumbnail for the mask, medium photo for the picture). */
-function useArts(book: Sample[]) {
-  const [arts, setArts] = useState<Record<string, Art | null>>({});
-  useEffect(() => {
-    let live = true;
-    for (const sample of book) {
-      const image = sample.image;
-      if (!image || image.isPrivate) {
-        setArts((current) => ({ ...current, [sample.id]: null }));
-        continue;
-      }
-      void (async () => {
-        const cut = await loadCutout(image.urls.thumb, LEAF_RATIO).catch(() => null);
-        const box = cut ? await maskBox(cut.mask).catch(() => null) : null;
-        const art: Art = box
-          ? {
-              src: image.urls.medium,
-              mask: cut!.mask,
-              crop: { x: box.x, y: box.y, w: box.w, h: box.h },
-              ratio: (box.w / box.h) * box.aspect,
-            }
-          : {
-              src: image.urls.medium,
-              mask: null,
-              crop: { x: 0, y: 0, w: 1, h: 1 },
-              ratio: LEAF_RATIO,
-            };
-        if (live) setArts((current) => ({ ...current, [sample.id]: art }));
-      })();
-    }
-    return () => {
-      live = false;
-    };
-  }, [book]);
-  return arts;
-}
-
-function FanPicture({ art }: { art: Art }) {
-  if (!art.mask) {
-    return (
-      <span className="vc-tryon-leaf" style={{ clipPath: FAN_CLIP }}>
-        <img src={art.src} alt="" draggable={false} crossOrigin="anonymous" />
-      </span>
-    );
-  }
-  const { crop } = art;
-  const style: CSSProperties = {
-    width: `${100 / crop.w}%`,
-    height: `${100 / crop.h}%`,
-    left: `${(-crop.x / crop.w) * 100}%`,
-    top: `${(-crop.y / crop.h) * 100}%`,
-    maskImage: `url(${art.mask})`,
-    WebkitMaskImage: `url(${art.mask})`,
-  };
+/** One whole folding fan: the product photo on the leaf, ribs, guards, rivet and tassel. */
+function FanArt({ src, tassel = true }: { src: string | null; tassel?: boolean }) {
+  const clip = `vc-tryon-leaf-${useId().replace(/:/g, '')}`;
   return (
-    <span className="vc-tryon-cut">
-      <img src={art.src} alt="" draggable={false} crossOrigin="anonymous" style={style} />
-    </span>
+    <svg
+      className="vc-tryon-art"
+      viewBox={`0 0 ${FAN_VIEW.w} ${FAN_VIEW.h}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <clipPath id={clip}>
+          <path d={LEAF_PATH} />
+        </clipPath>
+      </defs>
+      {RIBS.filter((rib) => !rib.guard).map((rib, i) => (
+        <line
+          key={i}
+          x1={rib.from.x}
+          y1={rib.from.y}
+          x2={rib.to.x}
+          y2={rib.to.y}
+          stroke={BAMBOO}
+          strokeWidth={2.4}
+          strokeLinecap="round"
+        />
+      ))}
+      <path d={LEAF_PATH} fill={PAPER} />
+      <g clipPath={`url(#${clip})`}>
+        {src && (
+          <image
+            href={src}
+            x={LEAF_BOX.x}
+            y={LEAF_BOX.y}
+            width={LEAF_BOX.w}
+            height={LEAF_BOX.h}
+            preserveAspectRatio="xMidYMid slice"
+          />
+        )}
+        {PLEAT_PATHS.map((pleat, i) => (
+          <path
+            key={i}
+            d={pleat.d}
+            fill={pleat.shade ? 'rgba(50,25,5,0.13)' : 'rgba(255,250,235,0.1)'}
+          />
+        ))}
+      </g>
+      <path d={LEAF_PATH} fill="none" stroke="rgba(70,40,15,0.55)" strokeWidth={0.8} />
+      {RIBS.filter((rib) => rib.guard).map((rib, i) => (
+        <line
+          key={i}
+          x1={rib.from.x}
+          y1={rib.from.y}
+          x2={rib.to.x}
+          y2={rib.to.y}
+          stroke={GUARD}
+          strokeWidth={4}
+          strokeLinecap="round"
+        />
+      ))}
+      {tassel && (
+        <g>
+          <line
+            x1={TASSEL.x}
+            y1={TASSEL.top}
+            x2={TASSEL.x}
+            y2={TASSEL.knot}
+            stroke={TASSEL_RED}
+            strokeWidth={1.2}
+          />
+          <circle cx={TASSEL.x} cy={TASSEL.knot} r={2.2} fill={TASSEL_RED} />
+          <path
+            d={`M${TASSEL.x - 2.4} ${TASSEL.knot + 1.5}L${TASSEL.x - 3.4} ${TASSEL.end}L${TASSEL.x + 3.4} ${TASSEL.end}L${TASSEL.x + 2.4} ${TASSEL.knot + 1.5}Z`}
+            fill={TASSEL_RED}
+          />
+        </g>
+      )}
+      <circle cx={RIVET.x} cy={RIVET.y} r={RIVET.r} fill="#6b4520" />
+      <circle cx={RIVET.x} cy={RIVET.y} r={RIVET.r * 0.45} fill="#e8c98c" />
+    </svg>
   );
 }
+
+/** The same fan on a canvas, centred on the origin, `width` px wide. */
+function drawFan(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  width: number,
+  tassel: boolean,
+) {
+  const scale = width / FAN_VIEW.w;
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.translate(-FAN_VIEW.w / 2, -FAN_VIEW.h / 2);
+  ctx.lineCap = 'round';
+  const line = (rib: (typeof RIBS)[number], color: string, w: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(rib.from.x, rib.from.y);
+    ctx.lineTo(rib.to.x, rib.to.y);
+    ctx.stroke();
+  };
+  RIBS.filter((rib) => !rib.guard).forEach((rib) => line(rib, BAMBOO, 2.4));
+  const leaf = new Path2D(LEAF_PATH);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = PAPER;
+  ctx.fill(leaf);
+  ctx.restore();
+  ctx.save();
+  ctx.clip(leaf);
+  if (img) {
+    const r = coverRect(img.naturalWidth, img.naturalHeight, LEAF_BOX);
+    ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, LEAF_BOX.x, LEAF_BOX.y, LEAF_BOX.w, LEAF_BOX.h);
+  }
+  for (const pleat of PLEAT_PATHS) {
+    ctx.fillStyle = pleat.shade ? 'rgba(50,25,5,0.13)' : 'rgba(255,250,235,0.1)';
+    ctx.fill(new Path2D(pleat.d));
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(70,40,15,0.55)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke(leaf);
+  RIBS.filter((rib) => rib.guard).forEach((rib) => line(rib, GUARD, 4));
+  if (tassel) {
+    ctx.strokeStyle = TASSEL_RED;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(TASSEL.x, TASSEL.top);
+    ctx.lineTo(TASSEL.x, TASSEL.knot);
+    ctx.stroke();
+    ctx.fillStyle = TASSEL_RED;
+    ctx.beginPath();
+    ctx.arc(TASSEL.x, TASSEL.knot, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(TASSEL.x - 2.4, TASSEL.knot + 1.5);
+    ctx.lineTo(TASSEL.x - 3.4, TASSEL.end);
+    ctx.lineTo(TASSEL.x + 3.4, TASSEL.end);
+    ctx.lineTo(TASSEL.x + 2.4, TASSEL.knot + 1.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#6b4520';
+  ctx.beginPath();
+  ctx.arc(RIVET.x, RIVET.y, RIVET.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8c98c';
+  ctx.beginPath();
+  ctx.arc(RIVET.x, RIVET.y, RIVET.r * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A string can only hold a fan that hangs about upright; tilted fans are pinned to the wall. */
+const hangsOnString = (item: Placed) => Math.abs(item.rot) <= 15;
 
 let counter = 0;
 const newKey = () => `f${Date.now().toString(36)}${(counter += 1)}`;
@@ -138,12 +224,12 @@ const newKey = () => `f${Date.now().toString(36)}${(counter += 1)}`;
 type Background =
   { kind: 'preset'; id: BackdropId } | { kind: 'photo'; url: string; aspect: number };
 
-/** Draws the whole scene at `width` px for the download. */
+/** Draws the whole scene for the download. */
 async function renderScene(
   background: Background,
   stageAspect: number,
   items: Placed[],
-  arts: Record<string, Art | null>,
+  book: Sample[],
   light: number,
   strings: boolean,
   caption: string,
@@ -160,83 +246,34 @@ async function renderScene(
   } else {
     drawBackdrop(ctx, W, H, background.id);
   }
-  const pictures = new Map<string, HTMLCanvasElement>();
+  const photos = new Map<string, HTMLImageElement | null>();
   for (const item of items) {
-    const art = arts[item.sampleId];
-    if (!art) continue;
-    let picture = pictures.get(item.sampleId);
-    if (!picture) {
-      const img = await loadImage(art.src);
-      const full = document.createElement('canvas');
-      full.width = img.naturalWidth;
-      full.height = img.naturalHeight;
-      const fctx = full.getContext('2d')!;
-      picture = document.createElement('canvas');
-      if (art.mask) {
-        fctx.drawImage(img, 0, 0);
-        fctx.globalCompositeOperation = 'destination-in';
-        fctx.drawImage(await loadImage(art.mask), 0, 0, full.width, full.height);
-        const sx = art.crop.x * full.width;
-        const sy = art.crop.y * full.height;
-        picture.width = Math.max(1, Math.round(art.crop.w * full.width));
-        picture.height = Math.max(1, Math.round(art.crop.h * full.height));
-        picture
-          .getContext('2d')!
-          .drawImage(
-            full,
-            sx,
-            sy,
-            picture.width,
-            picture.height,
-            0,
-            0,
-            picture.width,
-            picture.height,
-          );
-      } else {
-        picture.width = 900;
-        picture.height = 600;
-        const pctx = picture.getContext('2d')!;
-        pctx.beginPath();
-        FAN_POINTS.forEach(([x, y], i) => {
-          const px = (x / 100) * picture!.width;
-          const py = (y / 100) * picture!.height;
-          if (i === 0) pctx.moveTo(px, py);
-          else pctx.lineTo(px, py);
-        });
-        pctx.closePath();
-        pctx.clip();
-        const scale = Math.max(
-          picture.width / img.naturalWidth,
-          picture.height / img.naturalHeight,
-        );
-        const dw = img.naturalWidth * scale;
-        const dh = img.naturalHeight * scale;
-        pctx.drawImage(img, (picture.width - dw) / 2, (picture.height - dh) / 2, dw, dh);
-      }
-      pictures.set(item.sampleId, picture);
+    const sample = book.find((s) => s.id === item.sampleId);
+    if (!sample) continue;
+    if (!photos.has(sample.id)) {
+      const src = leafPhoto(sample);
+      photos.set(sample.id, src ? await loadImage(src).catch(() => null) : null);
     }
-    const box = placedBox(item, art.ratio, W, H);
+    const box = placedBox(item, FAN_RATIO, W, H);
     ctx.save();
     ctx.translate(box.cx, box.cy);
     ctx.rotate((item.rot * Math.PI) / 180);
-    if (strings) {
+    const hangY = -box.height / 2 + (HANG_POINT.y / FAN_VIEW.h) * box.height;
+    if (strings && hangsOnString(item)) {
+      const nail = hangY - Math.max(24, box.height * 0.28);
       ctx.strokeStyle = 'rgba(60,40,20,0.75)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, -box.height / 2);
-      ctx.lineTo(0, -box.height / 2 - H * 0.05);
+      ctx.moveTo(0, hangY);
+      ctx.lineTo(0, nail);
       ctx.stroke();
       ctx.fillStyle = '#5e3a1a';
       ctx.beginPath();
-      ctx.arc(0, -box.height / 2 - H * 0.05, 4, 0, Math.PI * 2);
+      ctx.arc(0, nail, 4, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.filter = `brightness(${light})`;
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 12;
-    ctx.drawImage(picture, -box.width / 2, -box.height / 2, box.width, box.height);
+    drawFan(ctx, photos.get(sample.id) ?? null, box.width, true);
     ctx.restore();
   }
   ctx.fillStyle = '#2b2118';
@@ -254,7 +291,6 @@ async function renderScene(
 
 export default function TryOnPage() {
   const book = useSampleBook();
-  const arts = useArts(book);
   const navigate = useNavigate();
   const { status, user } = useAuth();
   const canQuote = canRequestQuoteFromProduct(status, user?.role ?? null);
@@ -281,8 +317,16 @@ export default function TryOnPage() {
   useEffect(() => {
     if (seeded.current || book.length === 0) return;
     seeded.current = true;
+    // A single sample would fill the stage: no fan starts wider than a quarter of it.
     const row = arrangeRow(book.length, 0.5, 0.42, 0.84);
-    setItems(book.map((sample, i) => ({ key: newKey(), sampleId: sample.id, ...row[i]! })));
+    setItems(
+      book.map((sample, i) => ({
+        key: newKey(),
+        sampleId: sample.id,
+        ...row[i]!,
+        w: Math.min(row[i]!.w, 0.26),
+      })),
+    );
   }, [book]);
 
   // Revoke the uploaded photo's URL when it is replaced or the page closes.
@@ -308,16 +352,21 @@ export default function TryOnPage() {
     setSelected(key);
   }
 
+  /** Re-hang the whole set: `count` fans in a row or an arc, cycling through the samples. */
   function arrange(kind: 'row' | 'arc') {
-    if (!current) return;
+    const onStage = [...new Set(items.map((item) => item.sampleId))];
+    const ids = cycleSamples(
+      onStage.length ? onStage : book.map((s) => s.id),
+      current?.sampleId ?? null,
+      count,
+    );
     const spots =
       kind === 'row'
-        ? arrangeRow(count, 0.5, current.y, 0.86)
-        : arrangeArc(count, 0.5, 0.8, stageAspect, 0.28, 150);
-    const others = items.filter((item) => item.sampleId !== current.sampleId);
-    const copies = spots.map((spot) => ({ key: newKey(), sampleId: current.sampleId, ...spot }));
-    setItems([...others, ...copies]);
-    setSelected(copies[Math.floor(copies.length / 2)]?.key ?? null);
+        ? arrangeRow(count, 0.5, current?.y ?? 0.42, 0.86)
+        : arrangeArc(count, 0.5, 0.72, stageAspect, 0.26, 150);
+    const placed = spots.map((spot, i) => ({ key: newKey(), sampleId: ids[i]!, ...spot }));
+    setItems(placed);
+    setSelected(null);
   }
 
   function onPhoto(file: File | undefined) {
@@ -380,7 +429,7 @@ export default function TryOnPage() {
       const names = [...new Set(items.map((i) => book.find((s) => s.id === i.sampleId)?.name))]
         .filter(Boolean)
         .join(' · ');
-      const blob = await renderScene(background, stageAspect, items, arts, light, strings, names);
+      const blob = await renderScene(background, stageAspect, items, book, light, strings, names);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = 'vcraft-treo-thu-quat.jpg';
@@ -445,9 +494,8 @@ export default function TryOnPage() {
             aria-label="Khung treo thử. Chọn một chiếc quạt rồi dùng phím mũi tên để dời, + và − để đổi cỡ, [ và ] để xoay, Delete để bỏ."
           >
             {items.map((item) => {
-              const art = arts[item.sampleId];
               const sample = book.find((s) => s.id === item.sampleId);
-              if (!art || !sample) return null;
+              if (!sample) return null;
               return (
                 <button
                   key={item.key}
@@ -457,7 +505,7 @@ export default function TryOnPage() {
                     left: `${item.x * 100}%`,
                     top: `${item.y * 100}%`,
                     width: `${item.w * 100}%`,
-                    aspectRatio: String(art.ratio),
+                    aspectRatio: String(FAN_RATIO),
                     transform: `translate(-50%, -50%) rotate(${item.rot}deg)`,
                   }}
                   aria-label={`${sample.name}, đang ở ${Math.round(item.x * 100)}% ngang, ${Math.round(item.y * 100)}% dọc`}
@@ -469,15 +517,17 @@ export default function TryOnPage() {
                   onKeyDown={(event) => onKey(event, item)}
                   onFocus={() => setSelected(item.key)}
                 >
-                  {strings && <span className="vc-tryon-string" aria-hidden="true" />}
-                  <FanPicture art={art} />
+                  {strings && hangsOnString(item) && (
+                    <span className="vc-tryon-string" aria-hidden="true" />
+                  )}
+                  <FanArt src={leafPhoto(sample)} />
                 </button>
               );
             })}
           </div>
           <p role="status" className="mt-2 min-h-5 text-sm text-ink-muted">
             {message ||
-              'Mẹo: kéo quạt để dời; chọn một chiếc rồi xếp thành hàng hoặc xòe vòng cung ở bảng bên cạnh.'}
+              'Mẹo: kéo quạt để dời; "Bày cả bộ" ở bảng bên cạnh xếp các mẫu thành hàng hoặc xòe vòng cung.'}
           </p>
         </div>
 
@@ -521,19 +571,11 @@ export default function TryOnPage() {
                   <button
                     type="button"
                     onClick={() => addSample(sample)}
-                    disabled={!arts[sample.id]}
                     title={`Treo thêm ${sample.name}`}
                   >
-                    {arts[sample.id] ? (
-                      <span
-                        className="vc-tryon-thumb"
-                        style={{ aspectRatio: String(arts[sample.id]!.ratio) }}
-                      >
-                        <FanPicture art={arts[sample.id]!} />
-                      </span>
-                    ) : (
-                      <span className="vc-tryon-wait" />
-                    )}
+                    <span className="vc-tryon-thumb" style={{ aspectRatio: String(FAN_RATIO) }}>
+                      <FanArt src={leafPhoto(sample)} tassel={false} />
+                    </span>
                     <span className="sr-only">Treo thêm {sample.name}</span>
                   </button>
                 </li>
@@ -610,6 +652,10 @@ export default function TryOnPage() {
                 Bỏ
               </Button>
             </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Bày cả bộ</legend>
             <label className="vc-tryon-range">
               <span>Số chiếc</span>
               <input

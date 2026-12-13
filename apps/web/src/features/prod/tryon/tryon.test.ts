@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeArc, arrangeRow, bringToFront, clampPlaced, placedBox } from './tryon';
+import {
+  arrangeArc,
+  arrangeRow,
+  bringToFront,
+  clampPlaced,
+  cycleSamples,
+  placedBox,
+} from './tryon';
 
 const item = (key: string) => ({ key, sampleId: 's', x: 0.5, y: 0.5, w: 0.2, rot: 0 });
 
@@ -54,5 +61,13 @@ describe('bringToFront', () => {
   it('moves one fan to the end of the drawing order', () => {
     const order = bringToFront([item('a'), item('b'), item('c')], 'a').map((i) => i.key);
     expect(order).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('cycleSamples', () => {
+  it('starts with the chosen sample and alternates the rest', () => {
+    expect(cycleSamples(['a', 'b', 'c'], 'b', 5)).toEqual(['b', 'c', 'a', 'b', 'c']);
+    expect(cycleSamples(['a', 'a', 'b'], null, 3)).toEqual(['a', 'b', 'a']);
+    expect(cycleSamples([], 'a', 3)).toEqual([]);
   });
 });

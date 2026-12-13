@@ -38,7 +38,7 @@
 .vc-tryon-string {
   position: absolute;
   left: 50%;
-  bottom: 100%;
+  bottom: 96%;
   width: 2px;
   height: 2.2rem;
   margin-left: -1px;
@@ -56,29 +56,11 @@
   background: #5e3a1a;
 }
 
-.vc-tryon-cut,
-.vc-tryon-leaf {
-  position: relative;
+.vc-tryon-art {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-}
-
-.vc-tryon-cut img {
-  position: absolute;
-  max-width: none;
-  mask-size: 100% 100%;
-  -webkit-mask-size: 100% 100%;
-  mask-repeat: no-repeat;
-  -webkit-mask-repeat: no-repeat;
-  pointer-events: none;
-}
-
-.vc-tryon-leaf img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  overflow: visible;
   pointer-events: none;
 }
 
@@ -184,14 +166,6 @@
 
 .vc-tryon-samples button:hover:not(:disabled) {
   border-color: #b6462c;
-}
-
-.vc-tryon-wait {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 0.35rem;
-  background: linear-gradient(90deg, #eee3cc, #f8f1e2, #eee3cc);
 }
 
 .vc-tryon-range {
