@@ -21,10 +21,10 @@ export function getBid(id: string, signal?: AbortSignal) {
 }
 
 export function submitBid(requestId: string, body: Schemas['BidInput']) {
-  return apiFetch<Schemas['BidDetail']>(`/quote-requests/${encodeURIComponent(requestId)}/bids`, {
-    method: 'POST',
-    body,
-  });
+  return apiFetch<Schemas['BidDetail']>(
+    `/quote-requests/${encodeURIComponent(requestId)}/bids`,
+    { method: 'POST', body },
+  );
 }
 
 export function reviseBid(id: string, body: Schemas['BidRevisionInput']) {
