@@ -5,6 +5,7 @@ import { fieldErrors } from '../../shared/api/formErrors';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands, formatVnd, vietnamToday } from '../../shared/lib/format';
 import { uploadMedia } from '../../shared/api/media';
+import { dateHint, daysBetween, quickDates, vndInWords } from '../../shared/lib/inputAssist';
 import {
   Button,
   ButtonLink,
@@ -15,6 +16,7 @@ import {
   ImageUploader,
   Input,
   PageHeader,
+  QuickPicks,
   SkeletonText,
   Textarea,
   useConfirm,
@@ -185,7 +187,12 @@ export default function BidEditorPage() {
       {statusAllowsSave && (
         <form className="grid min-w-0 gap-4" onSubmit={(event) => void save(event)}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Đơn giá mỗi chiếc (đồng)" required error={errors.unitPrice}>
+            <FormField
+              label="Đơn giá mỗi chiếc (đồng)"
+              required
+              error={errors.unitPrice}
+              hint={unitPriceHint(Number(unitPrice) || 0, detail?.budget, requestQuantity)}
+            >
               <Input
                 ref={unitPriceInput}
                 inputMode="numeric"
@@ -198,13 +205,40 @@ export default function BidEditorPage() {
             </FormField>
             <FormField label="Số lượng nhận" required error={errors.quantity} hint={`Tối đa ${formatThousands(requestQuantity)} chiếc`}>
               <Input inputMode="numeric" type="number" min={1} max={requestQuantity} value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={() => validateOnBlur('quantity')} />
+              {requestQuantity > 1 && (
+                <QuickPicks
+                  className="mt-2"
+                  label="Chọn nhanh số lượng nhận"
+                  value={quantity}
+                  onPick={setQuantity}
+                  picks={quantityPicks(requestQuantity)}
+                />
+              )}
             </FormField>
             <FormField label="Ngày hoàn thành" required error={errors.completionDate}>
               <Input type="date" min={vietnamToday()} value={completionDate} onChange={(event) => setCompletionDate(event.target.value)} onBlur={() => validateOnBlur('completionDate')} />
+              {deadline && (
+                <QuickPicks
+                  className="mt-2"
+                  label="Chọn nhanh ngày hoàn thành theo hạn giao của người mua"
+                  value={completionDate}
+                  onPick={setCompletionDate}
+                  picks={quickDates(isoDate(deadline), [['Sớm 2 tuần', -14], ['Sớm 1 tuần', -7], ['Đúng hạn giao', 0]], vietnamToday())}
+                />
+              )}
+              {completionDate && (
+                <p className="mt-1 text-xs text-ink-muted">
+                  {dateHint(vietnamToday(), completionDate)}
+                  {deadline && !late && daysBetween(completionDate, isoDate(deadline)) > 0
+                    ? ` · trước hạn giao ${daysBetween(completionDate, isoDate(deadline))} ngày`
+                    : ''}
+                </p>
+              )}
             </FormField>
             <div className="rounded-control bg-brand-50 p-3">
               <p className="text-sm text-ink-muted">Thành tiền tự tính</p>
               <p className="font-display text-xl font-semibold">{formatVnd(total)}</p>
+              {total > 0 && <p className="text-xs text-ink-muted">{vndInWords(total)}</p>}
             </div>
           </div>
           {late && <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">Ngày hoàn thành sau hạn giao yêu cầu. Bạn vẫn có thể gửi báo giá này.</p>}
@@ -230,4 +264,21 @@ export default function BidEditorPage() {
       )}
     </section>
   );
+}
+
+/** "45 nghìn đồng/chiếc", plus the buyer's budget per piece when the request has one. */
+function unitPriceHint(price: number, budget: number | undefined, quantity: number): string | undefined {
+  const parts: string[] = [];
+  if (price > 0) parts.push(`${vndInWords(price)}/chiếc`);
+  if (budget && quantity) parts.push(`ngân sách người mua ≈ ${formatVnd(Math.round(budget / quantity))}/chiếc`);
+  return parts.length ? parts.join(' · ') : undefined;
+}
+
+function quantityPicks(requested: number) {
+  const picks = [
+    { label: `Nhận hết ${formatThousands(requested)}`, value: String(requested) },
+    { label: 'Một nửa', value: String(Math.ceil(requested / 2)) },
+    { label: 'Một phần tư', value: String(Math.ceil(requested / 4)) },
+  ];
+  return picks.filter((pick, index) => picks.findIndex(({ value }) => value === pick.value) === index);
 }

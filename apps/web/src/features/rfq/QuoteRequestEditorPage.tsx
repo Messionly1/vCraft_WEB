@@ -1,11 +1,21 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { bookSummary, sampleBook } from '../../shared/lib/sampleBook';
 import { parseQuantityParam } from '../../shared/lib/quoteQuantity';
 import { useLoad } from '../../shared/api/useLoad';
-import { formatThousands } from '../../shared/lib/format';
+import { useAuth } from '../../shared/auth/AuthProvider';
+import { formatThousands, formatVnd, vietnamToday } from '../../shared/lib/format';
+import {
+  addDays,
+  clearFormDraft,
+  dateHint,
+  quickDates,
+  readFormDraft,
+  vndInWords,
+  writeFormDraft,
+} from '../../shared/lib/inputAssist';
 import {
   Button,
   ButtonLink,
@@ -16,6 +26,7 @@ import {
   ImageUploader,
   Input,
   PageHeader,
+  QuickPicks,
   Select,
   SkeletonText,
   Textarea,
@@ -137,6 +148,38 @@ function ReferenceProductPicker({
   );
 }
 
+// One draft per account: on a shared demo machine buyer 2 must not be offered buyer 1's draft.
+const draftKeyFor = (userId: string | undefined) => `rfq-new:${userId ?? 'guest'}`;
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function hasContent(form: RequestFormState): boolean {
+  return Boolean(form.title.trim() || form.description.trim());
+}
+
+/** Title ideas once a category is picked: the buyer edits one instead of starting from blank. */
+function titleSuggestions(categoryName: string | undefined, quantity: number): string[] {
+  if (!categoryName) return [];
+  const what = `${quantity ? `${formatThousands(quantity)} ` : ''}${categoryName.toLowerCase()}`;
+  return [
+    `Đặt ${what} in logo làm quà tặng`,
+    `Đặt ${what} cho sự kiện, hội nghị`,
+    `Đặt ${what} trang trí cửa hàng`,
+    `Đặt ${what} làm quà lưu niệm du lịch`,
+  ];
+}
+
+function descriptionHint(length: number): string {
+  if (length === 0) return 'Khi đăng: 30–5.000 ký tự';
+  if (length < 30) return `${length}/5.000 ký tự · cần thêm ${30 - length} ký tự để đăng`;
+  return `${formatThousands(length)}/5.000 ký tự`;
+}
+
+function budgetHint(budget: number, quantity: number): string {
+  if (!budget) return 'Không bắt buộc';
+  const perUnit = quantity ? ` · ≈ ${formatVnd(Math.round(budget / quantity))}/chiếc` : '';
+  return `${vndInWords(budget)}${perUnit}`;
+}
+
 function RequestForm({
   request,
   categories,
@@ -152,6 +195,7 @@ function RequestForm({
 }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const draftKey = draftKeyFor(useAuth().user?.id);
   // A fan designed on the home page (?mau=thiet-ke): its summary fills an empty description.
   const [draft, setDraft] = useState(() =>
     draftForNewRequest(!request, searchParams.get('mau'), readDraft),
@@ -189,6 +233,36 @@ function RequestForm({
   const [saving, setSaving] = useState<RequestIntent>();
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>();
+  // A new request is saved on this device while typing; coming back offers to restore it.
+  const [restorable, setRestorable] = useState(() => {
+    if (request) return null;
+    const saved = readFormDraft<RequestFormState>(draftKey);
+    return saved && Date.now() - saved.savedAt < DRAFT_TTL_MS && hasContent(saved.values)
+      ? saved
+      : null;
+  });
+  // Saves only what the buyer typed (not the prefilled form), so an untouched page never overwrites
+  // the draft on offer; typing while the restore banner is up is saved too, newest wins.
+  const startForm = useRef(form);
+  useEffect(() => {
+    if (request || form === startForm.current || !hasContent(form)) return;
+    const timer = window.setTimeout(() => writeFormDraft(draftKey, form), 600);
+    return () => window.clearTimeout(timer);
+  }, [form, request, draftKey]);
+  const today = vietnamToday();
+  const category = categories.find(({ id }) => id === form.categoryId);
+  const quantityNumber = Number(form.quantity) || 0;
+  const titleIdeas = titleSuggestions(category?.name, quantityNumber);
+  const referencePrice =
+    (initialProduct?.id === form.referenceProductId ? initialProduct?.referencePrice : undefined) ??
+    products.find(({ id }) => id === form.referenceProductId)?.referencePrice;
+  const suggestedBudget = referencePrice && quantityNumber ? referencePrice * quantityNumber : 0;
+  const bidMax = addDays(
+    current?.status === 'SENT' && current.postedAt
+      ? vietnamToday(new Date(current.postedAt))
+      : today,
+    30,
+  );
 
   function update<K extends keyof RequestFormState>(key: K, value: RequestFormState[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -235,6 +309,7 @@ function RequestForm({
         { create: createQuoteRequest, update: updateQuoteRequest, publish: publishQuoteRequest },
         setCurrent,
       );
+      if (!request) clearFormDraft(draftKey);
       navigate(intent === 'publish' ? `/san-yeu-cau/${saved.id}` : path, {
         state: { request: saved },
       });
@@ -262,6 +337,46 @@ function RequestForm({
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
           >
             {error != null && <ErrorBanner error={error} />}
+            {restorable && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/40 bg-paper-light p-3 text-sm"
+                role="status"
+              >
+                <p>
+                  Bạn có một yêu cầu đang soạn dở trên máy này
+                  {restorable.values.title ? (
+                    <>
+                      {' '}
+                      (<strong>{restorable.values.title}</strong>)
+                    </>
+                  ) : null}
+                  .
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setForm({ ...form, ...restorable.values });
+                      setRestorable(null);
+                    }}
+                  >
+                    Khôi phục
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      clearFormDraft(draftKey);
+                      setRestorable(null);
+                    }}
+                  >
+                    Bỏ bản cũ
+                  </Button>
+                </div>
+              </div>
+            )}
             {draft && (
               <DesignDraftCard
                 draft={draft}
@@ -285,9 +400,17 @@ function RequestForm({
               <Input
                 value={form.title}
                 maxLength={150}
+                list={titleIdeas.length ? 'vc-rfq-title-ideas' : undefined}
                 onChange={(event) => update('title', event.target.value)}
                 onBlur={() => validateOnBlur('title')}
               />
+              {titleIdeas.length > 0 && (
+                <datalist id="vc-rfq-title-ideas">
+                  {titleIdeas.map((idea) => (
+                    <option key={idea} value={idea} />
+                  ))}
+                </datalist>
+              )}
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
@@ -319,6 +442,7 @@ function RequestForm({
               label="Số lượng (chiếc)"
               required={requiresPublishedFields}
               error={fields.quantity}
+              hint="Gõ số, dấu chấm hàng nghìn tự thêm"
             >
               <Input
                 inputMode="numeric"
@@ -329,12 +453,22 @@ function RequestForm({
                 }}
                 onBlur={() => validateOnBlur('quantity')}
               />
+              <QuickPicks
+                className="mt-2"
+                label="Chọn nhanh số lượng"
+                value={form.quantity}
+                onPick={(value) => update('quantity', value)}
+                picks={[500, 1000, 2000, 5000, 10000].map((n) => ({
+                  label: formatThousands(n),
+                  value: String(n),
+                }))}
+              />
             </FormField>
             <FormField
               label="Mô tả yêu cầu"
               required={requiresPublishedFields}
               error={fields.description}
-              hint="Khi đăng: 30–5.000 ký tự"
+              hint={descriptionHint(form.description.trim().length)}
             >
               <Textarea
                 rows={6}
@@ -391,10 +525,32 @@ function RequestForm({
               >
                 <Input
                   type="date"
+                  min={addDays(today, 1)}
+                  max={bidMax}
                   value={form.bidDeadline}
                   onChange={(event) => update('bidDeadline', event.target.value)}
                   onBlur={() => validateOnBlur('bidDeadline')}
                 />
+                <QuickPicks
+                  className="mt-2"
+                  label="Chọn nhanh hạn nhận báo giá"
+                  value={form.bidDeadline}
+                  onPick={(value) => update('bidDeadline', value)}
+                  picks={quickDates(
+                    today,
+                    [
+                      ['3 ngày', 3],
+                      ['1 tuần', 7],
+                      ['2 tuần', 14],
+                      ['30 ngày', 30],
+                    ],
+                    addDays(today, 1),
+                    bidMax,
+                  )}
+                />
+                {form.bidDeadline && (
+                  <p className="mt-1 text-xs text-ink-muted">{dateHint(today, form.bidDeadline)}</p>
+                )}
               </FormField>
               <FormField
                 label="Hạn giao hàng"
@@ -403,13 +559,36 @@ function RequestForm({
               >
                 <Input
                   type="date"
+                  min={form.bidDeadline ? addDays(form.bidDeadline, 1) : addDays(today, 2)}
                   value={form.deliveryDeadline}
                   onChange={(event) => update('deliveryDeadline', event.target.value)}
                   onBlur={() => validateOnBlur('deliveryDeadline')}
                 />
+                {form.bidDeadline && (
+                  <QuickPicks
+                    className="mt-2"
+                    label="Chọn nhanh hạn giao hàng, tính từ hạn nhận báo giá"
+                    value={form.deliveryDeadline}
+                    onPick={(value) => update('deliveryDeadline', value)}
+                    picks={quickDates(form.bidDeadline, [
+                      ['+2 tuần', 14],
+                      ['+1 tháng', 30],
+                      ['+2 tháng', 60],
+                    ])}
+                  />
+                )}
+                {form.deliveryDeadline && (
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {dateHint(today, form.deliveryDeadline)}
+                  </p>
+                )}
               </FormField>
             </div>
-            <FormField label="Ngân sách dự kiến (đ)" error={fields.budget} hint="Không bắt buộc">
+            <FormField
+              label="Ngân sách dự kiến (đ)"
+              error={fields.budget}
+              hint={budgetHint(Number(form.budget) || 0, quantityNumber)}
+            >
               <Input
                 inputMode="numeric"
                 value={form.budget ? formatThousands(Number(form.budget)) : ''}
@@ -419,6 +598,19 @@ function RequestForm({
                 }}
                 onBlur={() => validateOnBlur('budget')}
               />
+              {suggestedBudget > 0 && String(suggestedBudget) !== form.budget && (
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  Theo giá tham khảo của sản phẩm mẫu: {formatVnd(referencePrice ?? 0)} ×{' '}
+                  {formatThousands(quantityNumber)} ≈ {vndInWords(suggestedBudget)}.
+                  <button
+                    type="button"
+                    className="inline-flex min-h-touch items-center font-semibold text-brand underline sm:min-h-0"
+                    onClick={() => update('budget', String(suggestedBudget))}
+                  >
+                    Dùng mức này
+                  </button>
+                </p>
+              )}
             </FormField>
             <ImageUploader
               context="RFQ_ATTACHMENT"

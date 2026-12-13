@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
+| Phiên bản | 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/12 |
 
 ## 1. Chuẩn bị chung
@@ -58,6 +58,11 @@ Seed lại (`npm run seed`) đặt lại các yêu cầu này về trạng thái
 ### 1.4. Chạy qua LAN (khi chưa có VPS)
 
 Một laptop chạy `docker compose -f docker-compose.prod.yml up -d` với `NGINX_MODE=http`, `COOKIE_SECURE=false`, `PUBLIC_BASE_URL=http://<IP LAN>`. Các máy còn lại mở `http://<IP LAN>`. Không in QR từ cấu hình này, vì URL trong QR sẽ là IP LAN.
+
+### 1.4. Bảng "Đổi vai" và màn hình tự cập nhật (tùy chọn)
+
+- **Đổi vai trên một máy:** build hoặc chạy web với `VITE_DEMO_PASSWORD='ChangSonDemo3306!'` (thêm `VITE_DEMO_ADMIN_PASSWORD` nếu muốn có Admin). Mép trái màn hình hiện thẻ "Đổi vai". Chạm một vai, hoặc bấm Alt+1 … Alt+7 (Khách, Buyer 1, Buyer 2, Hộ A, Hộ B, Hộ chờ duyệt, Admin), thì trang **giữ nguyên** và chỉ đổi người xem. Cách này dùng để cho thấy cùng một yêu cầu dưới góc nhìn V1 … V8 (SRS §6.2). Bản thật không đặt biến này nên không có mã của bảng. **Lưu ý:** biến `VITE_*` được nhúng thẳng vào bundle JS, ai mở bundle cũng đọc được. Mật khẩu member đã công khai trong README nên không sao, nhưng **không bao giờ đặt `VITE_DEMO_ADMIN_PASSWORD` khi build bản chạy trên VPS công khai**, nếu không thì ai cũng có quyền Admin. Nháp yêu cầu báo giá lưu theo từng tài khoản (`rfq-new:<id>`), nên đổi vai không thấy nháp của người khác; phím Alt+số không chạy khi đang gõ trong ô nhập.
+- **Tự cập nhật (tiêu chí "không tải lại"):** trang quản lý yêu cầu của Buyer (8 giây), trang chi tiết trên sàn (10 giây), kênh bàn bạc (6 giây), "Báo giá của tôi" và phần việc của hộ (15 giây) tự lấy dữ liệu mới khi tab đang mở, có nhãn "Tự cập nhật" và thông báo ngắn khi có báo giá mới, sửa giá, rút giá, được chọn hoặc đã nhận hàng. Gợi ý trình diễn K3: Laptop 1 mở trang quản lý yêu cầu, Laptop 2 gửi báo giá, màn hình Buyer hiện phong bì mới mà không ai bấm tải lại.
 
 ## 2. Kịch bản
 

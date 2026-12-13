@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../../shared/api/useLoad';
+import { useLiveNews } from '../../shared/api/useLiveNews';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
 import {
   ButtonLink,
@@ -8,6 +9,7 @@ import {
   CardBody,
   EmptyState,
   ErrorBanner,
+  LiveBadge,
   PageHeader,
   Pagination,
   Select,
@@ -15,6 +17,7 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { listMyBids } from './api';
+import { ownBidChange } from '../rfq/liveChanges';
 import { EmptyEnvelopeArt } from '../rfq/visual/EmptyArt';
 import type { Schemas } from '../../shared/api/client';
 
@@ -38,11 +41,19 @@ export default function MyBidsPage() {
     (signal: AbortSignal) => listMyBids({ status: status || undefined, page }, signal),
     [status, page],
   );
-  const { resource, reload } = useLoad(load);
+  // The buyer's decision (chosen / not chosen) shows up here without reloading.
+  const { resource, reload } = useLoad(load, { liveMs: 15_000 });
+  useLiveNews(resource.status === 'ready' ? resource.data.items : undefined, (before, after) => {
+    const old = new Map(before.map((bid) => [bid.id, bid.status]));
+    return after.flatMap((bid) => {
+      const was = old.get(bid.id);
+      return was ? ownBidChange(was, bid.status).map((line) => `${bid.quoteRequest.title}: ${line.toLowerCase()}`) : [];
+    });
+  });
 
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader title="Báo giá của tôi" description="Theo dõi báo giá và trạng thái yêu cầu." />
+      <PageHeader title="Báo giá của tôi" description="Theo dõi báo giá và trạng thái yêu cầu." actions={<LiveBadge />} />
       <div className="max-w-sm">
         <label className="mb-1.5 block text-sm font-medium" htmlFor="bid-status">
           Lọc trạng thái

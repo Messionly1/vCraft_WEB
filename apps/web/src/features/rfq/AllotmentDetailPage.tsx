@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLoad } from '../../shared/api/useLoad';
+import { useLiveNews } from '../../shared/api/useLiveNews';
 import type { Schemas } from '../../shared/api/client';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
-import { Button, Card, ErrorBanner, FormField, Input, PageHeader, Select, SkeletonText, StatusBadge, Textarea, useConfirm } from '../../shared/ui';
+import { Button, Card, ErrorBanner, FormField, Input, LiveBadge, PageHeader, Select, SkeletonText, StatusBadge, Textarea, useConfirm } from '../../shared/ui';
 import { listMyBatches } from '../batch/api';
 import { addAllotmentProgress, getAllotment, handOverAllotment, linkAllotmentBatch, startAllotment, unlinkAllotmentBatch } from './api';
 import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
@@ -50,7 +51,11 @@ export default function AllotmentDetailPage() {
       ...('error' in batchResult ? { batchError: batchResult.error } : {}),
     };
   }, [allotmentId]);
-  const { resource, reload } = useLoad(load);
+  // The buyer's delivery confirmation arrives without reloading.
+  const { resource, reload } = useLoad(load, { liveMs: 15_000 });
+  useLiveNews(resource.status === 'ready' ? resource.data.allotment : undefined, (before, after) =>
+    before.status !== after.status && after.status === 'DELIVERED' ? ['Người mua đã xác nhận nhận hàng'] : [],
+  );
 
   async function mutate(action: () => Promise<unknown>) {
     if (pending) return;
@@ -102,7 +107,7 @@ export default function AllotmentDetailPage() {
             <Card padded className="grid gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="text-sm text-ink-muted">{allotment.artisan?.name}</p><h2 className="font-display text-2xl font-bold">{allotment.quoteRequest.title}</h2></div>
-                <StatusBadge kind="allotment" status={allotment.status} />
+                <span className="flex flex-wrap items-center gap-2">{allotment.status !== 'DELIVERED' && <LiveBadge />}<StatusBadge kind="allotment" status={allotment.status} /></span>
               </div>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-ink-muted">Số lượng</dt><dd className="font-semibold">{formatThousands(allotment.quantity)} chiếc</dd></div>
