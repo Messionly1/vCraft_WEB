@@ -1,0 +1,215 @@
+/* "Treo thử quạt" (SCR-04 sample book): a stage where buyers hang fans from their book. */
+
+.vc-tryon-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background-color: #3a2b1d;
+  background-position: center;
+  background-size: cover;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.15),
+    0 12px 30px -18px rgb(43 33 24 / 0.6);
+  touch-action: none;
+  user-select: none;
+}
+
+.vc-tryon-fan {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  filter: brightness(var(--vc-tryon-light, 1)) drop-shadow(0 10px 10px rgb(0 0 0 / 0.35));
+  touch-action: none;
+}
+
+.vc-tryon-fan:active {
+  cursor: grabbing;
+}
+
+.vc-tryon-fan:focus-visible,
+.vc-tryon-fan.is-selected {
+  outline: 2px dashed rgb(255 244 214 / 0.9);
+  outline-offset: 4px;
+}
+
+.vc-tryon-string {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 2px;
+  height: 2.2rem;
+  margin-left: -1px;
+  background: rgb(60 40 20 / 0.75);
+}
+
+.vc-tryon-string::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5e3a1a;
+}
+
+.vc-tryon-cut,
+.vc-tryon-leaf {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.vc-tryon-cut img {
+  position: absolute;
+  max-width: none;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.vc-tryon-leaf img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.vc-tryon-panel {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.vc-tryon-panel fieldset {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid rgb(var(--color-paper-edge, 222 207 182));
+  border-radius: 0.75rem;
+  background: rgb(255 252 245 / 0.7);
+}
+
+.vc-tryon-panel fieldset:disabled {
+  opacity: 0.55;
+}
+
+.vc-tryon-panel legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.vc-tryon-backdrops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.vc-tryon-backdrop {
+  min-height: 2.75rem;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  color: #fff8ea;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+.vc-tryon-backdrop.is-voi {
+  background: linear-gradient(#e9dfc6 60%, #9c7b55 60%);
+  color: #3a2b1d;
+  text-shadow: none;
+}
+
+.vc-tryon-backdrop.is-nhung {
+  background: radial-gradient(circle at 50% 30%, #c0392b, #5b0f12);
+}
+
+.vc-tryon-backdrop.is-go {
+  background: linear-gradient(90deg, #6b4423, #a0703f, #6b4423);
+}
+
+.vc-tryon-backdrop.is-on {
+  border-color: #b6462c;
+  box-shadow: 0 0 0 2px #fff8ea inset;
+}
+
+.vc-tryon-upload {
+  display: grid;
+  gap: 0.15rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed #a08867;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.vc-tryon-upload:focus-within {
+  outline: 2px solid #b6462c;
+  outline-offset: 2px;
+}
+
+.vc-tryon-upload small {
+  font-weight: 400;
+  color: #6f5e49;
+}
+
+.vc-tryon-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.vc-tryon-samples button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  padding: 0.3rem;
+  border: 1px solid #decfb6;
+  border-radius: 0.5rem;
+  background: #f6eedd;
+}
+
+.vc-tryon-samples button:hover:not(:disabled) {
+  border-color: #b6462c;
+}
+
+.vc-tryon-wait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.35rem;
+  background: linear-gradient(90deg, #eee3cc, #f8f1e2, #eee3cc);
+}
+
+.vc-tryon-range {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.vc-tryon-range input {
+  width: 100%;
+  accent-color: #b6462c;
+}
+
+.vc-tryon-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+}
