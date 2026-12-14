@@ -33,54 +33,77 @@
   --area-seal: 142 42 26;
 }
 
-/* Đổi màu brand sang màu khu (chỉ chàm và son; xưởng vẫn là brand). */
-:is([data-area='muasi'], [data-area='dinh']) :is(.bg-brand, .bg-brand-600) {
+/* Đổi màu brand sang màu khu (chỉ chàm và son; xưởng vẫn là brand). :where() giữ độ ưu tiên bằng
+   lớp utility gốc: tệp này nạp sau Tailwind nên thắng lớp gốc, còn biến thể trạng thái của trang
+   (aria-pressed:text-paper, group-hover:…) vẫn thắng như trước. */
+:where([data-area='muasi'], [data-area='dinh']) :is(.bg-brand, .bg-brand-600) {
   background-color: rgb(var(--area));
 }
-:is([data-area='muasi'], [data-area='dinh']) :is(.bg-brand-dark, .bg-brand-700) {
+:where([data-area='muasi'], [data-area='dinh']) :is(.bg-brand-dark, .bg-brand-700) {
   background-color: rgb(var(--area-dark));
 }
-:is([data-area='muasi'], [data-area='dinh']) .bg-brand-50 {
+:where([data-area='muasi'], [data-area='dinh']) .bg-brand-50 {
   background-color: rgb(var(--area-soft));
 }
-:is([data-area='muasi'], [data-area='dinh']) .bg-brand-100 {
+:where([data-area='muasi'], [data-area='dinh']) .bg-brand-100 {
   background-color: rgb(var(--area-tint));
 }
-:is([data-area='muasi'], [data-area='dinh']) :is(.text-brand, .text-brand-600) {
+:where([data-area='muasi'], [data-area='dinh']) :is(.text-brand, .text-brand-600) {
   color: rgb(var(--area));
 }
-:is([data-area='muasi'], [data-area='dinh'])
+:where([data-area='muasi'], [data-area='dinh'])
   :is(.text-brand-dark, .text-brand-700, .text-brand-800) {
   color: rgb(var(--area-dark));
 }
-:is([data-area='muasi'], [data-area='dinh']) :is(.border-brand, .border-brand-600) {
+:where([data-area='muasi'], [data-area='dinh']) :is(.border-brand, .border-brand-600) {
   border-color: rgb(var(--area));
 }
-:is([data-area='muasi'], [data-area='dinh']) .border-brand-dark {
+:where([data-area='muasi'], [data-area='dinh']) .border-brand-dark {
   border-color: rgb(var(--area-dark));
 }
-:is([data-area='muasi'], [data-area='dinh']) :is(.border-brand-200, .border-brand-300) {
+:where([data-area='muasi'], [data-area='dinh']) :is(.border-brand-200, .border-brand-300) {
   border-color: rgb(var(--area-line));
 }
-:is([data-area='muasi'], [data-area='dinh']) .hover\:bg-brand-dark:hover {
+:where([data-area='muasi'], [data-area='dinh']) .hover\:bg-brand-dark:hover {
   background-color: rgb(var(--area-dark));
 }
-:is([data-area='muasi'], [data-area='dinh']) .active\:bg-brand-800:active {
+:where([data-area='muasi'], [data-area='dinh']) .active\:bg-brand-800:active {
   background-color: rgb(var(--area-deep));
 }
-:is([data-area='muasi'], [data-area='dinh']) .hover\:bg-brand-50:hover {
+:where([data-area='muasi'], [data-area='dinh']) .hover\:bg-brand-50:hover {
   background-color: rgb(var(--area-soft));
 }
-:is([data-area='muasi'], [data-area='dinh']) .active\:bg-brand-100:active {
+:where([data-area='muasi'], [data-area='dinh']) .active\:bg-brand-100:active {
   background-color: rgb(var(--area-tint));
 }
-:is([data-area='muasi'], [data-area='dinh'])
+:where([data-area='muasi'], [data-area='dinh'])
   :is(.hover\:text-brand:hover, .hover\:text-brand-dark:hover) {
   color: rgb(var(--area-dark));
 }
-:is([data-area='muasi'], [data-area='dinh'])
+:where([data-area='muasi'], [data-area='dinh'])
   :is(.hover\:border-brand:hover, .hover\:border-brand-dark:hover, .focus\:border-brand:focus) {
   border-color: rgb(var(--area));
+}
+
+/* Các biến thể trạng thái còn lại có dùng màu brand trong code. */
+:where([data-area='muasi'], [data-area='dinh']) .aria-pressed\:bg-brand-dark[aria-pressed='true'] {
+  background-color: rgb(var(--area-dark));
+}
+:where([data-area='muasi'], [data-area='dinh']) .group:hover .group-hover\:text-brand-dark {
+  color: rgb(var(--area-dark));
+}
+:where([data-area='muasi'], [data-area='dinh'])
+  :is(.hover\:border-brand-300:hover, .hover\:border-brand-light:hover) {
+  border-color: rgb(var(--area-line));
+}
+:where([data-area='muasi'], [data-area='dinh']) .focus\:border-brand-dark:focus {
+  border-color: rgb(var(--area-dark));
+}
+:where([data-area='muasi'], [data-area='dinh']) .focus-within\:bg-brand-50:focus-within {
+  background-color: rgb(var(--area-soft));
+}
+:where([data-area='muasi'], [data-area='dinh']) .first-letter\:text-brand-dark::first-letter {
+  color: rgb(var(--area-dark));
 }
 
 /* Đầu trang trong khu: triện màu khu trước nhãn, nét bút lông dưới tiêu đề. */
