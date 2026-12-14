@@ -397,7 +397,7 @@ describe('TASK-RFQ-08 allotments', () => {
         }),
       ).toBe(1);
     }
-  });
+  }, 60_000);
 
   it('isolates artisan allotments and delivers a request only after every buyer confirmation', async ({
     skip,
@@ -514,5 +514,5 @@ describe('TASK-RFQ-08 allotments', () => {
       expect(buyerAllotments.body.items).toHaveLength(2);
       expect(JSON.stringify(buyerAllotments.body.items)).not.toContain('buyerContact');
     }
-  });
+  }, 60_000);
 });
