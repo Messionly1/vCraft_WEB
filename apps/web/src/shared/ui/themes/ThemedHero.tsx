@@ -8,10 +8,12 @@ import { Link } from 'react-router-dom';
 import { loadBrushFont } from '../../lib/brushFont';
 import { cn } from '../cn';
 import {
+  DinhBackdrop,
   DongHoBackdrop,
   HoaDangBackdrop,
   HoiLangBackdrop,
   LuaBackdrop,
+  MuaSiBackdrop,
   SonMaiBackdrop,
   XuongBackdrop,
 } from './backdrops';
@@ -20,7 +22,8 @@ import { SeasonAir, SeasonLayer, useVillageSeason } from './SeasonLayer';
 import { useDecorLive } from './useDecorLive';
 import './themes.css';
 
-export type ArtTheme = 'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang' | 'xuong';
+export type ArtTheme =
+  'sonmai' | 'lua' | 'hoilang' | 'dongho' | 'hoadang' | 'xuong' | 'muasi' | 'dinh';
 
 type Air = 'gold' | 'petal' | 'confetti' | 'glow' | 'none';
 
@@ -34,6 +37,8 @@ const THEMES: Record<
   dongho: { backdrop: DongHoBackdrop, dark: false, air: 'none', label: 'Tranh Đông Hồ' },
   hoadang: { backdrop: HoaDangBackdrop, dark: true, air: 'glow', label: 'Hoa đăng' },
   xuong: { backdrop: XuongBackdrop, dark: true, air: 'none', label: 'Bàn xưởng' },
+  muasi: { backdrop: MuaSiBackdrop, dark: true, air: 'none', label: 'Quầy buôn' },
+  dinh: { backdrop: DinhBackdrop, dark: true, air: 'none', label: 'Đình làng' },
 };
 
 export const ART_THEMES = Object.entries(THEMES).map(([id, t]) => ({
@@ -75,6 +80,12 @@ function Air({ kind }: { kind: Air }) {
     </div>
   );
 }
+
+const EDGE_RULE: Record<'xuong' | 'muasi' | 'dinh', [string, string]> = {
+  xuong: ['#3a220c', '#d3ac72'],
+  muasi: ['#172742', '#e9dcc0'],
+  dinh: ['#3e0f0b', '#e9b94f'],
+};
 
 /** Bottom edge into the page's paper, shaped for each theme. */
 function Edge({ theme }: { theme: ArtTheme }) {
@@ -150,6 +161,8 @@ function Edge({ theme }: { theme: ArtTheme }) {
       );
     }
     case 'xuong':
+    case 'muasi':
+    case 'dinh':
       return (
         <svg
           viewBox="0 0 1440 80"
@@ -158,8 +171,9 @@ function Edge({ theme }: { theme: ArtTheme }) {
           aria-hidden="true"
         >
           <path d="M0 50 H1440 V80 H0Z" fill={paper} />
-          <path d="M0 50 H1440" stroke="#3a220c" strokeWidth="5" />
-          <path d="M0 56 H1440" stroke="#d3ac72" strokeWidth="1.5" opacity="0.7" />
+          {/* Mép bàn: gỗ ở bàn xưởng, viền khăn chàm ở quầy buôn, chỉ vàng ở xà đình */}
+          <path d="M0 50 H1440" stroke={EDGE_RULE[theme][0]} strokeWidth="5" />
+          <path d="M0 56 H1440" stroke={EDGE_RULE[theme][1]} strokeWidth="1.5" opacity="0.7" />
         </svg>
       );
     case 'hoadang':
