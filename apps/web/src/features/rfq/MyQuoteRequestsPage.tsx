@@ -23,6 +23,7 @@ import {
   parsePageParam,
   cn,
   useConfirm,
+  statusInfo,
 } from '../../shared/ui';
 import { cancelQuoteRequest, deleteQuoteRequest, listMyQuoteRequests } from './api';
 import { FoldedFanArt } from './visual/EmptyArt';
@@ -131,7 +132,16 @@ export default function MyQuoteRequestsPage() {
           {resource.data.items.length ? (
             <ul className="grid gap-4 lg:grid-cols-2">
               {resource.data.items.map((item) => (
-                <Card as="li" key={item.id} className="flex min-w-0 flex-col">
+                <Card
+                  as="li"
+                  key={item.id}
+                  className="flex min-w-0 flex-col"
+                  accent={
+                    nextStep(item, today).tone === 'urgent'
+                      ? 'urgent'
+                      : statusInfo('quoteRequest', item.status).tone
+                  }
+                >
                   <CardBody className="flex-1 gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       {/* A draft opens where it is edited and posted; a posted request opens SCR-34. */}

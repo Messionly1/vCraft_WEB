@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.31 |
+| Phiên bản | 0.32 |
 | Ngày | 14/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -41,6 +41,7 @@
 | 0.29 | 14/12/2026 | Trí | Đợt UX 31, đồng bộ khu làm việc (0.25 … 0.28 đã dành cho các PR đợt 24 … 27 đang mở). §2.5: mỗi khu làm việc có dải riêng, gắn ở `AppLayout` theo `workspaceTheme()`: `xuong` (bàn xưởng) cho `/xuong/*`, `muasi` (quầy buôn: khăn chàm, bàn tính, bó quạt buộc dây son, phiếu đặt hàng, cân đòn) cho `/mua-si/*`, `dinh` (xà đình: hồi văn thếp vàng, hoành phi, triện son) cho `/quan-tri/*`; `/tai-khoan` và `/thong-bao` lấy dải theo vai trò. Ba dải đều là hình tĩnh, không chạy hiệu ứng. "Thẻ dẫn đường" thu thành một dải mảnh có triện số bước và nút × để tiêu đề trang vẫn nổi nhất. §3: ô chọn có mũi tên riêng (`index.css`), bỏ mũi tên của hệ điều hành. SCR-23 (sản phẩm của xưởng): hai việc chính Sửa / Tạo lô ghim ở đáy thẻ, việc phụ là dòng chữ nhỏ. Điều phối đơn (Admin): trạng thái phần việc dùng `StatusBadge`, tiến độ có thanh. Khung trang quản trị dùng `max-w-page`, mô tả nằm ngay dưới tiêu đề (TASK-MEDIA-05, FR-MEDIA-09). |
 | 0.30 | 14/12/2026 | Trí | Đợt UX 32, SCR-33 "Phiếu đặt làm": form chia 4 mục đánh số có triện (Món hàng · Số lượng và ngân sách · Yêu cầu chế tác · Thời hạn), khung rộng `max-w-page`. Cột phải (dính theo khi cuộn ở ≥ 1024 px, tự cuộn nếu màn hình thấp): tờ cáo thị xem trước dùng chính thẻ của SCR-10 (`Notice preview`), cập nhật theo từng chữ gõ; ghi chú ai thấy phần nào theo SRS §6.2; dòng "Còn n mục để đăng" kèm nút Đăng / Lưu nháp / Hủy, rồi danh sách 6 điều kiện đăng (`publishReadiness`, cùng luật với `validateRequestForm`, chạm để nhảy tới mục) và 3 gợi ý "Giúp báo giá sát hơn" không bắt buộc. Trên điện thoại cột này nằm sau form (TASK-RFQ-06, FR-RFQ-01). |
 | 0.31 | 14/12/2026 | Trí | Đợt UX 33, SCR-32 "Yêu cầu của tôi": lọc trạng thái bằng một hàng chip (cuộn ngang trên điện thoại, chip đang chọn tự cuộn vào khung) thay cho ô chọn. Mỗi thẻ có dải "Việc tiếp theo" (`nextStep.ts`) kèm nút: Nháp → soạn tiếp và đăng; Đã đăng → chờ báo giá đến hạn nhận; Đang nhận báo giá → so sánh và chốt ngay (FR-RFQ-13 cho chốt trước hạn); quá hạn nhận → nhắc ngày cuối cùng được chốt (hạn nhận + 7 ngày, ADR-04), tô son; Đã chốt / Đang sản xuất → theo dõi tiến độ; Hết hạn → tạo yêu cầu mới. Sửa / Xóa nháp / Hủy yêu cầu thành dòng chữ nhỏ, không còn nút đỏ đặc (TASK-RFQ-06, FR-RFQ-12). |
+| 0.32 | 14/12/2026 | Trí | Đợt UX 34: thêm §2.6, màu khu làm việc. `<main data-area>` mang màu khu: chàm cho mua sỉ, son thẫm cho quản trị, gỗ (brand) cho xưởng. Các lớp màu brand thường dùng đổi theo khu bằng CSS, nên nút chính, chip, liên kết, viền nhấn của mọi trang trong khu cùng một sắc. `PageHeader` trong khu có nhãn khu kèm triện và nét bút lông dưới tiêu đề. §3: `Card accent` (vạch trái và góc nhuộm theo màu trạng thái, `urgent` là son) dùng ở danh sách yêu cầu, báo giá, phần việc, sản phẩm, tài khoản, điều phối; `StatusBadge` không còn giãn hết chiều ngang trong cột; số trên "Sổ cái hôm nay" to hơn, mực màu khu (TASK-MEDIA-05, FR-MEDIA-09). |
 
 ---
 
@@ -191,6 +192,22 @@ Mỗi khu công khai mở đầu bằng một dải `ThemedHero` (`shared/ui/the
   - Trung thu, từ 7 ngày trước Rằm tháng Tám đến 2 ngày sau: đèn ông sao.
   - Muốn demo thì thêm `?gio=sang|ngay|chieu|dem` và `?dip=tet|trungthu|khong` vào đường dẫn. Lựa chọn được nhớ trong phiên.
 - **Thành phần đi kèm.** `OrnamentDivider` (mây, sóng, hồi văn) và `SealHeading` dùng cho tiêu đề mục. Xem mẫu đủ 5 chủ đề ở `/__chu-de` (chỉ có ở bản dev).
+
+### 2.6. Màu khu làm việc
+
+`AppLayout` đặt `data-area` lên `<main>` theo `workspaceTheme()` và cung cấp `WorkspaceAreaContext` (`shared/ui/workspaceArea.ts`). Bộ biến màu ở `workspaceArea.css`.
+
+| Khu | Màu chính | Dùng cho |
+|---|---|---|
+| `xuong` | Gỗ (brand `#8B5A2B`), triện son | `/xuong/*`; hồ sơ và thông báo của Artisan |
+| `muasi` | Chàm `#24477A` | `/mua-si/*`; hồ sơ và thông báo của Buyer |
+| `dinh` | Son thẫm `#8E2A1A`, điểm vàng thếp | `/quan-tri/*`; hồ sơ và thông báo của Admin |
+
+- **Đổi màu brand.** Trong `muasi` và `dinh`, các lớp `bg-brand`, `text-brand(-dark)`, `border-brand`, `bg-brand-50/100` và trạng thái hover / active tương ứng lấy màu khu. Trang không cần sửa gì. Màu nguy hiểm (`accent`, `danger`) giữ nguyên để không lẫn với nút chính.
+- **Đầu trang.** `PageHeader` trong khu tự thêm nhãn khu nếu trang chưa đặt nhãn, có triện vuông màu khu, và nét bút lông màu khu dưới `<h1>`.
+- **Thẻ theo trạng thái.** `Card accent={statusInfo(kind, status).tone}`: vạch 4 px bên trái và góc giấy nhuộm 9 %. `urgent` (son) dành cho việc đang chờ chính người xem, ví dụ yêu cầu đã quá hạn nhận mà chưa chốt.
+- **Nền khu.** Ngay dưới dải tranh có một quầng màu khu rất nhạt, tan dần vào giấy sau khoảng 32 rem.
+- **Không chuyển động.** Tầng màu này chỉ là màu, không thêm hiệu ứng.
 
 ## 3. Thành phần dùng chung (`apps/web/src/shared/ui`)
 

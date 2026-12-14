@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from './cn';
+import { AREA_LABEL, useWorkspaceArea } from './workspaceArea';
 
 export interface Crumb {
   label: string;
@@ -28,6 +29,9 @@ export function PageHeader({
   actions,
   className,
 }: PageHeaderProps) {
+  // Trong khu làm việc: nhãn khu có triện màu khu (nếu trang chưa đặt nhãn) và nét bút dưới tiêu đề.
+  const area = useWorkspaceArea();
+  const label = eyebrow ?? (area ? AREA_LABEL[area] : undefined);
   return (
     <header
       className={cn(
@@ -57,15 +61,21 @@ export function PageHeader({
             </ol>
           </nav>
         )}
-        {eyebrow && (
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark sm:text-sm">
-            {eyebrow}
+        {label && (
+          <p
+            className={cn(
+              'mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark sm:text-sm',
+              area && 'vc-area-eyebrow',
+            )}
+          >
+            {label}
           </p>
         )}
         <h1
           className={cn(
             'break-words font-display font-semibold text-ink',
-            eyebrow ? 'text-3xl leading-tight sm:text-4xl' : 'text-2xl sm:text-3xl',
+            label ? 'text-3xl leading-tight sm:text-4xl' : 'text-2xl sm:text-3xl',
+            area && 'vc-area-title',
           )}
         >
           {title}

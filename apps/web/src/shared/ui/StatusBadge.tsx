@@ -16,7 +16,7 @@ export function StatusBadge<K extends StatusKind>(
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-center gap-1.5 break-words rounded-pill px-2.5 py-0.5 text-xs font-semibold',
+        'inline-flex w-fit max-w-full items-center gap-1.5 break-words rounded-pill px-2.5 py-0.5 text-xs font-semibold',
         TONE_CLASSES[tone],
         props.className,
       )}

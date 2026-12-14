@@ -15,6 +15,7 @@ import {
   Skeleton,
   StatusBadge,
   Textarea,
+  statusInfo,
 } from '../../shared/ui';
 import { parseAccountsQuery, roleLabels, statusLabels, validateAccountReason } from './accounts';
 import { listUsers, lockUser, unlockUser } from './api';
@@ -72,7 +73,11 @@ function AccountCard({
   }
 
   return (
-    <Card padded className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
+    <Card
+      padded
+      className="min-w-0 space-y-3 [overflow-wrap:anywhere]"
+      accent={statusInfo('account', account.status).tone}
+    >
       <h2 className="text-lg font-semibold">{account.displayName}</h2>
       <p>{account.email}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">

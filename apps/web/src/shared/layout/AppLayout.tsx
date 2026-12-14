@@ -10,6 +10,8 @@ import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
 import { RoleGuide } from './RoleGuide';
 import { workspaceTheme } from './workspaceTheme';
+import { WorkspaceAreaContext } from '../ui/workspaceArea';
+import '../ui/workspaceArea.css';
 import { guideKey } from './guideContent';
 import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
@@ -129,16 +131,18 @@ export function AppLayout() {
           </div>
         </div>
       </header>
-      <main className="flex-1">
-        {/* Khu làm việc: dải bàn xưởng / quầy buôn / xà đình (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
-        {stripTheme && <ThemeStrip key={stripTheme} theme={stripTheme} />}
-        <RoleGuide
-          user={user}
-          open={guideOpen}
-          onClose={closeGuide}
-          replayToken={guideReplayToken}
-        />
-        <Outlet />
+      <main className="flex-1" data-area={stripTheme}>
+        <WorkspaceAreaContext.Provider value={stripTheme}>
+          {/* Khu làm việc: dải bàn xưởng / quầy buôn / xà đình (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
+          {stripTheme && <ThemeStrip key={stripTheme} theme={stripTheme} />}
+          <RoleGuide
+            user={user}
+            open={guideOpen}
+            onClose={closeGuide}
+            replayToken={guideReplayToken}
+          />
+          <Outlet />
+        </WorkspaceAreaContext.Provider>
       </main>
       <VillageNightScene>
         <p className="mx-auto w-fit max-w-full rounded-card bg-black/45 px-4 py-1 text-center text-xs text-paper-light/85 backdrop-blur-sm sm:text-sm">
