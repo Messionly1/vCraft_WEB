@@ -15,6 +15,7 @@ import {
   Select,
   SkeletonGrid,
   StatusBadge,
+  statusInfo,
 } from '../../shared/ui';
 import { listMyBids } from './api';
 import { ownBidChange } from '../rfq/liveChanges';
@@ -83,7 +84,7 @@ export default function MyBidsPage() {
           {resource.data.items.length ? (
             <ul className="grid min-w-0 gap-3">
               {resource.data.items.map((bid) => (
-                <Card as="li" key={bid.id}>
+                <Card as="li" key={bid.id} accent={statusInfo('bid', bid.status).tone}>
                   <CardBody className="gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <Link

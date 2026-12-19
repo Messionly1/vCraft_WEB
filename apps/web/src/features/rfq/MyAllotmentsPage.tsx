@@ -14,6 +14,7 @@ import {
   SkeletonText,
   StatusBadge,
   parsePageParam,
+  statusInfo,
 } from '../../shared/ui';
 import type { Schemas } from '../../shared/api/client';
 import { listMyAllotments } from './api';
@@ -62,7 +63,7 @@ export default function MyAllotmentsPage() {
           <>
             <ul className="grid gap-3 sm:grid-cols-2">
               {resource.data.items.map((allotment) => (
-                <Card as="li" key={allotment.id} padded className="grid gap-3">
+                <Card as="li" key={allotment.id} padded className="grid gap-3" accent={statusInfo('allotment', allotment.status).tone}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <Link className="inline-flex min-h-touch items-center font-display text-lg font-bold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>

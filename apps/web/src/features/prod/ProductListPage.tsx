@@ -24,6 +24,7 @@ import {
   parsePageParam,
   totalPages,
   useConfirm,
+  statusInfo,
 } from '../../shared/ui';
 import { deleteProduct, getMyProduct, listMyProducts, updateProduct } from './api';
 
@@ -151,7 +152,10 @@ function ProductList() {
                 const batches = `/xuong/lo?productId=${encodeURIComponent(item.id)}`;
                 return (
                   <li key={item.id} className="min-w-0">
-                    <Card className="flex h-full flex-col overflow-hidden">
+                    <Card
+                      className="flex h-full flex-col overflow-hidden"
+                      accent={statusInfo('product', item.status).tone}
+                    >
                       <ImageFrame
                         image={item.thumbnail}
                         alt={item.name}
