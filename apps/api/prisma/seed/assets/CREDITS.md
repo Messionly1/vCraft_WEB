@@ -291,7 +291,7 @@ Quạt vải in và quạt tranh 1 m của Từ Tâm chưa có nguồn giá: h�
 
 - Ảnh Dân trí (`quat-tu-tam/press/01`, `10`–`19`): cắt 13% phía dưới để bỏ dấu "DANTRI".
 - Ảnh Hà Nội Online (`quat-chang-son/press/`): cắt 16% bên phải để bỏ logo kênh H1.
-- Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; vẫn nên thay bằng ảnh gốc lớn hơn khi xin được.
+- Ảnh của nghệ nhân Dương Văn Đoàn: bản gốc chỉ 536–600 px, đã phóng to ×2 (Lanczos) và làm nét nhẹ; chất lượng đủ cho demo, không chờ ảnh gốc.
 - Ảnh sản phẩm chỉ có quạt (không có người): `quat-ba-thuan/products/` cắt từ `gallery/02-xuong.jpg`, `gallery/03-lam-quat.jpg`; `quat-nghe-thuat-duong-van-doan/products/thuy-mac-ve-tay.jpg` cắt 4:3 (1067×800, không thu nhỏ) từ `gallery/01-ve-quat.jpg`, giữ cả tay nghệ nhân đang vẽ vì mặt quạt nằm dưới người vẽ; bản cắt dải 1080×240 cũ bị kéo mờ trong khung vuông nên đã bỏ (10/12/2026). Từ 13/12/2026 ảnh này là ảnh thứ hai của sản phẩm; ảnh đại diện đổi sang `thuy-mac-son-thuy.jpg` (chụp trọn chiếc quạt) để thẻ sản phẩm, Tường quạt và trang Treo thử hiện mặt quạt thay vì người vẽ.
 - Toàn bộ ảnh nén lại 24/11/2026: cạnh dài tối đa 1600 px, mozjpeg q75 (36 → 27 MB).
 
