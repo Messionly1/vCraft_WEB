@@ -17,6 +17,13 @@ describe('catalogItems', () => {
       ['c', false],
     ]);
   });
+
+  it('counts a featured product outside the first 24 once, so the "more" note stays right', () => {
+    const products = Array.from({ length: 24 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
+    const items = catalogItems([{ id: 'late', name: 'Late' }], products);
+    expect(items).toHaveLength(25);
+    expect(moreProductsNote(27, items.length)).toBe('Còn 2 mẫu khác trên showroom');
+  });
 });
 
 describe('catalogPages', () => {

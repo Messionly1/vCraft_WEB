@@ -123,7 +123,7 @@ function Sheets({ showroom, ready }: { showroom: Showroom; ready: Ready }) {
     [showroom.featuredProducts, showroom.products],
   );
   const pages = catalogPages(items);
-  const more = moreProductsNote(showroom.productTotal, showroom.products.length);
+  const more = moreProductsNote(showroom.productTotal, items.length);
   const lead = coverLead(showroom.story);
   const artisans = showroom.artisans.map((a) => a.name).filter(Boolean);
   return (
