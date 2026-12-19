@@ -8,7 +8,7 @@
 - vCraft: "Triển lãm số" cho **làng quạt Chàng Sơn**. Mỗi hộ (Artisan) một showroom; mỗi lô hàng một QR dẫn tới trang truy xuất; mua sỉ qua **sàn yêu cầu báo giá** với **báo giá kín**. **Không bán lẻ.**
 - Vai trò: Guest, Buyer, Artisan (Chờ duyệt / Đã duyệt / Từ chối, có thể Bị khóa), Admin. **Admin không nhận đơn, không chọn hộ thay Buyer** (điều chỉnh GV-01).
 - Nhóm 7, INT3306 Fall 2026: Thắng (tech lead: AUTH, ADM, NEWS, MAP, NTF, SYS, trang chủ TASK-SHOW-05 / FR-SHOW-11) · Phạm Vinh Trí (quản lý và trưng bày showroom, PROD, BATCH, QR, MEDIA, design system) · Huy (RFQ, BID, khóa bản ghi, state machine).
-- Deadline theo đề **14/12/2026**; Trí báo (09/12) được gia hạn tới **14/01/2027** (chưa ghi trong `docs/`; nguồn hiện chỉ là lời Trí báo trong nhóm, **còn thiếu link / ảnh thông báo của giảng viên: dán vào đây khi có**). Demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
+- Deadline theo đề **14/12/2026**. **Lịch vấn đáp: 14/01/2027** (Trí báo lịch, 09/12); demo vấn đáp trực tiếp. Chấm: chức năng 0,35 · giao diện 0,2 · thiết kế 0,1 · hiệu năng (AJAX, không tải lại) 0,1 · còn lại 0,05 mỗi mục.
 - Stack đã chốt (không thêm thư viện lớn nếu chưa có ADR): React 18 + Vite + TS + React Router + Tailwind + react-leaflet + `qrcode` · Node 20 + Express + TS + Prisma 6 + Zod + JWT + bcrypt + Multer + Sharp · PostgreSQL 16 · Redis 7 · Docker Compose · Vitest + Supertest · openapi-typescript.
 
 ## 2. Trạng thái hiện tại (cập nhật: 14/12/2026)
@@ -34,7 +34,7 @@
 | Sprint 1 | 22–28/11 | Nền móng + luồng lõi qua API; module dùng chung là bản thật (M1 28/11) |
 | Sprint 2 | 29/11–05/12 | Đủ 112 FR (89 Must + 23 Should); K3 "5.000 quạt" end-to-end trước 02/12 (M2), xong 05/12 (M3) |
 | Sprint 3 | 06–12/12 | Seed đầy đủ, test NFR, hoàn thiện UI, VPS + HTTPS, quét QR thật trước 10/12 (M4), diễn tập 12/12 (M5) |
-| Dự phòng | 13–14/12 | 13/12 đóng băng code; 14/12 nộp (theo đề; Trí báo gia hạn tới 14/01/2027, xem §1) |
+| Dự phòng | 13–14/12 | 13/12 đóng băng code; 14/12 nộp (theo đề); vấn đáp 14/01/2027, xem §1 |
 
 ## 4. Quyết định đã chốt (đừng bàn lại)
 
