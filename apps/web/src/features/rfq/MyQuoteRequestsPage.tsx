@@ -109,6 +109,8 @@ export default function MyQuoteRequestsPage() {
                 <Link
                   to={key ? `?status=${key}` : '?'}
                   aria-current={active ? 'page' : undefined}
+                  aria-disabled={pending ? true : undefined}
+                  tabIndex={pending ? -1 : undefined}
                   className={cn(
                     'inline-flex min-h-touch items-center whitespace-nowrap rounded-pill border px-4 text-sm font-semibold motion-safe:transition-colors',
                     active
