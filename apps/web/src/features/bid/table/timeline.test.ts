@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, dayLabel, readOnlyText, tiltFor, versionChanges, vnDay } from './timeline';
+import {
+  buildTimeline,
+  dayLabel,
+  readOnlyText,
+  shouldAutoScroll,
+  tiltFor,
+  versionChanges,
+  vnDay,
+} from './timeline';
 
 const v = (
   versionNo: number,
@@ -84,6 +92,20 @@ describe('tiltFor', () => {
     for (const id of ['a', 'bb', 'ccc', 'm-1', 'm-2', '9f8e']) {
       expect(Math.abs(tiltFor(id))).toBeLessThanOrEqual(0.8);
     }
+  });
+});
+
+describe('shouldAutoScroll', () => {
+  it('scrolls when the reader was at the bottom before the message arrived', () => {
+    expect(shouldAutoScroll({ wasAtBottom: true, newestIsMine: false })).toBe(true);
+  });
+
+  it('scrolls to a message sent by the current user', () => {
+    expect(shouldAutoScroll({ wasAtBottom: false, newestIsMine: true })).toBe(true);
+  });
+
+  it('keeps the reader position for another sender when they were not at the bottom', () => {
+    expect(shouldAutoScroll({ wasAtBottom: false, newestIsMine: false })).toBe(false);
   });
 });
 

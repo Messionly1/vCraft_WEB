@@ -22,7 +22,7 @@ import type { Schemas } from '../../shared/api/client';
 import { getBidForConversation, listBidMessages, sendBidMessage } from './messagingApi';
 import { mergeMessages } from './mergeMessages';
 import { DayMark, PaperNote, QuoteSlip, TableTop, VersionSlip } from './table/TeaTable';
-import { buildTimeline, readOnlyText } from './table/timeline';
+import { buildTimeline, readOnlyText, shouldAutoScroll } from './table/timeline';
 
 export default function BidConversationPage({ buyer = false }: { buyer?: boolean }) {
   const { bidId = '', requestId } = useParams();
@@ -48,7 +48,7 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
   const [selectedImage, setSelectedImage] = useState<Schemas['ImageRef']>();
   const dialog = useRef<HTMLDialogElement>(null);
   const flow = useRef<HTMLOListElement>(null);
-  const lastCount = useRef(0);
+  const atBottom = useRef(true);
 
   const seeded = useRef(false);
   useEffect(() => {
@@ -75,17 +75,23 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
   useEffect(() => {
     if (selectedImage) dialog.current?.showModal();
   }, [selectedImage]);
-  // Keep the newest note in view: on first load, and when a note arrives while the reader is near
-  // the bottom (loading older notes prepends, so it never jumps).
-  const newestId = messages[messages.length - 1]?.id;
+  // Keep the newest note in view: on first load, and when a new note arrives while the reader was at
+  // the bottom (measured on scroll, before the note renders) or the note is their own. Act only when the newest note changes: polling re-merges the same notes and "Tải tin cũ hơn"
+  // prepends, and neither should pull a reader who scrolled up back to the bottom.
+  const newestMessage = messages[messages.length - 1];
+  const newestId = newestMessage?.id;
+  const newestIsMine = newestMessage != null && newestMessage.sender.id === user?.id;
+  const lastNewestId = useRef<string | undefined>(undefined);
   useEffect(() => {
     const el = flow.current;
-    if (!el || !newestId) return;
-    const first = lastCount.current === 0;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
-    lastCount.current = messages.length;
-    if (first || nearBottom) el.scrollTop = el.scrollHeight;
-  }, [newestId, messages.length]);
+    if (!el || !newestId || newestId === lastNewestId.current) return;
+    const first = lastNewestId.current === undefined;
+    lastNewestId.current = newestId;
+    if (first || shouldAutoScroll({ wasAtBottom: atBottom.current, newestIsMine })) {
+      el.scrollTop = el.scrollHeight;
+      atBottom.current = true;
+    }
+  }, [newestId, newestIsMine]);
   const versions = resource.status === 'ready' ? resource.data.bid.versions : undefined;
   const timeline = useMemo(
     () => buildTimeline(messages, versions ?? [], new Date()),
@@ -260,7 +266,14 @@ export default function BidConversationPage({ buyer = false }: { buyer?: boolean
               {loadingOlder ? 'Đang tải…' : 'Tải tin cũ hơn'}
             </Button>
           )}
-          <ol ref={flow} className="vc-teatable-flow" aria-live="polite">
+          <ol
+            ref={flow}
+            className="vc-teatable-flow"
+            onScroll={(event) => {
+              const el = event.currentTarget;
+              atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+            }}
+          >
             {timeline.map((item) =>
               item.kind === 'day' ? (
                 <DayMark key={item.key} label={item.label} />

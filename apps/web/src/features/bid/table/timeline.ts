@@ -21,6 +21,16 @@ export type TimelineItem<M, V> =
   | { kind: 'message'; key: string; message: M }
   | { kind: 'version'; key: string; version: V; changes: VersionChange[]; first: boolean };
 
+export function shouldAutoScroll({
+  wasAtBottom,
+  newestIsMine,
+}: {
+  wasAtBottom: boolean;
+  newestIsMine: boolean;
+}) {
+  return wasAtBottom || newestIsMine;
+}
+
 const TZ = 'Asia/Ho_Chi_Minh';
 
 /** "2026-12-13" for an instant, in Vietnam time. */
