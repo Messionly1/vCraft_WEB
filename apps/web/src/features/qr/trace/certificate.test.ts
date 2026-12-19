@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { certDate, certLink, certSpan, ribAngles } from './certificate';
+import { certDate, certLink, certSpan, ribAngles, selectCertificateMilestones } from './certificate';
 
 describe('certDate', () => {
   it('formats calendar dates and timestamps as dd/mm/yyyy', () => {
@@ -47,5 +47,41 @@ describe('certLink', () => {
     expect(certLink('https://vcraft.example', 'CS-6K4YX-FBHYU')).toBe(
       'vcraft.example/lo/CS-6K4YX-FBHYU',
     );
+  });
+});
+
+describe('selectCertificateMilestones', () => {
+  const milestones = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      stageName: `stage ${i + 1}`,
+      performedDate: `2026-${String(Math.floor(i / 28) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}`,
+    }));
+
+  it('keeps an empty list empty', () => {
+    expect(selectCertificateMilestones([])).toEqual({ milestones: [], omitted: 0 });
+  });
+
+  it('keeps all 12 milestones in date order', () => {
+    const input = milestones(12).reverse();
+    const result = selectCertificateMilestones(input);
+    expect(result.milestones.map((x) => x.milestone)).toEqual(milestones(12));
+    expect(result.milestones.map((x) => x.no)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(result.omitted).toBe(0);
+  });
+
+  it('keeps the first and latest milestones for 13 entries', () => {
+    const input = milestones(13);
+    const result = selectCertificateMilestones(input);
+    expect(result.milestones.map((x) => x.milestone)).toEqual([...input.slice(0, 6), ...input.slice(-6)]);
+    expect(result.milestones.map((x) => x.no)).toEqual([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13]);
+    expect(result.omitted).toBe(1);
+  });
+
+  it('keeps the first and latest milestones for 40 entries', () => {
+    const input = milestones(40);
+    const result = selectCertificateMilestones(input);
+    expect(result.milestones.map((x) => x.milestone)).toEqual([...input.slice(0, 6), ...input.slice(-6)]);
+    expect(result.milestones.map((x) => x.no).slice(6)).toEqual([35, 36, 37, 38, 39, 40]);
+    expect(result.omitted).toBe(28);
   });
 });

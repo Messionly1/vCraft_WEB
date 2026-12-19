@@ -201,6 +201,15 @@
   color: #8a7560;
 }
 
+.vc-cert-omitted {
+  width: 100%;
+  margin-top: 1.5mm;
+  text-align: left;
+  font-size: 7pt;
+  font-style: italic;
+  color: #8a7560;
+}
+
 .vc-cert-foot {
   display: grid;
   width: 100%;

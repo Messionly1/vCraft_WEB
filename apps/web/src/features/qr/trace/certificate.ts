@@ -2,6 +2,22 @@
 
 export type CertMilestone = { stageName: string; performedDate: string };
 
+/**
+ * At most 12 milestones fit on the A5 sheet without pushing the QR footer off the page: keep the first
+ * six and the latest six in date order. `no` is the step's position in the whole log, so the numbers
+ * stay in step with the fan's ribs (e.g. 1–6, 35–40).
+ */
+export function selectCertificateMilestones<T extends CertMilestone>(milestones: readonly T[], max = 12) {
+  const ordered = [...milestones]
+    .sort((a, b) => a.performedDate.slice(0, 10).localeCompare(b.performedDate.slice(0, 10)))
+    .map((milestone, i) => ({ milestone, no: i + 1 }));
+  if (ordered.length <= max) return { milestones: ordered, omitted: 0 };
+
+  const head = Math.ceil(max / 2);
+  const kept = [...ordered.slice(0, head), ...ordered.slice(ordered.length - (max - head))];
+  return { milestones: kept, omitted: ordered.length - kept.length };
+}
+
 /** dd/mm/yyyy from a calendar date ("2026-11-21") or an ISO timestamp, without timezone drift. */
 export function certDate(value: string) {
   const [y, m, d] = value.slice(0, 10).split('-');

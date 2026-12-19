@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Schemas } from '../../../shared/api/client';
-import { formatThousands } from '../../../shared/lib/format';
+import { formatThousands, vietnamToday } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui';
 import { groupHex, logFingerprint } from '../passport';
-import { certDate, certLink, certSpan, ribAngles } from './certificate';
+import { certDate, certLink, certSpan, ribAngles, selectCertificateMilestones } from './certificate';
 import './certificate.css';
 
 type Milestone = Schemas['Milestone'];
@@ -111,6 +111,7 @@ function Seal({ completed, count }: { completed: boolean; count: number }) {
 
 function Sheet({ batch, productName, workshop, milestones, ready }: Props & { ready: Ready }) {
   const completed = batch.status === 'COMPLETED';
+  const { milestones: listedMilestones, omitted } = selectCertificateMilestones(milestones);
   return (
     <div className="vc-cert-sheet" aria-hidden="true">
       <div className="vc-cert-frame">
@@ -144,16 +145,17 @@ function Sheet({ batch, productName, workshop, milestones, ready }: Props & { re
         <JourneyFan count={milestones.length} />
         <ol
           className="vc-cert-steps"
-          style={{ gridTemplateRows: `repeat(${Math.ceil(milestones.length / 2)}, auto)` }}
+          style={{ gridTemplateRows: `repeat(${Math.ceil(listedMilestones.length / 2)}, auto)` }}
         >
-          {milestones.map((m, i) => (
+          {listedMilestones.map(({ milestone: m, no }) => (
             <li key={m.id}>
-              <span className="vc-cert-step-no">{i + 1}</span>
+              <span className="vc-cert-step-no">{no}</span>
               <span className="vc-cert-step-name">{m.stageName}</span>
               <span className="vc-cert-step-date">{certDate(m.performedDate)}</span>
             </li>
           ))}
         </ol>
+        {omitted > 0 && <p className="vc-cert-omitted">và {omitted} mốc khác, xem đủ khi quét mã</p>}
 
         <svg
           className="vc-cert-hills"
@@ -255,7 +257,7 @@ export function TraceCertificate(props: Props) {
         qr,
         hash,
         link: certLink(window.location.origin, props.batch.code),
-        printedOn: certDate(new Date().toISOString().slice(0, 10)),
+        printedOn: certDate(vietnamToday()),
       });
     } catch {
       setError('Không tạo được phiếu, vui lòng thử lại.');
