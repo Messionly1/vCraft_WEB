@@ -64,38 +64,25 @@
   "products": [
     {
       "key": "giay-truyen-thong",
-      "name": "Quạt giấy truyền thống nan tre mộc",
+      "name": "Quạt giấy vẽ tay kiểu xưa nan tre mộc",
       "category": "Quạt giấy",
       "material": "Giấy bản, nan tre",
       "dimensions": "Dài 23 cm, xòe 40 cm",
       "referencePrice": 12000,
-      "description": "Quạt giấy kiểu xưa, nan tre mộc, giấy bản; dùng hằng ngày, càng dùng nan càng lên màu đẹp.",
+      "description": "Quạt giấy kiểu xưa, vẽ tay hoa lá và cảnh sinh hoạt, nan tre mộc; dùng hằng ngày, càng dùng nan càng lên màu đẹp.",
       "images": [
-        "workshops/quat-nguyen-kien/products/giay-truyen-thong-1.jpg",
-        "workshops/quat-nguyen-kien/products/giay-truyen-thong-2.jpg"
+        "workshops/quat-nguyen-kien/products/giay-truyen-thong-1.jpg"
       ],
       "featured": true
     },
     {
-      "key": "nan-mo-cau",
-      "name": "Quạt nan tre đan mo cau cán gỗ",
-      "category": "Quạt nan tre",
-      "material": "Nan tre đan, cán gỗ",
-      "dimensions": "Rộng 30 cm",
-      "referencePrice": 20000,
-      "description": "Quạt nan đan tay hình lá, cán gỗ, quạt mát và bền, loại quạt quen thuộc ở nông thôn.",
-      "images": [
-        "workshops/quat-nguyen-kien/products/nan-mo-cau-1.jpg"
-      ]
-    },
-    {
       "key": "giay-chu-tho",
-      "name": "Quạt giấy viết chữ thơ",
+      "name": "Quạt giấy thư pháp chữ Hiếu nền tím",
       "category": "Quạt giấy",
       "material": "Giấy dó, nan tre",
       "dimensions": "Dài 23 cm, xòe 40 cm",
       "referencePrice": 20000,
-      "description": "Viết tay vài câu thơ lục bát lên mặt quạt giấy dó, chữ quốc ngữ dễ đọc.",
+      "description": "Chữ Hiếu viết thư pháp nhũ vàng cùng mấy câu thơ về cha mẹ trên nền giấy tím, làm quà biếu ông bà, cha mẹ.",
       "images": [
         "workshops/quat-nguyen-kien/products/giay-chu-tho-1.jpg"
       ]
@@ -105,7 +92,7 @@
     {
       "key": "cho-tet",
       "product": "giay-truyen-thong",
-      "status": "COMPLETED",
+      "status": "IN_PRODUCTION",
       "quantity": 500,
       "note": "Lô 500 quạt giấy truyền thống bán cho các sạp chợ quê dịp cận Tết.",
       "milestones": [
@@ -135,13 +122,6 @@
           "description": "Dán giấy bản bằng hồ tự nấu.",
           "images": [
             "milestone/05-qcs-9.jpg"
-          ]
-        },
-        {
-          "stage": "Thành phẩm",
-          "description": "Giao 500 chiếc cho các sạp chợ quê.",
-          "images": [
-            "workshops/quat-nguyen-kien/milestones/cho-tet-thanh-pham.jpg"
           ]
         }
       ]

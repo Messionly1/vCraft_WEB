@@ -58,64 +58,50 @@
   ],
   "products": [
     {
-      "key": "pastel-toi-gian",
-      "name": "Quạt giấy màu pastel họa tiết tối giản",
+      "key": "ve-chan-dung",
+      "name": "Quạt giấy trắng vẽ chân dung theo ảnh",
       "category": "Quạt giấy",
-      "material": "Giấy mỹ thuật, nan tre",
+      "material": "Giấy dó trắng, nan tre",
       "dimensions": "Dài 21 cm, xòe 38 cm",
-      "referencePrice": 28000,
-      "description": "Màu pastel nhẹ (be, hồng phấn, xanh mint), họa tiết đường nét đơn giản, hợp chụp ảnh và trang trí quán.",
+      "referencePrice": 90000,
+      "description": "Gửi ảnh qua tin nhắn, anh Giang vẽ chân dung nét màu lên quạt giấy trắng. Làm quà sinh nhật, quà cưới, quà tốt nghiệp.",
       "images": [
-        "workshops/quat-giay-nguyen-van-giang/products/pastel-toi-gian-1.jpg",
-        "workshops/quat-giay-nguyen-van-giang/products/pastel-toi-gian-2.jpg"
+        "workshops/quat-giay-nguyen-van-giang/products/ve-chan-dung-1.jpg"
       ],
       "featured": true
     },
     {
-      "key": "ky-yeu",
-      "name": "Quạt giấy in chữ kỷ yếu, tên lớp",
-      "category": "Quạt quà tặng in logo",
-      "material": "Giấy, nan tre",
-      "dimensions": "Dài 21 cm, xòe 38 cm",
-      "referencePrice": 15000,
-      "description": "In tên lớp, khẩu hiệu, ngày ra trường lên quạt giấy. Nhận từ 30 chiếc, gửi mẫu duyệt qua tin nhắn.",
+      "key": "nhu-vang",
+      "name": "Quạt giấy rắc nhũ vàng nan sẫm",
+      "category": "Quạt giấy",
+      "material": "Giấy, nhũ vàng, nan tre hun khói",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 45000,
+      "description": "Mặt quạt phủ nhũ vàng lấp lánh trên nan tre hun khói màu sẫm, hợp chụp ảnh áo dài, ảnh Tết và bán chạy qua mạng.",
       "images": [
-        "workshops/quat-giay-nguyen-van-giang/products/ky-yeu-1.jpg",
-        "workshops/quat-giay-nguyen-van-giang/products/ky-yeu-2.jpg"
+        "workshops/quat-giay-nguyen-van-giang/products/nhu-vang-1.jpg"
       ]
     },
     {
       "key": "cafe-decor",
-      "name": "Quạt giấy trang trí quán cà phê",
+      "name": "Bộ quạt treo trang trí quán cà phê",
       "category": "Quạt trang trí treo tường",
-      "material": "Giấy, nan tre",
-      "dimensions": "Xòe 50–70 cm",
-      "referencePrice": 120000,
-      "description": "Bộ quạt cỡ vừa để treo tường quán cà phê, tiệm trà, homestay; phối màu theo không gian quán.",
+      "material": "Giấy, vải, nan tre",
+      "dimensions": "Xòe 30–60 cm",
+      "referencePrice": 250000,
+      "description": "Bộ quạt nhiều cỡ, màu đỏ, xanh và hoa văn, treo thành mảng trên tường hay cột quán cà phê, tiệm trà, homestay.",
       "images": [
         "workshops/quat-giay-nguyen-van-giang/products/cafe-decor-1.jpg"
-      ]
-    },
-    {
-      "key": "hoa-cuc-vang",
-      "name": "Quạt giấy vẽ hoa cúc vàng",
-      "category": "Quạt giấy",
-      "material": "Giấy dó, nan tre",
-      "dimensions": "Dài 21 cm, xòe 38 cm",
-      "referencePrice": 30000,
-      "description": "Hoa cúc vàng vẽ tay trên nền giấy dó trắng ngà, mẫu theo mùa thu, bán chạy qua kênh trực tuyến.",
-      "images": [
-        "workshops/quat-giay-nguyen-van-giang/products/hoa-cuc-vang-1.jpg"
       ]
     }
   ],
   "batches": [
     {
       "key": "ky-yeu-k68",
-      "product": "ky-yeu",
+      "product": "ve-chan-dung",
       "status": "IN_PRODUCTION",
-      "quantity": 180,
-      "note": "Lô 180 quạt in chữ kỷ yếu cho các lớp khóa 68 của một trường đại học ở Hà Nội.",
+      "quantity": 60,
+      "note": "Lô 60 quạt vẽ chân dung làm quà tốt nghiệp cho một lớp đại học ở Hà Nội.",
       "milestones": [
         {
           "stage": "Chọn tre / nứa",
@@ -126,14 +112,14 @@
         },
         {
           "stage": "Bồi giấy / vải",
-          "description": "Bồi giấy trắng, ép phẳng để in chữ sắc nét.",
+          "description": "Bồi giấy dó trắng hai lớp cho mặt quạt phẳng, bắt màu.",
           "images": [
             "milestone/05-qcs-9.jpg"
           ]
         },
         {
           "stage": "Vẽ / in hoa văn",
-          "description": "In tên lớp theo mẫu đã duyệt qua tin nhắn.",
+          "description": "Vẽ chân dung theo ảnh từng bạn gửi, mỗi chiếc một người.",
           "images": [
             "milestone/07-qcs-6.jpg"
           ]
