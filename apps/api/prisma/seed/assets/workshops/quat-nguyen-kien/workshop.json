@@ -1,0 +1,157 @@
+{
+  "slug": "quat-nguyen-kien",
+  "source": "Bài báo về làng quạt Chàng Sơn có trích lời ông Nguyễn Kiên về lịch sử nghề; xưởng, mẫu, giá, giờ mở cửa, vị trí: dữ liệu demo do nhóm đặt",
+  "name": "Hộ quạt Nguyễn Kiên",
+  "ownerName": "Nguyễn Kiên",
+  "address": "Thôn Chàng Sơn 4, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0318,
+    "lng": 105.6081,
+    "note": "Ước lượng trong thôn Chàng Sơn 4 (dữ liệu demo), cần hỏi lại"
+  },
+  "acceptsVisitors": true,
+  "story": "Hộ ông Nguyễn Kiên làm quạt theo lối cũ, mấy đời nay vẫn thế: quạt giấy, quạt nan mộc dùng hằng ngày, bền và rẻ. Ông hay kể với khách về lịch sử nghề quạt giấy Chàng Sơn đã có từ hàng trăm năm. Hộ làm ít mẫu, chủ yếu bán cho chợ quê và các xưởng lớn trong làng.",
+  "familyHistory": "Gia đình làm quạt nhiều đời, các con vẫn phụ ông chẻ nan, bồi giấy lúc nông nhàn. (Chi tiết: dữ liệu demo.)",
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 2,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 0,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Nguyễn Kiên",
+      "bio": "Làm quạt giấy, quạt nan theo lối truyền thống; hay kể chuyện nghề cho khách.",
+      "portrait": "workshops/quat-nguyen-kien/portraits/nguyen-kien.jpg"
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-nguyen-kien/gallery/01-nha.jpg",
+    "workshops/quat-nguyen-kien/gallery/02-ong-lam-quat.jpg",
+    "workshops/quat-nguyen-kien/gallery/03-quat-xua.jpg"
+  ],
+  "products": [
+    {
+      "key": "giay-truyen-thong",
+      "name": "Quạt giấy vẽ tay kiểu xưa nan tre mộc",
+      "category": "Quạt giấy",
+      "material": "Giấy bản, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 12000,
+      "description": "Quạt giấy kiểu xưa, vẽ tay hoa lá và cảnh sinh hoạt, nan tre mộc; dùng hằng ngày, càng dùng nan càng lên màu đẹp.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/giay-truyen-thong-1.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "giay-chu-tho",
+      "name": "Quạt giấy thư pháp chữ Hiếu nền tím",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 20000,
+      "description": "Chữ Hiếu viết thư pháp nhũ vàng cùng mấy câu thơ về cha mẹ trên nền giấy tím, làm quà biếu ông bà, cha mẹ.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/giay-chu-tho-1.jpg"
+      ]
+    },
+    {
+      "key": "giay-den-xua",
+      "name": "Quạt giấy đen quét nhựa kiểu xưa",
+      "category": "Quạt giấy",
+      "material": "Giấy dó quét nhựa, nan tre",
+      "dimensions": "Dài 25 cm, xòe 45 cm",
+      "referencePrice": 35000,
+      "description": "Quạt giấy dó quét nhựa đen như quạt của các cụ ngày trước: bền, quạt gió mạnh, càng dùng càng bóng. Ông Kiên vẫn quét nhựa, phơi sân theo lối cũ.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/giay-den-xua-1.jpg",
+        "workshops/quat-nguyen-kien/products/giay-den-xua-2.jpg"
+      ]
+    },
+    {
+      "key": "nan-dan-hinh-la",
+      "name": "Quạt nan đan hình lá có cán",
+      "category": "Quạt nan tre",
+      "material": "Nan tre đan, cán tre",
+      "dimensions": "Dài 30 cm, rộng 20 cm",
+      "referencePrice": 15000,
+      "description": "Quạt quê đan tay từ nan tre mỏng thành hình lá, cán tre nguyên ống; nhiều mẫu viền màu đỏ, xanh, cầu vồng. Không gấp được, quạt gió to, dùng mùa hè và treo trang trí.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/nan-dan-hinh-la-1.jpg",
+        "workshops/quat-nguyen-kien/products/nan-dan-hinh-la-2.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "cho-tet",
+      "product": "giay-truyen-thong",
+      "status": "IN_PRODUCTION",
+      "quantity": 500,
+      "note": "Lô 500 quạt giấy truyền thống bán cho các sạp chợ quê dịp cận Tết.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chặt tre già sau vườn, ngâm ao cho bền nan.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Ông và các con chẻ, vót nan buổi tối.",
+          "images": [
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan ngoài sân mấy nắng liền.",
+          "images": [
+            "milestone/08-qcs-12.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Dán giấy bản bằng hồ tự nấu.",
+          "images": [
+            "milestone/05-qcs-9.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}
