@@ -50,7 +50,9 @@ export function nextStep(item: Schemas['MyQuoteRequestItem'], today: string): Ne
     case 'ACCEPTED':
     case 'IN_PRODUCTION':
       return {
-        text: 'Các hộ đang làm phần việc của mình.',
+        // My-requests rows carry no allotment status, so this line must also fit a Handed Over
+        // allotment that waits for the buyer's own confirmation (FR-RFQ-19).
+        text: 'Theo dõi tiến độ; khi hộ báo đã bàn giao, xác nhận đã nhận hàng ở đây.',
         cta: { label: 'Theo dõi tiến độ', to: detail },
         tone: 'wait',
       };
