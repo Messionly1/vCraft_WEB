@@ -681,7 +681,7 @@ function RequestForm({
           >
             Tờ cáo thị xem trước
           </h2>
-          <div className="vc-board vc-rfq-preview">
+          <div className="vc-board">
             <div className="vc-board-roof" aria-hidden="true">
               <span className="vc-board-plaque">Cáo thị · Đặt làm sỉ</span>
             </div>
