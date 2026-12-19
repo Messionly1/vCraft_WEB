@@ -14,16 +14,18 @@ found=0
 echo "== Uncommitted changes not on origin/main"
 while read -r wt; do
   [ -d "$wt" ] || continue
-  files=$( { git -C "$wt" diff HEAD --name-only 2>/dev/null; git -C "$wt" ls-files --others --exclude-standard 2>/dev/null; } | sort -u | grep -Ev "$SKIP")
-  for f in $files; do
-    [ -f "$wt/$f" ] || continue
+  # core.quotepath=off keeps non-ASCII names unquoted; read line by line so names with spaces stay whole.
+  files=$( { git -c core.quotepath=off -C "$wt" diff HEAD --name-only 2>/dev/null; git -c core.quotepath=off -C "$wt" ls-files --others --exclude-standard 2>/dev/null; } | sort -u | grep -Ev "$SKIP")
+  while IFS= read -r f; do
+    [ -n "$f" ] && [ -f "$wt/$f" ] || continue
     if git -C "$wt" cat-file -e "origin/main:$f" 2>/dev/null &&
        [ "$(strip < "$wt/$f")" = "$(git -C "$wt" show "origin/main:$f" | strip)" ]; then
       continue
     fi
+    # date -r <file> is GNU date (Git Bash, Linux); on macOS use: stat -f '%Sm' -t '%d/%m %H:%M' <file>
     echo "  $(basename "$wt") [$(git -C "$wt" branch --show-current)] $f  (sửa $(date -r "$wt/$f" '+%d/%m %H:%M'))"
     found=1
-  done
+  done <<< "$files"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
 
 echo "== Local commits never pushed and not on origin/main"
