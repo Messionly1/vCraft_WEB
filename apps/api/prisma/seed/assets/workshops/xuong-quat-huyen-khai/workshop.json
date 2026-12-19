@@ -113,6 +113,66 @@
         "workshops/xuong-quat-huyen-khai/products/qua-tang-hoi-cho-1.jpg"
       ],
       "featured": true
+    },
+    {
+      "key": "treo-tuong-lang-que",
+      "name": "Quạt treo tường vẽ cảnh làng quê, chợ quê",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy dó, nan tre sơn",
+      "dimensions": "Xòe 1,2–1,5 m",
+      "referencePrice": 650000,
+      "description": "Quạt lớn vẽ tay cảnh chợ quê, mái nhà, rặng tre, sông nước trên nền giấy dó; nan sơn nâu, nan cái sơn đỏ. Treo phòng khách, sảnh nhà hàng, homestay.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-lang-que-1.jpg"
+      ]
+    },
+    {
+      "key": "treo-tuong-song-nuoc",
+      "name": "Quạt treo tường vẽ đồng lúa, dòng sông",
+      "category": "Quạt trang trí treo tường",
+      "material": "Vải, nan tre sơn",
+      "dimensions": "Xòe 1,5 m",
+      "referencePrice": 750000,
+      "description": "Phong cảnh đồng lúa xanh, con đường làng men theo dòng sông, vẽ màu nước trên vải căng. Nhận vẽ theo ảnh quê của khách.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-song-nuoc-1.jpg"
+      ]
+    },
+    {
+      "key": "giay-hoa-sen",
+      "name": "Quạt giấy vẽ đầm sen",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 33 cm, xòe 60 cm",
+      "referencePrice": 120000,
+      "description": "Đầm sen hồng, lá xanh vẽ tay trên giấy trắng, nan tre mộc. Bán chạy cho khách du lịch và làm quà biếu; nhận sỉ từ 50 chiếc.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/giay-hoa-sen-1.jpg"
+      ]
+    },
+    {
+      "key": "vai-hoa-mau-don",
+      "name": "Quạt vải in hoa mẫu đơn nền xanh làm sỉ",
+      "category": "Quạt vải / lụa",
+      "material": "Vải in, nan tre",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 18000,
+      "description": "Vải in hoa mẫu đơn nhiều màu trên nền xanh lá, kiểu vải hoa xưa; nan tre mộc. Hàng sỉ cho các sạp chợ, cửa hàng lưu niệm, đặt theo bó 50 chiếc.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/vai-hoa-mau-don-1.jpg"
+      ]
+    },
+    {
+      "key": "vai-co-do-sao-vang",
+      "name": "Quạt vải cờ đỏ sao vàng",
+      "category": "Quạt quà tặng in logo",
+      "material": "Vải đỏ in sao vàng, nan tre",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 14000,
+      "description": "Quạt vải đỏ in sao vàng cho các dịp 30/4, 2/9, cổ vũ bóng đá, lễ hội. Mùa cao điểm xưởng chia hàng cho nhiều hộ trong thôn cùng làm.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/vai-co-do-sao-vang-1.jpg"
+      ]
     }
   ],
   "batches": [

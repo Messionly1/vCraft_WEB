@@ -105,6 +105,30 @@
       "images": [
         "workshops/quat-mua-duong-thi-nhung/products/mua-tre-em-1.jpg"
       ]
+    },
+    {
+      "key": "mua-hong-anh-kim",
+      "name": "Quạt múa vải hồng viền lông vũ",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Vải voan hồng, nan tre",
+      "dimensions": "Dài 33 cm, xòe 60 cm",
+      "referencePrice": 70000,
+      "description": "Quạt múa vải hồng sen, mép viền lông vũ bồng, nan tre trắng; xòe ra rực rỡ trên sân khấu, hợp múa tập thể. Làm theo bộ đủ số người của đội.",
+      "images": [
+        "workshops/quat-mua-duong-thi-nhung/products/mua-hong-anh-kim-1.jpg"
+      ]
+    },
+    {
+      "key": "vai-gam-chi-vang",
+      "name": "Quạt vải gấm hoa văn chỉ vàng",
+      "category": "Quạt vải / lụa",
+      "material": "Vải gấm, nan tre",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 110000,
+      "description": "Vải gấm xanh tím than, hoa văn phượng và lá chỉ vàng nổi, nan tre mộc. Làm quà tặng cao cấp, đặt riêng theo màu vải của khách.",
+      "images": [
+        "workshops/quat-mua-duong-thi-nhung/products/vai-gam-chi-vang-1.jpg"
+      ]
     }
   ],
   "batches": [

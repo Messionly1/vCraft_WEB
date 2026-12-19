@@ -93,6 +93,31 @@
       "images": [
         "workshops/quat-giay-nguyen-van-giang/products/cafe-decor-1.jpg"
       ]
+    },
+    {
+      "key": "pastel",
+      "name": "Quạt giấy màu pastel",
+      "category": "Quạt giấy",
+      "material": "Giấy màu, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 25000,
+      "description": "Quạt giấy hồng, vàng, xanh nhạt và hoa nhí, có tua; hợp chụp ảnh, tiệc cưới, sinh nhật. Bán lẻ qua mạng, nhận đơn sỉ từ 100 chiếc.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/pastel-1.jpg",
+        "workshops/quat-giay-nguyen-van-giang/products/pastel-2.jpg"
+      ]
+    },
+    {
+      "key": "trang-in-ky-yeu",
+      "name": "Quạt giấy trắng in chữ kỷ yếu, tên lớp",
+      "category": "Quạt quà tặng in logo",
+      "material": "Giấy trắng, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 20000,
+      "description": "Quạt giấy trắng nan tre, in hoặc viết tay tên lớp, khóa, câu khẩu hiệu cho buổi chụp kỷ yếu. Gửi mẫu duyệt trước, nhận từ 30 chiếc.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/trang-in-ky-yeu-1.jpg"
+      ]
     }
   ],
   "batches": [

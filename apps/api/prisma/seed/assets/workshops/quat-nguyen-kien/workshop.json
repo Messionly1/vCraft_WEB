@@ -86,6 +86,19 @@
       "images": [
         "workshops/quat-nguyen-kien/products/giay-chu-tho-1.jpg"
       ]
+    },
+    {
+      "key": "giay-den-xua",
+      "name": "Quạt giấy đen quét nhựa kiểu xưa",
+      "category": "Quạt giấy",
+      "material": "Giấy dó quét nhựa, nan tre",
+      "dimensions": "Dài 25 cm, xòe 45 cm",
+      "referencePrice": 35000,
+      "description": "Quạt giấy dó quét nhựa đen như quạt của các cụ ngày trước: bền, quạt gió mạnh, càng dùng càng bóng. Ông Kiên vẫn quét nhựa, phơi sân theo lối cũ.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/giay-den-xua-1.jpg",
+        "workshops/quat-nguyen-kien/products/giay-den-xua-2.jpg"
+      ]
     }
   ],
   "batches": [
