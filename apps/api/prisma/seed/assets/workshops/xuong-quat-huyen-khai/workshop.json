@@ -173,6 +173,18 @@
       "images": [
         "workshops/xuong-quat-huyen-khai/products/vai-co-do-sao-vang-1.jpg"
       ]
+    },
+    {
+      "key": "giay-phong-canh-bien",
+      "name": "Quạt giấy vẽ phong cảnh biển, hàng dừa",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 33 cm, xòe 60 cm",
+      "referencePrice": 95000,
+      "description": "Bộ quạt giấy vẽ màu nước cảnh biển xanh, hàng dừa, cánh buồm và hoàng hôn; cửa hàng lưu niệm ở các điểm du lịch biển hay đặt sỉ.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/giay-phong-canh-bien-1.jpg"
+      ]
     }
   ],
   "batches": [

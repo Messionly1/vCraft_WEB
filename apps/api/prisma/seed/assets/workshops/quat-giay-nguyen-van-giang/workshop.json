@@ -118,6 +118,32 @@
       "images": [
         "workshops/quat-giay-nguyen-van-giang/products/trang-in-ky-yeu-1.jpg"
       ]
+    },
+    {
+      "key": "ve-hoa-cuc",
+      "name": "Quạt giấy vẽ hoa cúc thủy mặc",
+      "category": "Quạt giấy",
+      "material": "Giấy xuyến chỉ rắc nhũ, nan tre hun đen",
+      "dimensions": "Dài 33 cm, xòe 60 cm",
+      "referencePrice": 150000,
+      "description": "Hoa cúc đỏ cam và khóm trúc vẽ tay kiểu thủy mặc trên giấy rắc nhũ vàng, nan tre hun đen; kèm đế gỗ để bày bàn làm việc.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/ve-hoa-cuc-1.jpg",
+        "workshops/quat-giay-nguyen-van-giang/products/ve-hoa-cuc-2.jpg"
+      ]
+    },
+    {
+      "key": "vai-tho-cha-me",
+      "name": "Quạt vải in thơ tặng cha mẹ",
+      "category": "Quạt quà tặng in logo",
+      "material": "Vải, nan tre trắng",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 30000,
+      "description": "Quạt vải hồng, xanh in nhũ vàng mấy câu thơ về cha mẹ; làm quà cho ông bà, cha mẹ đi chùa, đi lễ. Nhận in tên người tặng.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/vai-tho-cha-me-1.jpg",
+        "workshops/quat-giay-nguyen-van-giang/products/vai-tho-cha-me-2.jpg"
+      ]
     }
   ],
   "batches": [

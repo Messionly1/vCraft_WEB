@@ -395,6 +395,13 @@ Xưởng Huyền Khải, chị Dương Thị Nhung, anh Nguyễn Văn Giang, ôn
 | `workshops/quat-giay-nguyen-van-giang/products/trang-in-ky-yeu-1.jpg` | Hoàng Hà Mobile (blog), "Quạt giấy: các loại, công dụng & cách chọn" | https://hoanghamobile.com/tin-tuc/quat-giay/ | gốc 800×450, phóng Lanczos lên 1600 px + làm nét |
 | `workshops/quat-nguyen-kien/products/giay-den-xua-1.jpg` | Báo Pháp Luật Việt Nam, "Làng quạt giấy 'sống khỏe' thời quạt điện, máy lạnh" (ảnh làng Nam, không phải Chàng Sơn) | https://baophapluat.vn/lang-quat-giay-song-khoe-thoi-quat-dien-may-lanh-post247984.html | gốc 2064×1548 |
 | `workshops/quat-nguyen-kien/products/giay-den-xua-2.jpg` | Báo Pháp Luật Việt Nam, "Làng quạt giấy 'sống khỏe' thời quạt điện, máy lạnh" (ảnh làng Nam, không phải Chàng Sơn) | https://baophapluat.vn/lang-quat-giay-song-khoe-thoi-quat-dien-may-lanh-post247984.html | gốc 2064×1548 |
+| `workshops/xuong-quat-huyen-khai/products/giay-phong-canh-bien-1.jpg` | Hoàng Hà Mobile (blog), "Hai chiếc quạt giấy trang trí tranh phong cảnh nhiều màu" | https://hoanghamobile.com/tin-tuc/?p=558885 | gốc 1200×628, cắt bỏ logo/khung thừa, phóng Lanczos lên 1600 px + làm nét |
+| `workshops/quat-giay-nguyen-van-giang/products/ve-hoa-cuc-1.jpg` | Sumi-e.it, quạt giấy vẽ tay hoa cúc | https://www.sumi-e.it/?p=14137 | gốc 1920×1920, cắt bỏ logo/khung thừa |
+| `workshops/quat-giay-nguyen-van-giang/products/ve-hoa-cuc-2.jpg` | Sumi-e.it, quạt giấy vẽ tay hoa cúc | https://www.sumi-e.it/?p=14137 | gốc 1920×1920 |
+| `workshops/quat-giay-nguyen-van-giang/products/vai-tho-cha-me-1.jpg` | Chiaki, "Quạt lụa cho bà cho mẹ đi chùa" | https://chiaki.vn/quat-lua-cho-ba-cho-me-di-chua-tien-loi-than-thien-moi-truong | gốc 800×800, cắt bỏ khung thừa, phóng Lanczos lên 1600 px + làm nét |
+| `workshops/quat-giay-nguyen-van-giang/products/vai-tho-cha-me-2.jpg` | Chiaki, "Quạt lụa cho bà cho mẹ đi chùa" | https://chiaki.vn/quat-lua-cho-ba-cho-me-di-chua-tien-loi-than-thien-moi-truong | gốc 800×800, cắt bỏ khung thừa, phóng Lanczos lên 1600 px + làm nét |
+| `workshops/quat-nguyen-kien/products/nan-dan-hinh-la-1.jpg` | CHUS, "Hand-woven rattan fan" (quạt nan đan, Tre Việt) | https://chus.vn/hand-woven-rattan-fan-random-color | gốc 1024×1024, phóng Lanczos lên 1600 px + làm nét |
+| `workshops/quat-nguyen-kien/products/nan-dan-hinh-la-2.jpg` | CHUS, "Hand-woven rattan fan" (quạt nan đan, Tre Việt) | https://chus.vn/hand-woven-rattan-fan-random-color | gốc 850×566, phóng Lanczos lên 1600 px + làm nét |
 
 ## Ảnh dùng trực tiếp trong giao diện web
 

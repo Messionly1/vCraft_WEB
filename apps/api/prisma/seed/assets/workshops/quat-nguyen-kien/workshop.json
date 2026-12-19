@@ -99,6 +99,19 @@
         "workshops/quat-nguyen-kien/products/giay-den-xua-1.jpg",
         "workshops/quat-nguyen-kien/products/giay-den-xua-2.jpg"
       ]
+    },
+    {
+      "key": "nan-dan-hinh-la",
+      "name": "Quạt nan đan hình lá có cán",
+      "category": "Quạt nan tre",
+      "material": "Nan tre đan, cán tre",
+      "dimensions": "Dài 30 cm, rộng 20 cm",
+      "referencePrice": 15000,
+      "description": "Quạt quê đan tay từ nan tre mỏng thành hình lá, cán tre nguyên ống; nhiều mẫu viền màu đỏ, xanh, cầu vồng. Không gấp được, quạt gió to, dùng mùa hè và treo trang trí.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/nan-dan-hinh-la-1.jpg",
+        "workshops/quat-nguyen-kien/products/nan-dan-hinh-la-2.jpg"
+      ]
     }
   ],
   "batches": [
