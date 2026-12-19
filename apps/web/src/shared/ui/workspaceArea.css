@@ -1,5 +1,5 @@
 /* Màu của từng khu làm việc (05-ui-spec §2.6). <main data-area> đặt bộ biến; khu mua sỉ (chàm) và
-   khu quản trị (son thẫm) đổi các lớp màu brand thường dùng sang màu khu, nên nút chính, chip,
+   khu quản trị (lục đồng) đổi các lớp màu brand thường dùng sang màu khu, nên nút chính, chip,
    liên kết, viền nhấn của mọi trang trong khu cùng một sắc mà không phải sửa từng trang.
    Khu xưởng giữ màu gỗ của brand. Chỉ đổi màu, không thêm chuyển động. */
 [data-area] {
@@ -24,16 +24,16 @@
   --area-seal: 36 71 122;
 }
 [data-area='dinh'] {
-  --area: 142 42 26; /* son thẫm */
-  --area-dark: 110 28 20;
-  --area-deep: 86 21 16;
-  --area-soft: 251 239 234;
-  --area-tint: 245 217 207;
-  --area-line: 217 140 116;
-  --area-seal: 142 42 26;
+  --area: 47 93 80; /* verdigris / lục đồng */
+  --area-dark: 35 70 64;
+  --area-deep: 25 56 47;
+  --area-soft: 241 246 240;
+  --area-tint: 222 234 222;
+  --area-line: 150 182 164;
+  --area-seal: 47 93 80;
 }
 
-/* Đổi màu brand sang màu khu (chỉ chàm và son; xưởng vẫn là brand). :where() giữ độ ưu tiên bằng
+/* Đổi màu brand sang màu khu (chàm và lục đồng; xưởng vẫn là brand). :where() giữ độ ưu tiên bằng
    lớp utility gốc: tệp này nạp sau Tailwind nên thắng lớp gốc, còn biến thể trạng thái của trang
    (aria-pressed:text-paper, group-hover:…) vẫn thắng như trước. */
 :where([data-area='muasi'], [data-area='dinh']) :is(.bg-brand, .bg-brand-600) {
@@ -72,6 +72,15 @@
 }
 :where([data-area='muasi'], [data-area='dinh']) .hover\:bg-brand-50:hover {
   background-color: rgb(var(--area-soft));
+}
+:where([data-area='muasi'], [data-area='dinh']) .hover\:bg-brand-50\/60:hover {
+  background-color: rgb(var(--area-soft) / 0.6);
+}
+:where([data-area='muasi'], [data-area='dinh']) .bg-brand-dark\/95 {
+  background-color: rgb(var(--area-dark) / 0.95);
+}
+:where([data-area='muasi'], [data-area='dinh']) .ring-brand-700\/30 {
+  --tw-ring-color: rgb(var(--area-dark) / 0.3);
 }
 :where([data-area='muasi'], [data-area='dinh']) .active\:bg-brand-100:active {
   background-color: rgb(var(--area-tint));

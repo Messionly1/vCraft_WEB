@@ -197,9 +197,9 @@ Mỗi khu công khai mở đầu bằng một dải `ThemedHero` (`shared/ui/the
 |---|---|---|
 | `xuong` | Gỗ (brand `#8B5A2B`), triện son | `/xuong/*`; hồ sơ và thông báo của Artisan |
 | `muasi` | Chàm `#24477A` | `/mua-si/*`; hồ sơ và thông báo của Buyer |
-| `dinh` | Son thẫm `#8E2A1A`, điểm vàng thếp | `/quan-tri/*`; hồ sơ và thông báo của Admin |
+| `dinh` | Lục đồng `#2F5D50`, điểm vàng thếp (không dùng tông đỏ để nút chính không lẫn với nút nguy hiểm) | `/quan-tri/*`; hồ sơ và thông báo của Admin |
 
-- **Đổi màu brand.** Trong `muasi` và `dinh`, các lớp `bg-brand`, `text-brand(-dark)`, `border-brand`, `bg-brand-50/100` và trạng thái hover / active tương ứng lấy màu khu. Trang không cần sửa gì. Màu nguy hiểm (`accent`, `danger`) giữ nguyên để không lẫn với nút chính.
+- **Đổi màu brand.** Trong `muasi` và `dinh`, các lớp `bg-brand`, `text-brand(-dark)`, `border-brand`, `bg-brand-50/100`, các biến thể có độ trong (`hover:bg-brand-50/60`, `bg-brand-dark/95`, `ring-brand-700/30`) và trạng thái hover / active tương ứng lấy màu khu. Trang không cần sửa gì. Màu nguy hiểm (`accent`, `danger`) giữ nguyên để không lẫn với nút chính.
 - **Đầu trang.** `PageHeader` trong khu tự thêm nhãn khu nếu trang chưa đặt nhãn, có triện vuông màu khu, và nét bút lông màu khu dưới `<h1>`.
 - **Thẻ theo trạng thái.** `Card accent={statusInfo(kind, status).tone}`: vạch 4 px bên trái và góc giấy nhuộm 9 %. `urgent` (son) dành cho việc đang chờ chính người xem, ví dụ yêu cầu đã quá hạn nhận mà chưa chốt.
 - **Nền khu.** Ngay dưới dải tranh có một quầng màu khu rất nhạt, tan dần vào giấy sau khoảng 32 rem.
