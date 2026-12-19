@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
@@ -20,7 +20,6 @@ import {
   Button,
   ButtonLink,
   Card,
-  CardBody,
   ErrorBanner,
   FormField,
   ImageUploader,
@@ -30,6 +29,7 @@ import {
   Select,
   SkeletonText,
   Textarea,
+  cn,
 } from '../../shared/ui';
 import {
   createQuoteRequest,
@@ -60,6 +60,8 @@ import {
 } from './designDraftForm';
 import { SizeHelper } from './SizeHelper';
 import { Blueprint } from './Blueprint';
+import { Notice } from './board/NoticeBoard';
+import { helpfulExtras, publishReadiness } from './requestReadiness';
 
 type MediaInput = Schemas['MediaInput'];
 type ProductOption = { id: string; name: string; showroomName?: string };
@@ -328,74 +330,97 @@ function RequestForm({
     : request?.referenceProduct?.id
       ? { id: request.referenceProduct.id, name: request.referenceProduct.name }
       : undefined;
+  const postedAt = current?.status === 'SENT' ? current.postedAt : undefined;
+  const readiness = publishReadiness(form, today, postedAt);
+  const missing = readiness.filter((item) => !item.done);
+  const extras = helpfulExtras(form, images.length + fixedAttachmentIds.length);
+  const previewNow = Date.now();
+  const preview: Schemas['QuoteRequestSummary'] = {
+    id: current?.id ?? 'xem-truoc',
+    title: form.title.trim() || 'Tiêu đề yêu cầu của bạn',
+    category: category ? { id: category.id, name: category.name } : undefined,
+    quantity: quantityNumber,
+    bidDeadline: form.bidDeadline || addDays(today, 7),
+    status: 'SENT',
+    bidCount: 0,
+    isAcceptingBids: true,
+    postedAt: postedAt ?? new Date(previewNow).toISOString(),
+  };
   return (
-    <Card>
-      <CardBody>
-        <form noValidate className="grid min-w-0 gap-4">
-          <fieldset
-            disabled={Boolean(saving)}
-            className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
-          >
-            {error != null && <ErrorBanner error={error} />}
-            {restorable && (
-              <div
-                className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/40 bg-paper-light p-3 text-sm"
-                role="status"
-              >
-                <p>
-                  Bạn có một yêu cầu đang soạn dở trên máy này
-                  {restorable.values.title ? (
-                    <>
-                      {' '}
-                      (<strong>{restorable.values.title}</strong>)
-                    </>
-                  ) : null}
-                  .
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setForm({ ...form, ...restorable.values });
-                      setRestorable(null);
-                    }}
-                  >
-                    Khôi phục
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      clearFormDraft(draftKey);
-                      setRestorable(null);
-                    }}
-                  >
-                    Bỏ bản cũ
-                  </Button>
-                </div>
+    // Phiếu đặt làm (SCR-33): bốn mục đánh số bên trái; bên phải là tờ cáo thị xem trước, việc
+    // còn thiếu để đăng và nút lưu / đăng, dính theo khi cuộn trên màn hình rộng.
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <form noValidate className="grid min-w-0 gap-5">
+        <fieldset
+          disabled={Boolean(saving)}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5"
+        >
+          {error != null && <ErrorBanner error={error} />}
+          {restorable && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/40 bg-paper-light p-3 text-sm"
+              role="status"
+            >
+              <p>
+                Bạn có một yêu cầu đang soạn dở trên máy này
+                {restorable.values.title ? (
+                  <>
+                    {' '}
+                    (<strong>{restorable.values.title}</strong>)
+                  </>
+                ) : null}
+                .
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setForm({ ...form, ...restorable.values });
+                    setRestorable(null);
+                  }}
+                >
+                  Khôi phục
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    clearFormDraft(draftKey);
+                    setRestorable(null);
+                  }}
+                >
+                  Bỏ bản cũ
+                </Button>
               </div>
-            )}
-            {draft && (
-              <DesignDraftCard
-                draft={draft}
-                canAttach={
-                  attachmentSlotsLeft({
-                    fixed: fixedAttachmentIds.length,
-                    images: images.length,
-                    uploading: uploaderInFlight,
-                    draftUploading,
-                  }) > 0
-                }
-                onUploadingChange={setDraftUploading}
-                onAttached={(media, image) => {
-                  setDraftImages((previous) => [...previous, image]);
-                  setImages((previous) => [...previous, media]);
-                }}
-                onDismiss={() => setDraft(null)}
-              />
-            )}
+            </div>
+          )}
+          {draft && (
+            <DesignDraftCard
+              draft={draft}
+              canAttach={
+                attachmentSlotsLeft({
+                  fixed: fixedAttachmentIds.length,
+                  images: images.length,
+                  uploading: uploaderInFlight,
+                  draftUploading,
+                }) > 0
+              }
+              onUploadingChange={setDraftUploading}
+              onAttached={(media, image) => {
+                setDraftImages((previous) => [...previous, image]);
+                setImages((previous) => [...previous, media]);
+              }}
+              onDismiss={() => setDraft(null)}
+            />
+          )}
+
+          <RequestSection
+            index={1}
+            title="Món hàng"
+            lead="Gọi tên món quạt và chọn danh mục để đúng xưởng được báo."
+          >
             <FormField label="Tiêu đề" required error={fields.title} hint="Khi đăng: 10–150 ký tự">
               <Input
                 value={form.title}
@@ -438,6 +463,12 @@ function RequestForm({
                 onChange={(value) => update('referenceProductId', value)}
               />
             </div>
+          </RequestSection>
+          <RequestSection
+            index={2}
+            title="Số lượng và ngân sách"
+            lead="Ngân sách không bắt buộc. Chỉ các hộ đã duyệt và quản trị thấy ngân sách; khách và Buyer khác không thấy."
+          >
             <FormField
               label="Số lượng (chiếc)"
               required={requiresPublishedFields}
@@ -464,6 +495,40 @@ function RequestForm({
                 }))}
               />
             </FormField>
+            <FormField
+              label="Ngân sách dự kiến (đ)"
+              error={fields.budget}
+              hint={budgetHint(Number(form.budget) || 0, quantityNumber)}
+            >
+              <Input
+                inputMode="numeric"
+                value={form.budget ? formatThousands(Number(form.budget)) : ''}
+                onChange={(event) => {
+                  if (/^[\d.]*$/.test(event.target.value))
+                    update('budget', event.target.value.replace(/\./g, '').slice(0, 12));
+                }}
+                onBlur={() => validateOnBlur('budget')}
+              />
+              {suggestedBudget > 0 && String(suggestedBudget) !== form.budget && (
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  Theo giá tham khảo của sản phẩm mẫu: {formatVnd(referencePrice ?? 0)} ×{' '}
+                  {formatThousands(quantityNumber)} ≈ {vndInWords(suggestedBudget)}.
+                  <button
+                    type="button"
+                    className="inline-flex min-h-touch items-center font-semibold text-brand underline sm:min-h-0"
+                    onClick={() => update('budget', String(suggestedBudget))}
+                  >
+                    Dùng mức này
+                  </button>
+                </p>
+              )}
+            </FormField>
+          </RequestSection>
+          <RequestSection
+            index={3}
+            title="Yêu cầu chế tác"
+            lead="Càng rõ chất liệu, kích thước, họa tiết và công đoạn, báo giá càng sát."
+          >
             <FormField
               label="Mô tả yêu cầu"
               required={requiresPublishedFields}
@@ -517,6 +582,24 @@ function RequestForm({
                 ))}
               </div>
             </fieldset>
+            <ImageUploader
+              context="RFQ_ATTACHMENT"
+              value={images}
+              initialImages={initialImages}
+              onUploadingChange={setUploaderUploading}
+              onStateChange={({ uploading: inFlight }) => setUploaderInFlight(inFlight)}
+              onChange={setImages}
+              max={uploaderMax(fixedAttachmentIds.length, draftUploading)}
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              label="Tệp đính kèm"
+              hint="Tối đa 5 tệp ảnh hoặc PDF, mỗi tệp tối đa 10 MB."
+            />
+          </RequestSection>
+          <RequestSection
+            index={4}
+            title="Thời hạn"
+            lead="Hạn nhận báo giá trong 30 ngày; hạn giao sau hạn nhận báo giá ít nhất 1 ngày."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 label="Hạn nhận báo giá"
@@ -584,73 +667,160 @@ function RequestForm({
                 )}
               </FormField>
             </div>
-            <FormField
-              label="Ngân sách dự kiến (đ)"
-              error={fields.budget}
-              hint={budgetHint(Number(form.budget) || 0, quantityNumber)}
-            >
-              <Input
-                inputMode="numeric"
-                value={form.budget ? formatThousands(Number(form.budget)) : ''}
-                onChange={(event) => {
-                  if (/^[\d.]*$/.test(event.target.value))
-                    update('budget', event.target.value.replace(/\./g, '').slice(0, 12));
-                }}
-                onBlur={() => validateOnBlur('budget')}
-              />
-              {suggestedBudget > 0 && String(suggestedBudget) !== form.budget && (
-                <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                  Theo giá tham khảo của sản phẩm mẫu: {formatVnd(referencePrice ?? 0)} ×{' '}
-                  {formatThousands(quantityNumber)} ≈ {vndInWords(suggestedBudget)}.
-                  <button
-                    type="button"
-                    className="inline-flex min-h-touch items-center font-semibold text-brand underline sm:min-h-0"
-                    onClick={() => update('budget', String(suggestedBudget))}
-                  >
-                    Dùng mức này
-                  </button>
-                </p>
-              )}
-            </FormField>
-            <ImageUploader
-              context="RFQ_ATTACHMENT"
-              value={images}
-              initialImages={initialImages}
-              onUploadingChange={setUploaderUploading}
-              onStateChange={({ uploading: inFlight }) => setUploaderInFlight(inFlight)}
-              onChange={setImages}
-              max={uploaderMax(fixedAttachmentIds.length, draftUploading)}
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              label="Tệp đính kèm"
-              hint="Tối đa 5 tệp ảnh hoặc PDF, mỗi tệp tối đa 10 MB."
-            />
-            <div className="flex flex-wrap gap-2">
+          </RequestSection>
+        </fieldset>
+      </form>
+      <aside
+        aria-label="Xem trước và đăng"
+        className="grid min-w-0 gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:-mx-3 lg:px-3 lg:pb-2"
+      >
+        <section aria-labelledby="vc-rfq-preview-title" className="grid gap-2">
+          <h2
+            id="vc-rfq-preview-title"
+            className="text-xs font-semibold uppercase tracking-[0.17em] text-brand-dark"
+          >
+            Tờ cáo thị xem trước
+          </h2>
+          <div className="vc-board">
+            <div className="vc-board-roof" aria-hidden="true">
+              <span className="vc-board-plaque">Cáo thị · Đặt làm sỉ</span>
+            </div>
+            <div className="vc-board-wood">
+              <Notice item={preview} now={previewNow} preview />
+            </div>
+          </div>
+          <p className="text-xs text-ink-muted">
+            Ai cũng thấy tờ này trên Sàn yêu cầu, kể cả khách chưa đăng nhập. Mô tả, công đoạn và
+            hạn giao hiện cho người đã đăng nhập; ngân sách và tệp đính kèm chỉ hiện cho các hộ đã
+            duyệt (SRS §6.2).
+          </p>
+        </section>
+        <Card padded className="grid gap-3">
+          <h2 className="font-display text-lg font-semibold">
+            {missing.length === 0 ? 'Sẵn sàng đăng lên sàn' : `Còn ${missing.length} mục để đăng`}
+          </h2>
+          {/* Nút đặt ngay dưới dòng trạng thái, để cột dính theo màn hình vẫn thấy nút khi cuộn. */}
+          <div className="grid gap-2">
+            {canPublish && (
+              <Button
+                type="button"
+                loading={saving === 'publish'}
+                disabled={uploading || Boolean(saving)}
+                onClick={() => void save('publish')}
+              >
+                Đăng lên sàn
+              </Button>
+            )}
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
                 variant="secondary"
                 loading={saving === 'draft'}
-                disabled={uploading}
+                disabled={uploading || Boolean(saving)}
                 onClick={() => void save('draft')}
               >
                 {current?.status === 'SENT' ? 'Lưu thay đổi' : 'Lưu nháp'}
               </Button>
-              {canPublish && (
-                <Button
-                  type="button"
-                  loading={saving === 'publish'}
-                  disabled={uploading}
-                  onClick={() => void save('publish')}
-                >
-                  Đăng lên sàn
-                </Button>
-              )}
-              <ButtonLink to={path} variant="ghost">
+              <ButtonLink to={path} variant="ghost" className="justify-center">
                 Hủy
               </ButtonLink>
             </div>
-          </fieldset>
-        </form>
-      </CardBody>
+          </div>
+          <ul className="grid gap-1.5 text-sm">
+            {readiness.map((item) => (
+              <li key={item.key} className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold',
+                    item.done
+                      ? 'bg-success/15 text-success'
+                      : 'border border-ink-faint text-transparent',
+                  )}
+                >
+                  ✓
+                </span>
+                <span className="min-w-0">
+                  <a
+                    href={`#vc-rfq-section-${item.section}`}
+                    className={cn(
+                      'hover:underline',
+                      item.done ? 'text-ink-muted' : 'font-medium text-ink',
+                    )}
+                  >
+                    {item.label}
+                  </a>
+                  <span className="sr-only">{item.done ? ': đã xong' : ': chưa xong'}</span>
+                  {!item.done && item.problem && (
+                    <span className="block text-xs text-ink-muted">{item.problem}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="border-t border-paper-edge pt-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+              Giúp báo giá sát hơn
+            </p>
+            <ul className="mt-1.5 grid gap-1 text-sm">
+              {extras.map((extra) => (
+                <li
+                  key={extra.label}
+                  className={cn(
+                    'flex items-center gap-2',
+                    extra.done ? 'text-ink-muted' : 'text-ink',
+                  )}
+                >
+                  <span aria-hidden="true">{extra.done ? '✓' : '＋'}</span>
+                  {extra.label}
+                  <span className="sr-only">{extra.done ? ': đã có' : ': chưa có'}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      </aside>
+    </div>
+  );
+}
+
+function RequestSection({
+  index,
+  title,
+  lead,
+  children,
+}: {
+  index: number;
+  title: string;
+  lead: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card
+      as="section"
+      padded
+      aria-labelledby={`vc-rfq-section-${index}-title`}
+      className="grid min-w-0 scroll-mt-24 gap-4"
+      id={`vc-rfq-section-${index}`}
+    >
+      <header className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 -rotate-3 place-items-center rounded-[5px] border-2 border-accent font-display text-base font-bold text-accent"
+        >
+          {index}
+        </span>
+        <div className="min-w-0">
+          <h2
+            id={`vc-rfq-section-${index}-title`}
+            className="font-display text-xl font-semibold leading-tight"
+          >
+            {title}
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-muted">{lead}</p>
+        </div>
+      </header>
+      {children}
     </Card>
   );
 }
@@ -686,7 +856,7 @@ export default function QuoteRequestEditorPage() {
   );
   const { resource, reload } = useLoad(load);
   return (
-    <section className="mx-auto grid w-full max-w-4xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
+    <section className="mx-auto grid w-full max-w-page min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
         title={requestId ? 'Sửa yêu cầu' : 'Tạo yêu cầu'}
         breadcrumbs={[{ label: 'Yêu cầu của tôi', to: path }]}
