@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../shared/ui';
 
 /**
  * "Share this batch" (Web Share API, else copy the link) and "Save QR" (PNG of this page's URL).
  * `qrcode` is imported on click so the trace page bundle does not grow (NFR-01.2).
  */
-export function ShareBar({ code, title }: { code: string; title: string }) {
+export function ShareBar({
+  code,
+  title,
+  extra,
+}: {
+  code: string;
+  title: string;
+  /** More actions after the two buttons (the share card). */
+  extra?: ReactNode;
+}) {
   const [message, setMessage] = useState('');
   const timer = useRef<number>();
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -63,6 +72,7 @@ export function ShareBar({ code, title }: { code: string; title: string }) {
       <Button type="button" variant="ghost" onClick={() => void saveQr()}>
         Lưu mã QR
       </Button>
+      {extra}
       <p role="status" aria-live="polite" className="min-h-5 text-sm font-medium text-ink">
         {message}
       </p>
