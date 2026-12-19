@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardFileName, cardStages, shortDate, wrapLines } from './cardLayout';
+import { cardFileName, cardJourneyLayout, cardStages, shortDate, wrapLines } from './cardLayout';
 
 const m = (stageName: string, performedDate: string) => ({ stageName, performedDate });
 
@@ -42,6 +42,42 @@ describe('wrapLines', () => {
     expect(lines).toHaveLength(2);
     expect(lines[1]!.endsWith('…')).toBe(true);
     expect(lines[1]!.length).toBeLessThanOrEqual(10);
+  });
+});
+
+describe('cardJourneyLayout', () => {
+  it.each([
+    [1, 3],
+    [1, 9],
+    [1, 12],
+    [2, 7],
+    [2, 9],
+    [2, 12],
+  ])('không vượt chân trang with %i title line(s) and %i steps', (titleLines, stepCount) => {
+    const layout = cardJourneyLayout(titleLines, stepCount);
+    const safeBottom = 1060;
+    const rows = Math.ceil(layout.drawCount / 3);
+    const lastCenterY = rows
+      ? layout.rowStartY + (rows - 1) * layout.rowH + 36
+      : layout.rowStartY;
+
+    expect(layout.rowH).toBeGreaterThanOrEqual(52);
+    expect(layout.rowH).toBeLessThanOrEqual(74);
+    expect(lastCenterY + 26).toBeLessThanOrEqual(safeBottom);
+    expect(lastCenterY + 29).toBeLessThanOrEqual(safeBottom);
+    if (layout.moreY !== null) expect(layout.moreY).toBeLessThanOrEqual(safeBottom);
+    expect(layout.drawCount + layout.more).toBe(stepCount);
+  });
+
+  it('keeps the existing positions for a short title and a few steps', () => {
+    expect(cardJourneyLayout(1, 3)).toEqual({
+      headingY: 814,
+      rowStartY: 844,
+      rowH: 74,
+      drawCount: 3,
+      more: 0,
+      moreY: null,
+    });
   });
 });
 

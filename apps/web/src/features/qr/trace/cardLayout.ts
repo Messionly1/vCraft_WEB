@@ -4,11 +4,50 @@
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 export const CARD_STAGES = 9;
+const CARD_FOOTER_Y = CARD_H - 250;
+const CARD_FOOTER_CLEARANCE = 40;
+const CARD_ROW_H = 74;
+const CARD_MIN_ROW_H = 52;
+const CARD_STAGE_RADIUS = 26;
 
 export interface CardStage {
   n: number;
   name: string;
   date: string;
+}
+
+export interface CardJourneyLayout {
+  headingY: number;
+  rowStartY: number;
+  rowH: number;
+  drawCount: number;
+  more: number;
+  moreY: number | null;
+}
+
+/** Fit the journey below the title while keeping every stage and overflow label clear of the footer. */
+export function cardJourneyLayout(titleLineCount: number, stepCount: number): CardJourneyLayout {
+  const headingY = 700 + titleLineCount * 60 + 54;
+  const rowStartY = headingY + 30;
+  const total = Math.max(0, Math.floor(stepCount));
+  const maxDraw = Math.min(total, CARD_STAGES);
+  const safeBottom = CARD_FOOTER_Y - CARD_FOOTER_CLEARANCE;
+
+  for (let drawCount = maxDraw; drawCount >= 0; drawCount -= 1) {
+    for (let rowH = CARD_ROW_H; rowH >= CARD_MIN_ROW_H; rowH -= 1) {
+      const rows = Math.ceil(drawCount / 3);
+      const lastCenterY = rows ? rowStartY + (rows - 1) * rowH + 36 : rowStartY;
+      const stagesFit = !drawCount || lastCenterY + CARD_STAGE_RADIUS <= safeBottom;
+      const more = total - drawCount;
+      const moreY = more ? rowStartY + rows * rowH + 20 : null;
+      const overflowFits = moreY === null || moreY + 6 <= safeBottom;
+      if (stagesFit && overflowFits) {
+        return { headingY, rowStartY, rowH, drawCount, more, moreY };
+      }
+    }
+  }
+
+  return { headingY, rowStartY, rowH: CARD_MIN_ROW_H, drawCount: 0, more: total, moreY: rowStartY + 20 };
 }
 
 /** Stages in date order (stable for the same day), at most `max`, and how many were left out. */

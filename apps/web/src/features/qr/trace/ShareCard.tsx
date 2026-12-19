@@ -6,6 +6,7 @@ import {
   CARD_H,
   CARD_W,
   cardFileName,
+  cardJourneyLayout,
   cardStages,
   fanSector,
   shortDate,
@@ -199,30 +200,29 @@ async function drawCard(trace: Trace, url: string) {
   ctx.font = `600 50px ${SERIF}`;
   const titleLines = wrapLines(product.name, 900, 2, (t) => ctx.measureText(t).width);
   titleLines.forEach((line, i) => centred(ctx, line, 700 + i * 60));
-  let y = 700 + titleLines.length * 60;
+  const y = 700 + titleLines.length * 60;
   ctx.fillStyle = MUTED;
   ctx.font = `500 28px ${SANS}`;
   const range = dateRangeLabel(traceSummary(milestones));
   centred(ctx, `${showroom.name}${range ? `  ·  ${range}` : ''}`, y);
-  y += 54;
 
   // Journey: one vermilion seal per stage, three columns.
-  const { shown, more } = cardStages(milestones);
+  const { shown } = cardStages(milestones);
+  const journey = cardJourneyLayout(titleLines.length, milestones.length);
   ctx.fillStyle = INK;
   ctx.font = `600 26px ${SANS}`;
   centred(
     ctx,
-    shown.length
+    milestones.length
       ? `Hành trình ${milestones.length} công đoạn làm tay`
       : 'Lô đang bắt đầu, chưa ghi công đoạn',
-    y,
+    journey.headingY,
   );
-  y += 30;
   const colW = 300;
   const left = (CARD_W - colW * 3) / 2;
-  shown.forEach((stage, i) => {
+  shown.slice(0, journey.drawCount).forEach((stage, i) => {
     const cx = left + (i % 3) * colW;
-    const cy = y + Math.floor(i / 3) * 74 + 36;
+    const cy = journey.rowStartY + Math.floor(i / 3) * journey.rowH + 36;
     seal(ctx, cx + 30, cy, 26, String(stage.n));
     ctx.fillStyle = INK;
     ctx.font = `600 24px ${SANS}`;
@@ -232,13 +232,13 @@ async function drawCard(trace: Trace, url: string) {
     ctx.font = `400 20px ${SANS}`;
     ctx.fillText(shortDate(stage.date), cx + 68, cy + 24);
   });
-  if (more > 0) {
+  if (journey.more > 0 && journey.moreY !== null) {
     ctx.fillStyle = MUTED;
     ctx.font = `italic 400 20px ${SANS}`;
     centred(
       ctx,
-      `và ${more} công đoạn khác trong nhật ký`,
-      y + Math.ceil(shown.length / 3) * 74 + 20,
+      `và ${journey.more} công đoạn khác trong nhật ký`,
+      journey.moreY,
     );
   }
 
