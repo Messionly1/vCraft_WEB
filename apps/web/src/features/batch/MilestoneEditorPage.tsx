@@ -157,12 +157,18 @@ function MilestoneForm({
             </div>
             <FormField label="Mô tả" required error={fields.description}>
               <Textarea
+                id="milestone-description"
                 maxLength={1000}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
               />
             </FormField>
-            <DictationButton value={description} onChange={setDescription} max={1000} />
+            <DictationButton
+              value={description}
+              onChange={setDescription}
+              max={1000}
+              fieldId="milestone-description"
+            />
             <ShotGuidePanel
               stageName={
                 stage === custom ? stageName : options.find(({ id }) => id === stage)?.name

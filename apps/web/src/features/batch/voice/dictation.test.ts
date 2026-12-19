@@ -2,10 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { appendDictation, dictationError, spokenToText } from './dictation';
 
 describe('spokenToText', () => {
+  it('capitalises sentence starts inside one utterance', () => {
+    expect(appendDictation('', 'hôm nay chuốt nan dấu chấm đem phơi nắng')).toBe(
+      'Hôm nay chuốt nan. Đem phơi nắng',
+    );
+    expect(appendDictation('', 'hôm nay chuốt nan xuống dòng đem phơi nắng')).toBe(
+      'Hôm nay chuốt nan\nĐem phơi nắng',
+    );
+    expect(appendDictation('', 'hôm nay chuốt nan dấu chấm hỏi đem phơi')).toBe(
+      'Hôm nay chuốt nan? Đem phơi',
+    );
+  });
+
   it('turns spoken punctuation into marks', () => {
     expect(spokenToText('chuốt nan dấu phẩy phơi nắng dấu chấm')).toBe('chuốt nan, phơi nắng.');
     expect(spokenToText('xong chưa dấu chấm hỏi')).toBe('xong chưa?');
-    expect(spokenToText('lớp một xuống dòng lớp hai')).toBe('lớp một\nlớp hai');
+    expect(spokenToText('lớp một xuống dòng lớp hai')).toBe('lớp một\nLớp hai');
   });
 
   it('keeps ordinary words that contain the same syllables', () => {

@@ -1,7 +1,8 @@
 // "Kể cho máy ghi": voice dictation for the milestone description (SCR-26, FR-BATCH-03).
-// Pure text helpers; the speech engine is the browser's Web Speech API (see useDictation.ts).
+// Pure text helpers; the speech engine is the browser's Web Speech API (see DictationButton.tsx).
 
 /** Spoken punctuation, said as words. Only the "dấu …" forms, so ordinary words are kept. */
+// JS \b only sees ASCII letters, even with the u flag; phrases ending in accented letters need another boundary.
 const SPOKEN: [RegExp, string][] = [
   [/\s*\bdấu chấm hỏi\b\s*/giu, '? '],
   [/\s*\bdấu chấm than\b\s*/giu, '! '],
@@ -16,10 +17,14 @@ const SPOKEN: [RegExp, string][] = [
 export function spokenToText(phrase: string) {
   let text = ` ${phrase} `;
   for (const [pattern, mark] of SPOKEN) text = text.replace(pattern, mark);
-  return text
+  text = text
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .replace(/^ +| +$/g, '');
+  return text.replace(
+    /([.!?]\s+|\n+)(\p{L})/gu,
+    (_, boundary: string, letter: string) => boundary + letter.toLocaleUpperCase('vi'),
+  );
 }
 
 const SENTENCE_END = /[.!?]\s*$/u;
