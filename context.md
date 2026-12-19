@@ -96,7 +96,9 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 19/12 | Trí | **Ổn định PR mở để review:** từng PR xanh và sạch với `main`, nhưng gộp chung thì xung đột: 11 PR giao diện cùng sửa dòng "Phiên bản" và changelog của `05-ui-spec.md` (số 0.29–0.31 còn bị trùng); #185 đụng #198 (`context.md`) và #192 (`CREDITS.md`); #186, #191 sửa cùng dòng import trong `BatchTracePage.tsx` (giữ cả hai). Sửa: gom changelog vào #200 (đánh lại 0.25 → 0.35, merge sau cùng), phần `context.md` của #185 chuyển vào #198, dòng `CREDITS.md` về ảnh anh Đoàn chuyển vào #192. Gộp thử cả 16 PR trên `origin/main`: typecheck, lint sạch; test web 587/587, API 227 qua (test tích hợp chạy trên CI). Repo tắt tự xóa nhánh khi merge: merge #194 xong cần đổi base của #195 về `main` (tương tự #196, #199). |
 | 14/12 | Trí | **Rà toàn dự án trên `origin/main` (dff2b1c):** typecheck, lint sạch; test web 532/532, API 1164/1166 (2 test 20 vòng ở `rfq.allotments` quá 15 s trên máy Windows chạy CI, sửa ở #197); build đạt; quét 38 trang × 1.440 / 375 px với 4 vai trò trên DB seed mới không có lỗi console, ảnh vỡ hay cuộn ngang. Còn: SYS-09 (VPS), duyệt #184 … #196, đổi tài liệu sang Approved + tag hợp đồng, `apps/web/public/audio/CREDITS.md` thiếu tên bài / tác giả / người đồng ý, 118 file lệch Prettier (CI không chạy `format:check`, format một lần sau khi merge hết PR), `npm audit` 5 high (react-router 6 cần lên v7, Prisma CLI chỉ dùng khi dev). |
+| 13/12 | Trí | **Rà việc sót:** merge #178, #183 sau khi Thắng duyệt. Phát hiện hoạt cảnh "Chín công đoạn" (làm 11/12 trong worktree nhạc nền) chưa từng được commit nên không vào main: đưa lên #184. Quyết định chốt dữ liệu demo ngày 25/11 (vị trí giả định của Đoàn, bà Thuận; giá Từ Tâm do nhóm đặt; giữ ảnh Đoàn đã phóng to) cũng chỉ nằm trong worktree, nay ghi vào `CREDITS.md`, `workshop.json`, §10. Thêm `tools/check-stray-work.sh` để rà thay đổi chưa commit / chưa push ở mọi worktree trước khi chốt. CI GitHub đang dừng vì tài khoản hết hạn mức Actions. |
 | 13/12 | Trí | **#182 seed cân bằng làng:** thêm sản phẩm, lô có mốc, tiểu sử và chân dung nghệ nhân cho bà Thuận, anh Đoàn, Hòa An; lấp danh mục quạt múa; K2 vẫn là lô đầu. Seed test 31/31 (gồm 8 test tích hợp trên `docker-compose.test.yml`). |
 | 13/12 | Trí | Trang giải thích toàn bộ luồng đặt làm quạt sỉ (8 bước, ảnh chụp từ một lần chạy thật trên seed) đăng dạng artifact riêng tư để dùng khi bảo vệ. |
 | 12/12 | Trí | **Đợt 22 (rà tổng hợp + hiệu năng):** QA #176 … #179 trên 4 vai trò × 375 / 1440 px; sửa ở #180 (nút Ctrl+K 44 px, header 360 px). Hiệu ứng nền chạy vô hạn làm tính lại cả trang mỗi khung hình: thêm `useDecorLive` (chạy 15 s, dừng khi khuất / tab ẩn) vào #176, #177; #181 prefetch SCR-10 (4,4 → 2,9 s). Còn: SCR-04 ~3,8 s do tường quạt. |
@@ -257,9 +259,9 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 ## 10. Việc Trí cần cải thiện (rút ra 24/11, xong thì gạch dòng)
 
 **Dữ liệu demo (người chấm nhìn thấy trước tiên)**
-- ~~Giá tham khảo là ước lượng~~ đã đối chiếu với báo (giấy 30–50 nghìn, sơn dầu của Đoàn ≥ 1,5 triệu; `CREDITS.md`). Còn: giá quạt vải / quạt tranh 1 m của Từ Tâm chưa có nguồn, hỏi xưởng.
-- ~~Tọa độ giả~~ OI-DES-06 đã đóng: tâm làng = Đình Chàng Sơn 21.0346, 105.6054 (cũ là chùa Tây Phương); Từ Tâm dùng tọa độ Google Maps thật. Còn: Cô Tuấn đã có tọa độ Google Maps (Số 37 Xóm Đình); Đoàn, bà Thuận vẫn là vị trí ước lượng (`location.note`), hỏi xưởng.
-- ~~Ảnh Đoàn mờ~~ đã phóng to ×2 (Lanczos + làm nét). Vẫn nên xin ảnh gốc lớn hơn.
+- ~~Giá tham khảo là ước lượng~~ đã đối chiếu với báo (giấy 30–50 nghìn, sơn dầu của Đoàn ≥ 1,5 triệu; `CREDITS.md`). Giá quạt vải / quạt tranh 1 m của Từ Tâm: nhóm tự đặt, chấp nhận cho demo (25/11).
+- ~~Tọa độ giả~~ OI-DES-06 đã đóng: tâm làng = Đình Chàng Sơn 21.0346, 105.6054 (cũ là chùa Tây Phương); Từ Tâm dùng tọa độ Google Maps thật. Cô Tuấn đã có tọa độ Google Maps (Số 37 Xóm Đình); Đoàn, bà Thuận dùng vị trí giả định trong làng, chấp nhận cho demo (25/11), không hỏi xưởng nữa.
+- ~~Ảnh Đoàn mờ~~ đã phóng to ×2 (Lanczos + làm nét). Đủ dùng cho demo, không chờ ảnh gốc (25/11).
 - ~~Dấu DANTRI, H1~~ đã cắt bỏ.
 - ~~K2 lặp ảnh~~ lô K2 có 18 ảnh khác nhau, mô tả từng công đoạn cụ thể (có test).
 - Bà Phí Thị Mùi mới có 2 ảnh (cần ≥ 3 để dựng showroom). Làng còn khoảng 200 hộ: một buổi về làng chụp ảnh sẽ tăng danh bạ nhiều hơn mọi nguồn trên mạng.
