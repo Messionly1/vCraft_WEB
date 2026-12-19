@@ -83,6 +83,19 @@
       "images": [
         "workshops/ho-vot-nan-bac-viet/products/bo-nan-1.jpg"
       ]
+    },
+    {
+      "key": "quat-toan-nan",
+      "name": "Quạt xòe toàn nan tre khoan hoa văn",
+      "category": "Quạt nan tre",
+      "material": "Nan tre vót mỏng, đinh tán, tua",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 40000,
+      "description": "Quạt không dán giấy: cả mặt quạt là nan tre vót mỏng, khoan lỗ hoa văn, xâu chỉ nối các nan, có tua ở cán. Bác Việt làm khi rảnh việc vót khung, mỗi chiếc mất cả buổi.",
+      "images": [
+        "workshops/ho-vot-nan-bac-viet/products/quat-toan-nan-1.jpg",
+        "workshops/ho-vot-nan-bac-viet/products/quat-toan-nan-2.jpg"
+      ]
     }
   ],
   "batches": []
