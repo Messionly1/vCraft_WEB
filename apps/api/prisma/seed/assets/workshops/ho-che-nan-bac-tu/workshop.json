@@ -1,0 +1,87 @@
+{
+  "slug": "ho-che-nan-bac-tu",
+  "source": "Hộ hư cấu (dữ liệu demo): đại diện các hộ chỉ làm một công đoạn (chẻ, vót nan) cho xưởng lớn trong làng; không phải người thật",
+  "name": "Hộ chẻ nan bác Tư",
+  "ownerName": "Bác Tư",
+  "address": "Thôn Chàng Sơn 3, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0379,
+    "lng": 105.6049,
+    "note": "Vị trí hư cấu trong làng (dữ liệu demo)"
+  },
+  "acceptsVisitors": false,
+  "story": "Như nhiều nhà trong làng, hộ bác Tư không làm trọn chiếc quạt mà chỉ làm một khâu: chẻ và vót nan. Tre về được ngâm, chẻ, vót, phơi rồi bó lại giao cho các xưởng lớn bồi giấy, in vẽ. Hộ cũng bán nan và khung quạt chưa bồi cho người muốn tự làm quạt hoặc các lớp trải nghiệm.",
+  "familyHistory": null,
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 2,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 3,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 4,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 5,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 6,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Bác Tư",
+      "bio": "Chẻ và vót nan quạt hơn ba mươi năm, giao nan cho các xưởng trong làng."
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/ho-che-nan-bac-tu/gallery/01-bo-nan.jpg",
+    "workshops/ho-che-nan-bac-tu/gallery/02-che-nan.jpg",
+    "workshops/ho-che-nan-bac-tu/gallery/03-phoi-nan.jpg"
+  ],
+  "products": [
+    {
+      "key": "khung-chua-boi",
+      "name": "Khung quạt tre chưa bồi giấy để tự làm",
+      "category": "Quạt nan tre",
+      "material": "Nan tre vót, đinh tán",
+      "dimensions": "Dài 21 cm",
+      "referencePrice": 5000,
+      "description": "Khung quạt đã khoan lỗ, tán đinh, chưa bồi giấy. Hợp cho lớp trải nghiệm, trường học, khách thích tự trang trí.",
+      "images": [
+        "workshops/ho-che-nan-bac-tu/products/khung-chua-boi-1.jpg",
+        "workshops/ho-che-nan-bac-tu/products/khung-chua-boi-2.jpg"
+      ]
+    },
+    {
+      "key": "nan-moc-xoe",
+      "name": "Quạt nan tre mộc xòe tròn",
+      "category": "Quạt nan tre",
+      "material": "Nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 15000,
+      "description": "Quạt chỉ bằng nan tre mỏng vót tay, xòe tròn, không bồi giấy; giữ màu tre tự nhiên.",
+      "images": [
+        "workshops/ho-che-nan-bac-tu/products/nan-moc-xoe-1.jpg"
+      ]
+    }
+  ],
+  "batches": []
+}

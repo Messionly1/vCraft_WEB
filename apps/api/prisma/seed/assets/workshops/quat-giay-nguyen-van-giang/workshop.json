@@ -1,0 +1,144 @@
+{
+  "slug": "quat-giay-nguyen-van-giang",
+  "source": "Bài báo về làng quạt Chàng Sơn nhắc anh Nguyễn Văn Giang trong số thanh niên trẻ gìn giữ làng nghề; câu chuyện, mẫu, giá, giờ mở cửa, vị trí: dữ liệu demo do nhóm đặt",
+  "name": "Quạt giấy anh Nguyễn Văn Giang",
+  "ownerName": "Nguyễn Văn Giang",
+  "address": "Thôn Chàng Sơn 2, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0344,
+    "lng": 105.6027,
+    "note": "Ước lượng trong thôn Chàng Sơn 2 (dữ liệu demo), cần hỏi lại"
+  },
+  "acceptsVisitors": true,
+  "story": "Anh Nguyễn Văn Giang thuộc lớp thanh niên trẻ ở lại làng giữ nghề. Xưởng nhỏ trong nhà làm quạt giấy mẫu mới: họa tiết tối giản, màu pastel, in chữ theo yêu cầu, chụp ảnh đẹp để bán qua mạng xã hội và sàn thương mại điện tử. Anh nhận đơn sỉ nhỏ cho quán cà phê, tiệm quà và các nhóm sinh viên làm kỷ yếu.",
+  "familyHistory": null,
+  "hours": [
+    {
+      "weekday": 2,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 0,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Nguyễn Văn Giang",
+      "bio": "Thế hệ trẻ của làng, làm quạt giấy mẫu mới và bán qua kênh trực tuyến."
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-giay-nguyen-van-giang/gallery/01-goc-chup.jpg",
+    "workshops/quat-giay-nguyen-van-giang/gallery/02-dong-goi.jpg",
+    "workshops/quat-giay-nguyen-van-giang/gallery/03-lam-quat.jpg"
+  ],
+  "products": [
+    {
+      "key": "pastel-toi-gian",
+      "name": "Quạt giấy màu pastel họa tiết tối giản",
+      "category": "Quạt giấy",
+      "material": "Giấy mỹ thuật, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 28000,
+      "description": "Màu pastel nhẹ (be, hồng phấn, xanh mint), họa tiết đường nét đơn giản, hợp chụp ảnh và trang trí quán.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/pastel-toi-gian-1.jpg",
+        "workshops/quat-giay-nguyen-van-giang/products/pastel-toi-gian-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "ky-yeu",
+      "name": "Quạt giấy in chữ kỷ yếu, tên lớp",
+      "category": "Quạt quà tặng in logo",
+      "material": "Giấy, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 15000,
+      "description": "In tên lớp, khẩu hiệu, ngày ra trường lên quạt giấy. Nhận từ 30 chiếc, gửi mẫu duyệt qua tin nhắn.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/ky-yeu-1.jpg",
+        "workshops/quat-giay-nguyen-van-giang/products/ky-yeu-2.jpg"
+      ]
+    },
+    {
+      "key": "cafe-decor",
+      "name": "Quạt giấy trang trí quán cà phê",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, nan tre",
+      "dimensions": "Xòe 50–70 cm",
+      "referencePrice": 120000,
+      "description": "Bộ quạt cỡ vừa để treo tường quán cà phê, tiệm trà, homestay; phối màu theo không gian quán.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/cafe-decor-1.jpg"
+      ]
+    },
+    {
+      "key": "hoa-cuc-vang",
+      "name": "Quạt giấy vẽ hoa cúc vàng",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 30000,
+      "description": "Hoa cúc vàng vẽ tay trên nền giấy dó trắng ngà, mẫu theo mùa thu, bán chạy qua kênh trực tuyến.",
+      "images": [
+        "workshops/quat-giay-nguyen-van-giang/products/hoa-cuc-vang-1.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "ky-yeu-k68",
+      "product": "ky-yeu",
+      "status": "IN_PRODUCTION",
+      "quantity": 180,
+      "note": "Lô 180 quạt in chữ kỷ yếu cho các lớp khóa 68 của một trường đại học ở Hà Nội.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Mua nan đã vót từ hộ chẻ nan trong làng.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi giấy trắng, ép phẳng để in chữ sắc nét.",
+          "images": [
+            "milestone/05-qcs-9.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "In tên lớp theo mẫu đã duyệt qua tin nhắn.",
+          "images": [
+            "milestone/07-qcs-6.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

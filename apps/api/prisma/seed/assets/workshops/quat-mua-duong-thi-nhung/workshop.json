@@ -1,0 +1,145 @@
+{
+  "slug": "quat-mua-duong-thi-nhung",
+  "source": "Tổng hợp tìm kiếm của nhóm (xưởng gia đình chuyên quạt múa, quạt vải cao cấp theo đơn đặt hàng); mẫu, giá, giờ mở cửa, vị trí: dữ liệu demo do nhóm đặt",
+  "name": "Quạt múa chị Dương Thị Nhung",
+  "ownerName": "Dương Thị Nhung",
+  "address": "Thôn Chàng Sơn 1, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0327,
+    "lng": 105.6058,
+    "note": "Ước lượng trong thôn Chàng Sơn 1 (dữ liệu demo), cần hỏi lại xưởng"
+  },
+  "acceptsVisitors": false,
+  "story": "Xưởng gia đình nhỏ của chị Dương Thị Nhung chỉ làm quạt múa và quạt vải cao cấp theo đơn đặt hàng: đội văn nghệ, trường múa, nhà hát cần bao nhiêu chiếc, màu gì, viền gì thì chị làm đúng như vậy. Vì làm theo đơn nên mỗi lô không nhiều, nhưng từng chiếc được may viền, căng vải và thử xòe kỹ để lên sân khấu không bị rách hay kẹt nan.",
+  "familyHistory": null,
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 2,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "08:00",
+      "closeTime": "17:00"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Dương Thị Nhung",
+      "bio": "Làm quạt múa, quạt vải theo đơn của đội văn nghệ và trường múa."
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-mua-duong-thi-nhung/gallery/01-quat-mua.jpg",
+    "workshops/quat-mua-duong-thi-nhung/gallery/02-may-vien.jpg",
+    "workshops/quat-mua-duong-thi-nhung/gallery/03-bieu-dien.jpg"
+  ],
+  "products": [
+    {
+      "key": "mua-do-vien-vang",
+      "name": "Quạt múa vải đỏ viền kim tuyến vàng",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Vải lụa, nan tre sơn đỏ",
+      "dimensions": "Dài 33 cm, xòe 60 cm",
+      "referencePrice": 85000,
+      "description": "Mẫu quạt múa quen thuộc của các đội văn nghệ: vải đỏ, viền kim tuyến vàng, nan sơn đỏ, xòe một tay nhẹ.",
+      "images": [
+        "workshops/quat-mua-duong-thi-nhung/products/mua-do-vien-vang-1.jpg",
+        "workshops/quat-mua-duong-thi-nhung/products/mua-do-vien-vang-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "mua-lua-dai",
+      "name": "Quạt múa đuôi lụa dài nhiều màu",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Vải lụa, lụa dài 1,2 m, nan tre",
+      "dimensions": "Dài 33 cm, đuôi lụa 120 cm",
+      "referencePrice": 160000,
+      "description": "Quạt múa gắn đuôi lụa dài, khi phẩy tạo vệt màu bay trên sân khấu. Nhận phối màu theo trang phục của đội.",
+      "images": [
+        "workshops/quat-mua-duong-thi-nhung/products/mua-lua-dai-1.jpg",
+        "workshops/quat-mua-duong-thi-nhung/products/mua-lua-dai-2.jpg"
+      ]
+    },
+    {
+      "key": "vai-theu-hoa",
+      "name": "Quạt vải cao cấp thêu hoa mẫu đơn",
+      "category": "Quạt vải / lụa",
+      "material": "Vải lụa thêu, nan tre đánh bóng",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 220000,
+      "description": "Quạt vải lụa thêu tay hoa mẫu đơn, nan đánh bóng, có hộp đựng. Làm quà biếu và quà cưới.",
+      "images": [
+        "workshops/quat-mua-duong-thi-nhung/products/vai-theu-hoa-1.jpg",
+        "workshops/quat-mua-duong-thi-nhung/products/vai-theu-hoa-2.jpg"
+      ]
+    },
+    {
+      "key": "mua-tre-em",
+      "name": "Quạt múa cỡ nhỏ cho đội múa thiếu nhi",
+      "category": "Quạt biểu diễn (múa)",
+      "material": "Vải, nan tre",
+      "dimensions": "Dài 25 cm, xòe 45 cm",
+      "referencePrice": 55000,
+      "description": "Cỡ nhỏ, nhẹ tay cho các em nhỏ, nhiều màu tươi. Đơn thường gặp dịp 1/6 và Trung thu.",
+      "images": [
+        "workshops/quat-mua-duong-thi-nhung/products/mua-tre-em-1.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "doi-van-nghe-xa",
+      "product": "mua-do-vien-vang",
+      "status": "IN_PRODUCTION",
+      "quantity": 120,
+      "note": "Lô 120 quạt múa đỏ cho đội văn nghệ của xã chuẩn bị hội diễn đầu năm.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre dẻo để nan quạt múa xòe gập nhiều lần không gãy.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Vót nan mỏng, đánh nhẵn mép để không làm rách vải.",
+          "images": [
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Căng vải đỏ lên khung, may viền kim tuyến vàng.",
+          "images": [
+            "milestone/04-qcs-3.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,300 @@
+{
+  "slug": "xuong-quat-huyen-khai",
+  "source": "Tổng hợp tìm kiếm của nhóm (xưởng bao tiêu lớn, quạt trang trí phong cảnh và quạt giấy bình dân); tên nghệ nhân, mẫu, giá, giờ mở cửa, vị trí: dữ liệu demo do nhóm đặt",
+  "name": "Xưởng quạt anh chị Huyền Khải",
+  "ownerName": "Huyền Khải",
+  "address": "Thôn Chàng Sơn 3, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0372,
+    "lng": 105.6074,
+    "note": "Ước lượng trong thôn Chàng Sơn 3 (dữ liệu demo), cần hỏi lại xưởng"
+  },
+  "acceptsVisitors": true,
+  "story": "Xưởng gia đình anh chị Huyền Khải là một trong những xưởng bao tiêu lớn của làng: nhận nan, khung từ các hộ chẻ nan trong làng rồi bồi giấy, in vẽ và đóng hàng. Thế mạnh của xưởng là quạt trang trí vẽ phong cảnh làng quê, sông nước và quạt giấy bình dân giá mềm, làm được số lượng lớn cho hội chợ, khu du lịch và cửa hàng lưu niệm khắp cả nước. Mỗi mùa cao điểm, xưởng chia việc cho hàng chục hộ quanh thôn làm tại nhà.",
+  "familyHistory": "Anh chị lớn lên trong làng nghề, học nghề từ cha mẹ rồi mở rộng thành xưởng bao tiêu, giữ việc làm đều cho các hộ nhỏ trong thôn. (Chi tiết gia đình: dữ liệu demo.)",
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "07:30",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 2,
+      "openTime": "07:30",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 3,
+      "openTime": "07:30",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 4,
+      "openTime": "07:30",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 5,
+      "openTime": "07:30",
+      "closeTime": "17:30"
+    },
+    {
+      "weekday": 6,
+      "openTime": "07:30",
+      "closeTime": "17:30"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Anh Khải",
+      "bio": "Chủ xưởng, lo khâu nhận nan, ghép khung và đóng hàng cho các đơn số lượng lớn."
+    },
+    {
+      "name": "Chị Huyền",
+      "bio": "Phụ trách vẽ mẫu phong cảnh và kiểm phẩm trước khi xuất hàng."
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/xuong-quat-huyen-khai/gallery/01-xuong.jpg",
+    "workshops/xuong-quat-huyen-khai/gallery/02-kho-hang.jpg",
+    "workshops/xuong-quat-huyen-khai/gallery/03-tho-lam.jpg",
+    "workshops/xuong-quat-huyen-khai/gallery/04-phoi-quat.jpg"
+  ],
+  "products": [
+    {
+      "key": "phong-canh-lang-que",
+      "name": "Quạt giấy vẽ phong cảnh làng quê, cây đa bến nước",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 25000,
+      "description": "Mẫu bán chạy nhất của xưởng: cây đa, bến nước, mái đình vẽ màu nước trên giấy dó. Nhận đơn từ 200 chiếc, giao theo đợt.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/phong-canh-lang-que-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/phong-canh-lang-que-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "song-nuoc-thuyen",
+      "name": "Quạt giấy vẽ sông nước, thuyền nan",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 25000,
+      "description": "Cảnh sông nước miền Bắc với thuyền nan và núi xa, tông xanh dịu. Hợp làm quà lưu niệm cho khách du lịch.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/song-nuoc-thuyen-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/song-nuoc-thuyen-2.jpg"
+      ]
+    },
+    {
+      "key": "binh-dan-hoa",
+      "name": "Quạt giấy bình dân in hoa nhiều màu",
+      "category": "Quạt giấy",
+      "material": "Giấy in, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 8000,
+      "description": "Quạt giấy in hoa giá mềm, làm sỉ theo bó 50 chiếc cho chợ quê, hội chợ và cửa hàng lưu niệm.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/binh-dan-hoa-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/binh-dan-hoa-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "binh-dan-tron",
+      "name": "Quạt giấy trơn nhiều màu làm sỉ",
+      "category": "Quạt giấy",
+      "material": "Giấy màu, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 6000,
+      "description": "Quạt giấy một màu (đỏ, vàng, hồng, xanh), khách tự in chữ hoặc vẽ thêm. Đặt sỉ theo bó.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/binh-dan-tron-1.jpg"
+      ]
+    },
+    {
+      "key": "pho-co-ha-noi",
+      "name": "Quạt giấy vẽ phố cổ Hà Nội",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 30000,
+      "description": "Mái ngói phố cổ, gánh hàng rong, cây bàng mùa thu. Đơn thường xuyên của các cửa hàng lưu niệm phố Hàng Gai, Hàng Bông.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/pho-co-ha-noi-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/pho-co-ha-noi-2.jpg"
+      ]
+    },
+    {
+      "key": "treo-tuong-phong-canh",
+      "name": "Quạt treo tường phong cảnh núi sông khổ 1,2 m",
+      "category": "Quạt trang trí treo tường",
+      "material": "Vải lụa, nan tre bản lớn",
+      "dimensions": "Xòe 120 cm",
+      "referencePrice": 650000,
+      "description": "Quạt trang trí cỡ lớn vẽ núi non, sông nước, treo phòng khách, nhà hàng, homestay. Có giá đỡ treo kèm.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-phong-canh-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-phong-canh-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "treo-tuong-sen",
+      "name": "Quạt treo tường vẽ đầm sen khổ 90 cm",
+      "category": "Quạt trang trí treo tường",
+      "material": "Vải lụa, nan tre",
+      "dimensions": "Xòe 90 cm",
+      "referencePrice": 420000,
+      "description": "Đầm sen hồng giữa lá xanh, tông nhẹ, hợp quán trà, spa, sảnh khách sạn.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-sen-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-sen-2.jpg"
+      ]
+    },
+    {
+      "key": "treo-tuong-dong-que",
+      "name": "Quạt treo tường cảnh đồng quê mùa gặt",
+      "category": "Quạt trang trí treo tường",
+      "material": "Vải lụa, nan tre",
+      "dimensions": "Xòe 90 cm",
+      "referencePrice": 450000,
+      "description": "Đồng lúa chín, trâu và người gặt, sắc vàng ấm. Đơn quen của các nhà hàng phong cách làng quê.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/treo-tuong-dong-que-1.jpg"
+      ]
+    },
+    {
+      "key": "qua-tang-hoi-cho",
+      "name": "Quạt quà tặng in chữ cho hội chợ, sự kiện",
+      "category": "Quạt quà tặng in logo",
+      "material": "Giấy, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 9000,
+      "description": "In tên sự kiện, logo đơn vị lên quạt giấy, nhận từ 500 chiếc, có mẫu duyệt trước khi in hàng loạt.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/qua-tang-hoi-cho-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/qua-tang-hoi-cho-2.jpg"
+      ]
+    },
+    {
+      "key": "vai-phong-canh",
+      "name": "Quạt vải vẽ phong cảnh nan tre sẫm",
+      "category": "Quạt vải / lụa",
+      "material": "Vải, nan tre hun khói",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 35000,
+      "description": "Mặt vải bền hơn giấy, vẽ phong cảnh làng quê, nan tre hun khói màu sẫm. Bán chạy ở các khu du lịch.",
+      "images": [
+        "workshops/xuong-quat-huyen-khai/products/vai-phong-canh-1.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "he-2027",
+      "product": "phong-canh-lang-que",
+      "status": "IN_PRODUCTION",
+      "quantity": 3000,
+      "note": "Lô 3.000 quạt phong cảnh làng quê cho mùa du lịch hè 2027, chia nan cho 12 hộ trong thôn làm tại nhà.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Nhận tre bánh tẻ đã ngâm từ các hộ quanh thôn, loại bỏ cây cong, mắt to.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Các hộ chẻ nan theo khuôn của xưởng, vót đều độ dày trước khi giao lại.",
+          "images": [
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan ba nắng ngoài sân xưởng cho khô và chống mốc.",
+          "images": [
+            "milestone/08-qcs-12.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi giấy dó hai lớp, ép phẳng để vẽ không lem.",
+          "images": [
+            "milestone/05-qcs-9.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "Chị Huyền vẽ mẫu gốc, thợ tô theo khuôn cho đều màu cả lô.",
+          "images": [
+            "milestone/07-qcs-6.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "pho-co-thu",
+      "product": "pho-co-ha-noi",
+      "status": "COMPLETED",
+      "quantity": 1200,
+      "note": "Lô 1.200 quạt phố cổ cho các cửa hàng lưu niệm phố Hàng Gai, giao đủ trước mùa thu.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre già, thẳng, đủ dài cho nan 23 cm.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Chẻ và vót nan tại các hộ vệ tinh trong thôn.",
+          "images": [
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi giấy dó, để khô một đêm.",
+          "images": [
+            "milestone/04-qcs-3.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "Vẽ mái ngói, cây bàng theo mẫu đã duyệt với khách.",
+          "images": [
+            "milestone/14-qcs-tv1.jpg"
+          ]
+        },
+        {
+          "stage": "Hoàn thiện",
+          "description": "Gập nếp, tán đinh, buộc tua.",
+          "images": [
+            "milestone/06-qcs-11.jpg"
+          ]
+        },
+        {
+          "stage": "Kiểm phẩm",
+          "description": "Kiểm từng chiếc: nếp gấp đều, màu không lem, nan không xước.",
+          "images": [
+            "milestone/15-qcs-tv3.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Đóng thùng 1.200 chiếc, giao cửa hàng ở phố cổ.",
+          "images": [
+            "workshops/xuong-quat-huyen-khai/milestones/pho-co-thu-thanh-pham.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

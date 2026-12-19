@@ -1,0 +1,150 @@
+{
+  "slug": "quat-nguyen-kien",
+  "source": "Bài báo về làng quạt Chàng Sơn có trích lời ông Nguyễn Kiên về lịch sử nghề; xưởng, mẫu, giá, giờ mở cửa, vị trí: dữ liệu demo do nhóm đặt",
+  "name": "Hộ quạt Nguyễn Kiên",
+  "ownerName": "Nguyễn Kiên",
+  "address": "Thôn Chàng Sơn 4, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0318,
+    "lng": 105.6081,
+    "note": "Ước lượng trong thôn Chàng Sơn 4 (dữ liệu demo), cần hỏi lại"
+  },
+  "acceptsVisitors": true,
+  "story": "Hộ ông Nguyễn Kiên làm quạt theo lối cũ, mấy đời nay vẫn thế: quạt giấy, quạt nan mộc dùng hằng ngày, bền và rẻ. Ông hay kể với khách về lịch sử nghề quạt giấy Chàng Sơn đã có từ hàng trăm năm. Hộ làm ít mẫu, chủ yếu bán cho chợ quê và các xưởng lớn trong làng.",
+  "familyHistory": "Gia đình làm quạt nhiều đời, các con vẫn phụ ông chẻ nan, bồi giấy lúc nông nhàn. (Chi tiết: dữ liệu demo.)",
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 2,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 0,
+      "openTime": "07:00",
+      "closeTime": "18:00"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Nguyễn Kiên",
+      "bio": "Làm quạt giấy, quạt nan theo lối truyền thống; hay kể chuyện nghề cho khách."
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-nguyen-kien/gallery/01-nha.jpg",
+    "workshops/quat-nguyen-kien/gallery/02-ong-lam-quat.jpg",
+    "workshops/quat-nguyen-kien/gallery/03-quat-xua.jpg"
+  ],
+  "products": [
+    {
+      "key": "giay-truyen-thong",
+      "name": "Quạt giấy truyền thống nan tre mộc",
+      "category": "Quạt giấy",
+      "material": "Giấy bản, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 12000,
+      "description": "Quạt giấy kiểu xưa, nan tre mộc, giấy bản; dùng hằng ngày, càng dùng nan càng lên màu đẹp.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/giay-truyen-thong-1.jpg",
+        "workshops/quat-nguyen-kien/products/giay-truyen-thong-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "nan-mo-cau",
+      "name": "Quạt nan tre đan mo cau cán gỗ",
+      "category": "Quạt nan tre",
+      "material": "Nan tre đan, cán gỗ",
+      "dimensions": "Rộng 30 cm",
+      "referencePrice": 20000,
+      "description": "Quạt nan đan tay hình lá, cán gỗ, quạt mát và bền, loại quạt quen thuộc ở nông thôn.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/nan-mo-cau-1.jpg"
+      ]
+    },
+    {
+      "key": "giay-chu-tho",
+      "name": "Quạt giấy viết chữ thơ",
+      "category": "Quạt giấy",
+      "material": "Giấy dó, nan tre",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 20000,
+      "description": "Viết tay vài câu thơ lục bát lên mặt quạt giấy dó, chữ quốc ngữ dễ đọc.",
+      "images": [
+        "workshops/quat-nguyen-kien/products/giay-chu-tho-1.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "cho-tet",
+      "product": "giay-truyen-thong",
+      "status": "COMPLETED",
+      "quantity": 500,
+      "note": "Lô 500 quạt giấy truyền thống bán cho các sạp chợ quê dịp cận Tết.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chặt tre già sau vườn, ngâm ao cho bền nan.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Ông và các con chẻ, vót nan buổi tối.",
+          "images": [
+            "milestone/12-qcs-2.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan ngoài sân mấy nắng liền.",
+          "images": [
+            "milestone/08-qcs-12.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Dán giấy bản bằng hồ tự nấu.",
+          "images": [
+            "milestone/05-qcs-9.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Giao 500 chiếc cho các sạp chợ quê.",
+          "images": [
+            "workshops/quat-nguyen-kien/milestones/cho-tet-thanh-pham.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}
