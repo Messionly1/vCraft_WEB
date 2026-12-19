@@ -11,7 +11,7 @@
   },
   "acceptsVisitors": false,
   "story": "Xưởng gia đình nhỏ của chị Dương Thị Nhung chỉ làm quạt múa và quạt vải cao cấp theo đơn đặt hàng: đội văn nghệ, trường múa, nhà hát cần bao nhiêu chiếc, màu gì, viền gì thì chị làm đúng như vậy. Vì làm theo đơn nên mỗi lô không nhiều, nhưng từng chiếc được may viền, căng vải và thử xòe kỹ để lên sân khấu không bị rách hay kẹt nan.",
-  "familyHistory": null,
+  "familyHistory": "Chị Nhung theo mẹ làm quạt từ nhỏ, lớn lên tham gia đội văn nghệ của xã nên hiểu người múa cần chiếc quạt thế nào. Lấy chồng trong làng, hai vợ chồng mở xưởng riêng chỉ làm quạt múa; con gái đang học may để phụ mẹ khâu viền, đính tua. (Dữ liệu demo)",
   "hours": [
     {
       "weekday": 1,
@@ -47,7 +47,8 @@
   "artisans": [
     {
       "name": "Dương Thị Nhung",
-      "bio": "Làm quạt múa, quạt vải theo đơn của đội văn nghệ và trường múa."
+      "bio": "Làm quạt múa, quạt vải theo đơn của đội văn nghệ và trường múa.",
+      "portrait": "workshops/quat-mua-duong-thi-nhung/portraits/duong-thi-nhung.jpg"
     }
   ],
   "certificates": [],
@@ -64,9 +65,10 @@
       "material": "Vải lụa, nan tre sơn đỏ",
       "dimensions": "Dài 33 cm, xòe 60 cm",
       "referencePrice": 85000,
-      "description": "Mẫu quạt múa quen thuộc của các đội văn nghệ: vải đỏ, viền kim tuyến vàng, nan sơn đỏ, xòe một tay nhẹ.",
+      "description": "Mẫu quạt múa quen thuộc của các đội văn nghệ: vải đỏ, viền kim tuyến vàng, nan sơn đỏ, xòe một tay nhẹ. Có thêm mẫu nan sơn đen, vẽ cành mai trắng, kèm tua đỏ cho tiết mục múa chậm.",
       "images": [
-        "workshops/quat-mua-duong-thi-nhung/products/mua-do-vien-vang-1.jpg"
+        "workshops/quat-mua-duong-thi-nhung/products/mua-do-vien-vang-1.jpg",
+        "workshops/quat-mua-duong-thi-nhung/products/mua-do-vien-vang-2.jpg"
       ],
       "featured": true
     },

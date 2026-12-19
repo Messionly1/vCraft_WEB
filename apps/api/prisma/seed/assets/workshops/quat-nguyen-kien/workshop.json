@@ -52,7 +52,8 @@
   "artisans": [
     {
       "name": "Nguyễn Kiên",
-      "bio": "Làm quạt giấy, quạt nan theo lối truyền thống; hay kể chuyện nghề cho khách."
+      "bio": "Làm quạt giấy, quạt nan theo lối truyền thống; hay kể chuyện nghề cho khách.",
+      "portrait": "workshops/quat-nguyen-kien/portraits/nguyen-kien.jpg"
     }
   ],
   "certificates": [],

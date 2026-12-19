@@ -11,7 +11,7 @@
   },
   "acceptsVisitors": false,
   "story": "Như nhiều nhà trong làng, nhà bác Việt không làm trọn chiếc quạt mà chỉ chuyên một khâu: vót tre. Từ sáng đến chiều bác ngồi vót, mài cạnh và bo đầu khung, mỗi ngày được khoảng 1.000 khung quạt. Khung xong được bó lại giao cho các xưởng lớn bồi giấy, in vẽ; hộ cũng bán khung chưa bồi cho các lớp trải nghiệm và người thích tự làm quạt.",
-  "familyHistory": null,
+  "familyHistory": "Bác Việt vót tre từ thời trai trẻ, nghề nhà truyền từ đời cha. Các con đi làm xa, hai bác vẫn ngồi vót mỗi ngày, giao khung cho mấy xưởng quen trong làng. (Theo bài Saigoneer; chi tiết gia đình là dữ liệu demo)",
   "hours": [
     {
       "weekday": 1,
@@ -47,7 +47,8 @@
   "artisans": [
     {
       "name": "Bác Việt",
-      "bio": "67 tuổi, chuyên vót tre, mài cạnh và bo đầu khung quạt, mỗi ngày khoảng 1.000 khung."
+      "bio": "67 tuổi, chuyên vót tre, mài cạnh và bo đầu khung quạt, mỗi ngày khoảng 1.000 khung.",
+      "portrait": "workshops/ho-vot-nan-bac-viet/portraits/bac-viet.jpg"
     }
   ],
   "certificates": [],
@@ -98,5 +99,50 @@
       ]
     }
   ],
-  "batches": []
+  "batches": [
+    {
+      "key": "khung-giao-xuong",
+      "product": "khung-chua-boi",
+      "status": "COMPLETED",
+      "quantity": 5000,
+      "note": "Lô 5.000 khung quạt chưa bồi giao cho xưởng anh chị Huyền Khải trong tháng cao điểm trước Tết.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre bánh tẻ thẳng gióng, cưa thành khúc dài 21–23 cm.",
+          "images": [
+            "workshops/quat-nguyen-kien/gallery/02-ong-lam-quat.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Bác Việt chẻ và vót nan, mỗi ngày khoảng 1.000 khung.",
+          "images": [
+            "workshops/ho-vot-nan-bac-viet/gallery/02-che-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan cho khô hẳn để khung không cong vênh.",
+          "images": [
+            "workshops/ho-vot-nan-bac-viet/gallery/03-phoi-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Khoan lỗ, xâu chốt, ghép khung",
+          "description": "Mài cạnh, bo đầu, khoan lỗ và tán đinh thành khung.",
+          "images": [
+            "workshops/ho-vot-nan-bac-viet/gallery/04-mai-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Khung bó thành từng bó, chờ xưởng đến lấy.",
+          "images": [
+            "workshops/ho-vot-nan-bac-viet/gallery/01-bo-nan.jpg"
+          ]
+        }
+      ]
+    }
+  ]
 }

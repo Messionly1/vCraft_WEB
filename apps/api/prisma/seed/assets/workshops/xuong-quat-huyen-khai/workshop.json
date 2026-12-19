@@ -47,11 +47,13 @@
   "artisans": [
     {
       "name": "Anh Khải",
-      "bio": "Chủ xưởng, lo khâu nhận nan, ghép khung và đóng hàng cho các đơn số lượng lớn."
+      "bio": "Chủ xưởng, lo khâu nhận nan, ghép khung và đóng hàng cho các đơn số lượng lớn.",
+      "portrait": "workshops/xuong-quat-huyen-khai/portraits/anh-khai.jpg"
     },
     {
       "name": "Chị Huyền",
-      "bio": "Phụ trách vẽ mẫu phong cảnh và kiểm phẩm trước khi xuất hàng."
+      "bio": "Phụ trách vẽ mẫu phong cảnh và kiểm phẩm trước khi xuất hàng.",
+      "portrait": "workshops/xuong-quat-huyen-khai/portraits/chi-huyen.jpg"
     }
   ],
   "certificates": [],
@@ -83,9 +85,10 @@
       "material": "Giấy dó, nan tre",
       "dimensions": "Dài 23 cm, xòe 40 cm",
       "referencePrice": 30000,
-      "description": "Mái ngói phố cổ, gánh hàng rong, cây bàng mùa thu. Đơn thường xuyên của các cửa hàng lưu niệm phố Hàng Gai, Hàng Bông.",
+      "description": "Mái ngói phố cổ, gánh hàng rong, cây bàng mùa thu. Đơn thường xuyên của các cửa hàng lưu niệm phố Hàng Gai, Hàng Bông. Có mẫu vẽ Hồ Gươm, Tháp Rùa mùa hoa ban cho khách nước ngoài.",
       "images": [
-        "workshops/xuong-quat-huyen-khai/products/pho-co-ha-noi-1.jpg"
+        "workshops/xuong-quat-huyen-khai/products/pho-co-ha-noi-1.jpg",
+        "workshops/xuong-quat-huyen-khai/products/pho-co-ha-noi-2.jpg"
       ]
     },
     {

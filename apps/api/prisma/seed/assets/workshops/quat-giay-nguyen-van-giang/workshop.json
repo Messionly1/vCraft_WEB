@@ -11,7 +11,7 @@
   },
   "acceptsVisitors": true,
   "story": "Anh Nguyễn Văn Giang thuộc lớp thanh niên trẻ ở lại làng giữ nghề. Xưởng nhỏ trong nhà làm quạt giấy mẫu mới: họa tiết tối giản, màu pastel, in chữ theo yêu cầu, chụp ảnh đẹp để bán qua mạng xã hội và sàn thương mại điện tử. Anh nhận đơn sỉ nhỏ cho quán cà phê, tiệm quà và các nhóm sinh viên làm kỷ yếu.",
-  "familyHistory": null,
+  "familyHistory": "Ông bà, bố mẹ anh Giang đều làm quạt giấy cho chợ. Học xong cao đẳng mỹ thuật, anh về làng nối nghề, thêm vẽ chân dung theo ảnh và bán qua mạng; bố mẹ vẫn lo khâu nan, bồi giấy. (Dữ liệu demo)",
   "hours": [
     {
       "weekday": 2,
@@ -47,7 +47,8 @@
   "artisans": [
     {
       "name": "Nguyễn Văn Giang",
-      "bio": "Thế hệ trẻ của làng, làm quạt giấy mẫu mới và bán qua kênh trực tuyến."
+      "bio": "Thế hệ trẻ của làng, làm quạt giấy mẫu mới và bán qua kênh trực tuyến.",
+      "portrait": "workshops/quat-giay-nguyen-van-giang/portraits/nguyen-van-giang.jpg"
     }
   ],
   "certificates": [],
