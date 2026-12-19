@@ -21,9 +21,9 @@ import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/Milestone
 import { getBatchTrace } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
 import { ShareBar } from './trace/ShareBar';
-import { ShareCard } from './trace/ShareCard';
 import { Handscroll } from './trace/Handscroll';
 import { InkVignette } from './trace/InkVignette';
+import { ShareCard } from './trace/ShareCard';
 import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
 import { dateRangeLabel, tracePhotos, traceSummary } from './trace/summary';
 
