@@ -27,6 +27,7 @@ import {
 import { getShowroom, showroomKey } from './api';
 import { gridClass, linkClass, showroomColumns, ShowroomSkeleton } from './showroomUi';
 import { ActionBar } from './detail/ActionBar';
+import { ShowroomCatalog } from './catalog/ShowroomCatalog';
 import { PhotoGrid, ZoomableImage } from './detail/PhotoGrid';
 import { SectionNav } from './detail/SectionNav';
 import { ShowroomHero } from './detail/ShowroomHero';
@@ -366,6 +367,7 @@ function WorkshopContent({ showroom }: { showroom: Schemas['ShowroomPublic'] }) 
                   Xem tất cả
                 </Link>
               )}
+              <ShowroomCatalog showroom={showroom} />
             </Block>
           )}
           {recentBatches.length > 0 && (
