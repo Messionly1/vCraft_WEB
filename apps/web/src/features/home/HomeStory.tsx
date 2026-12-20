@@ -197,13 +197,15 @@ export function FanSteps() {
             ảnh; quét mã QR trên lô để xem lô đó đã đi qua những bước nào.
           </p>
         </div>
-        <div className="mt-12 lg:grid lg:grid-cols-[5fr_6fr] lg:gap-14">
+        <div className="mt-12 lg:grid lg:grid-cols-[7fr_5fr] lg:gap-12">
           {/* The fan builds itself while the steps scroll past (decorative; the list carries the content) */}
           <div className="hidden lg:block">
-            <div className="sticky top-[max(6rem,calc(50vh-16rem))] flex flex-col items-center">
-              <BuildingFan progress={progress} />
+            <div className="sticky top-[max(5rem,calc(50vh-18rem))] flex flex-col items-center">
+              <div className="w-full max-w-[calc((100vh-13rem)*1.38)]">
+                <BuildingFan progress={progress} />
+              </div>
               <p
-                className="mt-4 min-h-[1.75rem] font-display text-lg text-brand-200"
+                className="mt-2 min-h-[2.25rem] font-display text-2xl text-brand-200"
                 aria-hidden="true"
               >
                 {step === 0
@@ -238,7 +240,7 @@ export function FanSteps() {
                 <img
                   src={small}
                   srcSet={`${small} 480w, ${large} ${largeWidth}w`}
-                  sizes="(min-width: 1024px) 600px, 100vw"
+                  sizes="(min-width: 1024px) 480px, 100vw"
                   width={largeWidth}
                   height={Math.round((largeWidth * 3) / 4)}
                   loading="lazy"
