@@ -30,7 +30,7 @@ export function Ledger({ title, lines, className }: { title: string; lines: Ledg
               </Link>
             </dt>
             <dd className="flex items-center gap-3">
-              <span className="font-display text-4xl font-semibold italic leading-none text-ink">
+              <span className="font-display text-4xl font-semibold italic leading-none text-brand-dark sm:text-5xl">
                 {line.value}
               </span>
               {line.seal}

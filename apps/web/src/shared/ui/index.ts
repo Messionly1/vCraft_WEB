@@ -24,6 +24,8 @@ export type { StatusKind, StatusTone } from './status';
 export { Pagination } from './Pagination';
 export { pageRange, parsePageParam, totalPages } from './pageRange';
 export { PageHeader } from './PageHeader';
+export { AREA_LABEL, WorkspaceAreaContext, useWorkspaceArea } from './workspaceArea';
+export type { WorkspaceArea } from './workspaceArea';
 export type { Crumb } from './PageHeader';
 export { cn } from './cn';
 export { ImageFrame } from './ImageFrame';

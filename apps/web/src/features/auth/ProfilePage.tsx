@@ -6,6 +6,7 @@ import { ApiError, type CurrentUser } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { homeFor } from '../../shared/auth/workspace';
+import { accountInitial } from '../../shared/layout/accountNavigation';
 import { Button, Card, CardBody, ErrorBanner, FormField, Input, PageHeader, useToast } from '../../shared/ui';
 import * as authApi from './api';
 import {
@@ -58,16 +59,6 @@ function ProfileForm({ user }: { user: CurrentUser }) {
         <h2 id="profile-title" className="mb-4 font-display text-xl font-semibold text-brand-dark">
           Thông tin tài khoản
         </h2>
-        <dl className="mb-4 grid gap-1 text-sm">
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-ink-muted">Email:</dt>
-            <dd className="[overflow-wrap:anywhere]">{user.email}</dd>
-          </div>
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-ink-muted">Vai trò:</dt>
-            <dd>{ROLE_LABEL[user.role]}</dd>
-          </div>
-        </dl>
         <form onSubmit={submit} noValidate className="grid gap-4">
           {failure !== null && <ErrorBanner error={failure} />}
           {saved && (
@@ -209,12 +200,56 @@ function PasswordForm({ user }: { user: CurrentUser }) {
   );
 }
 
+/**
+ * Danh thiếp ở đầu SCR-16: triện chữ cái đầu trên nền màu khu (chàm / gỗ / son, §2.6), tên viết
+ * bằng chữ đề mục, vai trò, email và số điện thoại đã lưu. Chỉ hiển thị; sửa ở form bên dưới.
+ */
+function NameCard({ user }: { user: CurrentUser }) {
+  return (
+    <div className="vc-paper flex min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-raised">
+      <div className="relative grid w-24 shrink-0 place-items-center bg-brand sm:w-36" aria-hidden="true">
+        {/* Nan quạt chìm trên nền màu khu */}
+        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full opacity-20">
+          {Array.from({ length: 9 }, (_, i) => (
+            <line
+              key={i}
+              x1="50"
+              y1="96"
+              x2={50 + 46 * Math.cos(Math.PI * (1 - i / 8))}
+              y2={96 - 46 * Math.sin(Math.PI * (1 - i / 8))}
+              stroke="currentColor"
+              strokeWidth="1.4"
+              className="text-paper-light"
+            />
+          ))}
+        </svg>
+        <span className="relative grid size-14 -rotate-6 place-items-center rounded-[6px] border-[3px] border-paper-light bg-accent font-display text-3xl font-bold text-paper-light shadow-card sm:size-20 sm:text-4xl">
+          {accountInitial(user.displayName)}
+        </span>
+      </div>
+      <div className="grid min-w-0 flex-1 content-center gap-1 p-4 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark">
+          {ROLE_LABEL[user.role]}
+        </p>
+        <p className="break-words font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+          {user.displayName}
+        </p>
+        <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">
+          {user.email}
+          {user.phone ? ` · ${user.phone}` : ''}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function ProfilePage() {
   const { user } = useAuth();
   if (!user) return null;
   return (
-    <section className="mx-auto grid max-w-2xl gap-6 px-4 py-6">
+    <section className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader title="Hồ sơ cá nhân" />
+      <NameCard user={user} />
       {user.mustChangePassword && (
         <p role="alert" className="rounded-card border border-accent bg-paper-light p-4 text-ink">
           Bạn cần đổi mật khẩu trước khi tiếp tục. Mật khẩu ban đầu do Ban quản lý cấp chỉ dùng cho

@@ -1,6 +1,7 @@
 // Thẻ dùng chung (FR-MEDIA-09). Thẻ trong lưới đặt ảnh ở CardMedia (≥ 60% diện tích thẻ), chữ ở CardBody.
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from './cn';
+import type { StatusTone } from './status';
 
 export interface CardProps extends HTMLAttributes<HTMLElement> {
   /** Thẻ bấm được (cả thẻ là một liên kết): nổi lên khi rê chuột */
@@ -8,11 +9,14 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
   /** Thẻ dạng khối nội dung (form, chi tiết): có sẵn khoảng đệm */
   padded?: boolean;
   as?: 'div' | 'article' | 'section' | 'li';
+  /** Màu trạng thái: vạch trái và góc giấy nhuộm nhẹ (05-ui-spec §2.6). `urgent`: việc đang chờ chính người xem. */
+  accent?: StatusTone | 'urgent';
 }
 
 export function Card({
   interactive,
   padded,
+  accent,
   as: Tag = 'div',
   className,
   children,
@@ -25,6 +29,7 @@ export function Card({
         interactive &&
           'vc-reveal motion-safe:transition motion-safe:duration-base motion-safe:hover:-translate-y-0.5 hover:shadow-raised focus-within:shadow-raised',
         padded && 'p-4 sm:p-6',
+        accent && `vc-card-accent is-${accent}`,
         className,
       )}
       {...rest}

@@ -189,6 +189,22 @@ Mỗi khu công khai mở đầu bằng một dải `ThemedHero` (`shared/ui/the
   - Muốn demo thì thêm `?gio=sang|ngay|chieu|dem` và `?dip=tet|trungthu|khong` vào đường dẫn. Lựa chọn được nhớ trong phiên.
 - **Thành phần đi kèm.** `OrnamentDivider` (mây, sóng, hồi văn) và `SealHeading` dùng cho tiêu đề mục. Xem mẫu đủ 5 chủ đề ở `/__chu-de` (chỉ có ở bản dev).
 
+### 2.6. Màu khu làm việc
+
+`AppLayout` đặt `data-area` lên `<main>` theo `workspaceTheme()` và cung cấp `WorkspaceAreaContext` (`shared/ui/workspaceArea.ts`). Bộ biến màu ở `workspaceArea.css`.
+
+| Khu | Màu chính | Dùng cho |
+|---|---|---|
+| `xuong` | Gỗ (brand `#8B5A2B`), triện son | `/xuong/*`; hồ sơ và thông báo của Artisan |
+| `muasi` | Chàm `#24477A` | `/mua-si/*`; hồ sơ và thông báo của Buyer |
+| `dinh` | Lục đồng `#2F5D50`, điểm vàng thếp (không dùng tông đỏ để nút chính không lẫn với nút nguy hiểm) | `/quan-tri/*`; hồ sơ và thông báo của Admin |
+
+- **Đổi màu brand.** Trong `muasi` và `dinh`, các lớp `bg-brand`, `text-brand(-dark)`, `border-brand`, `bg-brand-50/100`, các biến thể có độ trong (`hover:bg-brand-50/60`, `bg-brand-dark/95`, `ring-brand-700/30`) và trạng thái hover / active tương ứng lấy màu khu. Trang không cần sửa gì. Màu nguy hiểm (`accent`, `danger`) giữ nguyên để không lẫn với nút chính.
+- **Đầu trang.** `PageHeader` trong khu tự thêm nhãn khu nếu trang chưa đặt nhãn, có triện vuông màu khu, và nét bút lông màu khu dưới `<h1>`.
+- **Thẻ theo trạng thái.** `Card accent={statusInfo(kind, status).tone}`: vạch 4 px bên trái và góc giấy nhuộm 9 %. `urgent` (son) dành cho việc đang chờ chính người xem, ví dụ yêu cầu đã quá hạn nhận mà chưa chốt.
+- **Nền khu.** Ngay dưới dải tranh có một quầng màu khu rất nhạt, tan dần vào giấy sau khoảng 32 rem.
+- **Không chuyển động.** Tầng màu này chỉ là màu, không thêm hiệu ứng.
+
 ## 3. Thành phần dùng chung (`apps/web/src/shared/ui`)
 
 Nhập thành phần từ `shared/ui`, ví dụ `import { Button, Card, FormField, Input } from '../../shared/ui';`. Thành phần ảnh dùng chung tự tải ảnh kín hoặc tải tệp lên khi người dùng chọn tệp.
