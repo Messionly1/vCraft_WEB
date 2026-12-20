@@ -11,6 +11,10 @@ export const prodRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./PublicProductDetailPage')).default }),
   },
   {
+    path: '/treo-thu',
+    lazy: async () => ({ Component: (await import('./tryon/TryOnPage')).default }),
+  },
+  {
     path: '/xuong/san-pham',
     lazy: async () => ({ Component: (await import('./ProductListPage')).default }),
   },
