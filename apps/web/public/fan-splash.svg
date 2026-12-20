@@ -1,0 +1,399 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 354" width="680" height="354">
+  <style>
+    .vc-startup-splash-fold {
+      transform-box: view-box;
+      transform-origin: 340px 320px;
+      transform: rotate(var(--vc-startup-angle));
+      animation: vc-startup-splash-open 760ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+    }
+    @keyframes vc-startup-splash-open {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(var(--vc-startup-angle));
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .vc-startup-splash-fold {
+        animation: none;
+      }
+    }
+  </style>
+  <defs>
+    <linearGradient id="vc-startup-splash-paper" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f6e7c5" />
+      <stop offset=".52" stop-color="#fcf7e9" />
+      <stop offset="1" stop-color="#d8bb82" />
+    </linearGradient>
+    <linearGradient id="vc-startup-splash-wood">
+      <stop stop-color="#6e4622" />
+      <stop offset=".27" stop-color="#bf9458" />
+      <stop offset=".55" stop-color="#e1bd83" />
+      <stop offset="1" stop-color="#8b5a2b" />
+    </linearGradient>
+    <linearGradient id="vc-startup-splash-mist" x1="0" y1=".15" x2="0" y2="1">
+      <stop stop-color="#68776a" />
+      <stop offset="1" stop-color="#e6e3cc" />
+    </linearGradient>
+    <linearGradient id="vc-startup-splash-ink-wash" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#394c43" />
+      <stop offset="1" stop-color="#9ca28c" stop-opacity=".35" />
+    </linearGradient>
+    <g id="vc-startup-splash-rib">
+      <path
+        d="M336 330 Q333 328 335.5 312 L334 184 Q340 179 346 184 L344.5 312 Q347 328 344 330 Z"
+        fill="url(#vc-startup-splash-wood)"
+        stroke="#8b5a2b"
+        stroke-width=".7"
+      />
+      <path
+        d="M338 309 L338 193 M342 309 L342 193"
+        stroke="#f6deb0"
+        stroke-width=".75"
+        opacity=".64"
+      />
+    </g>
+    <g id="vc-startup-splash-guard">
+      <path
+        d="M334 331 Q329 327 332 312 L331 30 Q330 22 340 20 Q350 22 349 30 L348 312 Q351 327 346 331 Z"
+        fill="#6e3f27"
+        stroke="#3a2412"
+        stroke-width="1.4"
+      />
+      <path
+        d="M337 310 L335 32 Q335 27 340 26"
+        fill="none"
+        stroke="#d3ac72"
+        stroke-width="1.3"
+        opacity=".9"
+      />
+      <path d="M341 308 L345 34" stroke="#8b5a2b" stroke-width="1" />
+    </g>
+    <path id="vc-startup-splash-leaf" d="M0 0 Q11 -8 29 -2 Q15 3 0 0Z" />
+    <g id="vc-startup-splash-blossom">
+      <path
+        d="M0 -2 C-13 -4 -11 -13 -4 -11 Q1 -20 6 -11 Q16 -12 13 -4 Q22 1 12 5 Q12 15 4 11 Q-4 19 -9 10 Q-21 8 -12 1 Q-10 -6 0 -2Z"
+        fill="#af6652"
+        opacity=".92"
+      />
+      <path
+        d="M0 -1 Q-6 -9 -3 -10 M0 -1 Q5 -9 7 -7 M0 -1 Q10 1 10 4 M0 -1 Q5 8 2 10 M0 -1 Q-6 6 -9 3"
+        stroke="#f4d7b9"
+        stroke-width=".9"
+        fill="none"
+      />
+      <circle r="2.3" fill="#dbaf67" />
+    </g>
+    <g id="vc-startup-splash-painting">
+      <path
+        d="M49.06 255.50 A298 298 0 0 1 630.94 255.50 L447.39 296.19 A110 110 0 0 0 232.61 296.19 Z"
+        fill="url(#vc-startup-splash-paper)"
+      />
+      <!-- Mist, layered mountains and quiet water, in the common open-fan coordinates. -->
+      <circle cx="391" cy="81" r="28" fill="#ba7755" opacity=".35" />
+      <path
+        d="M42 206 Q79 172 112 154 L142 124 161 137 189 102 216 131 238 107 253 126 298 75 317 90 337 61 364 93 381 105 405 88 443 130 472 112 512 150 550 128 609 192 L654 242 H42Z"
+        fill="url(#vc-startup-splash-mist)"
+        opacity=".54"
+      />
+      <path
+        d="M36 241 L68 193 105 172 132 177 159 146 179 163 201 151 227 183 250 167 278 191 299 158 325 139 342 155 370 128 391 162 412 152 443 189 489 170 514 184 548 155 569 188 607 191 641 221 V283 H35Z"
+        fill="url(#vc-startup-splash-ink-wash)"
+        opacity=".82"
+      />
+      <path
+        d="M62 229 Q97 198 129 204 Q153 177 174 193 Q207 212 233 206 Q259 188 289 208 L320 237 Q341 250 377 240 Q403 224 427 232 Q462 186 495 203 Q529 185 553 207 L622 232 650 283 H40Z"
+        fill="#4c6052"
+        opacity=".42"
+      />
+      <path
+        d="M90 249 Q190 214 277 226 Q333 246 410 228 Q478 213 584 238 L627 262 Q486 245 390 263 Q314 281 244 250 Q173 237 90 260Z"
+        fill="#f9f1db"
+        opacity=".9"
+      />
+      <g stroke="#716c50" stroke-width="1.15" fill="none" stroke-linecap="round" opacity=".45">
+        <path
+          d="M173 232q31-6 64 1m-42 8q32-4 77 3M304 251q30 5 60 0m43-15q28-4 54 0m18 11q22-3 47 1"
+        />
+        <path
+          d="M277 107l21-32 19 15m-5 25 25-54 16 20m-15 49 26-37m42 15 37 22m-114 29 22-19m-5 36 24-48"
+        />
+      </g>
+      <g fill="#364b3f" opacity=".86">
+        <path
+          d="M289 127l-5 11h4l-6 11h13l-6-11h4Zm27-15-5 12h4l-6 12h14l-6-12h4Zm120 64-6 12h4l-6 12h15l-7-12h4Z"
+        />
+      </g>
+      <!-- Bamboo on the left, painted with varying stem and leaf weights. -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M66 282 Q116 187 162 72" stroke="#48533b" stroke-width="5.2" />
+        <path
+          d="M95 296 Q131 222 187 132 M57 288 Q69 203 104 157"
+          stroke="#687050"
+          stroke-width="3.2"
+        />
+        <path
+          d="M98 217l17-3 M125 161l16-2 M147 105l15-1 M122 241l15 1 M157 177l14 1"
+          stroke="#394b36"
+          stroke-width="2"
+        />
+        <path
+          d="M116 207q-25-23-50-21m61-19q15-34 49-42m-36-6q-20-26-42-29m55-1 30-21M152 205q23-29 46-26"
+          stroke="#48533b"
+          stroke-width="1.7"
+        />
+      </g>
+      <g fill="#3c5740" opacity=".85">
+        <use href="#vc-startup-splash-leaf" transform="translate(75 191) rotate(204) scale(1.2)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(96 192) rotate(240) scale(1.2)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(98 194) rotate(164)" />
+        <use
+          href="#vc-startup-splash-leaf"
+          transform="translate(145 142) rotate(-45) scale(1.35)"
+        />
+        <use
+          href="#vc-startup-splash-leaf"
+          transform="translate(153 136) rotate(-15) scale(1.15)"
+        />
+        <use href="#vc-startup-splash-leaf" transform="translate(135 112) rotate(211) scale(1.2)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(123 98) rotate(251)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(165 83) rotate(-65) scale(1.2)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(171 80) rotate(-18)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(180 187) rotate(-28) scale(1.3)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(167 190) rotate(-65)" />
+        <use href="#vc-startup-splash-leaf" transform="translate(166 191) rotate(25)" />
+      </g>
+      <!-- Plum blossoms and their asymmetrical branches on the right. -->
+      <g stroke="#694838" stroke-linecap="round" fill="none">
+        <path d="M631 278 Q574 225 552 166 Q540 130 501 77" stroke-width="5" />
+        <path
+          d="M568 199 Q590 157 594 128 M552 165 Q519 156 487 127 M536 128 Q563 101 566 77 M579 218 Q604 211 623 184"
+          stroke-width="2.6"
+        />
+        <path
+          d="M509 91l-27-12m43 40-22-8m65-12 22-13m-82 55-26 5m110 12 20-7m-16 47 18-11"
+          stroke-width="1.3"
+        />
+      </g>
+      <g>
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(493 81) rotate(-16) scale(.87)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(517 111) rotate(14) scale(.77)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(485 128) rotate(-20) scale(.92)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(567 86) rotate(21) scale(.82)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(555 118) rotate(18) scale(.62)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(590 140) rotate(-10) scale(.8)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(609 190) rotate(32) scale(.72)"
+        />
+        <use
+          href="#vc-startup-splash-blossom"
+          transform="translate(535 154) rotate(-40) scale(.55)"
+        />
+        <g fill="#b46b57">
+          <circle cx="481" cy="79" r="3.8" />
+          <circle cx="590" cy="86" r="4" />
+          <circle cx="476" cy="146" r="3.2" />
+          <circle cx="615" cy="151" r="3.8" />
+        </g>
+      </g>
+      <g fill="none" stroke="#74634e" stroke-width="1.6" stroke-linecap="round" opacity=".8">
+        <path d="M245 75q5-4 10 1q6-5 12-2m-3 12q4-3 8 0q5-4 9-1m101 21q5-4 10 0q5-4 10-2" />
+      </g>
+      <!-- Lacquered brown-red rim, with fine gold lines. -->
+      <path
+        d="M55.90 257.02 A291 291 0 0 1 624.10 257.02"
+        fill="none"
+        stroke="#814537"
+        stroke-width="11"
+      />
+      <path
+        d="M60.78 258.10 A286 286 0 0 1 619.22 258.10"
+        fill="none"
+        stroke="#c49956"
+        stroke-width="1.6"
+      />
+      <path
+        d="M52.97 256.37 A294 294 0 0 1 627.03 256.37"
+        fill="none"
+        stroke="#d8b776"
+        stroke-width="1.3"
+      />
+      <path
+        d="M228.70 295.33 A114 114 0 0 1 451.30 295.33"
+        fill="none"
+        stroke="#9b6c3c"
+        stroke-width="2.4"
+      />
+    </g>
+    <clipPath id="vc-startup-splash-fold-clip">
+      <path
+        d="M316.26 24.95 A296 296 0 0 1 363.74 24.95 L348.98 208.36 A112 112 0 0 0 331.02 208.36 Z"
+      />
+    </clipPath>
+    <g id="vc-startup-splash-crease">
+      <path
+        d="M316.78 24.91 A296 296 0 0 1 340.00 24.00 L340.00 208.00 A112 112 0 0 0 331.21 208.35 Z"
+        fill="#fff9df"
+        opacity=".15"
+      />
+      <path
+        d="M340.00 24.00 A296 296 0 0 1 363.22 24.91 L348.79 208.35 A112 112 0 0 0 340.00 208.00 Z"
+        fill="#47301b"
+        opacity=".09"
+      />
+      <path
+        d="M348.79 208.35 L363.22 24.91"
+        stroke="#74522b"
+        stroke-opacity=".36"
+        stroke-width=".85"
+      />
+    </g>
+  </defs>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -72deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(72 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -63deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(63 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -54deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(54 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -45deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(45 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -36deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(36 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -27deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(27 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -18deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(18 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -9deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(9 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 0deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(0 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 9deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-9 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 18deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-18 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 27deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-27 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 36deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-36 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 45deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-45 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 54deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-54 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 63deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-63 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 72deg">
+    <use href="#vc-startup-splash-rib" />
+    <g clip-path="url(#vc-startup-splash-fold-clip)">
+      <use href="#vc-startup-splash-painting" transform="rotate(-72 340 320)" />
+    </g>
+    <use href="#vc-startup-splash-crease" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -76.5deg">
+    <use href="#vc-startup-splash-guard" />
+  </g>
+  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 76.5deg">
+    <use href="#vc-startup-splash-guard" />
+  </g>
+  <circle cx="340" cy="320" r="10.5" fill="#6e4622" stroke="#c79b58" stroke-width="2" />
+  <circle cx="340" cy="320" r="4.1" fill="#e1bd83" stroke="#8b5a2b" stroke-width=".7" />
+</svg>

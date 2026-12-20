@@ -57,6 +57,180 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Critical, decorative startup shell. The template stays inert on QR/auth routes. -->
+    <template id="vc-startup-splash-template">
+      <div class="vc-startup-splash" aria-hidden="true" inert>
+        <style>
+          .vc-startup-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            pointer-events: none;
+            overflow: hidden;
+            color: #6e4622;
+            background:
+              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025 .45' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .23 -.1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E"),
+              radial-gradient(ellipse at 50% 43%, #fcf9f2 0%, #f7f1e3 58%, #ede3cc 100%);
+            opacity: 1;
+            transition:
+              opacity 140ms ease-out,
+              visibility 140ms;
+          }
+          .vc-startup-splash::before,
+          .vc-startup-splash::after {
+            position: absolute;
+            content: '';
+            inset: clamp(12px, 2.5vmin, 28px);
+            border: 1px solid #b78a52;
+          }
+          .vc-startup-splash::after {
+            inset: clamp(18px, 3.3vmin, 36px);
+            border-color: #dccba8;
+            background:
+              linear-gradient(#8b5a2b, #8b5a2b) left top / 24px 1px,
+              linear-gradient(#8b5a2b, #8b5a2b) left top / 1px 24px,
+              linear-gradient(#8b5a2b, #8b5a2b) right top / 24px 1px,
+              linear-gradient(#8b5a2b, #8b5a2b) right top / 1px 24px,
+              linear-gradient(#8b5a2b, #8b5a2b) left bottom / 24px 1px,
+              linear-gradient(#8b5a2b, #8b5a2b) left bottom / 1px 24px,
+              linear-gradient(#8b5a2b, #8b5a2b) right bottom / 24px 1px,
+              linear-gradient(#8b5a2b, #8b5a2b) right bottom / 1px 24px;
+            background-repeat: no-repeat;
+          }
+          .vc-startup-splash-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: min(760px, calc(100vw - 72px), max(140px, calc(185vh - 250px)));
+            text-align: center;
+          }
+          .vc-startup-splash-fan {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin-bottom: clamp(8px, 2vmin, 20px);
+          }
+          .vc-startup-splash-logo {
+            display: block;
+            width: clamp(124px, 22vw, 184px);
+            height: auto;
+            font-family: Lora, Georgia, 'Times New Roman', serif;
+            font-weight: 700;
+          }
+          .vc-startup-splash-title {
+            margin: 12px 0 0;
+            font-family: Lora, Georgia, 'Times New Roman', serif;
+            font-size: clamp(11px, 2.6vw, 18px);
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            line-height: 1.5;
+            color: #6e4622;
+          }
+          .vc-startup-splash.vc-startup-splash-leaving {
+            opacity: 0;
+            visibility: hidden;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .vc-startup-splash {
+              transition: none;
+            }
+          }
+          @media print {
+            .vc-startup-splash {
+              display: none;
+            }
+          }
+        </style>
+        <div class="vc-startup-splash-content">
+          <img
+            class="vc-startup-splash-fan"
+            src="/fan-splash.svg"
+            width="680"
+            height="354"
+            alt=""
+            decoding="async"
+            fetchpriority="low"
+          />
+          <!-- Same mark and wordmark geometry as shared/ui/Logo; no React/font download needed. -->
+          <svg
+            class="vc-startup-splash-logo"
+            viewBox="0 0 160 48"
+            width="160"
+            height="48"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M24 42 4 16Q24-4 44 16L24 42ZM24 42 13 9M24 42V6M24 42 35 9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <text x="53" y="35" fill="currentColor" font-size="32">vCraft</text>
+          </svg>
+          <p class="vc-startup-splash-title">LÀNG QUẠT CHÀNG SƠN</p>
+        </div>
+      </div>
+    </template>
+    <script id="vc-startup-splash">
+      (() => {
+        const template = document.getElementById('vc-startup-splash-template');
+        const root = document.getElementById('root');
+        if (!template || !root) return;
+
+        // Skip direct QR and authentication entry points (including encoded or mixed-case URLs).
+        let page;
+        try {
+          page = decodeURIComponent(location.pathname.split('/')[1] || '').toLowerCase();
+        } catch {
+          template.remove();
+          return;
+        }
+        const reduced =
+          typeof matchMedia === 'function' &&
+          matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || ['lo', 'dang-nhap', 'dang-ky'].includes(page) || root.firstElementChild) {
+          template.remove();
+          return;
+        }
+
+        const splash = template.content.firstElementChild;
+        if (!splash) return;
+        let observer;
+        let deadline;
+        let leaving = false;
+        const dismiss = () => {
+          if (leaving) return;
+          leaving = true;
+          observer?.disconnect();
+          clearTimeout(deadline);
+          splash.classList.add('vc-startup-splash-leaving');
+          // The timer also removes the element if a CSS transition cannot run.
+          setTimeout(() => splash.remove(), 150);
+        };
+
+        try {
+          observer = new MutationObserver(() => {
+            if (root.firstElementChild) dismiss();
+          });
+          observer.observe(root, { childList: true });
+          // Fail open even if the app bundle or a lazy route fails to initialize.
+          deadline = setTimeout(dismiss, 5000);
+          document.body.append(splash);
+          if (root.firstElementChild) dismiss();
+        } catch {
+          observer?.disconnect();
+          clearTimeout(deadline);
+          splash.remove();
+        } finally {
+          template.remove();
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
