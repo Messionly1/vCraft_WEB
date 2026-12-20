@@ -24,6 +24,7 @@ import { ShareBar } from './trace/ShareBar';
 import { TraceCertificate } from './trace/TraceCertificate';
 import { Handscroll } from './trace/Handscroll';
 import { InkVignette } from './trace/InkVignette';
+import { ShareCard } from './trace/ShareCard';
 import { ThemeStrip } from '../../shared/ui/themes/ThemedHero';
 import { dateRangeLabel, tracePhotos, traceSummary } from './trace/summary';
 
@@ -222,7 +223,11 @@ export default function BatchTracePage() {
                 </p>
               )}
               <div className="mt-4">
-                <ShareBar code={batch.code} title={`${product.name} · ${showroom.name}`} />
+                <ShareBar
+                  code={batch.code}
+                  title={`${product.name} · ${showroom.name}`}
+                  extra={<ShareCard trace={resource.data} />}
+                />
               </div>
             </div>
           </CardBody>
