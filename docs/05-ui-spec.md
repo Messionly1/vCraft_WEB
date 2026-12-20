@@ -176,7 +176,11 @@ Mỗi khu công khai mở đầu bằng một dải `ThemedHero` (`shared/ui/the
   - `LacquerFrame` quanh ảnh bìa showroom;
   - `SilkScroll` quanh ảnh sản phẩm. Khung này không dùng transform, để lớp "Soi đèn" vẫn nằm trên lớp tối;
   - `WoodblockFrame` quanh tiêu đề bài tin và tranh của trang lỗi. `CarpMark` đánh dấu cuối bài.
-- **Trang xưởng.** Mọi trang `/xuong/*` có dải `xuong` (bàn gỗ, nan tre, dao chuốt, cuộn chỉ, con dấu), gắn một lần ở `AppLayout`.
+- **Khu làm việc.** `AppLayout` gắn một dải tĩnh theo `workspaceTheme(pathname, role)` (`shared/layout/workspaceTheme.ts`):
+  - `xuong` cho `/xuong/*`: bàn gỗ, nan tre, dao chuốt, cuộn chỉ, con dấu;
+  - `muasi` cho `/mua-si/*`: khăn chàm, bàn tính, bó quạt buộc dây son, phiếu đặt hàng có dấu, cân đòn;
+  - `dinh` cho `/quan-tri/*`: xà đình sơn son, dải hồi văn thếp vàng, hoành phi "Làng quạt Chàng Sơn", hai triện son;
+  - `/tai-khoan`, `/thong-bao` lấy dải theo vai trò (Artisan → `xuong`, Buyer → `muasi`, Admin → `dinh`).
 - **Chuyển khu.** Bấm một mục trên menu chính thì trang mới xòe ra như quạt từ chốt ở đáy màn hình (`fanSweep.ts`, `index.css`). Các điều hướng khác giữ hiệu ứng cũ. Khi bật giảm chuyển động thì tắt.
 - **Giờ và mùa** (`villageSeason.ts`, `SeasonLayer.tsx`):
   - Theo giờ Việt Nam: sáng sớm (5–8 giờ) có sương hồng, ban ngày giữ nguyên, chiều tà (17–19 giờ) ửng cam, đêm phủ chàm.

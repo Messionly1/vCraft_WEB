@@ -696,3 +696,240 @@ export function XuongBackdrop() {
     </svg>
   );
 }
+
+/**
+ * Quầy buôn (khu mua sỉ): a merchant's counter on an indigo-dyed cloth, with a wooden abacus,
+ * a bundle of folded fans tied for wholesale, an order slip under a red seal and a balance scale.
+ * Static art: nothing here animates, so the strip costs nothing per frame.
+ */
+export function MuaSiBackdrop() {
+  const weave = useMemo(() => {
+    const rand = seeded(57);
+    return Array.from({ length: 60 }, (_, i) => ({
+      x: i * 24 + rand() * 6,
+      o: 0.08 + rand() * 0.1,
+    }));
+  }, []);
+  return (
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMaxYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="vc-muasi-cloth" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1c2f4a" />
+          <stop offset="0.5" stopColor="#24395a" />
+          <stop offset="1" stopColor="#172742" />
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="560" fill="url(#vc-muasi-cloth)" />
+      {weave.map((w, i) => (
+        <path key={i} d={`M${w.x} 0 V560`} stroke="#9fb4d6" strokeWidth="1" opacity={w.o} />
+      ))}
+      {/* Viền khăn chàm: hai đường chỉ trắng ngà và hàng hoa văn trám */}
+      {[226, 334].map((y) => (
+        <g key={y}>
+          <path d={`M0 ${y} H1440`} stroke="#e9dcc0" strokeWidth="2" opacity="0.55" />
+          {Array.from({ length: 48 }, (_, i) => (
+            <path
+              key={i}
+              d={`M${i * 30 + 6} ${y + (y < 300 ? 8 : -8)} l6 -5 l6 5 l-6 5Z`}
+              fill="#e9dcc0"
+              opacity="0.35"
+            />
+          ))}
+        </g>
+      ))}
+      <g transform="translate(760 280) scale(0.55) translate(-760 -280)">
+        {/* Bàn tính gỗ */}
+        <g transform="translate(330 205) rotate(-4)">
+          <rect width="300" height="150" rx="10" fill="#6b3f1c" />
+          <rect x="12" y="12" width="276" height="126" rx="4" fill="#2a1a0c" />
+          <rect x="12" y="52" width="276" height="8" fill="#6b3f1c" />
+          {Array.from({ length: 9 }, (_, c) => {
+            const x = 32 + c * 30;
+            const up = c % 3 === 1;
+            return (
+              <g key={c}>
+                <path d={`M${x} 14 V136`} stroke="#c9a66b" strokeWidth="2" />
+                <ellipse cx={x} cy={up ? 44 : 28} rx="11" ry="7" fill="#b3261e" />
+                {[0, 1, 2, 3].map((b) => (
+                  <ellipse
+                    key={b}
+                    cx={x}
+                    cy={(c + b) % 4 === 0 ? 72 + b * 15 : 82 + b * 15}
+                    rx="11"
+                    ry="7"
+                    fill={b % 2 ? '#d9bb7d' : '#e7cf9a'}
+                  />
+                ))}
+              </g>
+            );
+          })}
+        </g>
+        {/* Bó quạt xếp buộc dây đỏ, giao sỉ */}
+        <g transform="translate(720 220)">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <g
+              key={i}
+              transform={`translate(${i * 34} ${i % 2 ? 6 : 0}) rotate(${-6 + i * 3} 20 120)`}
+            >
+              <path
+                d="M8 0 L32 0 L28 150 L12 150Z"
+                fill={['#f6ecd2', '#e7cf9a', '#c2281e', '#f6ecd2', '#d9bb7d'][i]}
+              />
+              <path d="M20 4 V146" stroke="#8a6a3a" strokeWidth="1.5" opacity="0.5" />
+              <circle cx="20" cy="140" r="4" fill="#3a220c" />
+            </g>
+          ))}
+          <rect x="-6" y="70" width="186" height="12" rx="3" fill="#b3261e" />
+          <path d="M170 76 C 210 60 220 110 250 96" stroke="#b3261e" strokeWidth="4" fill="none" />
+        </g>
+        {/* Phiếu đặt hàng có dấu son */}
+        <g transform="translate(1010 200) rotate(5)">
+          <rect width="170" height="190" fill="#f6ecd2" />
+          <path
+            d="M20 40 h120 M20 70 h130 M20 100 h90 M20 130 h120"
+            stroke="#8a6a3a"
+            strokeWidth="3"
+            opacity="0.55"
+          />
+          <rect
+            x="96"
+            y="132"
+            width="54"
+            height="44"
+            rx="4"
+            fill="none"
+            stroke="#b3261e"
+            strokeWidth="4"
+            opacity="0.85"
+          />
+          <path d="M106 146 h34 M106 160 h24" stroke="#b3261e" strokeWidth="4" opacity="0.85" />
+        </g>
+        {/* Cân đòn: cán, quả cân và đĩa */}
+        <g transform="translate(1230 210)">
+          <path d="M-20 40 L190 18" stroke="#c9a66b" strokeWidth="7" strokeLinecap="round" />
+          <path d="M40 34 V-10" stroke="#3a220c" strokeWidth="3" />
+          <path d="M0 38 L-30 110 M0 38 L30 110" stroke="#3a220c" strokeWidth="2" />
+          <ellipse cx="0" cy="112" rx="40" ry="9" fill="#c9a66b" />
+          <path d="M150 22 V60" stroke="#3a220c" strokeWidth="2" />
+          <rect x="138" y="60" width="24" height="30" rx="6" fill="#6b757b" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Đình làng (khu quản trị): a lacquered beam of the communal house with a gilded key-fret
+ * (hồi văn) band, a horizontal plaque in the middle and two vermilion seals. Static art, like
+ * MuaSiBackdrop.
+ */
+export function DinhBackdrop() {
+  // Một mắt hồi văn: xoắn vuông 36 × 36, nối mắt sau bằng đường đáy.
+  const frets = Array.from({ length: 40 }, (_, i) => {
+    const x = i * 40 - 20;
+    return `M${x} 298 V262 H${x + 32} V290 H${x + 8} V270 H${x + 24} V282 H${x + 16} M${x} 298 H${x + 40}`;
+  });
+  return (
+    <svg
+      viewBox={BOX}
+      preserveAspectRatio="xMidYMid slice"
+      className="vc-th-art"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="vc-dinh-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4a120e" />
+          <stop offset="0.5" stopColor="#6e1c14" />
+          <stop offset="1" stopColor="#3e0f0b" />
+        </linearGradient>
+        <linearGradient id="vc-dinh-gold" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#c99a3e" />
+          <stop offset="0.5" stopColor="#f3d27a" />
+          <stop offset="1" stopColor="#c99a3e" />
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="560" fill="url(#vc-dinh-beam)" />
+      {/* Hai đường chỉ vàng của xà đình */}
+      <path
+        d="M0 236 H1440 M0 324 H1440"
+        stroke="url(#vc-dinh-gold)"
+        strokeWidth="3"
+        opacity="0.85"
+      />
+      <path d="M0 244 H1440 M0 316 H1440" stroke="#c99a3e" strokeWidth="1" opacity="0.45" />
+      <path
+        d={frets.join(' ')}
+        fill="none"
+        stroke="#e9b94f"
+        strokeWidth="2.5"
+        strokeLinejoin="miter"
+        opacity="0.5"
+      />
+      {/* Hoành phi giữa xà: nền sơn then, viền thếp vàng, chữ vàng */}
+      <g transform="translate(720 280)">
+        <rect
+          x="-250"
+          y="-46"
+          width="500"
+          height="92"
+          rx="6"
+          fill="#2a0806"
+          stroke="url(#vc-dinh-gold)"
+          strokeWidth="5"
+        />
+        <rect
+          x="-238"
+          y="-35"
+          width="476"
+          height="70"
+          rx="3"
+          fill="none"
+          stroke="#c99a3e"
+          strokeWidth="1.5"
+          opacity="0.7"
+        />
+        <text
+          x="0"
+          y="11"
+          textAnchor="middle"
+          fontFamily="Lora, Georgia, serif"
+          fontSize="25"
+          fontWeight="600"
+          letterSpacing="3"
+          fill="#f3d27a"
+        >
+          LÀNG QUẠT CHÀNG SƠN
+        </text>
+      </g>
+      {/* Hai triện son, nền xà che hồi văn phía sau */}
+      {[
+        { x: 290, r: -6 },
+        { x: 1150, r: 5 },
+      ].map((seal) => (
+        <g key={seal.x} transform={`translate(${seal.x} 280) rotate(${seal.r})`}>
+          <rect x="-44" y="-44" width="88" height="88" fill="#5a160f" />
+          <rect
+            x="-34"
+            y="-34"
+            width="68"
+            height="68"
+            rx="6"
+            fill="none"
+            stroke="#e0452f"
+            strokeWidth="5"
+          />
+          <path
+            d="M-20 -16 h40 M-20 0 h40 M-20 16 h26 M0 -16 V22"
+            stroke="#e0452f"
+            strokeWidth="5"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}

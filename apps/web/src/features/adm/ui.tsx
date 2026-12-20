@@ -32,10 +32,24 @@ export function Badge({ status }: { status: ProfileStatus }) {
   );
 }
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:py-12">
-      <PageHeader eyebrow="Quản trị làng nghề" title={title} className="pb-0" />
+    // Cùng khung max-w-page và lề sm:px-6 với các khu làm việc khác, để mép trái thẳng với header.
+    <section className="mx-auto w-full max-w-page space-y-5 px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader
+        eyebrow="Quản trị làng nghề"
+        title={title}
+        description={description}
+        className="pb-0"
+      />
       {children}
     </section>
   );

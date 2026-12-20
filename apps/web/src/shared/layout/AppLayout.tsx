@@ -9,6 +9,7 @@ import { usePrefetch } from '../lib/prefetch';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
 import { RoleGuide } from './RoleGuide';
+import { workspaceTheme } from './workspaceTheme';
 import { guideKey } from './guideContent';
 import { QuickNavigation } from './QuickNavigation';
 import { homeFor } from '../auth/workspace';
@@ -54,6 +55,7 @@ export function AppLayout() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideReplayToken, setGuideReplayToken] = useState(0);
   const location = useLocation();
+  const stripTheme = workspaceTheme(location.pathname, user?.role);
   useEffect(() => setMobileOpen(false), [location.key]);
   const key = guideKey(user);
   useEffect(() => {
@@ -128,8 +130,8 @@ export function AppLayout() {
         </div>
       </header>
       <main className="flex-1">
-        {/* Trang của xưởng: dải "bàn xưởng" chung (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
-        {location.pathname.startsWith('/xuong') && <ThemeStrip theme="xuong" />}
+        {/* Khu làm việc: dải bàn xưởng / quầy buôn / xà đình (05-ui-spec §2.5), khác vẻ lễ hội của khu khách xem. */}
+        {stripTheme && <ThemeStrip key={stripTheme} theme={stripTheme} />}
         <RoleGuide
           user={user}
           open={guideOpen}
