@@ -155,9 +155,8 @@ function MilestoneForm({
                 />
               </FormField>
             </div>
-            <FormField label="Mô tả" required error={fields.description}>
+            <FormField id="milestone-description" label="Mô tả" required error={fields.description}>
               <Textarea
-                id="milestone-description"
                 maxLength={1000}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
