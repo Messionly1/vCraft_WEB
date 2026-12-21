@@ -146,7 +146,7 @@ export const Select = forwardRef<
     <select
       ref={ref}
       {...field}
-      className={cn(controlClasses(invalid), 'pr-8', className)}
+      className={cn(controlClasses(invalid), 'cursor-pointer', className)}
       {...rest}
     >
       {children}

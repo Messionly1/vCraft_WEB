@@ -11,6 +11,7 @@ import {
   PageHeader,
   SkeletonGrid,
   StatusBadge,
+  statusInfo,
 } from '../../shared/ui';
 import { getMyShowroom, listMyAllotments, listMySubmittedBids, listQuoteRequests } from './api';
 import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
@@ -111,7 +112,7 @@ export default function ArtisanDashboardPage() {
               {resource.data.requests.length ? (
                 <ul className="grid gap-3">
                   {resource.data.requests.map((item) => (
-                    <Card as="li" key={item.id}>
+                    <Card as="li" key={item.id} accent="brand">
                       <CardBody>
                         <Link
                           className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
@@ -141,7 +142,7 @@ export default function ArtisanDashboardPage() {
               {resource.data.bids.length ? (
                 <ul className="grid gap-3">
                   {resource.data.bids.map((bid) => (
-                    <Card as="li" key={bid.id}>
+                    <Card as="li" key={bid.id} accent={statusInfo('bid', bid.status).tone}>
                       <CardBody>
                         <Link
                           className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
@@ -184,7 +185,7 @@ export default function ArtisanDashboardPage() {
             {resource.data.allotments.length ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {resource.data.allotments.slice(0, 4).map((allotment) => (
-                  <Card as="li" key={allotment.id}>
+                  <Card as="li" key={allotment.id} accent={statusInfo('allotment', allotment.status).tone}>
                     <CardBody>
                       <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
                       <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>

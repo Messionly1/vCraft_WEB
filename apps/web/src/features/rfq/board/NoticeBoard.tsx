@@ -7,6 +7,7 @@ import { IncenseCountdown } from '../visual/IncenseCountdown';
 import { RequestStatusFan } from '../visual/RequestStatusFan';
 import { SealedEnvelopes } from '../visual/SealedEnvelopes';
 import { BIG_ORDER, noticeAge, noticeMark, tilt } from './boardLogic';
+import './board.css';
 
 // "Bảng cáo thị" (SCR-10): the board of the village communal house where notices were pasted.
 // Each request is a sheet of dó paper pinned with bamboo pegs; it yellows and curls as its bid
@@ -15,16 +16,29 @@ import { BIG_ORDER, noticeAge, noticeMark, tilt } from './boardLogic';
 
 const MARK_LABEL = { new: 'Mới dán', closing: 'Sắp hết hạn', closed: 'Đã ngừng nhận' } as const;
 
-function Notice({ item, now }: { item: Schemas['QuoteRequestSummary']; now: number }) {
+/**
+ * One sheet on the board. `preview` is the buyer's own unpublished request on the editor page:
+ * the title is plain text (there is no page to open yet) and the sheet never spans two columns.
+ */
+export function Notice({
+  item,
+  now,
+  preview,
+}: {
+  item: Schemas['QuoteRequestSummary'];
+  now: number;
+  preview?: boolean;
+}) {
   const age = noticeAge(item, now);
   const mark = noticeMark(item, now);
-  const big = item.quantity >= BIG_ORDER;
+  const big = !preview && item.quantity >= BIG_ORDER;
+  const Tag = preview ? 'div' : 'li';
   const style = {
     '--age': age.toFixed(3),
     '--tilt': `${tilt(item.id).toFixed(2)}deg`,
   } as CSSProperties;
   return (
-    <li
+    <Tag
       className={cn('vc-notice', big && 'is-big', mark && `is-${mark}`)}
       style={style}
       data-mark={mark ?? undefined}
@@ -40,13 +54,19 @@ function Notice({ item, now }: { item: Schemas['QuoteRequestSummary']; now: numb
         <RequestStatusFan status={item.status} size="sm" />
         <StatusBadge kind="quoteRequest" status={item.status} />
       </div>
-      <Link
-        to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
-        className="vc-notice-title inline-flex min-h-touch min-w-0 items-center break-words font-display font-semibold leading-snug text-ink hover:text-accent"
-      >
-        {item.title}
-        {mark && <span className="sr-only"> ({MARK_LABEL[mark]})</span>}
-      </Link>
+      {preview ? (
+        <p className="vc-notice-title min-w-0 break-words font-display font-semibold leading-snug text-ink">
+          {item.title}
+        </p>
+      ) : (
+        <Link
+          to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
+          className="vc-notice-title inline-flex min-h-touch min-w-0 items-center break-words font-display font-semibold leading-snug text-ink hover:text-accent"
+        >
+          {item.title}
+          {mark && <span className="sr-only"> ({MARK_LABEL[mark]})</span>}
+        </Link>
+      )}
       <p className="vc-notice-qty">
         <strong>{formatThousands(item.quantity)}</strong> chiếc
         <span className="text-ink-muted"> · {item.category?.name ?? 'Chưa phân loại'}</span>
@@ -78,7 +98,7 @@ function Notice({ item, now }: { item: Schemas['QuoteRequestSummary']; now: numb
           )}
         </div>
       )}
-    </li>
+    </Tag>
   );
 }
 

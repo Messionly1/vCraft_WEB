@@ -24,6 +24,7 @@ import {
   parsePageParam,
   totalPages,
   useConfirm,
+  statusInfo,
 } from '../../shared/ui';
 import { deleteProduct, getMyProduct, listMyProducts, updateProduct } from './api';
 
@@ -151,7 +152,10 @@ function ProductList() {
                 const batches = `/xuong/lo?productId=${encodeURIComponent(item.id)}`;
                 return (
                   <li key={item.id} className="min-w-0">
-                    <Card className="h-full overflow-hidden">
+                    <Card
+                      className="flex h-full flex-col overflow-hidden"
+                      accent={statusInfo('product', item.status).tone}
+                    >
                       <ImageFrame
                         image={item.thumbnail}
                         alt={item.name}
@@ -159,7 +163,7 @@ function ProductList() {
                         ratio="4/3"
                         fit="contain"
                       />
-                      <CardBody className="grid gap-3">
+                      <CardBody className="flex-1 gap-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <h2 className="min-w-0 break-words text-lg font-semibold">{item.name}</h2>
                           <StatusBadge kind="product" status={item.status} />
@@ -178,34 +182,49 @@ function ProductList() {
                             </time>
                           </div>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                          <ButtonLink to={`${path}/${item.id}`} variant="secondary">
-                            Sửa
-                          </ButtonLink>
-                          <Button
-                            onClick={() => void change(item, 'status')}
-                            variant="ghost"
-                            disabled={Boolean(pending)}
-                          >
-                            {item.status === 'PUBLIC' ? 'Ẩn' : 'Công khai'}
-                          </Button>
-                          {item.batchCount === 0 && (
-                            <Button
-                              variant="ghost"
-                              disabled={Boolean(pending)}
-                              onClick={() => void change(item, 'delete')}
-                            >
-                              Xóa
-                            </Button>
-                          )}
-                          {item.status !== 'DRAFT' && (
-                            <ButtonLink to={`${batches}&create=1`} variant="ghost">
-                              Tạo lô
+                        {/* Hai việc chính ghim ở đáy thẻ, cùng hàng ở mọi thẻ; việc phụ là dòng chữ nhỏ bên dưới. */}
+                        <div className="mt-auto grid gap-1 border-t border-paper-edge pt-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <ButtonLink to={`${path}/${item.id}`} variant="secondary" size="sm">
+                              Sửa
                             </ButtonLink>
-                          )}
-                          <ButtonLink to={batches} variant="ghost">
-                            Xem các lô
-                          </ButtonLink>
+                            {item.status !== 'DRAFT' ? (
+                              <ButtonLink to={`${batches}&create=1`} variant="secondary" size="sm">
+                                Tạo lô
+                              </ButtonLink>
+                            ) : (
+                              <ButtonLink to={batches} variant="secondary" size="sm">
+                                Xem các lô
+                              </ButtonLink>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center text-sm">
+                            {item.status !== 'DRAFT' && (
+                              <ButtonLink to={batches} variant="ghost" size="sm" className="!px-2">
+                                Xem các lô
+                              </ButtonLink>
+                            )}
+                            <Button
+                              onClick={() => void change(item, 'status')}
+                              variant="ghost"
+                              size="sm"
+                              className="!px-2"
+                              disabled={Boolean(pending)}
+                            >
+                              {item.status === 'PUBLIC' ? 'Ẩn' : 'Công khai'}
+                            </Button>
+                            {item.batchCount === 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="!px-2 !text-accent hover:!bg-accent/10"
+                                disabled={Boolean(pending)}
+                                onClick={() => void change(item, 'delete')}
+                              >
+                                Xóa
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </CardBody>
                     </Card>

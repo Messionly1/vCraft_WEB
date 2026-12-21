@@ -488,6 +488,15 @@ export function SampleBookDock() {
                       </p>
                     )
                   )}
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setOpen(false);
+                      navigate('/treo-thu');
+                    }}
+                  >
+                    Treo thử vào không gian của bạn
+                  </Button>
                   <Button variant="ghost" onClick={() => sampleBook.clear()}>
                     Xóa cả sổ
                   </Button>
