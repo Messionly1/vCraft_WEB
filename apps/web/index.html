@@ -71,12 +71,12 @@
             overflow: hidden;
             color: #6e4622;
             background:
-              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025 .45' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .23 -.1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E"),
+              url('/fan-splash-grain.png') left top / 160px 160px,
               radial-gradient(ellipse at 50% 43%, #fcf9f2 0%, #f7f1e3 58%, #ede3cc 100%);
+            contain: layout paint;
+            will-change: opacity;
             opacity: 1;
-            transition:
-              opacity 140ms ease-out,
-              visibility 140ms;
+            transition: opacity 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
           }
           .vc-startup-splash::before,
           .vc-startup-splash::after {
@@ -107,10 +107,41 @@
             text-align: center;
           }
           .vc-startup-splash-fan {
-            display: block;
+            position: relative;
             width: 100%;
-            height: auto;
+            aspect-ratio: 680 / 354;
             margin-bottom: clamp(8px, 2vmin, 20px);
+          }
+          /* Each upright cell of the static SVG sprite is painted once. Rotate the
+             narrow HTML layers around the original pin, without animating SVG clips. */
+          .vc-startup-splash-fold,
+          .vc-startup-splash-pin {
+            position: absolute;
+            top: 0;
+            left: calc(50% - 26 / 680 * 100%);
+            width: calc(52 / 680 * 100%);
+            height: 100%;
+            background-size: 2000% 100%;
+            background-position: calc(var(--vc-startup-cell) * 100% / 19) 0;
+            background-repeat: no-repeat;
+            transform-origin: 50% calc(320 / 354 * 100%);
+          }
+          .vc-startup-splash-art-ready .vc-startup-splash-fold,
+          .vc-startup-splash-art-ready .vc-startup-splash-pin {
+            background-image: url('/fan-splash.svg?v=2');
+          }
+          .vc-startup-splash-art-ready .vc-startup-splash-fold {
+            transform: rotate(var(--vc-startup-angle));
+            will-change: transform;
+            animation: vc-startup-splash-open 1100ms cubic-bezier(0.42, 0, 0.22, 1) backwards;
+          }
+          @keyframes vc-startup-splash-open {
+            from {
+              transform: rotate(0deg);
+            }
+            to {
+              transform: rotate(var(--vc-startup-angle));
+            }
           }
           .vc-startup-splash-logo {
             display: block;
@@ -130,11 +161,13 @@
           }
           .vc-startup-splash.vc-startup-splash-leaving {
             opacity: 0;
-            visibility: hidden;
           }
           @media (prefers-reduced-motion: reduce) {
             .vc-startup-splash {
               transition: none;
+            }
+            .vc-startup-splash-art-ready .vc-startup-splash-fold {
+              animation: none;
             }
           }
           @media print {
@@ -144,15 +177,85 @@
           }
         </style>
         <div class="vc-startup-splash-content">
-          <img
-            class="vc-startup-splash-fan"
-            src="/fan-splash.svg"
-            width="680"
-            height="354"
-            alt=""
-            decoding="async"
-            fetchpriority="low"
-          />
+          <div class="vc-startup-splash-fan">
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 0; --vc-startup-angle: -72deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 1; --vc-startup-angle: -63deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 2; --vc-startup-angle: -54deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 3; --vc-startup-angle: -45deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 4; --vc-startup-angle: -36deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 5; --vc-startup-angle: -27deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 6; --vc-startup-angle: -18deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 7; --vc-startup-angle: -9deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 8; --vc-startup-angle: 0deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 9; --vc-startup-angle: 9deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 10; --vc-startup-angle: 18deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 11; --vc-startup-angle: 27deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 12; --vc-startup-angle: 36deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 13; --vc-startup-angle: 45deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 14; --vc-startup-angle: 54deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 15; --vc-startup-angle: 63deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 16; --vc-startup-angle: 72deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 17; --vc-startup-angle: -76.5deg"
+            ></span>
+            <span
+              class="vc-startup-splash-fold"
+              style="--vc-startup-cell: 18; --vc-startup-angle: 76.5deg"
+            ></span>
+            <span class="vc-startup-splash-pin" style="--vc-startup-cell: 19"></span>
+          </div>
           <!-- Same mark and wordmark geometry as shared/ui/Logo; no React/font download needed. -->
           <svg
             class="vc-startup-splash-logo"
@@ -193,7 +296,9 @@
         const reduced =
           typeof matchMedia === 'function' &&
           matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || ['lo', 'dang-nhap', 'dang-ky'].includes(page) || root.firstElementChild) {
+        // The toast live region mounts before lazy routes; wait for the page or error heading.
+        const pageReady = () => root.querySelector('main, h1');
+        if (reduced || ['lo', 'dang-nhap', 'dang-ky'].includes(page) || pageReady()) {
           template.remove();
           return;
         }
@@ -202,26 +307,58 @@
         if (!splash) return;
         let observer;
         let deadline;
+        let fadeDeadline;
         let leaving = false;
+        let firstFrame = false;
+        const remove = () => {
+          clearTimeout(fadeDeadline);
+          splash.removeEventListener('transitionend', onFadeEnd);
+          splash.remove();
+        };
+        const onFadeEnd = (event) => {
+          if (event.target === splash && event.propertyName === 'opacity') remove();
+        };
         const dismiss = () => {
           if (leaving) return;
           leaving = true;
           observer?.disconnect();
           clearTimeout(deadline);
+          // On a fast startup the splash may never have been painted.
+          if (!firstFrame) {
+            remove();
+            return;
+          }
+          splash.addEventListener('transitionend', onFadeEnd);
           splash.classList.add('vc-startup-splash-leaving');
-          // The timer also removes the element if a CSS transition cannot run.
-          setTimeout(() => splash.remove(), 150);
+          // Start fading immediately; never wait for the opening animation to end.
+          // Fall back when the transition is skipped, cancelled or the tab is hidden.
+          fadeDeadline = setTimeout(remove, 360);
         };
 
         try {
           observer = new MutationObserver(() => {
-            if (root.firstElementChild) dismiss();
+            if (pageReady()) dismiss();
           });
-          observer.observe(root, { childList: true });
+          observer.observe(root, { childList: true, subtree: true });
           // Fail open even if the app bundle or a lazy route fails to initialize.
           deadline = setTimeout(dismiss, 5000);
           document.body.append(splash);
-          if (root.firstElementChild) dismiss();
+          requestAnimationFrame(() => {
+            firstFrame = true;
+          });
+          // Decode the static artwork before starting the opening motion, so a cold
+          // image request cannot skip its first frames. It is decorative and optional.
+          const art = new Image();
+          art.fetchPriority = 'low';
+          // The sprite has a different viewBox from the previous animated SVG.
+          art.src = '/fan-splash.svg?v=2';
+          art
+            .decode()
+            .then(() => {
+              if (!leaving) splash.classList.add('vc-startup-splash-art-ready');
+            })
+            .catch(() => {});
+          if (pageReady()) dismiss();
         } catch {
           observer?.disconnect();
           clearTimeout(deadline);

@@ -10,8 +10,17 @@ function start(
   pathname: string,
   options: { ready?: boolean; observerFails?: boolean; reduced?: boolean } = {},
 ) {
-  const root = { firstElementChild: options.ready ? {} : null };
-  const splash = { classList: { add: vi.fn() }, remove: vi.fn() };
+  let pageReady = options.ready ?? false;
+  const root = { querySelector: () => (pageReady ? {} : null) };
+  let onTransitionEnd: (event: { target: unknown; propertyName: string }) => void = () => {};
+  const splash = {
+    classList: { add: vi.fn() },
+    addEventListener: vi.fn((_, callback) => {
+      onTransitionEnd = callback;
+    }),
+    removeEventListener: vi.fn(),
+    remove: vi.fn(),
+  };
   const template = { content: { firstElementChild: splash }, remove: vi.fn() };
   const append = vi.fn();
   const observe = vi.fn();
@@ -19,6 +28,16 @@ function start(
   let onMutation: () => void = () => {};
   let nextTimer = 0;
   const timers = new Map<number, { callback: () => void; delay: number }>();
+  let onFrame: () => void = () => {};
+  let resolveArt: () => void = () => {};
+  const image = vi.fn(function () {
+    return {
+      decode: () =>
+        new Promise<void>((resolve) => {
+          resolveArt = resolve;
+        }),
+    };
+  });
 
   class Observer {
     constructor(callback: () => void) {
@@ -37,6 +56,10 @@ function start(
       getElementById: (id: string) => (id === 'root' ? root : template),
     },
     MutationObserver: Observer,
+    Image: image,
+    requestAnimationFrame(callback: () => void) {
+      onFrame = callback;
+    },
     setTimeout(callback: () => void, delay: number) {
       const id = ++nextTimer;
       timers.set(id, { callback, delay });
@@ -52,9 +75,23 @@ function start(
     template,
     splash,
     timers,
-    render() {
-      root.firstElementChild = {};
+    image,
+    paint() {
+      onFrame();
+    },
+    async decodeArt() {
+      resolveArt();
+      await Promise.resolve();
+    },
+    mountToast() {
       onMutation();
+    },
+    render() {
+      pageReady = true;
+      onMutation();
+    },
+    transitionEnd(target: unknown = splash, propertyName = 'opacity') {
+      onTransitionEnd({ target, propertyName });
     },
     runTimer(delay: number) {
       const entry = [...timers].find(([, timer]) => timer.delay === delay);
@@ -74,6 +111,7 @@ describe('startup splash', () => {
       expect(setup.append).not.toHaveBeenCalled();
       expect(setup.observe).not.toHaveBeenCalled();
       expect(setup.timers.size).toBe(0);
+      expect(setup.image).not.toHaveBeenCalled();
     },
   );
 
@@ -88,26 +126,66 @@ describe('startup splash', () => {
     expect(setup.timers.size).toBe(0);
   });
 
-  it('starts leaving immediately when the app renders, independently of the opening animation', () => {
+  it('keeps the splash over the empty toast region, then fades as soon as the page renders', () => {
     const setup = start('/');
     expect(setup.append).toHaveBeenCalledExactlyOnceWith(setup.splash);
-    expect(setup.observe).toHaveBeenCalledOnce();
+    expect(setup.observe).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      childList: true,
+      subtree: true,
+    });
+    setup.paint();
+    setup.mountToast();
+    expect(setup.splash.classList.add).not.toHaveBeenCalled();
     setup.render();
     expect(setup.splash.classList.add).toHaveBeenCalledExactlyOnceWith('vc-startup-splash-leaving');
     expect(setup.disconnect).toHaveBeenCalledOnce();
-    expect([...setup.timers.values()].map((timer) => timer.delay)).toEqual([150]);
-    setup.runTimer(150);
+    expect([...setup.timers.values()].map((timer) => timer.delay)).toEqual([360]);
+    setup.transitionEnd({}, 'opacity');
+    setup.transitionEnd(setup.splash, 'transform');
+    expect(setup.splash.remove).not.toHaveBeenCalled();
+    setup.transitionEnd();
     expect(setup.splash.remove).toHaveBeenCalledOnce();
     setup.render(); // A later route commit cannot restart the splash.
     expect(setup.append).toHaveBeenCalledOnce();
     expect(setup.timers.size).toBe(0);
   });
 
+  it('starts opening only after decoding the artwork and never waits for it before dismissing', async () => {
+    const setup = start('/');
+    setup.paint();
+    expect(setup.splash.classList.add).not.toHaveBeenCalled();
+    await setup.decodeArt();
+    expect(setup.splash.classList.add).toHaveBeenCalledWith('vc-startup-splash-art-ready');
+    setup.render();
+    expect(setup.splash.classList.add).toHaveBeenLastCalledWith('vc-startup-splash-leaving');
+    setup.runTimer(360);
+    expect(setup.splash.remove).toHaveBeenCalledOnce();
+  });
+
+  it('removes an unpainted splash immediately and ignores a late artwork decode', async () => {
+    const setup = start('/');
+    setup.render();
+    await setup.decodeArt();
+    expect(setup.splash.classList.add).not.toHaveBeenCalled();
+    expect(setup.splash.remove).toHaveBeenCalledOnce();
+    expect(setup.timers.size).toBe(0);
+  });
+
+  it('does not start opening while fading if the artwork decodes late', async () => {
+    const setup = start('/');
+    setup.paint();
+    setup.render();
+    await setup.decodeArt();
+    expect(setup.splash.classList.add).toHaveBeenCalledExactlyOnceWith('vc-startup-splash-leaving');
+    setup.runTimer(360);
+  });
+
   it('fails open after the deadline even if the application never commits', () => {
     const setup = start('/showroom');
+    setup.paint();
     setup.runTimer(5000);
     expect(setup.splash.classList.add).toHaveBeenCalledWith('vc-startup-splash-leaving');
-    setup.runTimer(150);
+    setup.runTimer(360);
     expect(setup.splash.remove).toHaveBeenCalledOnce();
     expect(setup.disconnect).toHaveBeenCalledOnce();
   });

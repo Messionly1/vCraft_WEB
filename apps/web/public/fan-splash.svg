@@ -1,25 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 354" width="680" height="354">
-  <style>
-    .vc-startup-splash-fold {
-      transform-box: view-box;
-      transform-origin: 340px 320px;
-      transform: rotate(var(--vc-startup-angle));
-      animation: vc-startup-splash-open 760ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
-    }
-    @keyframes vc-startup-splash-open {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(var(--vc-startup-angle));
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .vc-startup-splash-fold {
-        animation: none;
-      }
-    }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 354" width="1040" height="354">
+  <!-- Twenty 52 x 354 cells: seventeen paper folds, two guards, and the pivot.
+       Each cell keeps its original upright geometry and pivot at (26, 320).
+       The HTML splash rotates these static cells around their common pivot. -->
   <defs>
     <linearGradient id="vc-startup-splash-paper" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#f6e7c5" />
@@ -269,131 +251,133 @@
       />
     </g>
   </defs>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -72deg">
+  <g transform="translate(-314 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(72 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -63deg">
+  <g transform="translate(-262 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(63 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -54deg">
+  <g transform="translate(-210 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(54 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -45deg">
+  <g transform="translate(-158 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(45 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -36deg">
+  <g transform="translate(-106 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(36 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -27deg">
+  <g transform="translate(-54 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(27 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -18deg">
+  <g transform="translate(-2 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(18 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -9deg">
+  <g transform="translate(50 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(9 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 0deg">
+  <g transform="translate(102 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(0 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 9deg">
+  <g transform="translate(154 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-9 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 18deg">
+  <g transform="translate(206 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-18 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 27deg">
+  <g transform="translate(258 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-27 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 36deg">
+  <g transform="translate(310 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-36 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 45deg">
+  <g transform="translate(362 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-45 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 54deg">
+  <g transform="translate(414 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-54 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 63deg">
+  <g transform="translate(466 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-63 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 72deg">
+  <g transform="translate(518 0)">
     <use href="#vc-startup-splash-rib" />
     <g clip-path="url(#vc-startup-splash-fold-clip)">
       <use href="#vc-startup-splash-painting" transform="rotate(-72 340 320)" />
     </g>
     <use href="#vc-startup-splash-crease" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: -76.5deg">
+  <g transform="translate(570 0)">
     <use href="#vc-startup-splash-guard" />
   </g>
-  <g class="vc-startup-splash-fold" style="--vc-startup-angle: 76.5deg">
+  <g transform="translate(622 0)">
     <use href="#vc-startup-splash-guard" />
   </g>
-  <circle cx="340" cy="320" r="10.5" fill="#6e4622" stroke="#c79b58" stroke-width="2" />
-  <circle cx="340" cy="320" r="4.1" fill="#e1bd83" stroke="#8b5a2b" stroke-width=".7" />
+  <g transform="translate(674 0)">
+    <circle cx="340" cy="320" r="10.5" fill="#6e4622" stroke="#c79b58" stroke-width="2" />
+    <circle cx="340" cy="320" r="4.1" fill="#e1bd83" stroke="#8b5a2b" stroke-width=".7" />
+  </g>
 </svg>
