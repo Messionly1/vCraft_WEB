@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      html.vc-startup-splash-active {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+      }
+    </style>
     <meta name="description" content="vCraft – Triển lãm số làng quạt Chàng Sơn" />
     <meta name="theme-color" content="#8B5A2B" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -76,7 +82,7 @@
             contain: layout paint;
             will-change: opacity;
             opacity: 1;
-            transition: opacity 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+            transition: opacity 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
           }
           .vc-startup-splash::before,
           .vc-startup-splash::after {
@@ -283,6 +289,7 @@
       (() => {
         const template = document.getElementById('vc-startup-splash-template');
         const root = document.getElementById('root');
+        const documentElement = document.documentElement;
         if (!template || !root) return;
 
         // Skip direct QR and authentication entry points (including encoded or mixed-case URLs).
@@ -308,11 +315,17 @@
         let observer;
         let deadline;
         let fadeDeadline;
+        let holdDeadline;
         let leaving = false;
         let firstFrame = false;
+        let appIsReady = false;
+        let openingIsComplete = false;
+        const finishedFolds = new Set();
         const remove = () => {
           clearTimeout(fadeDeadline);
+          clearTimeout(holdDeadline);
           splash.removeEventListener('transitionend', onFadeEnd);
+          documentElement.classList.remove('vc-startup-splash-active');
           splash.remove();
         };
         const onFadeEnd = (event) => {
@@ -334,15 +347,54 @@
           // Fall back when the transition is skipped, cancelled or the tab is hidden.
           fadeDeadline = setTimeout(remove, 360);
         };
+        const tryDismiss = () => {
+          if (appIsReady && openingIsComplete) dismiss();
+        };
+        const finishOpening = () => {
+          if (openingIsComplete) return;
+          openingIsComplete = true;
+          // Keep the fully opened fan visible briefly before allowing the app to fade in.
+          holdDeadline = setTimeout(tryDismiss, 120);
+        };
+        const onOpeningEnd = (event) => {
+          if (
+            event.target?.classList?.contains('vc-startup-splash-fold') &&
+            event.animationName === 'vc-startup-splash-open'
+          ) {
+            finishedFolds.add(event.target);
+            if (finishedFolds.size === splash.querySelectorAll('.vc-startup-splash-fold').length) {
+              finishOpening();
+            }
+          }
+        };
+        const onOpeningCancel = (event) => {
+          if (
+            event.target?.classList?.contains('vc-startup-splash-fold') &&
+            event.animationName === 'vc-startup-splash-open'
+          ) {
+            finishOpening();
+          }
+        };
+        const markAppReady = () => {
+          if (!firstFrame) {
+            dismiss();
+            return;
+          }
+          appIsReady = true;
+          tryDismiss();
+        };
 
         try {
           observer = new MutationObserver(() => {
-            if (pageReady()) dismiss();
+            if (pageReady()) markAppReady();
           });
           observer.observe(root, { childList: true, subtree: true });
           // Fail open even if the app bundle or a lazy route fails to initialize.
           deadline = setTimeout(dismiss, 5000);
+          documentElement.classList.add('vc-startup-splash-active');
           document.body.append(splash);
+          splash.addEventListener('animationend', onOpeningEnd);
+          splash.addEventListener('animationcancel', onOpeningCancel);
           requestAnimationFrame(() => {
             firstFrame = true;
           });
@@ -355,13 +407,17 @@
           art
             .decode()
             .then(() => {
-              if (!leaving) splash.classList.add('vc-startup-splash-art-ready');
+              if (!leaving) {
+                splash.classList.add('vc-startup-splash-art-ready');
+                if (!splash.querySelectorAll('.vc-startup-splash-fold').length) finishOpening();
+              }
             })
-            .catch(() => {});
-          if (pageReady()) dismiss();
+            .catch(finishOpening);
+          if (pageReady()) markAppReady();
         } catch {
           observer?.disconnect();
           clearTimeout(deadline);
+          documentElement.classList.remove('vc-startup-splash-active');
           splash.remove();
         } finally {
           template.remove();
