@@ -1,0 +1,148 @@
+{
+  "slug": "ho-vot-nan-bo-tre",
+  "source": "Hộ hư cấu của nhóm (hộ chuyên vót nan); tên người, câu chuyện, mẫu, giá, giờ mở cửa, vị trí đều do nhóm đặt. Ảnh minh họa, nguồn ở CREDITS.md, không phải ảnh của hộ nào mang tên này",
+  "name": "Hộ vót nan Bờ Tre",
+  "ownerName": "Đỗ Văn Lành",
+  "address": "Thôn Chàng Sơn 3, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0379,
+    "lng": 105.6049,
+    "note": "Hư cấu: điểm trong làng Chàng Sơn, không ứng với hộ nào"
+  },
+  "acceptsVisitors": false,
+  "story": "Như nhiều nhà trong làng, nhà bác Lành không làm trọn chiếc quạt mà chỉ chuyên một khâu: vót tre. Từ sáng đến chiều bác ngồi vót, mài cạnh và bo đầu khung, mỗi ngày được vài trăm khung quạt. Khung xong được bó lại giao cho các xưởng lớn bồi giấy, in vẽ; hộ cũng bán khung chưa bồi cho các lớp trải nghiệm và người thích tự làm quạt.",
+  "familyHistory": "Bác Lành vót tre từ thời trai trẻ, nghề nhà truyền từ đời cha. Các con đi làm xa, hai bác vẫn ngồi vót mỗi ngày, giao khung cho mấy xưởng quen trong làng.",
+  "hours": [
+    {
+      "weekday": 1,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 2,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 3,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 4,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 5,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    },
+    {
+      "weekday": 6,
+      "openTime": "06:30",
+      "closeTime": "16:30"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Đỗ Văn Lành",
+      "bio": "Chuyên vót tre, mài cạnh và bo đầu khung quạt, giao khung cho các xưởng trong làng.",
+      "portrait": "workshops/ho-vot-nan-bo-tre/portraits/do-van-lanh.jpg"
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/ho-vot-nan-bo-tre/gallery/01-bo-nan.jpg",
+    "workshops/ho-vot-nan-bo-tre/gallery/02-che-nan.jpg",
+    "workshops/ho-vot-nan-bo-tre/gallery/03-phoi-nan.jpg",
+    "workshops/ho-vot-nan-bo-tre/gallery/04-mai-nan.jpg"
+  ],
+  "products": [
+    {
+      "key": "khung-chua-boi",
+      "name": "Khung quạt tre chưa bồi giấy để tự làm",
+      "category": "Quạt nan tre",
+      "material": "Nan tre vót, đinh tán",
+      "dimensions": "Dài 21 cm",
+      "referencePrice": 5000,
+      "description": "Khung quạt đã vót, mài cạnh, bo đầu và tán đinh, chưa bồi giấy. Hợp cho lớp trải nghiệm, trường học, khách thích tự trang trí.",
+      "images": [
+        "workshops/ho-vot-nan-bo-tre/products/khung-chua-boi-1.jpg",
+        "workshops/ho-vot-nan-bo-tre/products/khung-chua-boi-2.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "bo-nan",
+      "name": "Bó nan quạt tre đã vót, giao sỉ cho xưởng",
+      "category": "Quạt nan tre",
+      "material": "Nan tre",
+      "dimensions": "Bó 100 nan, dài 21–23 cm",
+      "referencePrice": 60000,
+      "description": "Nan tre đã chẻ, vót đều, phơi khô, bó theo bó 100 nan. Giao sỉ cho các xưởng bồi giấy trong làng và ngoài làng.",
+      "images": [
+        "workshops/ho-vot-nan-bo-tre/products/bo-nan-1.jpg"
+      ]
+    },
+    {
+      "key": "quat-toan-nan",
+      "name": "Quạt xòe toàn nan tre khoan hoa văn",
+      "category": "Quạt nan tre",
+      "material": "Nan tre vót mỏng, đinh tán, tua",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 40000,
+      "description": "Quạt không dán giấy: cả mặt quạt là nan tre vót mỏng, khoan lỗ hoa văn, xâu chỉ nối các nan, có tua ở cán. Bác Lành làm khi rảnh việc vót khung, mỗi chiếc mất cả buổi.",
+      "images": [
+        "workshops/ho-vot-nan-bo-tre/products/quat-toan-nan-1.jpg",
+        "workshops/ho-vot-nan-bo-tre/products/quat-toan-nan-2.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "khung-giao-xuong",
+      "product": "khung-chua-boi",
+      "status": "COMPLETED",
+      "quantity": 5000,
+      "note": "Lô 5.000 khung quạt chưa bồi giao cho Xưởng quạt Đồng Sen trong tháng cao điểm trước Tết.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Chọn tre bánh tẻ thẳng gióng, cưa thành khúc dài 21–23 cm.",
+          "images": [
+            "workshops/quat-que-gieng-lang/gallery/02-ong-lam-quat.jpg"
+          ]
+        },
+        {
+          "stage": "Chẻ & vót nan",
+          "description": "Bác Lành chẻ và vót nan, mỗi ngày vài trăm khung.",
+          "images": [
+            "workshops/ho-vot-nan-bo-tre/gallery/02-che-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Phơi / sấy nan",
+          "description": "Phơi nan cho khô hẳn để khung không cong vênh.",
+          "images": [
+            "workshops/ho-vot-nan-bo-tre/gallery/03-phoi-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Khoan lỗ, xâu chốt, ghép khung",
+          "description": "Mài cạnh, bo đầu, khoan lỗ và tán đinh thành khung.",
+          "images": [
+            "workshops/ho-vot-nan-bo-tre/gallery/04-mai-nan.jpg"
+          ]
+        },
+        {
+          "stage": "Thành phẩm",
+          "description": "Khung bó thành từng bó, chờ xưởng đến lấy.",
+          "images": [
+            "workshops/ho-vot-nan-bo-tre/gallery/01-bo-nan.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

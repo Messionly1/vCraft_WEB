@@ -1,0 +1,182 @@
+{
+  "slug": "quat-giay-nep-gap",
+  "source": "Hộ hư cấu của nhóm (xưởng trẻ làm quạt giấy mẫu mới); tên người, câu chuyện, mẫu, giá, giờ mở cửa, vị trí đều do nhóm đặt. Ảnh minh họa, nguồn ở CREDITS.md, không phải ảnh của hộ nào mang tên này",
+  "name": "Quạt giấy Nếp Gấp",
+  "ownerName": "Lê Minh Châu",
+  "address": "Thôn Chàng Sơn 2, xã Tây Phương, Hà Nội",
+  "location": {
+    "lat": 21.0344,
+    "lng": 105.6027,
+    "note": "Hư cấu: điểm trong làng Chàng Sơn, không ứng với hộ nào"
+  },
+  "acceptsVisitors": true,
+  "story": "Chị Lê Minh Châu thuộc lớp thanh niên trẻ ở lại làng giữ nghề. Xưởng nhỏ trong nhà làm quạt giấy mẫu mới: họa tiết tối giản, màu pastel, in chữ theo yêu cầu, chụp ảnh đẹp để bán qua mạng xã hội và sàn thương mại điện tử. Chị nhận đơn sỉ nhỏ cho quán cà phê, tiệm quà và các nhóm sinh viên làm kỷ yếu.",
+  "familyHistory": "Ông bà, bố mẹ chị Châu đều làm quạt giấy cho chợ. Học xong cao đẳng mỹ thuật, chị về làng nối nghề, thêm vẽ chân dung theo ảnh và bán qua mạng; bố mẹ vẫn lo khâu nan, bồi giấy.",
+  "hours": [
+    {
+      "weekday": 2,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 3,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 4,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 5,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 6,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    },
+    {
+      "weekday": 0,
+      "openTime": "09:00",
+      "closeTime": "18:00"
+    }
+  ],
+  "artisans": [
+    {
+      "name": "Lê Minh Châu",
+      "bio": "Thế hệ trẻ của làng, làm quạt giấy mẫu mới và bán qua kênh trực tuyến.",
+      "portrait": "workshops/quat-giay-nep-gap/portraits/le-minh-chau.jpg"
+    }
+  ],
+  "certificates": [],
+  "gallery": [
+    "workshops/quat-giay-nep-gap/gallery/01-goc-chup.jpg",
+    "workshops/quat-giay-nep-gap/gallery/02-dong-goi.jpg",
+    "workshops/quat-giay-nep-gap/gallery/03-lam-quat.jpg"
+  ],
+  "products": [
+    {
+      "key": "ve-chan-dung",
+      "name": "Quạt giấy trắng vẽ chân dung theo ảnh",
+      "category": "Quạt giấy",
+      "material": "Giấy dó trắng, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 90000,
+      "description": "Gửi ảnh qua tin nhắn, chị Châu vẽ chân dung nét màu lên quạt giấy trắng. Làm quà sinh nhật, quà cưới, quà tốt nghiệp.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/ve-chan-dung-1.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "key": "nhu-vang",
+      "name": "Quạt giấy rắc nhũ vàng nan sẫm",
+      "category": "Quạt giấy",
+      "material": "Giấy, nhũ vàng, nan tre hun khói",
+      "dimensions": "Dài 23 cm, xòe 40 cm",
+      "referencePrice": 45000,
+      "description": "Mặt quạt phủ nhũ vàng lấp lánh trên nan tre hun khói màu sẫm, hợp chụp ảnh áo dài, ảnh Tết và bán chạy qua mạng.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/nhu-vang-1.jpg"
+      ]
+    },
+    {
+      "key": "cafe-decor",
+      "name": "Bộ quạt treo trang trí quán cà phê",
+      "category": "Quạt trang trí treo tường",
+      "material": "Giấy, vải, nan tre",
+      "dimensions": "Xòe 30–60 cm",
+      "referencePrice": 250000,
+      "description": "Bộ quạt nhiều cỡ, màu đỏ, xanh và hoa văn, treo thành mảng trên tường hay cột quán cà phê, tiệm trà, homestay.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/cafe-decor-1.jpg"
+      ]
+    },
+    {
+      "key": "pastel",
+      "name": "Quạt giấy màu pastel",
+      "category": "Quạt giấy",
+      "material": "Giấy màu, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 25000,
+      "description": "Quạt giấy hồng, vàng, xanh nhạt và hoa nhí, có tua; hợp chụp ảnh, tiệc cưới, sinh nhật. Bán lẻ qua mạng, nhận đơn sỉ từ 100 chiếc.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/pastel-1.jpg",
+        "workshops/quat-giay-nep-gap/products/pastel-2.jpg"
+      ]
+    },
+    {
+      "key": "trang-in-ky-yeu",
+      "name": "Quạt giấy trắng in chữ kỷ yếu, tên lớp",
+      "category": "Quạt quà tặng in logo",
+      "material": "Giấy trắng, nan tre",
+      "dimensions": "Dài 21 cm, xòe 38 cm",
+      "referencePrice": 20000,
+      "description": "Quạt giấy trắng nan tre, in hoặc viết tay tên lớp, khóa, câu khẩu hiệu cho buổi chụp kỷ yếu. Gửi mẫu duyệt trước, nhận từ 30 chiếc.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/trang-in-ky-yeu-1.jpg"
+      ]
+    },
+    {
+      "key": "ve-hoa-cuc",
+      "name": "Quạt giấy vẽ hoa cúc thủy mặc",
+      "category": "Quạt giấy",
+      "material": "Giấy xuyến chỉ rắc nhũ, nan tre hun đen",
+      "dimensions": "Dài 33 cm, xòe 60 cm",
+      "referencePrice": 150000,
+      "description": "Hoa cúc đỏ cam và khóm trúc vẽ tay kiểu thủy mặc trên giấy rắc nhũ vàng, nan tre hun đen; kèm đế gỗ để bày bàn làm việc.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/ve-hoa-cuc-1.jpg",
+        "workshops/quat-giay-nep-gap/products/ve-hoa-cuc-2.jpg"
+      ]
+    },
+    {
+      "key": "vai-tho-cha-me",
+      "name": "Quạt vải in thơ tặng cha mẹ",
+      "category": "Quạt quà tặng in logo",
+      "material": "Vải, nan tre trắng",
+      "dimensions": "Dài 23 cm, xòe 42 cm",
+      "referencePrice": 30000,
+      "description": "Quạt vải hồng, xanh in nhũ vàng mấy câu thơ về cha mẹ; làm quà cho ông bà, cha mẹ đi chùa, đi lễ. Nhận in tên người tặng.",
+      "images": [
+        "workshops/quat-giay-nep-gap/products/vai-tho-cha-me-1.jpg",
+        "workshops/quat-giay-nep-gap/products/vai-tho-cha-me-2.jpg"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "key": "ky-yeu-k68",
+      "product": "ve-chan-dung",
+      "status": "IN_PRODUCTION",
+      "quantity": 60,
+      "note": "Lô 60 quạt vẽ chân dung làm quà tốt nghiệp cho một lớp đại học ở Hà Nội.",
+      "milestones": [
+        {
+          "stage": "Chọn tre / nứa",
+          "description": "Mua nan đã vót từ hộ chẻ nan trong làng.",
+          "images": [
+            "milestone/01-qcs-4.jpg"
+          ]
+        },
+        {
+          "stage": "Bồi giấy / vải",
+          "description": "Bồi giấy dó trắng hai lớp cho mặt quạt phẳng, bắt màu.",
+          "images": [
+            "milestone/05-qcs-9.jpg"
+          ]
+        },
+        {
+          "stage": "Vẽ / in hoa văn",
+          "description": "Vẽ chân dung theo ảnh từng bạn gửi, mỗi chiếc một người.",
+          "images": [
+            "milestone/07-qcs-6.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}
