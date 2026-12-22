@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.44 |
+| Phiên bản | 0.45 |
 | Ngày | 22/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
@@ -58,6 +58,7 @@
 | 0.42 | 22/12/2026 | Trí | Đợt UX 39, "Sân đình" (TASK-ADM-03, TASK-ADM-07): SCR-36 ba ô việc (hồ sơ chờ duyệt kèm hồ sơ chờ lâu nhất, yêu cầu đang mở SENT + BIDDING, lối tắt quản trị) và "Sổ bộ gần đây" 6 dòng nhật ký có triện Ấn / Bác / Ghi; không phải thống kê. SCR-37: chip trạng thái có số lượng, nhãn "Chờ N ngày" (son từ 3 ngày), "Nộp lại", phím tắt J / K / Enter và /. |
 | 0.43 | 22/12/2026 | Trí | Đợt UX 40, SCR-28 "Thư báo giá" (TASK-BID-02): bản xem trước báo giá dạng thư trên phong bì chàm, dính theo khi cuộn từ `lg`; thước đặt đơn giá so với ngân sách / chiếc của người mua (thấp hơn / sát ±2 % / vượt); dấu sáp "Kín" và ghi chú báo giá kín (BRULE-20 … 22). Gửi thành công đóng dấu "Niêm phong" (sửa: "Phiên bản mới"). |
 | 0.44 | 22/12/2026 | Trí | Đợt UX 41, SCR-19 "Lá đơn vào phường nghề" (TASK-ADM-02): ba bước Nộp đơn → Làng xét đơn → Đóng triện (bị từ chối: "Trả đơn để bổ sung"), nút "Xem lại kết quả" khi đang chờ, gợi ý chuẩn bị showroom. Trang của nghệ nhân ghi "Hồ sơ nghệ nhân" trên tiêu đề thay nhãn khu quản trị. |
+| 0.45 | 22/12/2026 | Trí | Đợt UX 42, SCR-24 "Sân phơi quạt" (TASK-BATCH-02): mặt quạt dán ảnh thật của sản phẩm (thumbnail công khai từ danh sách sản phẩm của xưởng, cắt theo các nếp đã mở, nếp xen kẽ phủ bóng); thẻ lô có ảnh nhỏ cạnh tên sản phẩm. Không có ảnh thì giữ quạt giấy màu. |
 
 ---
 
@@ -394,7 +395,7 @@ Chi tiết từng mục xem dòng changelog cùng số phiên bản ở đầu t
 - **SCR-29 / SCR-35, "Bàn trà" (0.28):** kênh bàn bạc đặt trên mặt bàn trà, tin nhắn và phiên bản báo giá xếp theo dòng thời gian giờ Việt Nam. Tự cuộn xuống tin mới khi người xem đang ở cuối danh sách hoặc vừa tự gửi tin. Chỉ thông báo tin mới cho trình đọc màn hình một lần.
 - **Khu làm việc, SCR-32 / SCR-33 (0.32 … 0.35):** dải khu và màu khu ở §2.5, §2.6. SCR-33 "Phiếu đặt làm" có 4 mục đánh số, xem trước tờ cáo thị ngay khi nhập. SCR-32 có hàng chip lọc trạng thái và dải "Việc tiếp theo" trên từng yêu cầu.
 
-### 4.6. Bổ sung các đợt UX 35 … 41 (v0.38 … 0.44)
+### 4.6. Bổ sung các đợt UX 35 … 42 (v0.38 … 0.45)
 
 Chi tiết từng mục xem dòng changelog cùng số phiên bản ở đầu tài liệu. Các đợt này không đổi API hay hợp đồng.
 
@@ -404,6 +405,7 @@ Chi tiết từng mục xem dòng changelog cùng số phiên bản ở đầu t
 - **Thanh lối tắt xưởng (0.41):** chỉ dưới `md`, ẩn ở `/xuong/ho-so` và form mốc. Bảng chọn lô dùng `<dialog>` gốc (Esc, bấm nền để đóng).
 - **SCR-36 / SCR-37, "Sân đình" (0.42):** phím tắt bỏ qua khi đang gõ trong ô nhập hoặc có Ctrl / Alt / ⌘.
 - **SCR-28, "Thư báo giá" (0.43):** thước ngân sách chỉ hiện khi yêu cầu có ngân sách; so theo đơn giá / chiếc, không theo tổng.
+- **SCR-24, ảnh trên sân phơi (0.45):** danh sách lô không có ảnh, nên đọc danh sách sản phẩm của xưởng một lần (tối đa 5 trang) để tra ảnh theo id sản phẩm; ảnh riêng tư bỏ qua.
 - **SCR-19, "Lá đơn" (0.44):** khi hồ sơ đã duyệt, luồng có sẵn làm mới phiên và chuyển sang `/xuong`.
 
 ## 5. Quy tắc responsive, trợ năng, trạng thái
