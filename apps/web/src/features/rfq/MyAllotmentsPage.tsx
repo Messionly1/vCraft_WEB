@@ -50,38 +50,67 @@ export default function MyAllotmentsPage() {
 
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader title="Phần việc của tôi" description="Theo dõi các phần việc đã được giao cho xưởng." />
+      <PageHeader
+        title="Phần việc của tôi"
+        description="Theo dõi các phần việc đã được giao cho xưởng."
+      />
       <FormField label="Lọc theo trạng thái">
         <Select value={status} onChange={(event) => setStatus(event.target.value)}>
-          {STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          {STATUSES.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
         </Select>
       </FormField>
       {resource.status === 'loading' && <SkeletonText lines={7} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
-      {resource.status === 'ready' && (
-        resource.data.items.length ? (
+      {resource.status === 'ready' &&
+        (resource.data.items.length ? (
           <>
             <ul className="grid gap-3 sm:grid-cols-2">
               {resource.data.items.map((allotment) => (
-                <Card as="li" key={allotment.id} padded className="grid gap-3" accent={statusInfo('allotment', allotment.status).tone}>
+                <Card
+                  as="li"
+                  key={allotment.id}
+                  padded
+                  className="grid gap-3"
+                  accent={statusInfo('allotment', allotment.status).tone}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <Link className="inline-flex min-h-touch items-center font-display text-lg font-bold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>
+                      <Link
+                        className="inline-flex min-h-touch items-center font-display text-lg font-bold text-brand-dark hover:text-accent"
+                        to={`/xuong/phan-viec/${allotment.id}`}
+                      >
                         {allotment.quoteRequest.title}
                       </Link>
-                      <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · {formatVnd(allotment.unitPrice)}/chiếc</p>
+                      <p className="text-sm text-ink-muted">
+                        {formatThousands(allotment.quantity)} chiếc ·{' '}
+                        {formatVnd(allotment.unitPrice)}/chiếc
+                      </p>
                     </div>
                     <StatusBadge kind="allotment" status={allotment.status} />
                   </div>
-                  <p className="text-sm">Hoàn thành cam kết: {formatCalendarDate(allotment.committedDate)}</p>
-                  <AllotmentFanProgress percent={allotment.progressPercent} isOverdue={allotment.isOverdue} compact />
+                  <p className="text-sm">
+                    Hoàn thành cam kết: {formatCalendarDate(allotment.committedDate)}
+                  </p>
+                  <AllotmentFanProgress
+                    percent={allotment.progressPercent}
+                    isOverdue={allotment.isOverdue}
+                    compact
+                  />
                 </Card>
               ))}
             </ul>
             <Pagination meta={resource.data.meta} />
           </>
-        ) : <EmptyState title="Chưa có phần việc" description="Phần việc được giao sẽ xuất hiện tại đây." />
-      )}
+        ) : (
+          <EmptyState
+            title="Chưa có phần việc"
+            description="Phần việc được giao sẽ xuất hiện tại đây."
+          />
+        ))}
     </section>
   );
 }

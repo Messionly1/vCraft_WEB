@@ -11,13 +11,23 @@ export interface LedgerLine {
   seal?: ReactNode;
 }
 
-export function Ledger({ title, lines, className }: { title: string; lines: LedgerLine[]; className?: string }) {
+export function Ledger({
+  title,
+  lines,
+  className,
+}: {
+  title: string;
+  lines: LedgerLine[];
+  className?: string;
+}) {
   return (
     <section
       aria-label={title}
       className={cn('vc-ledger rounded-card border border-paper-edge shadow-card', className)}
     >
-      <p className="pl-12 pr-4 pt-3 font-display text-sm font-semibold italic text-ink-muted">{title}</p>
+      <p className="pl-12 pr-4 pt-3 font-display text-sm font-semibold italic text-ink-muted">
+        {title}
+      </p>
       <dl className="grid sm:grid-cols-3">
         {lines.map((line) => (
           <div

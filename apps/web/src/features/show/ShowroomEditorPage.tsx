@@ -63,7 +63,13 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
   async function confirmLeaveTab(event: MouseEvent, id: string) {
     if (id === tab.id || !dirtyForms.current.size) return;
     event.preventDefault();
-    if (await askConfirm({ message: 'Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.', confirmLabel: 'Chuyển thẻ', tone: 'danger' }))
+    if (
+      await askConfirm({
+        message: 'Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.',
+        confirmLabel: 'Chuyển thẻ',
+        tone: 'danger',
+      })
+    )
       navigate(tabUrl(id));
   }
 

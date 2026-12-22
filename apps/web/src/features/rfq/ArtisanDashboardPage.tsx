@@ -93,7 +93,11 @@ export default function ArtisanDashboardPage() {
                 to: '/san-yeu-cau',
                 seal: resource.data.matchCount > 0 ? <MatchSeal /> : undefined,
               },
-              { label: 'Báo giá đang chờ', value: String(resource.data.bidTotal), to: '/xuong/bao-gia' },
+              {
+                label: 'Báo giá đang chờ',
+                value: String(resource.data.bidTotal),
+                to: '/xuong/bao-gia',
+              },
               {
                 label: 'Phần việc đang làm',
                 value: `${resource.data.allotments.length}${resource.data.moreAllotments ? '+' : ''}`,
@@ -105,9 +109,7 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Yêu cầu phù hợp mới</h2>
-                <ActionLink to="/san-yeu-cau">
-                  Xem sàn
-                </ActionLink>
+                <ActionLink to="/san-yeu-cau">Xem sàn</ActionLink>
               </div>
               {resource.data.requests.length ? (
                 <ul className="grid gap-3">
@@ -135,9 +137,7 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Báo giá đang chờ</h2>
-                <ActionLink to="/xuong/bao-gia">
-                  Xem tất cả
-                </ActionLink>
+                <ActionLink to="/xuong/bao-gia">Xem tất cả</ActionLink>
               </div>
               {resource.data.bids.length ? (
                 <ul className="grid gap-3">
@@ -185,17 +185,34 @@ export default function ArtisanDashboardPage() {
             {resource.data.allotments.length ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {resource.data.allotments.slice(0, 4).map((allotment) => (
-                  <Card as="li" key={allotment.id} accent={statusInfo('allotment', allotment.status).tone}>
+                  <Card
+                    as="li"
+                    key={allotment.id}
+                    accent={statusInfo('allotment', allotment.status).tone}
+                  >
                     <CardBody>
-                      <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
-                      <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>
-                      <p className="text-sm">Tiến độ {allotment.progressPercent}%{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</p>
+                      <Link
+                        className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
+                        to={`/xuong/phan-viec/${allotment.id}`}
+                      >
+                        {allotment.quoteRequest.title}
+                      </Link>
+                      <p className="text-sm text-ink-muted">
+                        {formatThousands(allotment.quantity)} chiếc · hạn{' '}
+                        {formatCalendarDate(allotment.committedDate)}
+                      </p>
+                      <p className="text-sm">
+                        Tiến độ {allotment.progressPercent}%
+                        {allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}
+                      </p>
                       <StatusBadge kind="allotment" status={allotment.status} />
                     </CardBody>
                   </Card>
                 ))}
               </ul>
-            ) : <EmptyState icon={<FoldedFanArt />} title="Chưa có phần việc được giao" />}
+            ) : (
+              <EmptyState icon={<FoldedFanArt />} title="Chưa có phần việc được giao" />
+            )}
           </section>
         </>
       )}
