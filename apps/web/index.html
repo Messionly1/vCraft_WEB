@@ -8,6 +8,9 @@
         overflow: hidden;
         scrollbar-gutter: stable;
       }
+      html.vc-startup-splash-active #root {
+        visibility: hidden;
+      }
     </style>
     <meta name="description" content="vCraft – Triển lãm số làng quạt Chàng Sơn" />
     <meta name="theme-color" content="#8B5A2B" />
@@ -326,6 +329,7 @@
           clearTimeout(holdDeadline);
           splash.removeEventListener('transitionend', onFadeEnd);
           documentElement.classList.remove('vc-startup-splash-active');
+          root.style.visibility = '';
           splash.remove();
         };
         const onFadeEnd = (event) => {
@@ -341,6 +345,7 @@
             remove();
             return;
           }
+          root.style.visibility = 'visible';
           splash.addEventListener('transitionend', onFadeEnd);
           splash.classList.add('vc-startup-splash-leaving');
           // Start fading immediately; never wait for the opening animation to end.
@@ -348,7 +353,7 @@
           fadeDeadline = setTimeout(remove, 360);
         };
         const tryDismiss = () => {
-          if (appIsReady && openingIsComplete) dismiss();
+          if (firstFrame && appIsReady && openingIsComplete) dismiss();
         };
         const finishOpening = () => {
           if (openingIsComplete) return;
@@ -376,10 +381,6 @@
           }
         };
         const markAppReady = () => {
-          if (!firstFrame) {
-            dismiss();
-            return;
-          }
           appIsReady = true;
           tryDismiss();
         };
@@ -392,11 +393,13 @@
           // Fail open even if the app bundle or a lazy route fails to initialize.
           deadline = setTimeout(dismiss, 5000);
           documentElement.classList.add('vc-startup-splash-active');
+          root.style.visibility = 'hidden';
           document.body.append(splash);
           splash.addEventListener('animationend', onOpeningEnd);
           splash.addEventListener('animationcancel', onOpeningCancel);
           requestAnimationFrame(() => {
             firstFrame = true;
+            tryDismiss();
           });
           // Decode the static artwork before starting the opening motion, so a cold
           // image request cannot skip its first frames. It is decorative and optional.
@@ -418,6 +421,7 @@
           observer?.disconnect();
           clearTimeout(deadline);
           documentElement.classList.remove('vc-startup-splash-active');
+          root.style.visibility = '';
           splash.remove();
         } finally {
           template.remove();
