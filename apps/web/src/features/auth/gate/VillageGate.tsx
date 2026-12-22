@@ -71,7 +71,7 @@ export function VillagePhoto() {
   return (
     <div
       aria-hidden="true"
-      className="vc-gate relative hidden min-h-[34rem] overflow-hidden rounded-card bg-ink shadow-raised md:block"
+      className="vc-gate relative hidden min-h-[34rem] overflow-hidden rounded-card md:block"
     >
       <img
         src={village}
