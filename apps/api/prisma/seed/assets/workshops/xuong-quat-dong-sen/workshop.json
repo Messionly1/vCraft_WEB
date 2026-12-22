@@ -99,9 +99,7 @@
       "dimensions": "Dài 23 cm, xòe 42 cm",
       "referencePrice": 12000,
       "description": "Quạt vải một màu hoặc phối hai, ba màu (vàng, xanh, hồng, đỏ), khách tự in chữ hoặc vẽ thêm. Đặt sỉ theo bó 50 chiếc.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/binh-dan-tron-1.jpg"
-      ],
+      "images": ["workshops/xuong-quat-dong-sen/products/binh-dan-tron-1.jpg"],
       "featured": true
     },
     {
@@ -112,9 +110,7 @@
       "dimensions": "Dài 23 cm, xòe 42 cm",
       "referencePrice": 15000,
       "description": "Quạt vải đỏ in chữ, hoa văn nhũ vàng theo mẫu của khách: tên sự kiện, lời chúc, logo đơn vị. Nhận từ 500 chiếc, có mẫu duyệt trước khi làm hàng loạt.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/qua-tang-hoi-cho-1.jpg"
-      ],
+      "images": ["workshops/xuong-quat-dong-sen/products/qua-tang-hoi-cho-1.jpg"],
       "featured": true
     },
     {
@@ -125,9 +121,7 @@
       "dimensions": "Xòe 1,2–1,5 m",
       "referencePrice": 650000,
       "description": "Quạt lớn vẽ tay cảnh chợ quê, mái nhà, rặng tre, sông nước trên nền giấy dó; nan sơn nâu, nan cái sơn đỏ. Treo phòng khách, sảnh nhà hàng, homestay.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/treo-tuong-lang-que-1.jpg"
-      ]
+      "images": ["workshops/xuong-quat-dong-sen/products/treo-tuong-lang-que-1.jpg"]
     },
     {
       "key": "treo-tuong-song-nuoc",
@@ -137,9 +131,7 @@
       "dimensions": "Xòe 1,5 m",
       "referencePrice": 750000,
       "description": "Phong cảnh đồng lúa xanh, con đường làng men theo dòng sông, vẽ màu nước trên vải căng. Nhận vẽ theo ảnh quê của khách.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/treo-tuong-song-nuoc-1.jpg"
-      ]
+      "images": ["workshops/xuong-quat-dong-sen/products/treo-tuong-song-nuoc-1.jpg"]
     },
     {
       "key": "giay-hoa-sen",
@@ -149,9 +141,7 @@
       "dimensions": "Dài 33 cm, xòe 60 cm",
       "referencePrice": 120000,
       "description": "Đầm sen hồng, lá xanh vẽ tay trên giấy trắng, nan tre mộc. Bán chạy cho khách du lịch và làm quà biếu; nhận sỉ từ 50 chiếc.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/giay-hoa-sen-1.jpg"
-      ]
+      "images": ["workshops/xuong-quat-dong-sen/products/giay-hoa-sen-1.jpg"]
     },
     {
       "key": "vai-hoa-mau-don",
@@ -161,9 +151,7 @@
       "dimensions": "Dài 23 cm, xòe 42 cm",
       "referencePrice": 18000,
       "description": "Vải in hoa mẫu đơn nhiều màu trên nền xanh lá, kiểu vải hoa xưa; nan tre mộc. Hàng sỉ cho các sạp chợ, cửa hàng lưu niệm, đặt theo bó 50 chiếc.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/vai-hoa-mau-don-1.jpg"
-      ]
+      "images": ["workshops/xuong-quat-dong-sen/products/vai-hoa-mau-don-1.jpg"]
     },
     {
       "key": "vai-co-do-sao-vang",
@@ -173,9 +161,7 @@
       "dimensions": "Dài 23 cm, xòe 42 cm",
       "referencePrice": 14000,
       "description": "Quạt vải đỏ in sao vàng cho các dịp 30/4, 2/9, cổ vũ bóng đá, lễ hội. Mùa cao điểm xưởng chia hàng cho nhiều hộ trong thôn cùng làm.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/vai-co-do-sao-vang-1.jpg"
-      ]
+      "images": ["workshops/xuong-quat-dong-sen/products/vai-co-do-sao-vang-1.jpg"]
     },
     {
       "key": "giay-phong-canh-bien",
@@ -185,9 +171,7 @@
       "dimensions": "Dài 33 cm, xòe 60 cm",
       "referencePrice": 95000,
       "description": "Bộ quạt giấy vẽ màu nước cảnh biển xanh, hàng dừa, cánh buồm và hoàng hôn; cửa hàng lưu niệm ở các điểm du lịch biển hay đặt sỉ.",
-      "images": [
-        "workshops/xuong-quat-dong-sen/products/giay-phong-canh-bien-1.jpg"
-      ]
+      "images": ["workshops/xuong-quat-dong-sen/products/giay-phong-canh-bien-1.jpg"]
     }
   ],
   "batches": [
@@ -201,37 +185,27 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Nhận tre bánh tẻ đã ngâm từ các hộ quanh thôn, loại bỏ cây cong, mắt to.",
-          "images": [
-            "milestone/01-qcs-4.jpg"
-          ]
+          "images": ["milestone/01-qcs-4.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Các hộ chẻ nan theo khuôn của xưởng, vót đều độ dày trước khi giao lại.",
-          "images": [
-            "milestone/12-qcs-2.jpg"
-          ]
+          "images": ["milestone/12-qcs-2.jpg"]
         },
         {
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan ba nắng ngoài sân xưởng cho khô và chống mốc.",
-          "images": [
-            "milestone/08-qcs-12.jpg"
-          ]
+          "images": ["milestone/08-qcs-12.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Căng vải đỏ lên khung, ép phẳng để in chữ không lem.",
-          "images": [
-            "milestone/05-qcs-9.jpg"
-          ]
+          "images": ["milestone/05-qcs-9.jpg"]
         },
         {
           "stage": "Vẽ / in hoa văn",
           "description": "In chữ nhũ vàng theo mẫu khách đã duyệt, phơi khô từng mẻ.",
-          "images": [
-            "milestone/07-qcs-6.jpg"
-          ]
+          "images": ["milestone/07-qcs-6.jpg"]
         }
       ]
     },
@@ -245,51 +219,37 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn tre già, thẳng, đủ dài cho nan 23 cm.",
-          "images": [
-            "milestone/01-qcs-4.jpg"
-          ]
+          "images": ["milestone/01-qcs-4.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Chẻ và vót nan tại các hộ vệ tinh trong thôn.",
-          "images": [
-            "milestone/12-qcs-2.jpg"
-          ]
+          "images": ["milestone/12-qcs-2.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Bồi giấy dó, để khô một đêm.",
-          "images": [
-            "milestone/04-qcs-3.jpg"
-          ]
+          "images": ["milestone/04-qcs-3.jpg"]
         },
         {
           "stage": "Vẽ / in hoa văn",
           "description": "Vẽ mái ngói, cây bàng theo mẫu đã duyệt với khách.",
-          "images": [
-            "milestone/14-qcs-tv1.jpg"
-          ]
+          "images": ["milestone/14-qcs-tv1.jpg"]
         },
         {
           "stage": "Hoàn thiện",
           "description": "Gập nếp, tán đinh, buộc tua.",
-          "images": [
-            "milestone/06-qcs-11.jpg"
-          ]
+          "images": ["milestone/06-qcs-11.jpg"]
         },
         {
           "stage": "Kiểm phẩm",
           "description": "Kiểm từng chiếc: nếp gấp đều, màu không lem, nan không xước.",
-          "images": [
-            "milestone/15-qcs-tv3.jpg"
-          ]
+          "images": ["milestone/15-qcs-tv3.jpg"]
         },
         {
           "stage": "Thành phẩm",
           "description": "Quạt bồi xong, chờ vẽ phố cổ và gập nếp trước khi giao các cửa hàng ở phố cổ.",
-          "images": [
-            "workshops/xuong-quat-dong-sen/milestones/pho-co-thu-thanh-pham.jpg"
-          ]
+          "images": ["workshops/xuong-quat-dong-sen/milestones/pho-co-thu-thanh-pham.jpg"]
         }
       ]
     }

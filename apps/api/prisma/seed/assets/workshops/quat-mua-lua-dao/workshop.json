@@ -80,9 +80,7 @@
       "dimensions": "Dài 33 cm, đuôi lụa 120 cm",
       "referencePrice": 160000,
       "description": "Quạt múa gắn đuôi lụa dài, khi phẩy tạo vệt màu bay trên sân khấu. Nhận phối màu theo trang phục của đội.",
-      "images": [
-        "workshops/quat-mua-lua-dao/products/mua-lua-dai-1.jpg"
-      ]
+      "images": ["workshops/quat-mua-lua-dao/products/mua-lua-dai-1.jpg"]
     },
     {
       "key": "vai-theu-hoa",
@@ -92,9 +90,7 @@
       "dimensions": "Dài 23 cm, xòe 42 cm",
       "referencePrice": 220000,
       "description": "Quạt vải lụa thêu tay hoa mẫu đơn, nan đánh bóng, có hộp đựng. Làm quà biếu và quà cưới.",
-      "images": [
-        "workshops/quat-mua-lua-dao/products/vai-theu-hoa-1.jpg"
-      ]
+      "images": ["workshops/quat-mua-lua-dao/products/vai-theu-hoa-1.jpg"]
     },
     {
       "key": "mua-tre-em",
@@ -104,9 +100,7 @@
       "dimensions": "Dài 25 cm, xòe 45 cm",
       "referencePrice": 55000,
       "description": "Cỡ nhỏ, nhẹ tay cho các em nhỏ, nhiều màu tươi. Đơn thường gặp dịp 1/6 và Trung thu.",
-      "images": [
-        "workshops/quat-mua-lua-dao/products/mua-tre-em-1.jpg"
-      ]
+      "images": ["workshops/quat-mua-lua-dao/products/mua-tre-em-1.jpg"]
     },
     {
       "key": "mua-hong-anh-kim",
@@ -116,9 +110,7 @@
       "dimensions": "Dài 33 cm, xòe 60 cm",
       "referencePrice": 70000,
       "description": "Quạt múa vải hồng sen, mép viền lông vũ bồng, nan tre trắng; xòe ra rực rỡ trên sân khấu, hợp múa tập thể. Làm theo bộ đủ số người của đội.",
-      "images": [
-        "workshops/quat-mua-lua-dao/products/mua-hong-anh-kim-1.jpg"
-      ]
+      "images": ["workshops/quat-mua-lua-dao/products/mua-hong-anh-kim-1.jpg"]
     },
     {
       "key": "vai-gam-chi-vang",
@@ -128,9 +120,7 @@
       "dimensions": "Dài 23 cm, xòe 42 cm",
       "referencePrice": 110000,
       "description": "Vải gấm xanh tím than, hoa văn phượng và lá chỉ vàng nổi, nan tre mộc. Làm quà tặng cao cấp, đặt riêng theo màu vải của khách.",
-      "images": [
-        "workshops/quat-mua-lua-dao/products/vai-gam-chi-vang-1.jpg"
-      ]
+      "images": ["workshops/quat-mua-lua-dao/products/vai-gam-chi-vang-1.jpg"]
     }
   ],
   "batches": [
@@ -144,23 +134,17 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn tre dẻo để nan quạt múa xòe gập nhiều lần không gãy.",
-          "images": [
-            "milestone/01-qcs-4.jpg"
-          ]
+          "images": ["milestone/01-qcs-4.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Vót nan mỏng, đánh nhẵn mép để không làm rách vải.",
-          "images": [
-            "milestone/12-qcs-2.jpg"
-          ]
+          "images": ["milestone/12-qcs-2.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Căng vải đỏ lên khung, may viền kim tuyến vàng.",
-          "images": [
-            "milestone/04-qcs-3.jpg"
-          ]
+          "images": ["milestone/04-qcs-3.jpg"]
         }
       ]
     }

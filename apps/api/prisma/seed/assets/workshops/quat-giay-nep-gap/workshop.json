@@ -66,9 +66,7 @@
       "dimensions": "Dài 21 cm, xòe 38 cm",
       "referencePrice": 90000,
       "description": "Gửi ảnh qua tin nhắn, chị Châu vẽ chân dung nét màu lên quạt giấy trắng. Làm quà sinh nhật, quà cưới, quà tốt nghiệp.",
-      "images": [
-        "workshops/quat-giay-nep-gap/products/ve-chan-dung-1.jpg"
-      ],
+      "images": ["workshops/quat-giay-nep-gap/products/ve-chan-dung-1.jpg"],
       "featured": true
     },
     {
@@ -79,9 +77,7 @@
       "dimensions": "Dài 23 cm, xòe 40 cm",
       "referencePrice": 45000,
       "description": "Mặt quạt phủ nhũ vàng lấp lánh trên nan tre hun khói màu sẫm, hợp chụp ảnh áo dài, ảnh Tết và bán chạy qua mạng.",
-      "images": [
-        "workshops/quat-giay-nep-gap/products/nhu-vang-1.jpg"
-      ]
+      "images": ["workshops/quat-giay-nep-gap/products/nhu-vang-1.jpg"]
     },
     {
       "key": "cafe-decor",
@@ -91,9 +87,7 @@
       "dimensions": "Xòe 30–60 cm",
       "referencePrice": 250000,
       "description": "Bộ quạt nhiều cỡ, màu đỏ, xanh và hoa văn, treo thành mảng trên tường hay cột quán cà phê, tiệm trà, homestay.",
-      "images": [
-        "workshops/quat-giay-nep-gap/products/cafe-decor-1.jpg"
-      ]
+      "images": ["workshops/quat-giay-nep-gap/products/cafe-decor-1.jpg"]
     },
     {
       "key": "pastel",
@@ -116,9 +110,7 @@
       "dimensions": "Dài 21 cm, xòe 38 cm",
       "referencePrice": 20000,
       "description": "Quạt giấy trắng nan tre, in hoặc viết tay tên lớp, khóa, câu khẩu hiệu cho buổi chụp kỷ yếu. Gửi mẫu duyệt trước, nhận từ 30 chiếc.",
-      "images": [
-        "workshops/quat-giay-nep-gap/products/trang-in-ky-yeu-1.jpg"
-      ]
+      "images": ["workshops/quat-giay-nep-gap/products/trang-in-ky-yeu-1.jpg"]
     },
     {
       "key": "ve-hoa-cuc",
@@ -158,23 +150,17 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Mua nan đã vót từ hộ chẻ nan trong làng.",
-          "images": [
-            "milestone/01-qcs-4.jpg"
-          ]
+          "images": ["milestone/01-qcs-4.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Bồi giấy dó trắng hai lớp cho mặt quạt phẳng, bắt màu.",
-          "images": [
-            "milestone/05-qcs-9.jpg"
-          ]
+          "images": ["milestone/05-qcs-9.jpg"]
         },
         {
           "stage": "Vẽ / in hoa văn",
           "description": "Vẽ chân dung theo ảnh từng bạn gửi, mỗi chiếc một người.",
-          "images": [
-            "milestone/07-qcs-6.jpg"
-          ]
+          "images": ["milestone/07-qcs-6.jpg"]
         }
       ]
     }

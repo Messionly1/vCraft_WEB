@@ -71,9 +71,7 @@
       "dimensions": "Dài 23 cm, xòe 40 cm",
       "referencePrice": 12000,
       "description": "Quạt giấy kiểu xưa, vẽ tay hoa lá và cảnh sinh hoạt, nan tre mộc; dùng hằng ngày, càng dùng nan càng lên màu đẹp.",
-      "images": [
-        "workshops/quat-que-gieng-lang/products/giay-truyen-thong-1.jpg"
-      ],
+      "images": ["workshops/quat-que-gieng-lang/products/giay-truyen-thong-1.jpg"],
       "featured": true
     },
     {
@@ -84,9 +82,7 @@
       "dimensions": "Dài 23 cm, xòe 40 cm",
       "referencePrice": 20000,
       "description": "Chữ Hiếu viết thư pháp nhũ vàng cùng mấy câu thơ về cha mẹ trên nền giấy tím, làm quà biếu ông bà, cha mẹ.",
-      "images": [
-        "workshops/quat-que-gieng-lang/products/giay-chu-tho-1.jpg"
-      ]
+      "images": ["workshops/quat-que-gieng-lang/products/giay-chu-tho-1.jpg"]
     },
     {
       "key": "giay-den-xua",
@@ -126,30 +122,22 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chặt tre già sau vườn, ngâm ao cho bền nan.",
-          "images": [
-            "milestone/01-qcs-4.jpg"
-          ]
+          "images": ["milestone/01-qcs-4.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Ông và các con chẻ, vót nan buổi tối.",
-          "images": [
-            "milestone/12-qcs-2.jpg"
-          ]
+          "images": ["milestone/12-qcs-2.jpg"]
         },
         {
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan ngoài sân mấy nắng liền.",
-          "images": [
-            "milestone/08-qcs-12.jpg"
-          ]
+          "images": ["milestone/08-qcs-12.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Dán giấy bản bằng hồ tự nấu.",
-          "images": [
-            "milestone/05-qcs-9.jpg"
-          ]
+          "images": ["milestone/05-qcs-9.jpg"]
         }
       ]
     }

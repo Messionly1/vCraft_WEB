@@ -81,9 +81,7 @@
       "dimensions": "Bó 100 nan, dài 21–23 cm",
       "referencePrice": 60000,
       "description": "Nan tre đã chẻ, vót đều, phơi khô, bó theo bó 100 nan. Giao sỉ cho các xưởng bồi giấy trong làng và ngoài làng.",
-      "images": [
-        "workshops/ho-vot-nan-bo-tre/products/bo-nan-1.jpg"
-      ]
+      "images": ["workshops/ho-vot-nan-bo-tre/products/bo-nan-1.jpg"]
     },
     {
       "key": "quat-toan-nan",
@@ -110,37 +108,27 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn tre bánh tẻ thẳng gióng, cưa thành khúc dài 21–23 cm.",
-          "images": [
-            "workshops/quat-que-gieng-lang/gallery/02-ong-lam-quat.jpg"
-          ]
+          "images": ["workshops/quat-que-gieng-lang/gallery/02-ong-lam-quat.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Bác Lành chẻ và vót nan, mỗi ngày vài trăm khung.",
-          "images": [
-            "workshops/ho-vot-nan-bo-tre/gallery/02-che-nan.jpg"
-          ]
+          "images": ["workshops/ho-vot-nan-bo-tre/gallery/02-che-nan.jpg"]
         },
         {
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan cho khô hẳn để khung không cong vênh.",
-          "images": [
-            "workshops/ho-vot-nan-bo-tre/gallery/03-phoi-nan.jpg"
-          ]
+          "images": ["workshops/ho-vot-nan-bo-tre/gallery/03-phoi-nan.jpg"]
         },
         {
           "stage": "Khoan lỗ, xâu chốt, ghép khung",
           "description": "Mài cạnh, bo đầu, khoan lỗ và tán đinh thành khung.",
-          "images": [
-            "workshops/ho-vot-nan-bo-tre/gallery/04-mai-nan.jpg"
-          ]
+          "images": ["workshops/ho-vot-nan-bo-tre/gallery/04-mai-nan.jpg"]
         },
         {
           "stage": "Thành phẩm",
           "description": "Khung bó thành từng bó, chờ xưởng đến lấy.",
-          "images": [
-            "workshops/ho-vot-nan-bo-tre/gallery/01-bo-nan.jpg"
-          ]
+          "images": ["workshops/ho-vot-nan-bo-tre/gallery/01-bo-nan.jpg"]
         }
       ]
     }
