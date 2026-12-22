@@ -67,6 +67,14 @@
   transform: scale(0.94);
 }
 
+/* Chỉ cho điện thoại. Ẩn ở đây chứ không dựa vào lớp md:hidden: tệp CSS này nạp sau Tailwind nên
+   display: grid ở trên sẽ thắng display: none của tiện ích cùng độ ưu tiên. */
+@media (min-width: 768px) {
+  .vc-wsdock {
+    display: none;
+  }
+}
+
 /* Bảng chọn lô trượt lên từ đáy. */
 .vc-wsdock-sheet {
   margin: auto 0 0;
