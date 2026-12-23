@@ -1,6 +1,7 @@
 // SCR-15 Trang lỗi: không tìm thấy / không có quyền, có đường về trang phù hợp (NFR-19.3).
 // Tranh đặt trong khung in mộc Đông Hồ. 404 = chiếc quạt rách giữa đang chờ nghệ nhân dán lại; 403 = quạt gấp buộc dây đỏ.
 import { useEffect, useRef, type ReactNode } from 'react';
+import { usePageTitle } from '../lib/pageTitle';
 import { ButtonLink } from '../ui';
 import { WoodblockFrame } from '../ui/themes/frames';
 import { ThemeStrip } from '../ui/themes/ThemedHero';
@@ -165,6 +166,7 @@ function TiedFan() {
 }
 
 export function NotFoundPage() {
+  usePageTitle('Không tìm thấy trang');
   return (
     <ErrorLayout
       art={<TornFan />}
