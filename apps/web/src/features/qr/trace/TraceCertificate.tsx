@@ -4,7 +4,13 @@ import type { Schemas } from '../../../shared/api/client';
 import { formatThousands, vietnamToday } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui';
 import { groupHex, logFingerprint } from '../passport';
-import { certDate, certLink, certSpan, ribAngles, selectCertificateMilestones } from './certificate';
+import {
+  certDate,
+  certLink,
+  certSpan,
+  ribAngles,
+  selectCertificateMilestones,
+} from './certificate';
 import './certificate.css';
 
 type Milestone = Schemas['Milestone'];
@@ -155,7 +161,9 @@ function Sheet({ batch, productName, workshop, milestones, ready }: Props & { re
             </li>
           ))}
         </ol>
-        {omitted > 0 && <p className="vc-cert-omitted">và {omitted} mốc khác, xem đủ khi quét mã</p>}
+        {omitted > 0 && (
+          <p className="vc-cert-omitted">và {omitted} mốc khác, xem đủ khi quét mã</p>
+        )}
 
         <svg
           className="vc-cert-hills"

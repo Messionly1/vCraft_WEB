@@ -6,7 +6,8 @@ import { markOpened, unopened } from './rfqVisual';
  * break-the-seal reveal once. Computed once per set of versions, so re-renders (ticking a checkbox) keep it.
  */
 export function useUnsealed(bids: { id: string; currentVersion: number }[] | undefined) {
-  const signature = bids?.map(({ id, currentVersion }) => `${id}:${currentVersion}`).join('|') ?? '';
+  const signature =
+    bids?.map(({ id, currentVersion }) => `${id}:${currentVersion}`).join('|') ?? '';
   const fresh = useMemo(
     () => (signature ? unopened(signature.split('|')) : new Set<string>()),
     [signature],

@@ -12,7 +12,14 @@
  * });
  */
 export { dbAvailable, describeDb, resetDb } from './db';
-export { TEST_PASSWORD, createUser, createArtisan, createShowroom, createProduct, createQuoteRequest } from './factories';
+export {
+  TEST_PASSWORD,
+  createUser,
+  createArtisan,
+  createShowroom,
+  createProduct,
+  createQuoteRequest,
+} from './factories';
 export { loginAs } from './auth';
 export { PERMISSION_CLASSES, denialFor, sessionFor, type PermissionClass } from './permissions';
 export { runSeed } from './seed';
