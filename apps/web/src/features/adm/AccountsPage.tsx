@@ -15,7 +15,6 @@ import {
   Skeleton,
   StatusBadge,
   Textarea,
-  statusInfo,
 } from '../../shared/ui';
 import { parseAccountsQuery, roleLabels, statusLabels, validateAccountReason } from './accounts';
 import { listUsers, lockUser, unlockUser } from './api';
@@ -72,45 +71,43 @@ function AccountCard({
     }
   }
 
+  const created = formatDateTimeVN(account.createdAt).split(' ')[0];
   return (
-    <Card
-      padded
-      className="min-w-0 space-y-3 [overflow-wrap:anywhere]"
-      accent={statusInfo('account', account.status).tone}
-    >
-      <h2 className="text-lg font-semibold">{account.displayName}</h2>
-      <p>{account.email}</p>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">
-        <dt>Vai trò</dt>
-        <dd>{account.role === 'ADMIN' ? 'Quản trị viên' : roleLabels[account.role]}</dd>
-        <dt>Trạng thái</dt>
-        <dd>
-          <StatusBadge kind="account" status={account.status} />
-        </dd>
-        {account.role === 'ARTISAN' && (
-          <>
-            <dt>Hồ sơ nghệ nhân</dt>
-            <dd>
-              {account.artisanProfileStatus ? (
-                <StatusBadge kind="artisanProfile" status={account.artisanProfileStatus} />
-              ) : (
-                'Chưa có hồ sơ'
-              )}
-            </dd>
-          </>
-        )}
-        <dt>Ngày tạo</dt>
-        <dd>{formatDateTimeVN(account.createdAt).split(' ')[0]}</dd>
-        {!locking && (
-          <>
-            <dt>Lý do khóa</dt>
-            <dd>{account.lockReason || '—'}</dd>
-          </>
-        )}
-      </dl>
-      {conflict && <ErrorBanner error={conflict.error} />}
+    // One register line per account: columns from md up, a compact two-line entry on phones.
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 [overflow-wrap:anywhere] md:grid md:gap-x-4 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_6rem_6.5rem] md:items-center">
+      <div className="flex min-w-0 basis-full items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 font-display text-lg font-bold text-brand-800"
+        >
+          {account.displayName.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-semibold leading-snug">{account.displayName}</h2>
+          <p className="text-sm text-ink-muted">{account.email}</p>
+        </div>
+      </div>
+      <p className="text-sm">
+        <span className="sr-only">Vai trò: </span>
+        {account.role === 'ADMIN' ? 'Quản trị viên' : roleLabels[account.role]}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StatusBadge kind="account" status={account.status} />
+        {account.role === 'ARTISAN' &&
+          (account.artisanProfileStatus ? (
+            <StatusBadge kind="artisanProfile" status={account.artisanProfileStatus} />
+          ) : (
+            <span className="text-xs text-ink-muted">Chưa có hồ sơ</span>
+          ))}
+      </div>
+      <p className="text-sm tabular-nums text-ink-muted">
+        <span className="md:sr-only">Tạo ngày </span>
+        {created}
+      </p>
+      <div className="ml-auto md:ml-0 md:justify-self-end">
       <Button
         variant="secondary"
+        size="sm"
         aria-label={target}
         onClick={() => {
           setText('');
@@ -121,6 +118,17 @@ function AccountCard({
       >
         {action}
       </Button>
+      </div>
+      {!locking && (
+        <p className="basis-full text-sm text-danger md:col-span-5">
+          <span className="font-semibold">Lý do khóa:</span> {account.lockReason || '—'}
+        </p>
+      )}
+      {conflict && (
+        <div className="basis-full md:col-span-5">
+          <ErrorBanner error={conflict.error} />
+        </div>
+      )}
       {open && (
         <Modal title={target} close={() => setOpen(false)} busy={busy}>
           <form noValidate onSubmit={submit} className="space-y-4">
@@ -160,7 +168,7 @@ function AccountCard({
           </form>
         </Modal>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -186,7 +194,18 @@ function AccountsList({ role, status, q, page }: ReturnType<typeof parseAccounts
       ) : (
         <>
           {items.length ? (
-            <ul className="grid gap-4 md:grid-cols-2">
+            <Card className="overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="hidden gap-x-4 border-b border-paper-edge bg-paper-dark/40 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted md:grid md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_6rem_6.5rem]"
+            >
+              <span>Tài khoản</span>
+              <span>Vai trò</span>
+              <span>Trạng thái</span>
+              <span>Ngày tạo</span>
+              <span />
+            </div>
+            <ul className="divide-y divide-paper-edge">
               {items.map((account) => (
                 <li key={account.id} className="min-w-0">
                   <AccountCard
@@ -204,6 +223,7 @@ function AccountsList({ role, status, q, page }: ReturnType<typeof parseAccounts
                 </li>
               ))}
             </ul>
+            </Card>
           ) : (
             <EmptyState title="Không có tài khoản phù hợp" />
           )}
@@ -227,7 +247,7 @@ export default function AccountsPage() {
   }
   return (
     <section className="mx-auto max-w-page space-y-5 px-4 py-8">
-      <PageHeader title="Quản lý tài khoản" />
+      <PageHeader title="Quản lý tài khoản" description="Người mua và hộ làm nghề. Khóa tài khoản cần ghi lý do; mọi thao tác được ghi vào nhật ký quản trị." />
       <form
         noValidate
         key={location.key}

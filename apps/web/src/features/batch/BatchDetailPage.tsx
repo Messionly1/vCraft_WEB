@@ -201,6 +201,7 @@ function BatchDetail({ batch, reload }: { batch: Schemas['MyBatchDetail']; reloa
         )}
         {batch.milestones.length ? (
           <MilestoneTimeline
+            compact
             milestones={batch.milestones}
             actions={
               inProduction
