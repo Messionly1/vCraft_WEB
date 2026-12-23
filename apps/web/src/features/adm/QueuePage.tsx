@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { cn } from '../../shared/ui/cn';
 import { LONG_WAIT_DAYS, isTypingTarget, stepRow, waitingDays, waitingLabel } from './courtyard';
 import { formatDateTimeVN } from '../../shared/lib/format';
@@ -76,34 +76,34 @@ export default function QueuePage() {
   const { data, error, reload } = useRequest(load);
   const pages = data ? Math.max(1, Math.ceil(data.meta.total / data.meta.pageSize)) : 1;
   const { data: counts } = useRequest(loadCounts);
-  const navigate = useNavigate();
   const search = useRef<HTMLInputElement>(null);
-  const rows = useRef<(HTMLTableRowElement | null)[]>([]);
+  const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const [active, setActive] = useState(-1);
   const items = data?.items;
   useEffect(() => setActive(-1), [items]);
 
-  // Gmail-style keys for a long queue: J / K pick a profile, Enter opens it, / jumps to the search box.
+  // Gmail-style keys for a long queue: J / K move focus to a profile's link (so Enter opens it natively
+  // and screen readers announce the row), / jumps to the search box.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return;
       const length = items?.length ?? 0;
-      if (event.key === '/') {
+      const key = event.key.toLowerCase(); // Caps Lock still counts
+      if (key === '/') {
         event.preventDefault();
         search.current?.focus();
-      } else if (event.key === 'j' || event.key === 'k') {
-        const next = stepRow(active, event.key === 'j' ? 1 : -1, length);
+      } else if (key === 'j' || key === 'k') {
+        event.preventDefault();
+        const next = stepRow(active, key === 'j' ? 1 : -1, length);
         setActive(next);
-        rows.current[next]?.scrollIntoView({ block: 'nearest' });
-      } else if (event.key === 'Enter' && items && active >= 0 && event.target === document.body) {
-        navigate(`/quan-tri/ho-so/${encodeURIComponent(items[active]!.id)}`, {
-          state: { queueSearch: location.search },
-        });
+        const link = links.current[next];
+        link?.focus({ preventScroll: true });
+        link?.scrollIntoView({ block: 'nearest' });
       }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [active, items, location.search, navigate]);
+  }, [active, items]);
 
   return (
     <Page title="Hàng chờ duyệt hồ sơ">
@@ -178,9 +178,6 @@ export default function QueuePage() {
                 <tbody>
                   {data.items.map((row, index) => (
                     <tr
-                      ref={(el) => {
-                        rows.current[index] = el;
-                      }}
                       aria-current={index === active ? 'true' : undefined}
                       className={cn(
                         'border-b border-paper-dark',
@@ -191,6 +188,10 @@ export default function QueuePage() {
                     >
                       <th scope="row" className="px-3 py-3">
                         <Link
+                          ref={(el) => {
+                            links.current[index] = el;
+                          }}
+                          onFocus={() => setActive(index)}
                           className="inline-flex min-h-touch items-center text-brand-dark underline"
                           state={{ queueSearch: location.search }}
                           to={`/quan-tri/ho-so/${encodeURIComponent(row.id)}`}
