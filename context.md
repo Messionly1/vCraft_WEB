@@ -96,6 +96,9 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 
 | Ngày | Ai | Nội dung |
 |---|---|---|
+| 23/12 | Trí (A) | **Chạy 3 session song song** (A: merge PR, B: QA, C: tài liệu, điều phối qua `../vcraft-wt/_coord/2312-plan.md`). Merge #201, #203 … #214 sau khi sửa review (#201 bỏ ảnh bìa lộ mặt người thật, ảnh CC BY-NC-ND về bản gốc; #205; #208) và #202 (CI kiểm Prettier). Mở #219 (gỡ 4 vòng import qua barrel), #226 (refresh gặp 5xx thì thử lại, giữ phiên), #228 (CI hủy lượt cũ khi push mới, bỏ qua PR chỉ sửa docs). **Lưu ý CI:** runner `vcraft-ci-runner` chết (exit 137) lúc 02:00 nên #215 đỏ oan; lượt "queued" không có job thì phải hủy rồi chạy lại. |
+| 23/12 | Trí (B) | QA bản gộp (4 vai trò × 375 / 1.440 px, K3 chạy tay): không có lỗi chức năng. #222, #223 hiệu năng: LCP SCR-04 3,4 → 2,2 s (4G, CPU 4×), trang chủ hết chiếm 77–98 % CPU sau khi cuộn, mọi trang về 0–1 % khi đứng yên (số đo nhiễu vì runner CI dùng 300 % CPU, đo lại sau). #224 react-router 7 (6.x hết bản vá), #225 vite 8.4.5; #227 axe WCAG 2.1 AA còn 0 vi phạm. Còn: Prisma 6 high (bản sửa là Prisma 8, đụng hợp đồng, để sau 14/01). |
+| 23/12 | Trí (C) | #216 tài liệu sang Approved, tag `contract-v1.5.0`, `08-van-dap.md` (sửa 5 câu lệch code theo review Thắng); #217 kịch bản demo 0.6 theo UI đợt 35–42; #218 phụ lục đối chiếu đề bài ↔ FR ↔ màn hình; #220 đánh giá `npm audit`; #221 SRS 1.3 khớp `x-roles`. Slide vấn đáp 12 trang ở dạng artifact riêng tư. |
 | 22/12 | Trí | **Dọn worktree:** gỡ 82 worktree đã merge trong `vcraft-wt/` (còn `main-final`, `ci-runner`, `ten-households`); việc chưa commit ở wave22 / wave23 / MEDIA-01 đã có trên `main` hoặc chỉ là định dạng. **Lưu ý:** `node_modules` của một số worktree là junction sang worktree khác, `git worktree remove` đi theo junction và xóa file của worktree kia; gỡ junction trước rồi mới xóa. |
 | 21/12 | Trí | **#201 sửa theo review:** 5 hộ mới đổi sang tên hư cấu (Bờ Tre, Nếp Gấp, Lụa Đào, Giếng Làng, Đồng Sen), ảnh nghệ nhân chỉ còn bàn tay, ảnh nguồn thu về 1.600 px (28 → 14 MiB); test seed bắt buộc hộ chưa xin phép phải ghi "hư cấu" và có trong `XIN-PHEP.md`. CI từng kẹt vì Docker trên máy chạy runner bị tắt; lượt chờ quá 24 giờ bị GitHub hủy, phải chạy lại. |
 | 19/12 | Trí | **Ổn định PR mở để review:** từng PR xanh và sạch với `main`, nhưng gộp chung thì xung đột: 11 PR giao diện cùng sửa dòng "Phiên bản" và changelog của `05-ui-spec.md` (số 0.29–0.31 còn bị trùng); #185 đụng #198 (`context.md`) và #192 (`CREDITS.md`); #186, #191 sửa cùng dòng import trong `BatchTracePage.tsx` (giữ cả hai). Sửa: gom changelog vào #200 (đánh lại 0.25 → 0.35, merge sau cùng), phần `context.md` của #185 chuyển vào #198, dòng `CREDITS.md` về ảnh anh Đoàn chuyển vào #192. Gộp thử cả 16 PR trên `origin/main`: typecheck, lint sạch; test web 587/587, API 227 qua (test tích hợp chạy trên CI). Repo tắt tự xóa nhánh khi merge: merge #194 xong cần đổi base của #195 về `main` (tương tự #196, #199). |
@@ -199,7 +202,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 ## 9. Lỗi còn mở từ review (kiểm lại khi review PR sau; xong thì gạch dòng)
 
 **`shared/db/tx.ts` (#19, #20)**: Huy đã sửa hết các lỗi review (P2034 / 40P01 retry, 55P03 → ERR-SYS-04, bỏ dò message, JSDoc retry-safe, `continueAfterExpiry`, `version`), đã merge. **Khi review PR sau: không gửi NTF / Redis / file trong callback của `withTx` / `withRequestLock` (callback có thể chạy lại).** Còn nhỏ:
-- `tx.ts` import `modules/rfq`, `modules/bid` (chiều shared → module). Khi `rfq/index.ts` re-export service sẽ thành vòng import, cần soát.
+- ~~`tx.ts` import `modules/rfq`, `modules/bid` (chiều shared → module). Khi `rfq/index.ts` re-export service sẽ thành vòng import, cần soát.~~ Đã gỡ ở #219 (23/12): `tx.ts`, `rfq.state.ts` import file lá `bid.errors`; quét tĩnh `apps/api/src` không còn vòng import.
 - `06-tasks.md` §6.5 dòng RFQ-01: cột "còn" vẫn ghi `applyExpiryIfDue`.
 
 ~~**#37**~~ đã merge 22/11. Bản sửa ảnh bìa SCR-03 (3,01 → 2,65–2,74 s) nằm ở #50.
@@ -216,7 +219,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ~~Seed: chạy 2 lần trên Postgres thật~~ Trí đã chạy (comment #35): số lượng không đổi, không nhân đôi.
 - ~~TASK-SYS-07: khung chung test phân quyền~~ → #51. Ô P34: không cần sửa, SRS §6.1 đã ghi "Theo ngữ cảnh ở FR-MEDIA-01".
 - ~~TASK-SYS-09: `proxy_read_timeout` ≥ 120 giây cho `/api/v1/media`~~ → #95.
-- NTF-03 (rà phát thông báo, 24/11): kiểm lại danh sách NTF đã phát sau khi #83, #85 merge.
+- ~~NTF-03 (rà phát thông báo, 24/11): kiểm lại danh sách NTF đã phát sau khi #83, #85 merge.~~ Đã rà 23/12: đủ 18 loại NTF của SRS §8 đều được phát (adm 16–18, bid 02–05, rfq 01, 06–15, hết hạn 10).
 - ADM-05: `lockUser` hủy phiên **sau** commit (`auth.revokeSessions`) thay vì trong transaction như design §5 A6; trạng thái LOCKED đã chặn mọi request ngay. ~~Sau #85: xóa cache Guest của các yêu cầu bị rút báo giá sau commit của `lockUser`~~ (#124). Hủy phiên sau commit được giữ: LOCKED chặn mọi request, và Redis không được gọi trong callback `withTx`.
 
 **Nhỏ, chưa sửa (đã approve)**: ~~#18, #21, #36~~ xong ở #46 (#18 giữ `ERR-PROD-05`, Trí giải thích FR-PROD-09 đã hủy).
@@ -234,7 +237,7 @@ Dev / test / seed / sinh mã: xem bảng lệnh trong `README.md`. Sau khi đổ
 - ~~#58: form không đọc `?referenceProductId=` (CTA #33); ô chọn sản phẩm chỉ có trang 1 `/products`, khi sửa thì sản phẩm cũ có thể không hiện; chưa kiểm trên trình duyệt.~~ (đã sửa trong code, kiểm 09/12)
 - ~~#59: `acceptBids` phải dùng `withRequestAndUserLock`; tách kiểm Submitted (3) trước phiên bản (4); `details.bids` dùng mapper `BidCompareRow` thật.~~ (đã sửa trong code, kiểm 09/12)
 - ~~#60: `lockedAllotment` cũng khóa `User` trước; đổi sang `batch.lockBatchForShowroom` (#62); `invalidateGuestReads` sau ST-10 / ST-11; Buyer thấy mọi `progressUpdates` (FR-RFQ-16).~~ (đã sửa trong code, kiểm 09/12)
-- #61 (không chặn): lọc ứng viên sát điều kiện thật (BIDDING chỉ khi quá hạn 7 ngày hoặc không còn Submitted); `try/catch` từng dòng.
+- ~~#61 (không chặn): lọc ứng viên sát điều kiện thật (BIDDING chỉ khi quá hạn 7 ngày hoặc không còn Submitted); `try/catch` từng dòng.~~ Đã có trên `main` (23/12 kiểm lại): `expiryCandidateWhere` lọc đúng ST-07 / ST-08, job có `try/catch` từng dòng.
 
 **Ghi lại cho lần sửa hợp đồng tới (PR `contract:`)**: `cancelQuoteRequest` thêm `ERR-RFQ-06`; `unlinkAllotmentBatch` thêm `ERR-RFQ-19`; mô tả `listRequestBids` ghi Artisan / Admin nhận ERR-RFQ-15, nhưng `x-roles: [BUYER]` + design §4.2 cho ERR-AUTH-03 (code theo design). SRS §6.1 lệch `x-roles` (test SYS-07 theo `x-roles`, sửa SRS lần tới): P08 Admin ✖ nhưng `registerBuyer` / `registerArtisan` không khai báo 403 (test: không tạo được tài khoản ADMIN qua đăng ký); P10 Artisan Đã duyệt ✖ nhưng `getMyArtisanProfile` cho phép.
 
