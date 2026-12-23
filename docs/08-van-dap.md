@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 0.2 Draft, 23/12/2026: sửa theo review #216 của Thắng (6.1 `.strict()` chỉ ở RFQ / BID; 9.1, 9.2 SQL thô và `pg_advisory_xact_lock`; 7.6 `$queryRawUnsafe` trong `tx.ts`; 5.1 ngoại lệ import; 3.4 thêm 5 hộ hư cấu của #201; 5.3 `WindReveal.tsx`). 0.1 Draft, 23/12/2026: bản đầu |
+| Phiên bản | 0.3 Draft, 23/12/2026: thêm Phụ lục A đối chiếu đề bài ↔ FR ↔ màn hình. 0.2 Draft, 23/12/2026: sửa theo review #216 của Thắng (6.1 `.strict()` chỉ ở RFQ / BID; 9.1, 9.2 SQL thô và `pg_advisory_xact_lock`; 7.6 `$queryRawUnsafe` trong `tx.ts`; 5.1 ngoại lệ import; 3.4 thêm 5 hộ hư cấu của #201; 5.3 `WindReveal.tsx`). 0.1 Draft, 23/12/2026: bản đầu |
 | Buổi vấn đáp | 14/01/2027, demo trực tiếp, không cần slide hay tài liệu (`00-de-bai.md` §1) |
 | Căn cứ | Tiêu chí chấm của giảng viên (`00-de-bai.md`), kịch bản demo `07-demo-script.md` v0.5, code trên `main` (7eae1bc, 23/12/2026) |
 | Người đọc | Cả nhóm: Thắng, Trí, Huy |
@@ -189,3 +189,49 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 | In tem QR 2 cm từ link sẽ dùng hôm demo, quét bằng 2 điện thoại | Trí | Chưa làm (in lại mỗi lần đổi link tunnel) |
 | Chốt có làm VPS (SYS-09) hay không; nếu không thì chọn phương án tunnel hoặc LAN | Thắng | Chưa chốt |
 | Mở trang QR K2 một lần trước buổi demo để cache nóng (lần đầu 3,08 giây) | Trí | Làm vào hôm demo |
+
+## Phụ lục A. Đối chiếu đề bài ↔ FR ↔ màn hình
+
+Dùng khi giảng viên chỉ vào một dòng của đề bài và hỏi "chỗ này làm ở đâu". Mã `ĐB-…` lấy từ `02-BRD.md` §14.1, mã FR từ `03-SRS.md` §4 và §11.1, route từ `05-ui-spec.md` §1. Bảng chỉ ghi FR còn hiệu lực. Cột **Demo** là kịch bản trong `07-demo-script.md`.
+
+### A.1. Chức năng theo vai trò (đề bài §2, §3)
+
+| Mục đề bài | Yêu cầu | FR chính | Màn hình (route) | Code | Demo | Ai |
+|---|---|---|---|---|---|---|
+| ĐB-2 | "Triển lãm số": mỗi hộ một không gian riêng kể chuyện làm nghề | FR-SHOW-07 (công khai, URL cố định), FR-SHOW-08 (trang showroom), FR-SHOW-09 (danh bạ), FR-SHOW-11 (trang chủ) | SCR-01 `/`, SCR-02 `/showroom`, SCR-03 `/showroom/:slug` | `modules/show/`, `features/show/`, `features/home/` | K1 bước 4–5 | Trí (trang chủ: Thắng) |
+| ĐB-3.A1 | Artisan quản lý hồ sơ xưởng: lịch sử gia đình, ảnh xưởng, chứng nhận | FR-SHOW-01 (hồ sơ, câu chuyện), FR-SHOW-02 (chứng nhận), FR-SHOW-03 (thư viện ảnh), FR-SHOW-04 (danh mục, công đoạn), FR-SHOW-10 | SCR-21 `/xuong/showroom` (thẻ Hồ sơ xưởng, Thư viện ảnh, chứng nhận) | `show.service.ts` (`missingForPublish`) | K1 bước 4 | Trí |
+| ĐB-3.A2 | Đăng sản phẩm, kèm giá và nhật ký sản xuất | FR-PROD-02 … 05 (sản phẩm), FR-BATCH-01 … 07 (lô, mốc). Giá là "giá tham khảo" vì không bán lẻ (BRULE-10) | SCR-22 `/xuong/san-pham`, SCR-23 form sản phẩm, SCR-24 `/xuong/lo`, SCR-25, SCR-26 form mốc | `modules/prod/`, `modules/batch/` | K2 | Trí |
+| ĐB-3.A3 | Nhận và chào giá các yêu cầu báo giá | FR-RFQ-05 (ghép hộ phù hợp), FR-BID-01 (gửi kín), FR-BID-02 … 05 (sửa thành phiên bản mới, rút, gửi lại), FR-BID-07, FR-BID-09, 10 (bàn bạc) | SCR-20 `/xuong`, SCR-10 `/san-yeu-cau`, SCR-28 form báo giá, SCR-27 `/xuong/bao-gia`, SCR-29 | `modules/bid/` | K3, K5 | Huy |
+| ĐB-3.B1 | Xem sản phẩm theo hộ hoặc theo phân loại | FR-PROD-01 (danh mục), FR-PROD-06 (lọc theo hộ / phân loại), FR-PROD-07 (chi tiết), FR-PROD-08 (tìm, sắp xếp), FR-SHOW-09 | SCR-04 `/san-pham`, SCR-05 `/san-pham/:productId`, SCR-02 | `prod.service.ts` (`cache:products:*`) | Mở SCR-04, lọc theo hộ | Trí |
+| ĐB-3.B2 | Bản đồ làng nghề, biết xưởng nào đang mở cửa đón khách | FR-MAP-01 … 04 (pin, popup, "Đang mở cửa", lọc); dữ liệu từ FR-SHOW-05 (tọa độ), FR-SHOW-06 (giờ mở cửa) | SCR-07 `/ban-do` | `modules/map/`, `shared/lib/openingHours.ts` | K1 bước 5 | Thắng (vị trí, giờ: Trí) |
+| ĐB-3.B3 | Buyer tạo yêu cầu báo giá; hệ thống gửi tới hộ phù hợp để chào giá | FR-RFQ-01 … 04 (nháp, đăng), FR-RFQ-03 (tạo từ sản phẩm), FR-RFQ-05 (ghép hộ), FR-NTF-01 (thông báo), FR-RFQ-06, 07 (sàn) | SCR-33 `/mua-si/yeu-cau/moi`, SCR-32 `/mua-si/yeu-cau`, SCR-10, SCR-11 | `rfq.service.ts`, `rfq.notifications.ts` | K3 | Huy, Thắng |
+| ĐB-3.C1 | Admin kiểm duyệt, cấp tài khoản cho hộ (đúng người trong làng, tránh hàng nhái) | FR-ADM-01 (đăng ký kèm CCCD, ảnh xưởng), FR-ADM-02 … 07 (hàng chờ, duyệt, từ chối, nộp lại), FR-ADM-08 … 11 (tài khoản, khóa, tạo hộ), FR-ADM-12, 13 (audit) | SCR-14 `/dang-ky/nghe-nhan`, SCR-19 `/xuong/ho-so`, SCR-36 … SCR-40 `/quan-tri/...`, SCR-45 | `modules/adm/` | K1, K7 | Thắng |
+| ĐB-3.C2 | Admin quản lý tin tức cộng đồng (giá nguyên liệu, lịch cúp điện, chính sách) | FR-NEWS-01 … 03 (tạo, sửa, xóa), FR-NEWS-04, 05 (xem), FR-NEWS-06 (ghim) | SCR-41 `/quan-tri/tin-tuc`, SCR-42, SCR-08 `/tin-tuc`, SCR-09 | `modules/news/` | Mở SCR-08 | Thắng |
+
+### A.2. Yêu cầu kỹ thuật (đề bài §4)
+
+| Mục đề bài | Yêu cầu | FR chính | Màn hình (route) | Code | Demo | Ai |
+|---|---|---|---|---|---|---|
+| ĐB-4.1a | Lưu vòng đời lô: mảng mốc thời gian và ảnh chứng minh | FR-BATCH-01 … 06, FR-BATCH-07 (Hoàn thành) | SCR-24 "Sân phơi quạt", SCR-25, SCR-26 | `batch.service.ts`, `batch.repository.ts` | K2 bước 1 | Trí |
+| ĐB-4.1b | Tự sinh QR cho mỗi lô; quét ra landing page kể toàn bộ quy trình; cùng lô cùng QR | FR-QR-01 (sinh mã, URL), FR-QR-02 (tải ảnh QR), FR-QR-03 (trang công khai), FR-QR-04 (trạng thái đặc biệt), FR-QR-05 | SCR-25 nút **Tải ảnh QR (PNG)**, SCR-06 `/lo/:code` | `batch.code.ts` (`generateBatchCode`), `qr.mapper.ts`, `features/batch/BatchQr.tsx` | K2 | Trí |
+| ĐB-4.2a | State machine báo giá: Draft → Sent → Bidding → Accepted → In Production → Delivered | FR-RFQ-04, FR-RFQ-08, 09, 11 (sửa, hủy, hết hạn), FR-RFQ-13 (chốt), FR-RFQ-15 … 20 (phần việc), FR-RFQ-21, 22 (lịch sử), FR-BID-06, FR-BID-13 | SCR-34 `/mua-si/yeu-cau/:requestId`, SCR-30, SCR-31 `/xuong/phan-viec/...` | `rfq.state.ts` (bảng ST-01 …), `rfq.service.ts` | K3, K8 | Huy |
+| ĐB-4.2b | Logic khóa bản ghi và cập nhật trạng thái | FR-RFQ-14 (tuần tự hóa, chống lặp), FR-BID-08, FR-BID-12; SRS §5.6 (11 cặp xung đột) | Không có màn hình riêng; lỗi xung đột hiện trên SCR-34, SCR-28 | `shared/db/tx.ts` (`withRequestLock`, `lockRow`), `rfq.schemas.ts` (`seenVersion`), 4 file test ở K4 | K4 | Huy |
+| ĐB-4.3a | Tích hợp API bản đồ (Google Maps hoặc Leaflet) | FR-MAP-01 | SCR-07 `/ban-do` | `features/map/` (react-leaflet + OpenStreetMap) | K1 bước 5 | Thắng |
+| ĐB-4.3b | Pin theo tọa độ; bấm pin xem popup thông tin hộ | FR-MAP-01, FR-MAP-02; tọa độ từ FR-SHOW-05 | SCR-07, chọn điểm trên bản đồ ở SCR-21 | `map.service.ts` (`cache:map:pins`) | K1 bước 5 | Thắng |
+| ĐB-4.4a | Giao diện đẹp, tập trung vào hình ảnh | FR-MEDIA-09 (bố cục lấy ảnh làm trung tâm), FR-SHOW-11 | Tất cả; điểm nhấn ở `07-demo-script.md` §2.9 | `05-ui-spec.md` §2, `shared/ui/` | §2.9 | Trí |
+| ĐB-4.4b | Upload nhiều ảnh; tối ưu, đổi kích thước ở backend để danh sách hàng trăm sản phẩm không chậm | FR-MEDIA-01 (nhiều ảnh một lần), FR-MEDIA-02 (kiểm tra từng tệp), FR-MEDIA-03 (3 kích thước), FR-MEDIA-04, FR-MEDIA-05 (thumbnail, tải dần), FR-MEDIA-08 (ảnh kín) | Bộ tải ảnh ở SCR-14, 21, 23, 26, 33, 42; thumbnail ở SCR-02, 04, 05, 06 | `media.processing.ts` (Sharp, WebP 300 / 800 / 1.600), `media.access.ts` | K1 bước 4 (tải ảnh) | Trí |
+
+### A.3. Điều chỉnh của giảng viên
+
+| Mục | Yêu cầu | FR chính | Màn hình (route) | Code | Demo | Ai |
+|---|---|---|---|---|---|---|
+| GV-01 | Admin không nhận đơn, không phân bổ đơn; Buyer tự chọn hộ, BQL chỉ giám sát | Buyer chốt: FR-RFQ-13. Admin giám sát: FR-RFQ-23 (bảng điều phối chỉ có số báo giá), FR-RFQ-24 (xem báo giá đã đóng, ghi audit trước), FR-RFQ-10 (hủy yêu cầu vi phạm), FR-ADM-12 | SCR-43 `/quan-tri/dieu-phoi`, SCR-44, SCR-45 `/quan-tri/nhat-ky` | `rfq.mapper.ts` (lớp người xem V5, V6: không có nút chọn hộ) | K6 | Huy, Thắng |
+
+### A.4. Phần không làm theo nghĩa đen của đề bài
+
+| Đề bài | Nhóm làm | Lý do |
+|---|---|---|
+| §2 "giúp BQL phân bổ các đơn hàng lớn" | Buyer tự chọn một hoặc nhiều hộ để chia đơn; BQL chỉ giám sát | GV-01 |
+| §3 "Đăng tải sản phẩm: không chỉ có giá bán" | Sản phẩm có "giá tham khảo", không có giỏ hàng, không thanh toán | BRULE-10, OI-03: sản phẩm là "Triển lãm số", mua sỉ đi qua sàn báo giá |
+| §3 "Khách hàng (Buyer / Tourist)" | Tourist là Guest: xem mọi trang công khai, quét QR, xem bản đồ mà không cần tài khoản. Buyer phải đăng ký để tạo yêu cầu | `02-BRD.md` §5.2 (vai trò người dùng) |
+| §3 "hệ thống sẽ gửi yêu cầu này đến các hộ gia đình phù hợp" | Mọi hộ đã duyệt đều thấy yêu cầu trên sàn; hộ trùng danh mục / công đoạn được thông báo và xếp ưu tiên | BR-35, BRULE-57: không giấu yêu cầu với hộ nào, để công bằng |
