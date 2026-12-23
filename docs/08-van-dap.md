@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 0.3 Draft, 23/12/2026: thêm Phụ lục A đối chiếu đề bài ↔ FR ↔ màn hình. 0.2 Draft, 23/12/2026: sửa theo review #216 của Thắng (6.1 `.strict()` chỉ ở RFQ / BID; 9.1, 9.2 SQL thô và `pg_advisory_xact_lock`; 7.6 `$queryRawUnsafe` trong `tx.ts`; 5.1 ngoại lệ import; 3.4 thêm 5 hộ hư cấu của #201; 5.3 `WindReveal.tsx`). 0.1 Draft, 23/12/2026: bản đầu |
+| Phiên bản | 0.4 Draft, 23/12/2026: thêm Phụ lục B (sản phẩm phải nộp hoặc trình bày → bằng chứng → còn thiếu). 0.3 Draft, 23/12/2026: thêm Phụ lục A đối chiếu đề bài ↔ FR ↔ màn hình. 0.2 Draft, 23/12/2026: sửa theo review #216 của Thắng (6.1 `.strict()` chỉ ở RFQ / BID; 9.1, 9.2 SQL thô và `pg_advisory_xact_lock`; 7.6 `$queryRawUnsafe` trong `tx.ts`; 5.1 ngoại lệ import; 3.4 thêm 5 hộ hư cấu của #201; 5.3 `WindReveal.tsx`). 0.1 Draft, 23/12/2026: bản đầu |
 | Buổi vấn đáp | 14/01/2027, demo trực tiếp, không cần slide hay tài liệu (`00-de-bai.md` §1) |
 | Căn cứ | Tiêu chí chấm của giảng viên (`00-de-bai.md`), kịch bản demo `07-demo-script.md` v0.5, code trên `main` (7eae1bc, 23/12/2026) |
 | Người đọc | Cả nhóm: Thắng, Trí, Huy |
@@ -141,7 +141,8 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 | 4.7 | Nhiều Buyer tạo yêu cầu thì các hộ có bị "spam" thông báo không? | Chỉ những hộ trùng danh mục hoặc công đoạn mới được thông báo (NTF-01); một thao tác chỉ tạo tối đa một thông báo cho mỗi người nhận | Huy |
 | 4.8 | Polling 30 giây có tốn tài nguyên không? | Mỗi lần hỏi chỉ là một request nhỏ có phân quyền, và chỉ chạy khi tab đang hiện. Với quy mô một làng (vài chục hộ) thì tải không đáng kể; WebSocket sẽ phức tạp hơn mà không thêm giá trị nghiệp vụ | Thắng |
 | 4.9 | Mật khẩu demo nằm trong README có sao không? | Đó chỉ là tài khoản seed cho môi trường demo. Bản thật đặt `SEED_ADMIN_PASSWORD` riêng và không build với biến `VITE_DEMO_*` của bảng "Đổi vai" (`07-demo-script.md` §1.5) | Thắng |
-| 4.10 | Thư viện có lỗ hổng không, nhóm có kiểm tra không? | Có, nhóm chạy `npm audit` ngày 23/12: 16 cảnh báo, nhưng gói duy nhất chạy ở production là React Router 6. Cả 4 lỗ hổng của nó đều không khai thác được với cách web đang dùng: không SSR, không `redirect()`, còn `returnTo` đi qua `safeReturnTo`. Các cảnh báo còn lại nằm ở công cụ dev (Vite chỉ nghe `localhost`, ESLint, Prisma CLI). Chi tiết và đề xuất nâng gói ở `docs/defence/npm-audit-2026-12-23.md` | Thắng |
+| 4.10 | Thư viện có lỗ hổng không, nhóm có kiểm tra không? | Có. Nhóm chạy `npm audit` ngày 23/12 và thấy 16 cảnh báo. Gói production duy nhất bị cảnh báo là React Router 6, đã nâng lên 7.18.8 (#224, xem 4.11). Hai lỗi critical ở Vite và cross-spawn có bản sửa minor, đã nâng lên Vite 8.4.5 và cross-spawn 7.1.2 (#225). Còn lại Prisma CLI 6 (high) và ESLint / typescript-eslint (moderate), chỉ chạy lúc dev. Bản sửa của Prisma là Prisma 8, một bản nâng major đụng tới `schema.prisma` (hợp đồng đã đóng băng), nên để sau buổi vấn đáp. Chi tiết ở `docs/defence/npm-audit-2026-12-23.md` | Thắng |
+| 4.11 | Vì sao nâng React Router lên 7 ngay trước buổi vấn đáp? | Nhánh 6.x có lỗ hổng high và không còn bản vá. Nhóm đã kiểm 4 lỗ hổng: không cái nào khai thác được với cách web đang dùng (không SSR, không `redirect()`, `returnTo` đi qua `safeReturnTo`). Nhưng giữ 6.x thì phần phòng thủ chỉ còn dựa vào một hàm. Nâng cũng ít rủi ro: v7 vẫn import từ `react-router-dom` nên không đổi import nào. Các thay đổi hành vi của v7 đều không áp dụng: chỉ có một route splat cho trang 404, không có link tương đối, không dùng loader / action / fetcher. Kiểm tra: typecheck, lint, 631 test web, build, và quét route của 4 vai trò ở 1.440 / 375 px. Kết quả giống hệt bản v6, kể cả chuyển hướng sau đăng nhập và trang 404 | Trí (web), Thắng |
 
 ## 5. Phần của từng người (tự ôn, mở được trong 10 giây)
 
@@ -190,6 +191,8 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 | In tem QR 2 cm từ link sẽ dùng hôm demo, quét bằng 2 điện thoại | Trí | Chưa làm (in lại mỗi lần đổi link tunnel) |
 | Chốt có làm VPS (SYS-09) hay không; nếu không thì chọn phương án tunnel hoặc LAN | Thắng | Chưa chốt |
 | Mở trang QR K2 một lần trước buổi demo để cache nóng (lần đầu 3,08 giây) | Trí | Làm vào hôm demo |
+| Tạo bản lưu `k6` (có yêu cầu vi phạm cho K6) trên máy demo | Thắng | Chưa làm (`07-demo-script.md` §5.2) |
+| Bổ sung tên bài, tác giả, người đồng ý và ngày đồng ý cho nhạc nền trong `apps/web/public/audio/CREDITS.md` | Trí | Chờ thông tin |
 
 ## Phụ lục A. Đối chiếu đề bài ↔ FR ↔ màn hình
 
@@ -236,3 +239,27 @@ Dùng khi giảng viên chỉ vào một dòng của đề bài và hỏi "chỗ
 | §3 "Đăng tải sản phẩm: không chỉ có giá bán" | Sản phẩm có "giá tham khảo", không có giỏ hàng, không thanh toán | BRULE-10, OI-03: sản phẩm là "Triển lãm số", mua sỉ đi qua sàn báo giá |
 | §3 "Khách hàng (Buyer / Tourist)" | Tourist là Guest: xem mọi trang công khai, quét QR, xem bản đồ mà không cần tài khoản. Buyer phải đăng ký để tạo yêu cầu | `02-BRD.md` §5.2 (vai trò người dùng) |
 | §3 "hệ thống sẽ gửi yêu cầu này đến các hộ gia đình phù hợp" | Mọi hộ đã duyệt đều thấy yêu cầu trên sàn; hộ trùng danh mục / công đoạn được thông báo và xếp ưu tiên | BR-35, BRULE-57: không giấu yêu cầu với hộ nào, để công bằng |
+
+## Phụ lục B. Sản phẩm phải nộp hoặc trình bày
+
+Đề bài chỉ yêu cầu rõ ba điều: nhóm 3 sinh viên, tự chọn công nghệ, và **demo trực tiếp tại buổi vấn đáp, không cần slide hay tài liệu** (`00-de-bai.md` §1). Đề bài không yêu cầu nộp báo cáo, video hay hướng dẫn cài đặt.
+
+Bảng dưới gồm ba nhóm: điều đề bài ghi rõ, các tiêu chí chấm, và những thứ không ghi trong đề nhưng cần có để buổi demo chạy được.
+
+| # | Yêu cầu | Nguồn | Bằng chứng / file | Còn thiếu (23/12) |
+|---|---|---|---|---|
+| B1 | Nhóm 3 sinh viên | §1 | Bảng phân công module trong `CLAUDE.md`; `01-quyet-dinh-nghiep-vu.md` | – |
+| B2 | Tự chọn công nghệ | §1 | Tech stack ở `01-quyet-dinh-nghiep-vu.md`; lý do từng lựa chọn ở các ADR trong `04-design.md` | – |
+| B3 | Demo trực tiếp tại buổi vấn đáp | §1 | `07-demo-script.md`: kịch bản K1 … K8, checklist ngày vấn đáp ở §5 | Chưa diễn tập và bấm giờ trên máy demo chính thức (§7) |
+| B4 | Không cần slide hay tài liệu | §1 | Slide "vCraft – Slide vấn đáp" chỉ dùng khi không chạy được bản nào (`07-demo-script.md` §5.3, mức 3) | – |
+| B5 | Theo lịch thi của Nhà trường | §1 | Ngày 14/01/2027 | Giờ và phòng thi: theo thông báo của Nhà trường, không ghi trong repo |
+| B6 | Chức năng cho 3 vai trò và 4 yêu cầu kỹ thuật | §3, §4, GV-01 | Phụ lục A | Các điểm không làm theo nghĩa đen của đề, kèm lý do: A.4 |
+| B7 | 9 tiêu chí chấm | Bảng tiêu chí | Bằng chứng theo từng tiêu chí: §2; câu hỏi: §3 | – |
+| B8 | Môi trường demo truy cập được từ điện thoại (để quét QR) | §4.1 (ngầm định) | VPS (TASK-SYS-09) hoặc Cloudflare Tunnel, theo README mục "Triển khai bản demo"; phương án dự phòng ở `07-demo-script.md` §4 và §5.3 | **SYS-09 chưa xong**: chưa chốt dùng VPS hay tunnel (§7) |
+| B9 | Hướng dẫn cài đặt và chạy | Ngầm định | README mục "Chạy lần đầu", đã chạy thử trên bản clone sạch ngày 23/12 (#231) | – |
+| B10 | Tài khoản demo theo vai trò | Ngầm định | Bảng tài khoản trong README; vai trò theo máy ở `07-demo-script.md` §1.1 – §1.2 | – |
+| B11 | Dữ liệu mẫu | Ngầm định | `npm run seed`: 10 xưởng công khai, kèm yêu cầu báo giá cho K3 … K8. Bản lưu khôi phục được: `deploy/demo-snapshot.*` | Bản lưu `k6` (có yêu cầu vi phạm cho K6) chưa tạo trên máy demo |
+| B12 | Tem QR in sẵn cho K2 | §4.1 (ngầm định) | `tools/demo/print-qr.mjs`; các bước ở `07-demo-script.md` §5.4 | Chưa in từ URL sẽ dùng hôm demo |
+| B13 | Mã nguồn | Ngầm định | Repo GitHub `Messionly1/vCraft_WEB`, đang để công khai | – |
+| B14 | Quyền dùng ảnh và âm thanh | Ngầm định (câu hỏi 3.4) | Ảnh: `apps/api/prisma/seed/assets/CREDITS.md`, `XIN-PHEP.md`, `apps/web/src/features/home/assets/CREDITS.md` | **Âm thanh**: `apps/web/public/audio/CREDITS.md` còn thiếu tên bài, tác giả, người đồng ý và ngày đồng ý |
+| B15 | Báo cáo, video | – | Đề bài không yêu cầu | – |
