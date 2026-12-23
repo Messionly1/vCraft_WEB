@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { FULL_SPAN, STAGE_COUNT, paperFor, yardFolds } from './yard';
 
 // One fan on the drying yard. Logged milestones are opened folds of dyed paper; the stages still to
@@ -38,26 +39,59 @@ export function YardFan({
   milestoneCount,
   completed,
   shadow = false,
+  photo,
 }: {
   id: string;
   milestoneCount: number;
   completed: boolean;
   /** Draw only the silhouette (used for the shadow on the ground). */
   shadow?: boolean;
+  /** The product's own photo, pasted on the opened folds like the painted leaf of a real fan. */
+  photo?: string;
 }) {
   const paper = paperFor(id);
+  const clipId = `vc-yard-leaf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const { folds, left, right } = foldAngles(milestoneCount, completed);
+  const withPhoto = Boolean(photo) && !shadow && folds.length > 0;
   const guard = (angle: number) => polar(R + 4, angle);
   const [lx, ly] = guard(left);
   const [rx, ry] = guard(right);
   return (
     <svg viewBox="-110 -110 220 116" className="h-auto w-full" aria-hidden="true">
+      {withPhoto && (
+        <>
+          <clipPath id={clipId}>
+            {folds.map(([from, to], i) => (
+              <path key={i} d={sector(from!, to!)} />
+            ))}
+          </clipPath>
+          <image
+            href={photo}
+            x={-R}
+            y={-R}
+            width={2 * R}
+            height={R}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#${clipId})`}
+          />
+        </>
+      )}
       {folds.map(([from, to], i) => (
         <path
           key={i}
           d={sector(from!, to!)}
           className={shadow ? 'vc-yard-shade' : undefined}
-          fill={shadow ? undefined : i % 2 ? paper.fold : paper.fill}
+          fill={
+            shadow
+              ? undefined
+              : withPhoto
+                ? i % 2
+                  ? 'rgb(58 36 18 / 0.16)'
+                  : 'rgb(252 249 242 / 0.06)'
+                : i % 2
+                  ? paper.fold
+                  : paper.fill
+          }
           stroke={shadow ? undefined : '#523419'}
           strokeOpacity="0.35"
           strokeWidth="0.8"
