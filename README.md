@@ -4,23 +4,31 @@ Nhóm 7 · INT3306 Fall 2026. Đặc tả nằm ở `docs/` (đọc `context.md`
 
 ## Yêu cầu
 
-- Node.js **20** (≥ 20.19), npm 10
+- Node.js **20** (≥ 20.19), npm 10 trở lên
 - Docker (PostgreSQL 16 + Redis 7). Không có Docker thì vẫn chạy được web và unit test; API báo `degraded`.
+- Cổng trống: 5432 (PostgreSQL), 6379 (Redis), 3000 (API), 5173 (web).
 
 ## Chạy lần đầu
 
+Chạy từ thư mục gốc của repo. Cách chạy này đã được thử từ một bản clone sạch ngày 23/12/2026: cài gói mất khoảng 2 phút, seed khoảng 45 giây.
+
 ```bash
-npm install                          # cài cho cả apps/api và apps/web
+npm ci                               # cài đúng phiên bản trong package-lock.json, cho cả apps/api và apps/web
 npm run db:up                        # docker compose: db (5432), redis (6379)
 cp apps/api/.env.example apps/api/.env
 npm run db:deploy -w apps/api        # áp migration (prisma/migrations)
-npm run seed -w apps/api             # dữ liệu demo: các xưởng thật trong prisma/seed/assets/workshops (mỗi module tự thêm seed của mình)
-npm run seed -w apps/api -- --perf   # đủ 50 hộ / 500 sản phẩm để đo NFR-01.1 (design §12.1)
+npm run seed -w apps/api             # dữ liệu demo: 10 xưởng công khai, ảnh trong prisma/seed/assets/workshops
 ```
+
+- Dùng `npm ci`, không dùng `npm install`: npm 11 tự ghi lại `package-lock.json` (bỏ cờ `peer` / `devOptional`) dù không đổi gói nào.
+- npm 11 có thể in cảnh báo `allow-scripts` cho `@prisma/client`, `prisma`, `bcrypt`, `esbuild`. Bỏ qua được: Prisma client vẫn được sinh qua `postinstall` của `apps/api`, còn `bcrypt` và `esbuild` dùng bản dựng sẵn.
+- Cuối lần seed có in hai URL truy xuất, `K2 trace URL` và `K7 trace URL`. Đây là lô dùng ở kịch bản demo K2 và K7 (`docs/07-demo-script.md`).
+- Mỗi lần seed đều **xóa rồi tạo lại** dữ liệu demo nhưng giữ nhật ký. Thêm `-- --reset-all` để xóa cả `AuditLog` và `StatusHistory`.
+- `npm run seed -w apps/api -- --perf` thay bộ demo bằng bộ đo hiệu năng (50 hộ, 500 sản phẩm, NFR-01.1, design §12.1). Chỉ chạy khi đo; chạy lại `npm run seed -w apps/api` để quay về bộ demo.
 
 ### Tài khoản demo sau khi seed
 
-Các tài khoản trong bảng dùng địa chỉ `<tên đăng nhập>@demo.vcraft.vn` và chung mật khẩu `ChangSonDemo3306!`.
+Các tài khoản trong bảng dùng địa chỉ `<tên đăng nhập>@demo.vcraft.vn` và chung mật khẩu `ChangSonDemo3306!`. Mọi dòng trong bảng và hai tài khoản Admin bên dưới đã được thử đăng nhập ngày 23/12/2026.
 
 | Tên đăng nhập | Trạng thái |
 |---|---|
@@ -30,9 +38,10 @@ Các tài khoản trong bảng dùng địa chỉ `<tên đăng nhập>@demo.vcr
 | `artisan-tuchoi1` | Bị từ chối ở lần nộp đầu |
 | `artisan-noplai1` | Hai lần bị từ chối, lần nộp thứ ba đang chờ duyệt |
 | `artisan-admin1` | Admin tạo, đã duyệt, showroom Nháp, phải đổi mật khẩu |
-| `quat-ba-thuan`, `quat-chang-son`, `quat-nghe-thuat-duong-van-doan`, `quat-tu-tam` | Xưởng đã duyệt, showroom công khai |
+| `quat-ba-thuan`, `quat-chang-son`, `quat-nghe-thuat-duong-van-doan`, `quat-tu-tam` | Xưởng đã duyệt, showroom công khai (4 xưởng thật, có xin phép) |
+| `xuong-quat-hoa-an`, `xuong-quat-dong-sen`, `quat-mua-lua-dao`, `quat-giay-nep-gap`, `quat-que-gieng-lang`, `ho-vot-nan-bo-tre` | Xưởng đã duyệt, showroom công khai (6 xưởng hư cấu) |
 | `artisan01` | Đã duyệt, showroom Nháp |
-| `artisan51` | Đã duyệt, tài khoản bị khóa |
+| `artisan51` | Đã duyệt, tài khoản bị khóa. Showroom "Xưởng quạt Hồng Sơn" bị ẩn (danh sách không có, `/showroom/xuong-quat-hong-son` trả 404); lô của hộ này dùng ở K7 |
 
 Hai quản trị viên đăng nhập bằng `admin1@vcraft.local` và `admin2@vcraft.local`. Mật khẩu mặc định là `admin2026`, có thể đặt bằng `SEED_ADMIN_PASSWORD` trước lần seed đầu.
 
@@ -42,6 +51,8 @@ Mở hai terminal:
 npm run dev:api     # http://localhost:3000/api/v1/health
 npm run dev:web     # http://localhost:5173 (proxy /api/v1 và /media sang api)
 ```
+
+Vài giây đầu sau khi API khởi động, `/health` có thể báo `{"status":"degraded","db":false}` vì chưa nối xong PostgreSQL. Gọi lại sẽ thấy `{"status":"ok","db":true,"redis":true}`.
 
 ## Lệnh thường dùng
 
