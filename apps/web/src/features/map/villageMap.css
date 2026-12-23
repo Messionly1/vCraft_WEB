@@ -194,7 +194,10 @@
   border-radius: 9999px;
   background: #3a2412;
   color: #f6cf5a;
-  font: 700 0.7rem/1.25rem Lora, Georgia, serif;
+  font:
+    700 0.7rem/1.25rem Lora,
+    Georgia,
+    serif;
   text-align: center;
   box-shadow: 0 0 0 2px #fcf9f2;
 }

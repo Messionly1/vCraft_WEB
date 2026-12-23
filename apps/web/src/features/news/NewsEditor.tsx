@@ -69,7 +69,14 @@ function Form({ item, reload }: { item: Schemas['NewsAdminItem'] | null; reload(
               <Button
                 variant="secondary"
                 onClick={async () => {
-                  if (await askConfirm({ message: 'Bỏ thay đổi chưa lưu và tải lại tin?', confirmLabel: 'Tải lại', tone: 'danger' })) reload();
+                  if (
+                    await askConfirm({
+                      message: 'Bỏ thay đổi chưa lưu và tải lại tin?',
+                      confirmLabel: 'Tải lại',
+                      tone: 'danger',
+                    })
+                  )
+                    reload();
                 }}
               >
                 Tải lại tin

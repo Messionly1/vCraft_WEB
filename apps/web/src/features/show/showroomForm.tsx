@@ -119,7 +119,13 @@ export function SaveForm({
             <Button
               variant="secondary"
               onClick={async () => {
-                if (await askConfirm({ message: 'Tải dữ liệu mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.', confirmLabel: 'Tải bản mới', tone: 'danger' }))
+                if (
+                  await askConfirm({
+                    message: 'Tải dữ liệu mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.',
+                    confirmLabel: 'Tải bản mới',
+                    tone: 'danger',
+                  })
+                )
                   form.reload();
               }}
             >

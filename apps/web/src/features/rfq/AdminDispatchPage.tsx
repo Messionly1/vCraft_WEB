@@ -3,7 +3,21 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
-import { Card, CardBody, EmptyState, ErrorBanner, FormField, PageHeader, Pagination, Select, SkeletonGrid, STATUS, StatusBadge, parsePageParam, statusInfo } from '../../shared/ui';
+import {
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorBanner,
+  FormField,
+  PageHeader,
+  Pagination,
+  Select,
+  SkeletonGrid,
+  STATUS,
+  StatusBadge,
+  parsePageParam,
+  statusInfo,
+} from '../../shared/ui';
 import { listCategories, listDispatchBoard } from './api';
 
 type Status = Schemas['QuoteRequestStatus'];
@@ -15,7 +29,10 @@ export default function AdminDispatchPage() {
   const status = statuses.includes(value as Status) ? (value as Status) : undefined;
   const categoryId = params.get('categoryId') || undefined;
   const page = parsePageParam(params.get('page'));
-  const load = useCallback((signal: AbortSignal) => listDispatchBoard({ status, categoryId, page }, signal), [status, categoryId, page]);
+  const load = useCallback(
+    (signal: AbortSignal) => listDispatchBoard({ status, categoryId, page }, signal),
+    [status, categoryId, page],
+  );
   const { resource, reload } = useLoad(load);
   const loadCategories = useCallback((signal: AbortSignal) => listCategories(signal), []);
   const { resource: categories, reload: reloadCategories } = useLoad(loadCategories);
