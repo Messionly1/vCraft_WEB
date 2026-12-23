@@ -181,6 +181,7 @@ function MilestoneForm({
                   : options.find(({ id }) => id === stage)?.name) || 'Ảnh minh chứng'
               }
               max={10}
+              camera
               label="Ảnh minh chứng"
               value={images}
               initialImages={milestone?.images}
