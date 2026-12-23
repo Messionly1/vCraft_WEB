@@ -64,6 +64,13 @@
 .vc-hang {
   animation: vc-sway var(--sway-dur, 6s) ease-in-out var(--sway-delay, 0s) infinite alternate;
 }
+/* Sway only while live (useDecorLive: after load, on screen, tab shown, for 15 s each time it comes
+   into view); otherwise hold still where it is. Two dozen endlessly swaying fans with drop shadows
+   slowed the first render of the wall and kept the page busy afterwards. */
+.vc-wall-list:not([data-decor='live']) .vc-hang,
+.vc-feature:not([data-decor='live']) .vc-hang {
+  animation-play-state: paused;
+}
 .vc-gust {
   /* The swing itself is set inline by wind.ts. */
   transform: rotate(0deg);
