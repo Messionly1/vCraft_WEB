@@ -15,27 +15,34 @@ import { rfqRoutes } from './features/rfq/routes';
 import { showRoutes } from './features/show/routes';
 import { AppLayout } from './shared/layout/AppLayout';
 import { devRoutes } from './shared/pages/devRoutes';
-import { NotFoundPage } from './shared/pages/ErrorPages';
+import { NotFoundPage, RouteErrorPage } from './shared/pages/ErrorPages';
 
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
-    errorElement: <NotFoundPage />,
+    errorElement: <RouteErrorPage />,
     children: [
-      ...homeRoutes,
-      ...authRoutes,
-      ...admRoutes,
-      ...newsRoutes,
-      ...mapRoutes,
-      ...ntfRoutes,
-      ...showRoutes,
-      ...prodRoutes,
-      ...batchRoutes,
-      ...qrRoutes,
-      ...rfqRoutes,
-      ...bidRoutes,
-      ...devRoutes, // chỉ có khi chạy dev (/__ui)
-      { path: '*', element: <NotFoundPage /> },
+      {
+        // Errors of a page (its chunk failed to load, it crashed) show inside the layout, so the
+        // header and navigation stay.
+        errorElement: <RouteErrorPage />,
+        children: [
+          ...homeRoutes,
+          ...authRoutes,
+          ...admRoutes,
+          ...newsRoutes,
+          ...mapRoutes,
+          ...ntfRoutes,
+          ...showRoutes,
+          ...prodRoutes,
+          ...batchRoutes,
+          ...qrRoutes,
+          ...rfqRoutes,
+          ...bidRoutes,
+          ...devRoutes, // chỉ có khi chạy dev (/__ui)
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ]);

@@ -1,12 +1,25 @@
-// SCR-15 Trang lỗi: không tìm thấy / không có quyền, có đường về trang phù hợp (NFR-19.3).
+// SCR-15 Trang lỗi: không tìm thấy / không có quyền / mất kết nối / sự cố, có đường về trang phù hợp (NFR-19.3).
 // Tranh đặt trong khung in mộc Đông Hồ. 404 = chiếc quạt rách giữa đang chờ nghệ nhân dán lại; 403 = quạt gấp buộc dây đỏ.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { ButtonLink } from '../ui';
+import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import { Button, ButtonLink } from '../ui';
+import { routeErrorKind } from './routeErrorKind';
 import { WoodblockFrame } from '../ui/themes/frames';
 import { ThemeStrip } from '../ui/themes/ThemedHero';
 import './errorPages.css';
 
-function ErrorLayout({ art, title, message }: { art: ReactNode; title: string; message: string }) {
+function ErrorLayout({
+  art,
+  title,
+  message,
+  reload = false,
+}: {
+  art: ReactNode;
+  title: string;
+  message: string;
+  /** Offer a full reload first (the page's code or data could not be fetched). */
+  reload?: boolean;
+}) {
   return (
     <>
       <ThemeStrip theme="dongho" />
@@ -15,10 +28,15 @@ function ErrorLayout({ art, title, message }: { art: ReactNode; title: string; m
         <h1 className="mt-6 font-display text-3xl font-semibold text-brand-dark">{title}</h1>
         <p className="mt-3 text-ink-muted">{message}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <ButtonLink to="/">Về trang chủ</ButtonLink>
-          <ButtonLink to="/showroom" variant="secondary">
-            Xem các hộ làm nghề
+          {reload && <Button onClick={() => window.location.reload()}>Tải lại trang</Button>}
+          <ButtonLink to="/" variant={reload ? 'secondary' : 'primary'}>
+            Về trang chủ
           </ButtonLink>
+          {!reload && (
+            <ButtonLink to="/showroom" variant="secondary">
+              Xem các hộ làm nghề
+            </ButtonLink>
+          )}
         </div>
       </section>
     </>
@@ -170,6 +188,37 @@ export function NotFoundPage() {
       art={<TornFan />}
       title="Không tìm thấy trang"
       message="Trang này đang chờ nghệ nhân dán lại. Nội dung bạn tìm không có hoặc đã được chuyển đi."
+    />
+  );
+}
+
+/**
+ * errorElement of the router. A route whose code cannot be fetched (offline, a deploy replaced the
+ * chunk) or that crashed is not "not found": say what happened and offer a reload.
+ */
+export function RouteErrorPage() {
+  const error = useRouteError();
+  const kind = routeErrorKind(
+    error,
+    isRouteErrorResponse(error) ? error.status : undefined,
+    typeof navigator === 'undefined' || navigator.onLine,
+  );
+  if (kind === 'not-found') return <NotFoundPage />;
+  if (kind === 'offline')
+    return (
+      <ErrorLayout
+        art={<TornFan />}
+        title="Mất kết nối"
+        message="Chưa tải được trang này. Kiểm tra mạng rồi tải lại trang."
+        reload
+      />
+    );
+  return (
+    <ErrorLayout
+      art={<TornFan />}
+      title="Trang gặp sự cố"
+      message="Đã có lỗi khi hiển thị trang này. Tải lại trang hoặc quay về trang chủ."
+      reload
     />
   );
 }
