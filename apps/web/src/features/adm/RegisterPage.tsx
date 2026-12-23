@@ -102,7 +102,8 @@ export default function RegisterPage() {
   }
 
   return (
-    <Page title="Đăng ký hộ làm nghề">
+    // A guest signing up is not in the admin area: same eyebrow as the login and buyer sign-up page.
+    <Page title="Đăng ký hộ làm nghề" eyebrow="vCraft · Làng quạt Chàng Sơn">
       <div className="max-w-2xl space-y-5">
         <ol aria-label="Các bước đăng ký" className="flex gap-2">
           {titles.map((title, i) => (
