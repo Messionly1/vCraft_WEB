@@ -187,6 +187,15 @@
 }
 
 /* ── Hero text ────────────────────────────────────────────── */
+/* Water Brush arrives late (loaded on demand, display=swap) and is far narrower than Lora / Georgia,
+   so on a phone the title (or the stamp after it) wrapped onto a second line until it came, then
+   jumped back: CLS 0.4 on /ban-do on slow 4G. A local serif shrunk to Water Brush's width holds the
+   same line breaks while it loads. 72%: Georgia is 1.37x wider, Times / Noto Serif 1.28x. */
+@font-face {
+  font-family: 'Water Brush Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Noto Serif'), local('DejaVu Serif');
+  size-adjust: 72%;
+}
 .vc-th-kicker {
   color: var(--th-kicker);
 }
@@ -197,7 +206,7 @@
   color: var(--th-lead);
 }
 .vc-th-title {
-  font-family: 'Water Brush', Lora, Georgia, serif;
+  font-family: 'Water Brush', 'Water Brush Fallback', Lora, Georgia, serif;
   font-weight: 400;
   background: linear-gradient(
     100deg,
