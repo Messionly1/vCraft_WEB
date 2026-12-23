@@ -10,9 +10,9 @@
 |---|---|
 | Tên tài liệu | SRS – vCraft |
 | Mã tài liệu | `docs/03-SRS.md` |
-| Phiên bản | 1.2 |
-| Ngày phát hành | 16/11/2026 |
-| Trạng thái | **Approved v1.2** (đủ 3 chữ ký ngày 19/11/2026, xem bảng duyệt bên dưới) |
+| Phiên bản | 1.3 |
+| Ngày phát hành | 23/12/2026 |
+| Trạng thái | **Approved v1.2** (đủ 3 chữ ký ngày 19/11/2026, xem bảng duyệt bên dưới). Bản 1.3 chỉ đồng bộ 2 ô của §6.1 với hợp đồng đã đóng băng, không đổi nghiệp vụ hay ID; duyệt qua PR |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
 | Tài liệu nguồn (bước liền trước) | `docs/02-BRD.md` v1.3 (Approved, đồng bộ cùng SRS v1.2) |
 | Tài liệu kế tiếp | `docs/04-design.md`, hợp đồng API và lược đồ dữ liệu |
@@ -32,6 +32,7 @@
 | 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên, chuyển BRD v1.1 thành yêu cầu phần mềm |
 | 1.1 | 16/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 12): chốt không bán lẻ; lỗi dùng chung chuyển sang `ERR-SYS-01 … 04`; bổ sung ràng buộc mật khẩu ban đầu (FR-ADM-11); chuyển module NTF và FR-SHOW-11 sang Thắng; các mục còn lại chấp nhận như SRS đang xử lý |
 | 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1); FR-ADM-06 thêm ERR-ADM-12 cho đối xứng với FR-ADM-05 · **19/11/2026 (review PR #1 của Huy, không đổi version):** FR-RFQ-02, FR-RFQ-21, NFR-15.3, NFR-15.5 ghi rõ ngoại lệ "xóa nháp thì xóa luôn dòng lịch sử ST-01 của nháp", khớp với thiết kế `onDelete: Cascade` đã có · **23/12/2026 (không đổi version):** đổi Trạng thái sang Approved vì bảng duyệt đã đủ 3 chữ ký |
+| 1.3 | 23/12/2026 | Trí | Đồng bộ §6.1 với `x-roles` của hợp đồng 1.5.0 (lệch đã ghi ở `context.md` §9; test phân quyền TASK-SYS-07 vốn theo `x-roles`, code không đổi). **P08** cột AD: ✖ → –, vì đăng ký là thao tác không cần đăng nhập (`registerBuyer`, `registerArtisan` có `x-roles: [GUEST]`, không khai báo 403); điều cần bảo đảm là không đường đăng ký nào tạo được tài khoản Admin. **P10** cột A: ✖ → ◐, vì `getMyArtisanProfile` cho cả Artisan Đã duyệt xem hồ sơ của chính mình (trang SCR-19 dùng để biết hồ sơ vừa được duyệt, FR-ADM-02 vẫn chuyển họ tới SCR-20); nộp lại vẫn chỉ khi Từ chối. Hai chỗ lệch còn lại nằm trong mô tả hợp đồng, ghi ở `04-design.md` §13.1 |
 
 **Quy ước ID của SRS** (cố định, không đánh số lại; ID bị bỏ ghi "Đã hủy")
 
@@ -2906,9 +2907,9 @@ Lớp người dùng: **G** Guest · **B** Buyer · **Ap** Artisan Chờ duyệt
 | P05 | Xem sàn (danh sách rút gọn) | ✔ | ✔ | ✔ | ✔ | ✔ | Không gồm Draft, yêu cầu bị Admin hủy | FR-RFQ-06 | F05 |
 | P06 | Xem mô tả, hạn giao của yêu cầu | ✖ | ✔ | ✔ | ✔ | ✔ | Phải đăng nhập (BRULE-57) | FR-RFQ-07 | F05 |
 | P07 | Xem tên Buyer, tệp đính kèm, ngân sách | ✖ | ◐ | ✖ | ✔ | ✔ | B: chỉ yêu cầu của mình | FR-RFQ-07, FR-MEDIA-08 | F06 |
-| P08 | Đăng ký tài khoản | ✔ | – | – | – | ✖ | Admin chỉ được seed | FR-AUTH-01, FR-ADM-01, FR-AUTH-10 | F07 |
+| P08 | Đăng ký tài khoản | ✔ | – | – | – | – | Không cần đăng nhập. Không đường đăng ký nào tạo được tài khoản Admin; Admin chỉ do seed tạo (sửa ở v1.3) | FR-AUTH-01, FR-ADM-01, FR-AUTH-10 | F07 |
 | P09 | Đăng nhập, đăng xuất, sửa hồ sơ cá nhân, đổi mật khẩu | – | ✔ | ✔ | ✔ | ✔ | Của chính mình | FR-AUTH-02 … 08 | – |
-| P10 | Xem trạng thái hồ sơ, nộp lại hồ sơ | ✖ | ✖ | ◐ | ✖ | ✖ | Hồ sơ của chính mình; nộp lại chỉ khi Từ chối | FR-ADM-02, 07 | F08 |
+| P10 | Xem trạng thái hồ sơ, nộp lại hồ sơ | ✖ | ✖ | ◐ | ◐ | ✖ | Hồ sơ của chính mình; nộp lại chỉ khi Từ chối. A: chỉ xem hồ sơ của mình qua API, trang SCR-19 chuyển tới SCR-20 (sửa ở v1.3) | FR-ADM-02, 07 | F08 |
 | P11 | Xem hàng chờ, chi tiết hồ sơ (có CCCD đầy đủ) | ✖ | ✖ | ✖ | ✖ | ✔ | – | FR-ADM-03, 04 | F09 |
 | P12 | Duyệt / từ chối hồ sơ | ✖ | ✖ | ✖ | ✖ | ◐ | Hồ sơ Chờ duyệt; từ chối cần lý do | FR-ADM-05, 06 | F09 |
 | P13 | Khóa / mở khóa tài khoản | ✖ | ✖ | ✖ | ✖ | ◐ | Đích là Buyer / Artisan; khóa cần lý do | FR-ADM-08 … 10 | F10 |
