@@ -24,7 +24,9 @@ export async function listMapWorkshops(query: MapQuery) {
   if (query.categoryId && !(await arePublicFiltersValid(query.categoryId))) {
     throw mapErrors.create('ERR-MAP-02');
   }
-  const pins = await cached('cache:map:pins', async () => (await listMapPinRows()).flatMap((row) => toPin(row) ?? []));
+  const pins = await cached('cache:map:pins', async () =>
+    (await listMapPinRows()).flatMap((row) => toPin(row) ?? []),
+  );
   const now = new Date();
   const items: Schema<'MapWorkshop'>[] = [];
   for (const pin of pins) {

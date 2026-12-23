@@ -7,10 +7,17 @@ import type { AccessClaims } from '../src/shared/auth/types';
 import { prisma } from '../src/shared/db/prisma';
 import { createArtisan, createUser, type UserOverrides } from './factories';
 
-export async function loginAs(role: Role | 'ARTISAN_UNAPPROVED', overrides: Omit<UserOverrides, 'role'> = {}) {
-  const user = role === 'ARTISAN' || role === 'ARTISAN_UNAPPROVED'
-    ? await createArtisan({ ...overrides, profileStatus: role === 'ARTISAN' ? 'APPROVED' : 'PENDING' })
-    : await createUser({ ...overrides, role });
+export async function loginAs(
+  role: Role | 'ARTISAN_UNAPPROVED',
+  overrides: Omit<UserOverrides, 'role'> = {},
+) {
+  const user =
+    role === 'ARTISAN' || role === 'ARTISAN_UNAPPROVED'
+      ? await createArtisan({
+          ...overrides,
+          profileStatus: role === 'ARTISAN' ? 'APPROVED' : 'PENDING',
+        })
+      : await createUser({ ...overrides, role });
   const session = await prisma.session.create({
     data: {
       userId: user.id,
@@ -20,5 +27,10 @@ export async function loginAs(role: Role | 'ARTISAN_UNAPPROVED', overrides: Omit
   });
   const claims: AccessClaims = { sub: user.id, sid: session.id, role: user.role };
   const token = jwt.sign(claims, env.JWT_ACCESS_SECRET, { algorithm: 'HS256', expiresIn: '15m' });
-  return { user, sessionId: session.id, token, auth: (req: Test) => req.set('Authorization', `Bearer ${token}`) };
+  return {
+    user,
+    sessionId: session.id,
+    token,
+    auth: (req: Test) => req.set('Authorization', `Bearer ${token}`),
+  };
 }

@@ -36,7 +36,11 @@ export default function HomePage() {
             showrooms={data?.featuredShowrooms ?? []}
             products={data?.latestProducts ?? []}
           />
-          <DinhBoard loading={loading} news={data?.news ?? []} requests={data?.openRequests ?? []} />
+          <DinhBoard
+            loading={loading}
+            news={data?.news ?? []}
+            requests={data?.openRequests ?? []}
+          />
         </>
       )}
       <VillageWish />

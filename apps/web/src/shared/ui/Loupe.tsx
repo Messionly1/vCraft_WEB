@@ -35,8 +35,7 @@ export function Loupe({
   }, []);
 
   // Not measured yet, or the file is no sharper than the frame: plain image, no lens.
-  const active =
-    !!src && !!size && loupeWorthIt(size.w, size.h, image?.width, image?.height);
+  const active = !!src && !!size && loupeWorthIt(size.w, size.h, image?.width, image?.height);
 
   // While the lens is up under a finger, the page must not scroll.
   useEffect(() => {
