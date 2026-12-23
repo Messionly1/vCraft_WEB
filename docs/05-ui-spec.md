@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.45 |
-| Ngày | 22/12/2026 |
+| Phiên bản | 0.46 |
+| Ngày | 23/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -59,6 +59,7 @@
 | 0.43 | 22/12/2026 | Trí | Đợt UX 40, SCR-28 "Thư báo giá" (TASK-BID-02): bản xem trước báo giá dạng thư trên phong bì chàm, dính theo khi cuộn từ `lg`; thước đặt đơn giá so với ngân sách / chiếc của người mua (thấp hơn / sát ±2 % / vượt); dấu sáp "Kín" và ghi chú báo giá kín (BRULE-20 … 22). Gửi thành công đóng dấu "Niêm phong" (sửa: "Phiên bản mới"). |
 | 0.44 | 22/12/2026 | Trí | Đợt UX 41, SCR-19 "Lá đơn vào phường nghề" (TASK-ADM-02): ba bước Nộp đơn → Làng xét đơn → Đóng triện (bị từ chối: "Trả đơn để bổ sung"), nút "Xem lại kết quả" khi đang chờ, gợi ý chuẩn bị showroom. Trang của nghệ nhân ghi "Hồ sơ nghệ nhân" trên tiêu đề thay nhãn khu quản trị. |
 | 0.45 | 22/12/2026 | Trí | Đợt UX 42, SCR-24 "Sân phơi quạt" (TASK-BATCH-02): mặt quạt dán ảnh thật của sản phẩm (thumbnail công khai từ danh sách sản phẩm của xưởng, cắt theo các nếp đã mở, nếp xen kẽ phủ bóng); thẻ lô có ảnh nhỏ cạnh tên sản phẩm. Không có ảnh thì giữ quạt giấy màu. |
+| 0.46 | 23/12/2026 | Trí | SCR-27 "Báo giá của tôi" (TASK-BID-02): thẻ 2 cột như SCR-32, một dòng giá (đơn giá · số lượng · thành tiền), dải "Việc tiếp theo" theo trạng thái báo giá (Sửa hoặc rút / Sửa và gửi lại (FR-BID-04) / Mở phần việc), lọc bằng chip dùng nhãn trạng thái chung. Lịch sử phiên bản (FR-BID-05, TASK-BID-03): các phiên bản nối bằng sợi chỉ, dấu số phiên bản; mỗi phiên bản ghi thay đổi so với phiên bản trước (▼ giảm, ▲ tăng), cùng cách viết với "Bàn trà". SCR-17 (TASK-NTF-02): PageHeader, chip Tất cả / Chưa đọc, danh sách trong thẻ giấy; danh sách ở chuông giữ nguyên. Không đổi API. |
 
 ---
 
