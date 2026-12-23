@@ -12,7 +12,7 @@
 | Mã tài liệu | `docs/02-BRD.md` |
 | Phiên bản | 1.3 |
 | Ngày phát hành | 16/11/2026 |
-| Trạng thái | **Draft v1.3**, chờ cả nhóm duyệt (bản Approved gần nhất: v1.2). Mọi Open Issue đã đóng. Ký duyệt ở bảng duyệt bên dưới |
+| Trạng thái | **Approved v1.3** (đủ 3 chữ ký ngày 19/11/2026, xem bảng duyệt bên dưới). Mọi Open Issue đã đóng |
 | Môn học | INT3306 – Phát triển ứng dụng web, Fall 2026 |
 | Đơn vị soạn | Nhóm 7 |
 | Thành viên | Nguyễn Đình Thắng (Tech lead) · Phạm Vinh Trí · Bùi Công Huy |
@@ -35,7 +35,7 @@
 | 1.0 | 15/11/2026 | Nhóm 7 | Bản đầu tiên |
 | 1.1 | 15/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 16): OI-01 theo điều chỉnh của giảng viên; thêm BR-71, BRULE-57; hạ BR-30, BR-68 xuống Should; chốt phương án môi trường demo; cập nhật AS-03, AS-05, AS-21, RISK-01, mục 14 |
 | 1.2 | 16/11/2026 | Nhóm 7 | Đóng OI-03 (chốt không bán lẻ); sửa lời BR-01, BR-36 cho khớp BRULE-57 (OI-SRS-01); chuyển module Thông báo (BR-61 … BR-63) từ Huy sang Thắng (OI-SRS-12) |
-| 1.3 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`). **Hủy 9 BR**: BR-07, BR-23, BR-31, BR-44, BR-46, BR-60, BR-63, BR-69, BR-70 (U1 … U5 ở §6.3, F04, CON-08, thực thể Ghi chú đính chính). **Hạ Must → Should**: BR-06, BR-43. BR-29, BRULE-16: bỏ ghi chú đính chính. BRULE-54: mọi tin đã đăng đều công khai. NFR-09: bỏ giới hạn số lần tải lên. Thêm NFR-18 … NFR-20 và §14.4 đối chiếu tiêu chí chấm điểm · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt |
+| 1.3 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`). **Hủy 9 BR**: BR-07, BR-23, BR-31, BR-44, BR-46, BR-60, BR-63, BR-69, BR-70 (U1 … U5 ở §6.3, F04, CON-08, thực thể Ghi chú đính chính). **Hạ Must → Should**: BR-06, BR-43. BR-29, BRULE-16: bỏ ghi chú đính chính. BRULE-54: mọi tin đã đăng đều công khai. NFR-09: bỏ giới hạn số lần tải lên. Thêm NFR-18 … NFR-20 và §14.4 đối chiếu tiêu chí chấm điểm · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt · **23/12/2026 (không đổi version):** đổi Trạng thái sang Approved vì bảng duyệt đã đủ 3 chữ ký |
 
 **Quy ước ID** (cố định, không đánh số lại khi sửa; ID bị bỏ thì ghi "Đã hủy", không tái sử dụng)
 

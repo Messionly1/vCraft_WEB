@@ -4,8 +4,8 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
-| Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/12 |
+| Phiên bản | 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
+| Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/01/2027 |
 
 ## 1. Chuẩn bị chung
 
@@ -49,7 +49,7 @@ Seed lại (`npm run seed`) đặt lại các yêu cầu này về trạng thái
 ### 1.3. Trước mỗi lần chạy
 
 1. Đưa dữ liệu về trạng thái ban đầu: `bash deploy/demo-restore.sh` trên VPS, hoặc `.\deploy\demo-restore.ps1` trên laptop. Mất khoảng 20 giây (NFR-11).
-2. `curl -fsS https://<tên miền>/api/v1/health` trả `{"status":"ok","db":true,"redis":true}`.
+2. `curl -fsS https://<tên miền hoặc link tunnel>/api/v1/health` trả `{"status":"ok","db":true,"redis":true}`.
 3. Đăng nhập sẵn 3 vai. Mở sẵn DevTools, thẻ Network trên laptop 3 (dùng cho K5).
 4. Tắt thông báo hệ điều hành, đặt độ phóng to trình duyệt 100 %.
 
@@ -59,7 +59,7 @@ Seed lại (`npm run seed`) đặt lại các yêu cầu này về trạng thái
 
 Một laptop chạy `docker compose -f docker-compose.prod.yml up -d` với `NGINX_MODE=http`, `COOKIE_SECURE=false`, `PUBLIC_BASE_URL=http://<IP LAN>`. Các máy còn lại mở `http://<IP LAN>`. Không in QR từ cấu hình này, vì URL trong QR sẽ là IP LAN.
 
-### 1.4. Bảng "Đổi vai" và màn hình tự cập nhật (tùy chọn)
+### 1.5. Bảng "Đổi vai" và màn hình tự cập nhật (tùy chọn)
 
 - **Đổi vai trên một máy:** build hoặc chạy web với `VITE_DEMO_PASSWORD='ChangSonDemo3306!'` (thêm `VITE_DEMO_ADMIN_PASSWORD` nếu muốn có Admin). Mép trái màn hình hiện thẻ "Đổi vai". Chạm một vai, hoặc bấm Alt+1 … Alt+7 (Khách, Buyer 1, Buyer 2, Hộ A, Hộ B, Hộ chờ duyệt, Admin), thì trang **giữ nguyên** và chỉ đổi người xem. Cách này dùng để cho thấy cùng một yêu cầu dưới góc nhìn V1 … V8 (SRS §6.2). Bản thật không đặt biến này nên không có mã của bảng. **Lưu ý:** biến `VITE_*` được nhúng thẳng vào bundle JS, ai mở bundle cũng đọc được. Mật khẩu member đã công khai trong README nên không sao, nhưng **không bao giờ đặt `VITE_DEMO_ADMIN_PASSWORD` khi build bản chạy trên VPS công khai**, nếu không thì ai cũng có quyền Admin. Nháp yêu cầu báo giá lưu theo từng tài khoản (`rfq-new:<id>`), nên đổi vai không thấy nháp của người khác; phím Alt+số không chạy khi đang gõ trong ô nhập.
 - **Tự cập nhật (tiêu chí "không tải lại"):** trang quản lý yêu cầu của Buyer (8 giây), trang chi tiết trên sàn (10 giây), kênh bàn bạc (6 giây), "Báo giá của tôi" và phần việc của hộ (15 giây) tự lấy dữ liệu mới khi tab đang mở, có nhãn "Tự cập nhật" và thông báo ngắn khi có báo giá mới, sửa giá, rút giá, được chọn hoặc đã nhận hàng. Gợi ý trình diễn K3: Laptop 1 mở trang quản lý yêu cầu, Laptop 2 gửi báo giá, màn hình Buyer hiện phong bì mới mà không ai bấm tải lại.
@@ -75,7 +75,7 @@ Thứ tự trình bày đề xuất: K2 → K1 → K3 → K5 → K4 → K6 → K
 | 1 | Admin | `/quan-tri/ho-so` (SCR-37) | Mở hồ sơ `artisan-cho1` | Hàng chờ có 4 hồ sơ, gồm 1 hồ sơ nộp lần 3 |
 | 2 | Admin | `/quan-tri/ho-so/:profileId` (SCR-38) | Xem CCCD đầy đủ, ảnh xưởng, bấm **Duyệt** | Hồ sơ chuyển Đã duyệt. Audit log có dòng `PROFILE_APPROVE` |
 | 3 | Hộ mới | `/thong-bao` (SCR-17) | Đăng nhập `artisan-cho1` | Có thông báo NTF-16 "Hồ sơ của bạn đã được duyệt" |
-| 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Thẻ **Hồ sơ xưởng**: viết câu chuyện làm nghề, tải ảnh bìa. Thẻ **Vị trí & giờ mở cửa**: chọn điểm trên bản đồ, đặt giờ mở cửa. Thẻ **Thư viện ảnh**: thêm 2 ảnh (tùy chọn). Ảnh lấy ở `apps/api/prisma/seed/assets/showroom/04-qcs-51.jpg`, `05-qcs-52.jpg`, `06-qcs-53.jpg` (chưa xưởng nào trong seed dùng), chép sẵn vào laptop 2. Bấm **Công khai** | Trước khi điền: khung "Thông tin còn thiếu để công khai" liệt kê ảnh bìa, câu chuyện, tọa độ (BRULE-09), nút Công khai bị tắt. Bấm từng mục trong khung để nhảy tới thẻ tương ứng. Điền đủ thì công khai được và nhận slug |
+| 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Thẻ **Hồ sơ xưởng**: viết câu chuyện làm nghề, tải ảnh bìa. Thẻ **Vị trí & giờ mở cửa**: chọn điểm trên bản đồ, đặt giờ mở cửa. Thẻ **Thư viện ảnh**: thêm 2 ảnh (tùy chọn). Ảnh lấy ở `apps/api/prisma/seed/assets/showroom/04-qcs-51.jpg`, `05-qcs-52.jpg`, `06-qcs-53.jpg` (chưa xưởng nào trong seed dùng), chép sẵn vào laptop 2. Bấm **Công khai** | Trước khi điền: thẻ "Quạt hoàn thiện showroom" có 12 nan, 5 nan bắt buộc lấy từ `missingForPublish` do máy chủ tính (ảnh bìa, câu chuyện, tọa độ…, BRULE-09) còn trống, nút Công khai bị tắt. Bấm từng mục dưới quạt để nhảy tới thẻ tương ứng; thẻ "Khách sẽ thấy" cập nhật sau mỗi lần lưu. Đủ 5 nan bắt buộc thì công khai được và nhận slug (7 nan còn lại chỉ là gợi ý). Danh sách "Thông tin còn thiếu" chỉ hiện khi máy chủ từ chối (ERR-SHOW-02) |
 | 5 | Guest | `/showroom`, `/ban-do` | Tải lại danh bạ, bản đồ | Hộ mới có trong danh bạ và có pin (sau tối đa 60 giây cache) |
 
 Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `/dang-ky/nghe-nhan` (SCR-14) với CCCD giả `000000999999` và 1 ảnh xưởng (một trong 3 ảnh ở bước 4).
@@ -94,8 +94,8 @@ Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL
 
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
-| 1 | Buyer | `/mua-si/yeu-cau/:requestId` (SCR-34) | Mở yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị" (Bidding) | Bảng so sánh: A 3.000, B 2.000, C 1.000 |
-| 2 | Buyer | SCR-34 | Chỉ chọn A, bấm Chốt | Bị từ chối ERR-RFQ-10 (tổng 3.000 < 5.000), không có gì thay đổi |
+| 1 | Buyer | `/mua-si/yeu-cau/:requestId` (SCR-34) | Mở yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị" (Bidding) | Bảng so sánh: A 3.000, B 2.000, C 1.000. "Quạt báo giá": mỗi báo giá một nan, chạm nan để chọn, viền vàng theo tổng số lượng đã chọn |
+| 2 | Buyer | SCR-34 | Chỉ chọn A, bấm **Chốt báo giá** | Bị từ chối ERR-RFQ-10 (tổng 3.000 < 5.000), không có gì thay đổi |
 | 3 | Buyer | SCR-34 | Chọn A + B, xác nhận | Yêu cầu Accepted, C Rejected, sinh 2 phần việc |
 | 4 | Hộ A, B | `/xuong/phan-viec/:allotmentId` (SCR-31) | Bắt đầu sản xuất, cập nhật tiến độ, gắn lô, báo bàn giao | Yêu cầu chuyển In Production đúng 1 lần |
 | 5 | Buyer | SCR-34 | Xác nhận đã nhận hàng cho cả 2 phần việc | Yêu cầu Delivered; lịch sử trạng thái đủ các bước |
@@ -156,6 +156,22 @@ Dữ liệu: có sẵn. Showroom và lô K7 từ #104, #109; 2 báo giá Submitt
 
 Dữ liệu: fixture `sent-4` ("Quạt trang trí treo tường cho chuỗi nhà hàng") được seed ở trạng thái `SENT` với `bidDeadline` là hôm qua và `bidClosesAt` bằng thời điểm seed, nên ngay sau khi seed thì `bidClosesAt` đã qua và UI không còn nút **Gửi báo giá** (bước bấm gửi báo giá trên UI để nhận lỗi hết hạn không diễn tập được với fixture hiện tại). Lưu ý `demo-restore` khôi phục nguyên bản lưu, không tính lại hạn, nên `sent-4` giữ trạng thái `SENT` quá hạn cho tới lần mở chi tiết đầu tiên hoặc lần chạy kế tiếp của job 5 phút.
 
+### 2.9. Điểm nhấn giao diện sau 12/12 (lướt qua nếu còn thời gian, mỗi mục ≤ 30 giây)
+
+Dùng khi giảng viên hỏi về tiêu chí "giao diện có bản sắc" (0,2). Tất cả đã có trên `main`.
+
+| Màn hình | Điểm cần chỉ | PR |
+|---|---|---|
+| `/` (SCR-01) | Quạt lớn đầu trang mở ra theo cuộn chuột; hoạt cảnh "Chín công đoạn" làm quạt | #184 |
+| `/treo-thu` (SCR-04 phụ) | "Treo thử quạt": chọn mẫu trong sổ mẫu, treo lên tường để Buyer hình dung trước khi đặt sỉ | #189 |
+| `/lo/:code` (SCR-06) | Nút "In phiếu nguồn gốc" (tờ A5 có QR và dấu vân tay SHA-256 của nhật ký), "Thiệp khoe lô" 1080 × 1350 để chia sẻ | #186, #191 |
+| `/showroom/:slug` (SCR-03) | "Tải catalogue sỉ": in các trang A4 (bìa lá quạt, 9 mẫu mỗi trang, QR về showroom) | #187 |
+| `/xuong/lo/:batchId/moc/moi` (SCR-26) | Chụp ảnh trước, "Kể cho máy ghi" (đọc để nhập nội dung mốc) | #190, #207 |
+| `/mua-si/yeu-cau/moi` (SCR-33) | Form yêu cầu dạng phiếu đặt hàng, xem trước ngay trên bảng sàn | #195 |
+| `/xuong/bao-gia/:bidId` (SCR-29) | "Bàn trà": tin nhắn giữa Buyer và từng hộ, tự cập nhật 6 giây | #188 |
+| `/san-yeu-cau/:requestId/bao-gia` (SCR-28) | Xem trước thư báo giá, thước ngân sách | #210 |
+| Khu làm việc | Màu riêng cho khu Buyer / Artisan / Admin, thẻ có màu theo trạng thái | #194, #199 |
+
 ## 3. Nhật ký chạy thử
 
 | Ngày | Môi trường | Kịch bản | Kết quả | Lỗi / chỗ trống (ghi kèm ID, chép sang `context.md` §8) |
@@ -163,14 +179,18 @@ Dữ liệu: fixture `sent-4` ("Quạt trang trí treo tường cho chuỗi nhà
 | 28/11 | Laptop Huy | K3, K7 | PASS | K7: chưa đo thời gian phiên cũ bị từ chối |
 | 29–30/11 | LAN | K1 … K8 | | |
 | 03/12 | Cloudflare Tunnel tạm (laptop Thắng) | K2: quét QR in 2 cm bằng 2 iPhone và 1 Android | PASS một phần (Trí): quét mở đúng trang | Lô `CS-3NTS9-6QWCG`; cả ba mở đúng SCR-06 (Android: Samsung Internet tự bật giao diện tối, vẫn đọc rõ). Bấm giờ (video iPhone, Chrome đang tắt, Wi-Fi): quét tới nội dung 5,0 s, **vượt 3 s**; tải trang 2,1 s, còn lại là Chrome khởi động lạnh. Lần 2 Chrome mở sẵn: 4,1 s, vẫn vượt; tải trang 1,8 s, 2,3 s là iOS chuyển sang Chrome. Hôm demo nên quét bằng trình duyệt mặc định của máy; link tunnel đổi thì phải in lại |
-| trước 10/12 | VPS | K2: quét QR in 2 cm bằng Android | | |
-| trước 10/12 | VPS | K2: quét QR in 2 cm bằng iPhone | | |
-| 12/12 | VPS | Diễn tập toàn bộ, bấm giờ | | |
+| trước 10/12 | VPS | K2: quét QR in 2 cm bằng Android, iPhone | Chưa làm | SYS-09 (VPS + tên miền) chưa xong, M4 chưa đạt. Kết quả quét qua tunnel ở dòng 03/12 |
+| 10/12 | Laptop Trí, `main` (c20b96f), DB riêng seed mới, Chromium | K1 … K8 | PASS (Trí) | K2: trang truy xuất 1,55–1,65 s (bản build, RTT 150 ms / 1,6 Mbps); lần đầu sau khi khôi phục DB 3,08 s do cache nguội, nên mở trang trước buổi demo. QR PNG giải đúng URL. K4 / K8: 6 file test tích hợp, 67/67 PASS |
+| 14/12 | Laptop Trí, `origin/main` (dff2b1c) | Quét 38 trang × 1.440 / 375 px, 4 vai trò | PASS (Trí) | Không lỗi console, ảnh vỡ hay cuộn ngang |
+| trước 14/01/2027 | Máy demo chính thức | Diễn tập toàn bộ theo thứ tự §2, bấm giờ (mục tiêu ≤ 15 phút) | | |
 
 ## 4. Phương án dự phòng
 
 | Sự cố | Cách xử lý |
 |---|---|
+| Chưa có VPS (tình trạng 23/12) | Chạy trên laptop và mở quick tunnel. Link tunnel đổi mỗi lần bật, nên in lại QR bằng `tools/demo/print-qr.mjs` **sau khi** bật tunnel và đặt `PUBLIC_BASE_URL`. Nếu không có mạng: chạy LAN (§1.4), mở URL lô bằng tay |
+| `npm ci` chạy khi Vite dev đang mở | Tab đang mở hỏng tới khi Ctrl+F5. Không cài lại gói trong buổi demo; dùng bản build (`docker-compose.prod.yml`) |
+| Chỉ còn một máy chạy được | Dùng bảng "Đổi vai" (§1.5) để đổi Buyer / Artisan / Admin trên cùng một máy |
 | VPS hoặc mạng hội trường lỗi | Bật Cloudflare Tunnel từ laptop (README, mục "Dự phòng: Cloudflare Tunnel từ laptop"). Tên miền giữ nguyên nên QR đã in vẫn dùng được |
 | Dữ liệu bị thao tác hỏng giữa buổi | `demo-restore` (khoảng 20 giây) |
 | Điện thoại không quét được QR | Mở URL lô trên điện thoại bằng tay; mang theo bản in QR cỡ lớn 5 × 5 cm |

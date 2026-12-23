@@ -9,7 +9,7 @@
 | Mã tài liệu | `docs/06-tasks.md` |
 | Phiên bản | 1.2 |
 | Ngày phát hành | 19/11/2026 |
-| Trạng thái | Draft, chờ nhóm duyệt cùng lúc đóng băng hợp đồng (21/11/2026) |
+| Trạng thái | **Đã hoàn tất** (23/12/2026). Nhóm dùng bản 1.2 làm kế hoạch cho Sprint 0–3 (20/11–12/12); không còn cập nhật. Việc sau Sprint 3 (các đợt UX, seed, CI) theo dõi qua PR và `context.md` §8 |
 | Tài liệu nguồn | `docs/04-design.md` v1.2 · `docs/contracts/openapi.yaml` v1.2.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model). Truy vết tới `docs/03-SRS.md` v1.2 khi cần |
 | Phạm vi | Toàn bộ **112 FR còn hiệu lực** (89 Must + 23 Should). Không cắt Should: cả 3 dev có AI hỗ trợ |
 
