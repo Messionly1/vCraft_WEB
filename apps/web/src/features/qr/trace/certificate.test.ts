@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { certDate, certLink, certSpan, ribAngles, selectCertificateMilestones } from './certificate';
+import {
+  certDate,
+  certLink,
+  certSpan,
+  ribAngles,
+  selectCertificateMilestones,
+} from './certificate';
 
 describe('certDate', () => {
   it('formats calendar dates and timestamps as dd/mm/yyyy', () => {
@@ -72,7 +78,10 @@ describe('selectCertificateMilestones', () => {
   it('keeps the first and latest milestones for 13 entries', () => {
     const input = milestones(13);
     const result = selectCertificateMilestones(input);
-    expect(result.milestones.map((x) => x.milestone)).toEqual([...input.slice(0, 6), ...input.slice(-6)]);
+    expect(result.milestones.map((x) => x.milestone)).toEqual([
+      ...input.slice(0, 6),
+      ...input.slice(-6),
+    ]);
     expect(result.milestones.map((x) => x.no)).toEqual([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13]);
     expect(result.omitted).toBe(1);
   });
@@ -80,7 +89,10 @@ describe('selectCertificateMilestones', () => {
   it('keeps the first and latest milestones for 40 entries', () => {
     const input = milestones(40);
     const result = selectCertificateMilestones(input);
-    expect(result.milestones.map((x) => x.milestone)).toEqual([...input.slice(0, 6), ...input.slice(-6)]);
+    expect(result.milestones.map((x) => x.milestone)).toEqual([
+      ...input.slice(0, 6),
+      ...input.slice(-6),
+    ]);
     expect(result.milestones.map((x) => x.no).slice(6)).toEqual([35, 36, 37, 38, 39, 40]);
     expect(result.omitted).toBe(28);
   });

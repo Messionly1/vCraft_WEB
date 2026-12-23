@@ -38,6 +38,7 @@ jobs:
       - name: Contract – generated API types are up to date
         run: npm run gen:api-types && git diff --exit-code -- '*.gen.ts'
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - name: Migrate test DB
         run: npx prisma migrate deploy
