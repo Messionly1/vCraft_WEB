@@ -227,7 +227,9 @@ export default function QuoteRequestManagementPage() {
               <p className="text-sm text-ink-muted">
                 {open
                   ? 'Báo giá rút hoặc không còn hiệu lực không thể chọn. Số phiên bản được gửi lại khi chốt.'
-                  : 'Yêu cầu đã qua bước chọn báo giá. Bảng dưới để xem lại; báo giá được chọn đã thành phần việc ở trên.'}
+                  : ['EXPIRED', 'CANCELLED'].includes(resource.data.request.status)
+                    ? 'Yêu cầu đã đóng, không có báo giá nào được chọn. Bảng dưới chỉ để xem lại.'
+                    : 'Yêu cầu đã qua bước chọn báo giá. Bảng dưới để xem lại; báo giá được chọn đã thành phần việc ở trên.'}
               </p>
             </div>
             {open && resource.data.bids.length > 1 && (
