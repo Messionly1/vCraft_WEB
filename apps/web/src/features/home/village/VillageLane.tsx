@@ -134,18 +134,37 @@ function FanArt({ src }: { src?: string }) {
           <path d={FAN.leaf} />
         </clipPath>
       </defs>
-      <path d={FAN.ribs.join(' ')} fill="none" stroke="#dcb978" strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d={FAN.ribs.join(' ')}
+        fill="none"
+        stroke="#dcb978"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
       <g clipPath={`url(#${clip})`}>
         <rect x="-100" y="0" width="200" height="104" fill="#efe0bf" />
         {src && (
-          <image href={src} x="-98" y="2" width="196" height="100" preserveAspectRatio="xMidYMid slice" />
+          <image
+            href={src}
+            x="-98"
+            y="2"
+            width="196"
+            height="100"
+            preserveAspectRatio="xMidYMid slice"
+          />
         )}
         {FAN.pleats.map((d, i) => (
           <path key={i} d={d} fill={i % 2 ? 'rgba(40,12,4,0.2)' : 'rgba(255,246,222,0.16)'} />
         ))}
       </g>
       <path d={FAN.leaf} fill="none" stroke="#f6cf5a" strokeWidth="1.3" opacity="0.9" />
-      <path d={FAN.guards.join(' ')} fill="none" stroke="#5a2e16" strokeWidth="5" strokeLinecap="round" />
+      <path
+        d={FAN.guards.join(' ')}
+        fill="none"
+        stroke="#5a2e16"
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
       <circle cx="0" cy="100" r="4.4" fill="#f6cf5a" stroke="#7a4a1c" strokeWidth="1.2" />
     </svg>
   );
@@ -288,10 +307,13 @@ export function VillageLane({
   const pointedHasPair =
     pointed !== null && counts.has(pointed) && showrooms.some(({ id }) => id === pointed);
   // A lantern between every second pair of fans, never at the poles.
-  const lanterns = Array.from({ length: Math.max(0, Math.ceil(products.length / 2) - 1) }, (_, i) => {
-    const t = (2 * (i + 1)) / products.length;
-    return { t, drop: cordDrop(t, SAG) };
-  });
+  const lanterns = Array.from(
+    { length: Math.max(0, Math.ceil(products.length / 2) - 1) },
+    (_, i) => {
+      const t = (2 * (i + 1)) / products.length;
+      return { t, drop: cordDrop(t, SAG) };
+    },
+  );
 
   return (
     <section className="vc-lane" aria-labelledby="vc-lane-title">
@@ -309,8 +331,8 @@ export function VillageLane({
             sub="lúc đèn lồng vừa thắp"
           >
             <p className="vc-night-lead">
-              Quạt mới ra lò phơi trên dây, dưới là cổng các xưởng tiêu biểu. Trên máy tính, rê chuột vào một
-              nhà để thấy quạt của nhà ấy đung đưa trên dây.
+              Quạt mới ra lò phơi trên dây, dưới là cổng các xưởng tiêu biểu. Trên máy tính, rê
+              chuột vào một nhà để thấy quạt của nhà ấy đung đưa trên dây.
             </p>
           </BrushHeading>
         </div>
@@ -318,7 +340,10 @@ export function VillageLane({
         <div className="relative mt-10">
           <RowHead title="Sản phẩm mới" to="/san-pham" cta="Cả sân phơi" />
           {loading ? (
-            <div className="mx-auto flex max-w-page gap-4 overflow-hidden px-4 pb-16 sm:px-6" role="status">
+            <div
+              className="mx-auto flex max-w-page gap-4 overflow-hidden px-4 pb-16 sm:px-6"
+              role="status"
+            >
               <span className="sr-only">Đang tải sản phẩm mới</span>
               {[0, 1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-44 w-36 shrink-0 rounded-t-full opacity-30" />
@@ -330,8 +355,16 @@ export function VillageLane({
             </div>
           ) : (
             <div className="vc-lane-scroll">
-              <div className="vc-lane-line" style={{ '--vc-lane-n': products.length } as CSSProperties}>
-                <svg className="vc-lane-cord" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true">
+              <div
+                className="vc-lane-line"
+                style={{ '--vc-lane-n': products.length } as CSSProperties}
+              >
+                <svg
+                  className="vc-lane-cord"
+                  viewBox="0 0 1000 80"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
                   <path d={`M0 6 Q 500 ${6 + 2 * SAG} 1000 6`} fill="none" />
                 </svg>
                 {lanterns.map(({ t, drop }) => (
