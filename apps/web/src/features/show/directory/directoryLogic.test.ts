@@ -12,7 +12,10 @@ const pin = (showroomId: string) => ({ showroomId, name: showroomId }) as Pin;
 
 describe('pinsForCards', () => {
   it('keeps card order and skips cards without a pin and pins without a card', () => {
-    const joined = pinsForCards([{ id: 'b' }, { id: 'x' }, { id: 'a' }], [pin('a'), pin('b'), pin('z')]);
+    const joined = pinsForCards(
+      [{ id: 'b' }, { id: 'x' }, { id: 'a' }],
+      [pin('a'), pin('b'), pin('z')],
+    );
     expect([...joined.keys()]).toEqual(['b', 'a']);
   });
   it('is empty without map data', () => {
