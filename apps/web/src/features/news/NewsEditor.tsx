@@ -59,8 +59,11 @@ function Form({ item, reload }: { item: Schemas['NewsAdminItem'] | null; reload(
     }
   }
   return (
-    <section className="mx-auto grid max-w-3xl gap-5">
-      <PageHeader title={item ? 'Sửa tin tức' : 'Tạo tin tức'} />
+    <section className="mx-auto grid w-full max-w-3xl min-w-0 gap-5 px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader
+        title={item ? 'Sửa tin tức' : 'Tạo tin tức'}
+        breadcrumbs={[{ label: 'Quản lý tin tức', to: adminPath }]}
+      />
       <Card padded>
         <form noValidate onSubmit={submit}>
           <fieldset className="grid gap-5" disabled={saving}>
