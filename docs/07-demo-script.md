@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
+| Phiên bản | 0.7 Draft, 23/12/2026: thêm §5 checklist ngày vấn đáp: thời lượng từng kịch bản (ước tính, tổng 15 phút, xen K5 trước bước chốt của K3), việc cần làm trước giờ vào phòng (khôi phục bản lưu `k6`, làm ấm cache trang lô K2, chạy sẵn test K4 / K8), ba mức xử lý khi mất mạng, cách in QR cho K2. 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/01/2027 |
 
 ## 1. Chuẩn bị chung
@@ -195,3 +195,61 @@ Dùng khi giảng viên hỏi về tiêu chí "giao diện có bản sắc" (0,2
 | Dữ liệu bị thao tác hỏng giữa buổi | `demo-restore` (khoảng 20 giây) |
 | Điện thoại không quét được QR | Mở URL lô trên điện thoại bằng tay; mang theo bản in QR cỡ lớn 5 × 5 cm |
 | Fixture `sent-4` ở K8 đã chuyển `EXPIRED` trước khi tới lượt (do job 5 phút chạy trước) | Chỉ thẳng trạng thái `EXPIRED`, lịch sử `ST-07` và thông báo `NTF-10` của `buyer1`; giải thích cơ chế kép ADR-04 (job 5 phút + kiểm tra khi truy cập) và mở kết quả test ở K8 bước 3 |
+
+## 5. Checklist ngày vấn đáp (14/01/2027)
+
+### 5.1. Thời lượng từng kịch bản
+
+Đây là số ước tính theo số bước của từng kịch bản. Bấm giờ thật ở buổi diễn tập (§3, dòng "trước 14/01/2027") rồi sửa lại cột "Thời lượng".
+
+| Thứ tự | Kịch bản | Người dẫn | Thời lượng | Ghi chú |
+|---|---|---|---|---|
+| 1 | K2 Truy xuất | Trí | 2 phút | Quét QR in sẵn bằng 2 điện thoại. Trang lô đã mở sẵn một lần để cache ấm (§5.2) |
+| 2 | K1 Hộ mới lên sàn | Thắng, Trí | 2,5 phút | Bước 5 (danh bạ, bản đồ) có thể chờ tới 60 giây cache: nói trong lúc chờ |
+| 3 | K3 Chia đơn | Huy, Trí | 3 phút | Xen K5 vào **trước bước 3 (Chốt báo giá)** để khỏi phải khôi phục dữ liệu giữa K3 và K5 |
+| 4 | K5 Báo giá kín | Huy, Thắng | 1,5 phút | DevTools → Network đã mở sẵn trên laptop 3 |
+| 5 | K4 Đồng thời | Thắng | 1,5 phút | Chỉ mở kết quả test đã chạy sẵn, không chạy lại lúc demo |
+| 6 | K6 Công bằng của Admin | Thắng | 1,5 phút | Cần yêu cầu vi phạm có trong bản lưu `k6` (§5.2) |
+| 7 | K7 Khóa hộ | Thắng, Trí | 2 phút | Đổi dữ liệu nhiều nhất. Sau K7 chỉ còn K8 nên không cần khôi phục |
+| 8 | K8 Hết hạn | Huy, Thắng | 1 phút | Nếu `sent-4` đã `EXPIRED` từ trước: theo dòng cuối của §4 |
+| | **Tổng** | | **15 phút** | §2.9 chỉ làm nếu còn thời gian, mỗi mục ≤ 30 giây |
+
+### 5.2. Trước giờ vào phòng (theo thứ tự)
+
+| # | Việc | Lệnh / cách làm |
+|---|---|---|
+| 1 | Đưa dữ liệu về bản lưu có sẵn yêu cầu vi phạm của K6 | `bash deploy/demo-restore.sh k6` (VPS) hoặc `.\deploy\demo-restore.ps1 k6` (laptop). Chưa có bản `k6` thì khôi phục `initial`, cho `buyer2` đăng yêu cầu vi phạm, rồi chạy `demo-snapshot` với tên `k6` |
+| 2 | Kiểm tra API | `curl -fsS https://<tên miền>/api/v1/health` trả `{"status":"ok","db":true,"redis":true}` |
+| 3 | Làm ấm cache trang lô K2 | Mở URL `K2 trace URL` một lần trên laptop. Lần đầu sau khi khôi phục mất khoảng 3 giây, các lần sau khoảng 1,6 giây (§3, dòng 10/12) |
+| 4 | Chạy sẵn test K4 và K8 trên laptop 3 | Lệnh ở K4 và K8 bước 3. Để nguyên cửa sổ kết quả |
+| 5 | Đăng nhập 3 vai | Theo §1.1. Mỗi vai một trình duyệt hoặc một cửa sổ ẩn danh |
+| 6 | Màn hình | Tắt thông báo hệ điều hành, độ phóng to 100 %, đóng tab không liên quan |
+| 7 | Đồ mang theo | 3 laptop kèm sạc, 2 điện thoại (Android + iPhone), điện thoại phát Wi-Fi, bản in QR K2 (§5.4), bản in `08-van-dap` để tra nhanh |
+
+Giữa buổi, nếu dữ liệu bị thao tác hỏng: khôi phục lại bản `k6` (khoảng 20 giây), rồi làm lại bước 3.
+
+### 5.3. Khi mất mạng hoặc tunnel lỗi
+
+Xử lý theo từng mức. Chỉ xuống mức dưới khi mức trên không dùng được.
+
+| Mức | Tình huống | Cách làm | Điều thay đổi khi demo |
+|---|---|---|---|
+| 1 | VPS lỗi nhưng còn Internet | Bật Cloudflare Tunnel từ laptop: README, mục "Dự phòng: Cloudflare Tunnel từ laptop" | Không có gì. Tên miền giữ nguyên nên QR đã in vẫn dùng được |
+| 2 | Không có Internet | Một laptop chạy `docker compose -f docker-compose.prod.yml up -d` với `NGINX_MODE=http` (§1.4). Laptop và điện thoại nối chung Wi-Fi phát từ một điện thoại | Mã QR đã in trỏ tới tên miền công khai nên không mở được: nhập URL lô bằng tay trên điện thoại (`http://<IP LAN>/lo/<mã lô>`). Font Google không tải được, chữ hiện bằng font hệ thống. Nền bản đồ OpenStreetMap để trống, nhưng ghim và popup vẫn hiện |
+| 3 | Không chạy được bản nào | Chiếu ảnh chụp màn hình có sẵn trong slide vấn đáp ("vCraft – Slide vấn đáp") và mở kết quả test K4 / K8 trên laptop 3 | Nói theo `08-van-dap.md` §1 và §3 |
+
+Để mức 2 chạy được khi không có mạng, phải chuẩn bị từ hôm trước, vì lúc mất mạng thì không cài hay tải gì được nữa:
+- Build sẵn image trên laptop dự phòng: `docker compose -f docker-compose.prod.yml build`.
+- Chạy `up -d` thử một lần khi còn mạng, để image `postgres` và `redis` đã được kéo về máy.
+- Sao chép bản lưu `k6` sang laptop dự phòng.
+
+### 5.4. In QR cho K2
+
+1. Chốt URL công khai trước, vì URL nằm trong mã. URL có thể là tên miền VPS, hoặc link tunnel nếu dùng tunnel. API phải đặt `PUBLIC_BASE_URL` đúng bằng URL đó.
+2. Tạo trang in: `node tools/demo/print-qr.mjs <URL công khai> --out qr-k2.html`.
+   - Script đăng nhập bằng tài khoản hộ của K2, chọn lô có 9 mốc và kiểm tra `publicUrl` của lô khớp với URL vừa nhập.
+   - Đã chạy thử ngày 23/12 trên một bản cài cục bộ, kết quả đúng.
+3. Mở `qr-k2.html` và in ở tỉ lệ 100 % ("Actual size"). Đo vạch 100 mm trên giấy để chắc tỉ lệ đúng.
+4. Cắt sẵn các mã cỡ 2, 2,5 và 3 cm để dán lên quạt. Mang thêm một bản 5 × 5 cm phòng khi điện thoại khó quét (§4).
+5. Quét thử bằng cả 2 điện thoại, dùng trình duyệt mặc định của máy (§3, dòng 03/12). Ghi kết quả vào §3.
+6. Dùng quick tunnel thì link đổi mỗi lần bật, nên phải in lại sau mỗi lần bật tunnel.
