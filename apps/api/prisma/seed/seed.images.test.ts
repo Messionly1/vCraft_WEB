@@ -57,4 +57,5 @@ it('writes pool and workshop originals with upload variants and stable paths aft
     env.UPLOAD_DIR = initialUploadDir;
     await rm(uploadDir, { recursive: true, force: true });
   }
-}, 120_000);
+  // ~280 ảnh × ~1,2 s CPU, 3 luồng: khoảng 2 phút khi máy đang bận, nên hạn 120 s bị chạm.
+}, 300_000);
