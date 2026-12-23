@@ -49,7 +49,9 @@ describeDb('NTF permissions', () => {
       await mark(own.id).expect(200);
       await notify(session.user.id);
       await session.auth(request(app).post(path + '/read-all')).expect(200, { count: 0 });
-      expect((await prisma.notification.findUniqueOrThrow({ where: { id: foreign.id } })).readAt).toBeNull();
+      expect(
+        (await prisma.notification.findUniqueOrThrow({ where: { id: foreign.id } })).readAt,
+      ).toBeNull();
     },
   );
 });

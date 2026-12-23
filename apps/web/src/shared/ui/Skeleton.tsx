@@ -3,12 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from './cn';
 
 export function Skeleton({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn('vc-skeleton rounded-control', className)}
-    />
-  );
+  return <div aria-hidden="true" className={cn('vc-skeleton rounded-control', className)} />;
 }
 
 /** n dòng chữ giả; dòng cuối ngắn hơn */

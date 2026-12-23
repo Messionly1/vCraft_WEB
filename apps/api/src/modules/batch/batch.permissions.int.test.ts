@@ -7,7 +7,6 @@ import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
 import { generateBatchCode } from './batch.code';
 
-
 const app = createApp();
 const mine = '/api/v1/me/batches';
 const date = '2024-01-15';
