@@ -11,6 +11,8 @@ Mỗi xưởng trong `workshops/` phải đồng ý trước khi đưa ảnh và
 
 `workshops/xuong-quat-hoa-an/` là xưởng hư cấu (ảnh CC BY-SA từ Wikimedia Commons, ghi nguồn ở `CREDITS.md`), không cần xin phép. Kịch bản K7 khóa xưởng này thay vì một xưởng thật.
 
+Năm hộ thêm ngày 19/12 cũng là **hộ hư cấu**, không cần xin phép: `workshops/ho-vot-nan-bo-tre/`, `workshops/quat-giay-nep-gap/`, `workshops/quat-mua-lua-dao/`, `workshops/quat-que-gieng-lang/`, `workshops/xuong-quat-dong-sen/`. Tên người không trùng ai trong các bài báo ở `CREDITS.md`; ảnh nghệ nhân chỉ có bàn tay. Muốn đưa một hộ có thật vào thì phải xin phép và thêm dòng vào bảng trên trước.
+
 ## Mẫu tin nhắn
 
 > Chào cô/chú/anh/chị, cháu là sinh viên nhóm 7 môn Phát triển ứng dụng Web (INT3306, Trường ĐH Công nghệ, ĐHQGHN). Nhóm cháu làm đồ án "vCraft – triển lãm số làng quạt Chàng Sơn", giới thiệu các xưởng quạt của làng (không bán hàng, không thu phí). Nhóm xin phép dùng ảnh và thông tin trên website / bài báo về xưởng mình để làm dữ liệu demo, có ghi rõ nguồn. Nếu được, cô/chú cho nhóm xin thêm vị trí xưởng và giá tham khảo một vài loại quạt ạ. Cháu cảm ơn ạ!

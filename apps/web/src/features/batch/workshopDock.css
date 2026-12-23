@@ -1,0 +1,109 @@
+/* "Thanh lối tắt xưởng" (đợt UX 38). Lớp vc-wsdock-* duy nhất toàn dự án. */
+.vc-wsdock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  border-top: 3px solid #6e4622;
+  background:
+    repeating-linear-gradient(90deg, rgb(110 70 34 / 0.05) 0 2px, transparent 2px 9px),
+    rgb(252 249 242 / 0.97);
+  padding: 0.25rem 0.25rem max(0.35rem, env(safe-area-inset-bottom));
+  box-shadow: 0 -6px 18px rgb(58 36 18 / 0.14);
+  backdrop-filter: blur(6px);
+}
+.vc-wsdock-link,
+.vc-wsdock-capture {
+  display: grid;
+  min-height: 3.25rem;
+  justify-items: center;
+  align-content: end;
+  gap: 0.15rem;
+  border-radius: 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #6b5e50;
+}
+.vc-wsdock-link.is-active {
+  color: #b3261e;
+}
+.vc-wsdock-link.is-active .vc-wsdock-icon {
+  stroke: #b3261e;
+}
+.vc-wsdock-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: #6e4622;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Nút giữa: con dấu son tròn nhô lên khỏi thanh. */
+.vc-wsdock-capture {
+  color: #8c1c16;
+}
+.vc-wsdock-capture-seal {
+  display: grid;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin-top: -1.6rem;
+  place-items: center;
+  border: 3px solid #fcf9f2;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #e35d4f, #b3261e 55%, #8c1c16);
+  box-shadow:
+    0 4px 10px rgb(140 28 22 / 0.35),
+    inset 0 -2px 0 rgb(0 0 0 / 0.15);
+  transition: transform 0.15s ease;
+}
+.vc-wsdock-capture-seal .vc-wsdock-icon {
+  stroke: #fcf9f2;
+}
+.vc-wsdock-capture:active .vc-wsdock-capture-seal {
+  transform: scale(0.94);
+}
+
+/* Chỉ cho điện thoại. Ẩn ở đây chứ không dựa vào lớp md:hidden: tệp CSS này nạp sau Tailwind nên
+   display: grid ở trên sẽ thắng display: none của tiện ích cùng độ ưu tiên. */
+@media (min-width: 768px) {
+  .vc-wsdock {
+    display: none;
+  }
+}
+
+/* Bảng chọn lô trượt lên từ đáy. */
+.vc-wsdock-sheet {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  border: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: #fcf9f2;
+  padding: 0;
+  color: #2b2118;
+  box-shadow: 0 -8px 24px rgb(58 36 18 / 0.25);
+}
+.vc-wsdock-sheet::backdrop {
+  background: rgb(43 33 24 / 0.5);
+}
+.vc-wsdock-sheet[open] {
+  animation: vc-wsdock-sheet-in 0.25s ease-out;
+}
+@keyframes vc-wsdock-sheet-in {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-wsdock-sheet[open] {
+    animation: none;
+  }
+  .vc-wsdock-capture-seal {
+    transition: none;
+  }
+}

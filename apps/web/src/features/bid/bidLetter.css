@@ -1,0 +1,168 @@
+/* "Thư báo giá" (đợt UX 40). Lớp vc-bidletter-* duy nhất toàn dự án. */
+.vc-bidletter {
+  position: relative;
+  padding-top: 2.6rem;
+}
+/* Nắp phong bì chàm mở ngửa phía trên tờ thư, có viền chỉ vàng. */
+.vc-bidletter-flap {
+  position: absolute;
+  inset: 0 0.4rem auto;
+  height: 2.9rem;
+  background: linear-gradient(180deg, #2e5a88, #1a3358);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.vc-bidletter-flap::after {
+  content: '';
+  position: absolute;
+  inset: 0.35rem 1.2rem 0;
+  background: #d3ac72;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%, calc(100% - 2px) 100%, 50% 3px, 2px 100%);
+}
+.vc-bidletter-paper {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid #dccba8;
+  border-radius: 0.5rem;
+  background:
+    repeating-linear-gradient(
+      transparent 0 1.7rem,
+      rgb(36 71 122 / 0.08) 1.7rem calc(1.7rem + 1px)
+    ),
+    #fcf9f2;
+  padding: 1.1rem 1.2rem 1.3rem;
+  box-shadow: 0 10px 24px rgb(58 36 18 / 0.16);
+}
+.vc-bidletter-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #24477a;
+}
+.vc-bidletter-to {
+  font-family: Lora, Georgia, serif;
+  font-style: italic;
+  color: #2b2118;
+}
+.vc-bidletter-lines {
+  display: grid;
+  gap: 0.4rem;
+}
+.vc-bidletter-lines > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.vc-bidletter-lines dt {
+  color: #6b5e50;
+}
+.vc-bidletter-lines dd {
+  font-weight: 600;
+  color: #2b2118;
+  font-variant-numeric: tabular-nums;
+}
+.vc-bidletter-lines strong {
+  font-family: Lora, Georgia, serif;
+  font-size: 1.15rem;
+}
+.vc-bidletter-lines small {
+  font-weight: 400;
+  color: #6b5e50;
+}
+.vc-bidletter-lines .is-late {
+  color: #8a5a00;
+}
+.vc-bidletter-blank {
+  color: #9c8e7d;
+  font-weight: 400;
+}
+
+/* Thước ngân sách: 0 … 2× ngân sách/chiếc, vạch giữa là ngân sách. */
+.vc-bidletter-ruler {
+  display: grid;
+  gap: 0.3rem;
+}
+.vc-bidletter-track {
+  position: relative;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e6f1e4 0 46%, #fbf0d5 46% 54%, #fbe9e7 54% 100%);
+}
+.vc-bidletter-budget {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  left: 50%;
+  width: 2px;
+  background: #24477a;
+}
+.vc-bidletter-mark {
+  position: absolute;
+  top: 50%;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid #fcf9f2;
+  border-radius: 999px;
+  background: #2f6b3a;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  left: calc(var(--mark, 0.5) * 100%);
+  transform: translate(-50%, -50%);
+  transition: left 0.3s ease;
+}
+.vc-bidletter-mark.is-near {
+  background: #8a5a00;
+}
+.vc-bidletter-mark.is-over {
+  background: #b3261e;
+}
+.vc-bidletter-fit {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.vc-bidletter-fit small {
+  font-weight: 400;
+  color: #6b5e50;
+}
+.vc-bidletter-fit.is-under {
+  color: #2f6b3a;
+}
+.vc-bidletter-fit.is-near {
+  color: #8a5a00;
+}
+.vc-bidletter-fit.is-over {
+  color: #b3261e;
+}
+.vc-bidletter-note {
+  border-top: 1px dashed #dccba8;
+  padding-top: 0.6rem;
+  padding-right: 3.2rem;
+  font-size: 0.75rem;
+  color: #6b5e50;
+}
+/* Dấu sáp "Kín" ở góc thư. */
+.vc-bidletter-seal {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  place-items: center;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #e35d4f, #b3261e 60%, #8c1c16);
+  font-family: Lora, Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f7e7b4;
+  box-shadow:
+    0 2px 4px rgb(140 28 22 / 0.35),
+    inset 0 0 0 3px rgb(255 255 255 / 0.12);
+  transform: rotate(-12deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-bidletter-mark {
+    transition: none;
+  }
+}

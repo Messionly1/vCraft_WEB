@@ -35,6 +35,8 @@ import {
   useConfirm,
 } from '../../shared/ui';
 import { getBid, getQuoteRequestForBid, resubmitBid, reviseBid, submitBid } from './api';
+import { BidLetter } from './BidLetter';
+import { stampSeal } from '../../shared/ui/stampSeal';
 import {
   MAX_UNIT_PRICE_DIGITS,
   parseVndDigits,
@@ -164,6 +166,8 @@ export default function BidEditorPage() {
       else if (canResubmit && currentBid) await resubmitBid(currentBid.id, body);
       else if (canSubmit) await submitBid(requestId, body);
       else return;
+      // The sealed-bid moment: a wax seal presses down while the list opens behind it.
+      stampSeal(canRevise ? 'Phiên bản mới' : 'Niêm phong');
       navigate('/xuong/bao-gia');
     } catch (reason) {
       setError(reason);
@@ -245,140 +249,154 @@ export default function BidEditorPage() {
         </Card>
       )}
       {statusAllowsSave && (
-        <form className="grid min-w-0 gap-4" onSubmit={(event) => void save(event)}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              label="Đơn giá mỗi chiếc (đồng)"
-              required
-              error={errors.unitPrice}
-              hint={unitPriceHint(Number(unitPrice) || 0, detail?.budget, requestQuantity)}
-            >
-              <Input
-                ref={unitPriceInput}
-                inputMode="numeric"
-                value={unitPrice ? formatThousands(Number(unitPrice)) : ''}
-                onChange={(event) =>
-                  handleUnitPriceChange(event.target.value, event.target.selectionStart)
-                }
-                onBlur={() => validateOnBlur('unitPrice')}
-              />
-            </FormField>
-            <FormField
-              label="Số lượng nhận"
-              required
-              error={errors.quantity}
-              hint={`Tối đa ${formatThousands(requestQuantity)} chiếc`}
-            >
-              <Input
-                inputMode="numeric"
-                type="number"
-                min={1}
-                max={requestQuantity}
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                onBlur={() => validateOnBlur('quantity')}
-              />
-              {requestQuantity > 1 && (
-                <QuickPicks
-                  className="mt-2"
-                  label="Chọn nhanh số lượng nhận"
-                  value={quantity}
-                  onPick={setQuantity}
-                  picks={quantityPicks(requestQuantity)}
-                />
-              )}
-            </FormField>
-            <FormField label="Ngày hoàn thành" required error={errors.completionDate}>
-              <Input
-                type="date"
-                min={vietnamToday()}
-                value={completionDate}
-                onChange={(event) => setCompletionDate(event.target.value)}
-                onBlur={() => validateOnBlur('completionDate')}
-              />
-              {deadline && (
-                <QuickPicks
-                  className="mt-2"
-                  label="Chọn nhanh ngày hoàn thành theo hạn giao của người mua"
-                  value={completionDate}
-                  onPick={setCompletionDate}
-                  picks={quickDates(
-                    isoDate(deadline),
-                    [
-                      ['Sớm 2 tuần', -14],
-                      ['Sớm 1 tuần', -7],
-                      ['Đúng hạn giao', 0],
-                    ],
-                    vietnamToday(),
-                  )}
-                />
-              )}
-              {completionDate && (
-                <p className="mt-1 text-xs text-ink-muted">
-                  {dateHint(vietnamToday(), completionDate)}
-                  {deadline && !late && daysBetween(completionDate, isoDate(deadline)) > 0
-                    ? ` · trước hạn giao ${daysBetween(completionDate, isoDate(deadline))} ngày`
-                    : ''}
-                </p>
-              )}
-            </FormField>
-            <div className="rounded-control bg-brand-50 p-3">
-              <p className="text-sm text-ink-muted">Thành tiền tự tính</p>
-              <p className="font-display text-xl font-semibold">{formatVnd(total)}</p>
-              {total > 0 && <p className="text-xs text-ink-muted">{vndInWords(total)}</p>}
-            </div>
-          </div>
-          {late && (
-            <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">
-              Ngày hoàn thành sau hạn giao yêu cầu. Bạn vẫn có thể gửi báo giá này.
-            </p>
-          )}
-          <FormField label="Ghi chú" error={errors.note} hint="Tối đa 1.000 ký tự">
-            <Textarea
-              maxLength={1000}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              onBlur={() => validateOnBlur('note')}
-            />
-          </FormField>
-          <ImageUploader
-            context="BID_SAMPLE"
-            value={images}
-            initialImages={initialImages}
-            max={5}
-            fallbackAlt={`Ảnh mẫu báo giá ${requestTitle}`}
-            upload={uploadMedia}
-            onChange={setImages}
-            onUploadingChange={setUploading}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy || uploading}>
-              {busy
-                ? 'Đang lưu…'
-                : canResubmit
-                  ? 'Gửi lại báo giá'
-                  : canRevise
-                    ? 'Lưu phiên bản mới'
-                    : 'Gửi báo giá'}
-            </Button>
-            {canWithdraw && (
-              <Button
-                type="button"
-                variant="danger"
-                disabled={busy}
-                onClick={() => void withdraw()}
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <form className="grid min-w-0 gap-4" onSubmit={(event) => void save(event)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                label="Đơn giá mỗi chiếc (đồng)"
+                required
+                error={errors.unitPrice}
+                hint={unitPriceHint(Number(unitPrice) || 0, detail?.budget, requestQuantity)}
               >
-                Rút báo giá
-              </Button>
+                <Input
+                  ref={unitPriceInput}
+                  inputMode="numeric"
+                  value={unitPrice ? formatThousands(Number(unitPrice)) : ''}
+                  onChange={(event) =>
+                    handleUnitPriceChange(event.target.value, event.target.selectionStart)
+                  }
+                  onBlur={() => validateOnBlur('unitPrice')}
+                />
+              </FormField>
+              <FormField
+                label="Số lượng nhận"
+                required
+                error={errors.quantity}
+                hint={`Tối đa ${formatThousands(requestQuantity)} chiếc`}
+              >
+                <Input
+                  inputMode="numeric"
+                  type="number"
+                  min={1}
+                  max={requestQuantity}
+                  value={quantity}
+                  onChange={(event) => setQuantity(event.target.value)}
+                  onBlur={() => validateOnBlur('quantity')}
+                />
+                {requestQuantity > 1 && (
+                  <QuickPicks
+                    className="mt-2"
+                    label="Chọn nhanh số lượng nhận"
+                    value={quantity}
+                    onPick={setQuantity}
+                    picks={quantityPicks(requestQuantity)}
+                  />
+                )}
+              </FormField>
+              <FormField label="Ngày hoàn thành" required error={errors.completionDate}>
+                <Input
+                  type="date"
+                  min={vietnamToday()}
+                  value={completionDate}
+                  onChange={(event) => setCompletionDate(event.target.value)}
+                  onBlur={() => validateOnBlur('completionDate')}
+                />
+                {deadline && (
+                  <QuickPicks
+                    className="mt-2"
+                    label="Chọn nhanh ngày hoàn thành theo hạn giao của người mua"
+                    value={completionDate}
+                    onPick={setCompletionDate}
+                    picks={quickDates(
+                      isoDate(deadline),
+                      [
+                        ['Sớm 2 tuần', -14],
+                        ['Sớm 1 tuần', -7],
+                        ['Đúng hạn giao', 0],
+                      ],
+                      vietnamToday(),
+                    )}
+                  />
+                )}
+                {completionDate && (
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {dateHint(vietnamToday(), completionDate)}
+                    {deadline && !late && daysBetween(completionDate, isoDate(deadline)) > 0
+                      ? ` · trước hạn giao ${daysBetween(completionDate, isoDate(deadline))} ngày`
+                      : ''}
+                  </p>
+                )}
+              </FormField>
+              <div className="rounded-control bg-brand-50 p-3">
+                <p className="text-sm text-ink-muted">Thành tiền tự tính</p>
+                <p className="font-display text-xl font-semibold">{formatVnd(total)}</p>
+                {total > 0 && <p className="text-xs text-ink-muted">{vndInWords(total)}</p>}
+              </div>
+            </div>
+            {late && (
+              <p role="status" className="rounded-control bg-warning-soft p-3 text-sm text-warning">
+                Ngày hoàn thành sau hạn giao yêu cầu. Bạn vẫn có thể gửi báo giá này.
+              </p>
             )}
-            <ButtonLink
-              variant="secondary"
-              to={editing ? `/xuong/bao-gia/${bidId}` : '/san-yeu-cau'}
-            >
-              Hủy
-            </ButtonLink>
+            <FormField label="Ghi chú" error={errors.note} hint="Tối đa 1.000 ký tự">
+              <Textarea
+                maxLength={1000}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                onBlur={() => validateOnBlur('note')}
+              />
+            </FormField>
+            <ImageUploader
+              context="BID_SAMPLE"
+              value={images}
+              initialImages={initialImages}
+              max={5}
+              fallbackAlt={`Ảnh mẫu báo giá ${requestTitle}`}
+              upload={uploadMedia}
+              onChange={setImages}
+              onUploadingChange={setUploading}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy || uploading}>
+                {busy
+                  ? 'Đang lưu…'
+                  : canResubmit
+                    ? 'Gửi lại báo giá'
+                    : canRevise
+                      ? 'Lưu phiên bản mới'
+                      : 'Gửi báo giá'}
+              </Button>
+              {canWithdraw && (
+                <Button
+                  type="button"
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() => void withdraw()}
+                >
+                  Rút báo giá
+                </Button>
+              )}
+              <ButtonLink
+                variant="secondary"
+                to={editing ? `/xuong/bao-gia/${bidId}` : '/san-yeu-cau'}
+              >
+                Hủy
+              </ButtonLink>
+            </div>
+          </form>
+          <div className="lg:sticky lg:top-24">
+            <BidLetter
+              requestTitle={requestTitle}
+              requestQuantity={requestQuantity}
+              budget={detail?.budget}
+              unitPrice={Number(unitPrice) || 0}
+              quantity={Number(quantity) || 0}
+              completionDate={completionDate}
+              deadline={deadline}
+              version={canRevise && currentBid ? currentBid.currentVersion + 1 : undefined}
+            />
           </div>
-        </form>
+        </div>
       )}
     </section>
   );
