@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
+import { WorkshopDock } from '../../features/batch/WorkshopDock';
 import { useAuth } from '../auth/AuthProvider';
 import { markFanSweep } from '../lib/fanSweep';
 import { usePrefetch } from '../lib/prefetch';
@@ -159,6 +160,7 @@ export function AppLayout() {
           </button>
         </p>
       </VillageNightScene>
+      <WorkshopDock />
       <SoundToggle />
       <NavigationProgress />
       <ScrollRestoration />

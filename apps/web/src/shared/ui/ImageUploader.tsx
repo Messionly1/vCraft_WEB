@@ -35,6 +35,8 @@ export interface ImageUploaderProps {
   fallbackAlt?: string;
   accept?: string;
   upload?: UploadFn;
+  /** On a touch device, also offer "Chụp ảnh": opens the back camera straight away (capture="environment"). */
+  camera?: boolean;
 }
 
 type SelectedFile = { file: File; key: string };
@@ -189,11 +191,18 @@ export function ImageUploader({
   fallbackAlt,
   accept = DEFAULT_ACCEPT,
   upload = uploadMedia,
+  camera = false,
 }: ImageUploaderProps) {
   const noun = itemNoun(accept);
   const labelId = useId();
   const hintId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  // Coarse pointer = phone / tablet: there the capture attribute opens the camera instead of the file picker.
+  const [touch] = useState(
+    () =>
+      typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false),
+  );
   const [items, setItems] = useState(() => syncSavedItems([], value, initialImages));
   const uploading = items.some((item) => item.status === 'uploading');
   useEffect(() => onUploadingChange?.(uploading), [onUploadingChange, uploading]);
@@ -458,9 +467,28 @@ export function ImageUploader({
             event.currentTarget.value = '';
           }}
         />
-        <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-          Thêm {noun}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {camera && touch && (
+            <>
+              <input
+                ref={cameraInput}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                aria-label={`Chụp ảnh cho ${label}`}
+                onChange={(event) => {
+                  selectFiles(Array.from(event.currentTarget.files ?? []));
+                  event.currentTarget.value = '';
+                }}
+              />
+              <Button onClick={() => cameraInput.current?.click()}>Chụp ảnh</Button>
+            </>
+          )}
+          <Button variant="secondary" onClick={() => fileInput.current?.click()}>
+            Thêm {noun}
+          </Button>
+        </div>
         <p className="text-xs text-ink-muted">Hoặc kéo và thả tệp vào đây.</p>
       </div>
 

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { normalizeProductName } from '../../src/modules/prod/prod.normalize';
@@ -275,6 +275,21 @@ describe('buildFixtures demo profile', () => {
       galleryAndProduct: [...gallery].filter((file) => products.has(file)),
       newsAndWorkshop: newsImages().filter((file) => gallery.has(file) || products.has(file)),
     }).toEqual({ galleryAndProduct: [], newsAndWorkshop: [] });
+  });
+
+  it('uses real workshops only with recorded consent, and marks the others as fictional', () => {
+    const consented = [
+      'quat-ba-thuan',
+      'quat-chang-son',
+      'quat-nghe-thuat-duong-van-doan',
+      'quat-tu-tam',
+    ];
+    const consent = readFileSync(path.join(ASSET_DIR, 'XIN-PHEP.md'), 'utf8');
+    for (const { slug, source } of workshops) {
+      if (consented.includes(slug)) continue;
+      expect(source, slug).toContain('hư cấu');
+      expect(consent, slug).toContain(`workshops/${slug}/`);
+    }
   });
 
   it('provides a fictional public workshop with a batch for K7', () => {

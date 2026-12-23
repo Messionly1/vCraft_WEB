@@ -35,21 +35,19 @@ export function Badge({ status }: { status: ProfileStatus }) {
 export function Page({
   title,
   description,
+  eyebrow = 'Quản trị làng nghề',
   children,
 }: {
   title: string;
   description?: ReactNode;
+  /** Small line above the title; the artisan's own profile page is not an admin page. */
+  eyebrow?: string;
   children: ReactNode;
 }) {
   return (
     // Cùng khung max-w-page và lề sm:px-6 với các khu làm việc khác, để mép trái thẳng với header.
     <section className="mx-auto w-full max-w-page space-y-5 px-4 py-8 sm:px-6 sm:py-12">
-      <PageHeader
-        eyebrow="Quản trị làng nghề"
-        title={title}
-        description={description}
-        className="pb-0"
-      />
+      <PageHeader eyebrow={eyebrow} title={title} description={description} className="pb-0" />
       {children}
     </section>
   );
