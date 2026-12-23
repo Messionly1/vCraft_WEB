@@ -251,9 +251,10 @@ export default function AccountsPage() {
         title="Quản lý tài khoản"
         description="Người mua và hộ làm nghề. Khóa tài khoản cần ghi lý do; mọi thao tác được ghi vào nhật ký quản trị."
       />
+      {/* Key riêng cho form: trùng key với AccountsList (cùng cấp) thì React bỏ sót form cũ trong DOM. */}
       <form
         noValidate
-        key={location.key}
+        key={`filters-${location.key}`}
         className="grid items-end gap-3 md:grid-cols-[1fr_1fr_2fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
