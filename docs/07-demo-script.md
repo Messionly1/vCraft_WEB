@@ -219,7 +219,7 @@ Dùng khi giảng viên hỏi về tiêu chí "giao diện có bản sắc" (0,2
 | # | Việc | Lệnh / cách làm |
 |---|---|---|
 | 1 | Đưa dữ liệu về bản lưu có sẵn yêu cầu vi phạm của K6 | `bash deploy/demo-restore.sh k6` (VPS) hoặc `.\deploy\demo-restore.ps1 k6` (laptop). Chưa có bản `k6` thì khôi phục `initial`, cho `buyer2` đăng yêu cầu vi phạm, rồi chạy `demo-snapshot` với tên `k6` |
-| 2 | Kiểm tra API | `curl -fsS https://<tên miền>/api/v1/health` trả `{"status":"ok","db":true,"redis":true}` |
+| 2 | Kiểm tra API | `curl -fsS https://<tên miền>/api/v1/health` trả `{"status":"ok","db":true,"redis":true}`. Lần gọi đầu sau khi để yên có thể báo `"db":false` vì phép thử chỉ chờ 2 giây (README); gọi lại một lần trước khi kết luận là lỗi |
 | 3 | Làm ấm cache trang lô K2 | Mở URL `K2 trace URL` một lần trên laptop. Lần đầu sau khi khôi phục mất khoảng 3 giây, các lần sau khoảng 1,6 giây (§3, dòng 10/12) |
 | 4 | Chạy sẵn test K4 và K8 trên laptop 3 | Lệnh ở K4 và K8 bước 3. Để nguyên cửa sổ kết quả |
 | 5 | Đăng nhập 3 vai | Theo §1.1. Mỗi vai một trình duyệt hoặc một cửa sổ ẩn danh |
