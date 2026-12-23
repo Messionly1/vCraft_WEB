@@ -105,7 +105,8 @@ export function NightSparks({ mode, className }: { mode: SparkMode; className?: 
         const sway = Math.sin(now / 1100 + s.phase) * (mode === 'fireflies' ? 14 : 8);
         s.x += (s.vx + sway) * dt;
         s.y += (s.vy + (mode === 'fireflies' ? Math.cos(now / 1300 + s.phase) * 8 : 0)) * dt;
-        if (s.y < -20 || s.y > height + 20 || s.x < -20 || s.x > width + 20) sparks[i] = spawn(false);
+        if (s.y < -20 || s.y > height + 20 || s.x < -20 || s.x > width + 20)
+          sparks[i] = spawn(false);
       }
       draw(now);
     };
@@ -223,11 +224,23 @@ export function TileRoof({ className, rim = '#e58a4a' }: { className?: string; r
         strokeWidth="4.5"
         strokeLinecap="round"
       />
-      <path d="M52 15 C 46 12 44 6 50 3 M188 15 C 194 12 196 6 190 3" fill="none" stroke="#4d1d12" strokeWidth="3" strokeLinecap="round" />
+      <path
+        d="M52 15 C 46 12 44 6 50 3 M188 15 C 194 12 196 6 190 3"
+        fill="none"
+        stroke="#4d1d12"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
       {/* Pearl on the ridge between two flame curls */}
       <circle cx="120" cy="9" r="4.6" fill="#e0452c" />
       <circle cx="118.6" cy="7.6" r="1.4" fill="#ffd6a0" />
-      <path d="M112 13 C 106 12 104 8 108 5 M128 13 C 134 12 136 8 132 5" fill="none" stroke="#c9963f" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M112 13 C 106 12 104 8 108 5 M128 13 C 134 12 136 8 132 5"
+        fill="none"
+        stroke="#c9963f"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

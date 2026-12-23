@@ -58,10 +58,13 @@ export function stampSeal(text: string) {
 
   const hold = 1100;
   if (reduced) {
-    seal.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], {
-      duration: hold + 600,
-      fill: 'both',
-    });
+    seal.animate(
+      [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
+      {
+        duration: hold + 600,
+        fill: 'both',
+      },
+    );
     window.setTimeout(() => layer.remove(), hold + 700);
     return;
   }

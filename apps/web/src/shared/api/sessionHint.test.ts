@@ -51,7 +51,10 @@ describe('session hint (vc_has_session)', () => {
     await refreshSession();
     expect(mayHaveSession()).toBe(true);
 
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('offline'))),
+    );
     await refreshSession();
     expect(mayHaveSession()).toBe(true);
   });
