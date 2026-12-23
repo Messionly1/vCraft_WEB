@@ -78,7 +78,9 @@ describe('RFQ-05 cancellation and owner list schemas', () => {
       status: 'CANCELLED',
       page: 2,
     });
-    expect(listMyQuoteRequestsQuery.parse({ status: 'INVALID', page: '0', ignored: 'value' })).toEqual({
+    expect(
+      listMyQuoteRequestsQuery.parse({ status: 'INVALID', page: '0', ignored: 'value' }),
+    ).toEqual({
       page: 1,
     });
   });

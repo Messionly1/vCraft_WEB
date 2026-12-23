@@ -1,0 +1,6 @@
+# Commits that only reformat code. GitHub blame skips them; locally:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: run Prettier on the 122 files that drifted
+8a78054cf78a96d83cc8aed38c3225cccf884ec7
+d177ef4e6228c5a4ddccb32ac8f50bd888c6141e

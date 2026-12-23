@@ -24,4 +24,4 @@ Read `AGENTS.md` first and follow its hard rules.
 <Pitfalls, helpers to reuse, things NOT to do.>
 
 ## Finish
-Run `npm run typecheck`, `npm run lint`, `npm run test`. Do not commit. Reply in the format from `AGENTS.md`.
+Run `npx prettier --write` on the files you changed, then `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test`. Do not commit. Reply in the format from `AGENTS.md`.

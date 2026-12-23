@@ -10,7 +10,9 @@ describe('homeFor', () => {
   });
 
   it.each([
-    ['APPROVED', '/xuong'], ['PENDING', '/xuong/ho-so'], ['REJECTED', '/xuong/ho-so'],
+    ['APPROVED', '/xuong'],
+    ['PENDING', '/xuong/ho-so'],
+    ['REJECTED', '/xuong/ho-so'],
   ] as const)('routes an artisan with %s status', (artisanProfileStatus, expected) => {
     expect(homeFor({ ...buyer, role: 'ARTISAN', artisanProfileStatus })).toBe(expected);
   });

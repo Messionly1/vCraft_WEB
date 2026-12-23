@@ -71,7 +71,7 @@ export function VillagePhoto() {
   return (
     <div
       aria-hidden="true"
-      className="vc-gate relative hidden min-h-[34rem] overflow-hidden rounded-card bg-ink shadow-raised md:block"
+      className="vc-gate relative hidden min-h-[34rem] overflow-hidden rounded-card md:block"
     >
       <img
         src={village}
@@ -79,9 +79,9 @@ export function VillagePhoto() {
         width={1200}
         height={801}
         decoding="async"
-        className="absolute inset-0 h-full w-full object-cover object-[30%_50%]"
+        className="vc-gate-photo"
       />
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent px-12 pb-12 pt-20">
+      <div className="vc-gate-caption bg-gradient-to-t from-ink/80 to-transparent px-12 pb-12 pt-20">
         <p className="font-display text-3xl font-semibold leading-tight text-paper-light lg:text-4xl">
           Mời vào làng quạt
         </p>
