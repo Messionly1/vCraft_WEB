@@ -34,7 +34,10 @@ async function prepare(action: AuditAction): Promise<Scenario> {
   switch (action) {
     case 'PROFILE_APPROVE':
     case 'PROFILE_REJECT': {
-      const owner = await createArtisan({ profileStatus: 'PENDING', displayName: 'Workshop owner' });
+      const owner = await createArtisan({
+        profileStatus: 'PENDING',
+        displayName: 'Workshop owner',
+      });
       const profile = owner.artisanProfile!;
       const { ownerName, nationalId, phone, workshopAddress } = profile;
       await prisma.artisanProfileSubmission.create({
@@ -49,7 +52,9 @@ async function prepare(action: AuditAction): Promise<Scenario> {
       });
       const operation = action === 'PROFILE_APPROVE' ? 'approve' : 'reject';
       const decide = () =>
-        auth(request(app).post(adminPath + '/artisan-profiles/' + profile.id + '/' + operation)).send({ reason });
+        auth(
+          request(app).post(adminPath + '/artisan-profiles/' + profile.id + '/' + operation),
+        ).send({ reason });
       return {
         actorId,
         targetType: 'ARTISAN_PROFILE',
@@ -161,7 +166,8 @@ async function prepareRfq(
   const open = await sent('Open wholesale request');
   const requests = adminPath + '/quote-requests/';
   if (action === 'RFQ_CANCEL_VIOLATION') {
-    const cancel = (value: string) => auth(request(app).post(requests + open.id + '/cancel')).send({ reason: value });
+    const cancel = (value: string) =>
+      auth(request(app).post(requests + open.id + '/cancel')).send({ reason: value });
     return {
       actorId,
       targetType: 'QUOTE_REQUEST',
@@ -192,7 +198,11 @@ async function prepareRfq(
   const bid = (id: string) =>
     artisan
       .auth(request(app).post('/api/v1/quote-requests/' + id + '/bids'))
-      .send({ unitPrice: 15000, quantity: 100, completionDate: deliveryDeadline.toISOString().slice(0, 10) })
+      .send({
+        unitPrice: 15000,
+        quantity: 100,
+        completionDate: deliveryDeadline.toISOString().slice(0, 10),
+      })
       .expect(201);
   const closedBid = await bid(closed.id);
   const openBid = await bid(open.id);
@@ -238,7 +248,8 @@ async function prepareNews(
   const path = newsPath + '/' + article.id;
   if (action === 'NEWS_UPDATE') {
     const title = 'Updated community workshop announcement';
-    const update = () => auth(request(app).patch(path)).send({ ...draft, title, version: article.version });
+    const update = () =>
+      auth(request(app).patch(path)).send({ ...draft, title, version: article.version });
     return {
       ...target,
       targetLabel: title,
@@ -273,29 +284,37 @@ describeDb('Audit log cardinality and attribution (P12, P13, P14, P31)', () => {
     await prisma.$disconnect();
   });
 
-  it.each(Object.values(AuditAction))('%s writes one row on success and zero on failure', async (action) => {
-    const scenario = await prepare(action);
-    const before = await prisma.auditLog.findMany({ select: { id: true } });
-    const newRows = () => prisma.auditLog.findMany({ where: { id: { notIn: before.map((row) => row.id) } } });
-    const success = await scenario.success;
-    if (action === 'ARTISAN_CREATE' || action === 'PROFILE_APPROVE' || action === 'PROFILE_REJECT') {
-      const json = JSON.stringify(success.body);
-      expect(json).not.toMatch(/"(?:nationalId|adminNationalId|activeNationalId)"\s*:/);
-      const uuids = /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi;
-      expect(json.replace(uuids, 'uuid')).not.toMatch(/\b\d{12}\b/);
-    }
-    const rows = await newRows();
-    expect(rows).toEqual([
-      expect.objectContaining({
-        action,
-        actorId: scenario.actorId,
-        targetType: scenario.targetType,
-        targetLabel: scenario.targetLabel,
-      }),
-    ]);
-    expect(rows[0]!.targetLabel).not.toMatch(/\b\d{12}\b/);
-    const failure = await scenario.failure;
-    expect(failure.body.code).toBe(scenario.error);
-    expect(await newRows()).toEqual(rows);
-  });
+  it.each(Object.values(AuditAction))(
+    '%s writes one row on success and zero on failure',
+    async (action) => {
+      const scenario = await prepare(action);
+      const before = await prisma.auditLog.findMany({ select: { id: true } });
+      const newRows = () =>
+        prisma.auditLog.findMany({ where: { id: { notIn: before.map((row) => row.id) } } });
+      const success = await scenario.success;
+      if (
+        action === 'ARTISAN_CREATE' ||
+        action === 'PROFILE_APPROVE' ||
+        action === 'PROFILE_REJECT'
+      ) {
+        const json = JSON.stringify(success.body);
+        expect(json).not.toMatch(/"(?:nationalId|adminNationalId|activeNationalId)"\s*:/);
+        const uuids = /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi;
+        expect(json.replace(uuids, 'uuid')).not.toMatch(/\b\d{12}\b/);
+      }
+      const rows = await newRows();
+      expect(rows).toEqual([
+        expect.objectContaining({
+          action,
+          actorId: scenario.actorId,
+          targetType: scenario.targetType,
+          targetLabel: scenario.targetLabel,
+        }),
+      ]);
+      expect(rows[0]!.targetLabel).not.toMatch(/\b\d{12}\b/);
+      const failure = await scenario.failure;
+      expect(failure.body.code).toBe(scenario.error);
+      expect(await newRows()).toEqual(rows);
+    },
+  );
 });

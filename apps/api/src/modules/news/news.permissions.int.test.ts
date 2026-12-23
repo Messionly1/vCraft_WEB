@@ -29,8 +29,9 @@ describeDb('NEWS permissions', () => {
     publishedId = (
       await prisma.news.create({ data: { ...article, authorId: user.id, publishedAt: new Date() } })
     ).id;
-    draftId = (await prisma.news.create({ data: { title: 'Unpublished announcement', authorId: user.id } }))
-      .id;
+    draftId = (
+      await prisma.news.create({ data: { title: 'Unpublished announcement', authorId: user.id } })
+    ).id;
   });
 
   it.each(PERMISSION_CLASSES)('P03 · %s sees only published news', async (role) => {
@@ -39,30 +40,35 @@ describeDb('NEWS permissions', () => {
     const published = request(app).get(publicPath + '/' + publishedId);
     const draft = request(app).get(publicPath + '/' + draftId);
     for (const req of [list, published, draft]) session?.auth(req);
-    expect((await list.expect(200)).body.items).toEqual([expect.objectContaining({ id: publishedId })]);
+    expect((await list.expect(200)).body.items).toEqual([
+      expect.objectContaining({ id: publishedId }),
+    ]);
     expect((await published.expect(200)).body.id).toBe(publishedId);
     expect((await draft.expect(404)).body.code).toBe('ERR-NEWS-04');
   });
 
-  it.each(PERMISSION_CLASSES.filter((role) => role !== 'ADMIN'))('P31 · %s refused', async (role) => {
-    const session = await sessionFor(role);
-    const detail = adminPath + '/' + publishedId;
-    for (const req of [
-      request(app).get(adminPath),
-      request(app).get(detail),
-      request(app).post(adminPath).send(article),
-      request(app)
-        .patch(detail)
-        .send({ ...article, version: 1 }),
-      request(app).delete(detail),
-      request(app)
-        .put(detail + '/pin')
-        .send({ isPinned: true }),
-    ]) {
-      session?.auth(req);
-      expect((await req.expect(denialFor(role).status)).body.code).toBe(denialFor(role).code);
-    }
-  });
+  it.each(PERMISSION_CLASSES.filter((role) => role !== 'ADMIN'))(
+    'P31 · %s refused',
+    async (role) => {
+      const session = await sessionFor(role);
+      const detail = adminPath + '/' + publishedId;
+      for (const req of [
+        request(app).get(adminPath),
+        request(app).get(detail),
+        request(app).post(adminPath).send(article),
+        request(app)
+          .patch(detail)
+          .send({ ...article, version: 1 }),
+        request(app).delete(detail),
+        request(app)
+          .put(detail + '/pin')
+          .send({ isPinned: true }),
+      ]) {
+        session?.auth(req);
+        expect((await req.expect(denialFor(role).status)).body.code).toBe(denialFor(role).code);
+      }
+    },
+  );
 
   it('P31 · Admin can create, update, pin and delete news', async () => {
     const { auth } = await loginAs('ADMIN');

@@ -12,7 +12,6 @@ import type { Schema } from '../../contract';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
 
-
 const roles = [
   'GUEST',
   'BUYER',

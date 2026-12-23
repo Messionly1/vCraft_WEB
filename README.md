@@ -47,7 +47,7 @@ npm run dev:web     # http://localhost:5173 (proxy /api/v1 và /media sang api)
 
 | Lệnh | Việc |
 |---|---|
-| `npm run lint` · `npm run format` | ESLint · Prettier toàn repo |
+| `npm run lint` · `npm run format` · `npm run format:check` | ESLint · Prettier toàn repo (sửa) · kiểm định dạng như CI |
 | `npm run typecheck` · `npm test` · `npm run build` | Cho cả hai app |
 | `npm run contract:check` | `prisma validate` + `redocly lint docs/contracts/openapi.yaml` |
 | `npm run gen:api-types` | Sinh lại kiểu TypeScript từ `openapi.yaml` (api và web). Chạy sau mỗi thay đổi hợp đồng |

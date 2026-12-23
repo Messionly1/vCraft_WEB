@@ -35,7 +35,8 @@ export function toDispatchItem(row: DispatchBoardRow): Schema<'DispatchItem'> {
       ? {
           allotments: row.allotments.map((item) => {
             const showroomName = item.artisan.showroom?.name;
-            if (!showroomName) throw new Error(`Allotment for request ${row.id} has no workshop name.`);
+            if (!showroomName)
+              throw new Error(`Allotment for request ${row.id} has no workshop name.`);
             return {
               artisanName: showroomName,
               quantity: item.quantity,
