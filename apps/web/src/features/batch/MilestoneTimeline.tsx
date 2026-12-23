@@ -116,48 +116,57 @@ export function MilestoneTimeline({
                 </div>
                 {decorate?.(milestone)}
               </header>
-              <div className={cn(compact ? 'grid gap-3 sm:flex sm:items-start sm:justify-between' : 'contents')}>
-              <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
-              <div className={compact ? compactGrid : evidenceGrid}>
-                {milestone.images.length === 0 && (
-                  <ImageFrame image={null} variant={photoVariant} ratio="1/1" alt={milestone.stageName} />
+              <div
+                className={cn(
+                  compact ? 'grid gap-3 sm:flex sm:items-start sm:justify-between' : 'contents',
                 )}
-                {milestone.images.map((image, index) => {
-                  const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
-                  return image.isPrivate ? (
+              >
+                <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
+                <div className={compact ? compactGrid : evidenceGrid}>
+                  {milestone.images.length === 0 && (
                     <ImageFrame
-                      key={image.id}
-                      image={image}
+                      image={null}
                       variant={photoVariant}
-                      alt={alt}
                       ratio="1/1"
+                      alt={milestone.stageName}
                     />
-                  ) : onOpenPhoto ? (
-                    <button
-                      key={image.id}
-                      type="button"
-                      onClick={() => onOpenPhoto(milestoneIndex, index)}
-                      aria-label={`Xem ảnh lớn: ${alt}`}
-                      className="group block min-h-touch min-w-touch overflow-hidden rounded-control"
-                    >
-                      <span className="block transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+                  )}
+                  {milestone.images.map((image, index) => {
+                    const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
+                    return image.isPrivate ? (
+                      <ImageFrame
+                        key={image.id}
+                        image={image}
+                        variant={photoVariant}
+                        alt={alt}
+                        ratio="1/1"
+                      />
+                    ) : onOpenPhoto ? (
+                      <button
+                        key={image.id}
+                        type="button"
+                        onClick={() => onOpenPhoto(milestoneIndex, index)}
+                        aria-label={`Xem ảnh lớn: ${alt}`}
+                        className="group block min-h-touch min-w-touch overflow-hidden rounded-control"
+                      >
+                        <span className="block transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+                          <ImageFrame image={image} variant={photoVariant} ratio="1/1" alt={alt} />
+                        </span>
+                      </button>
+                    ) : (
+                      <a
+                        key={image.id}
+                        href={image.urls.large}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Xem ảnh lớn: ${alt}`}
+                        className="block min-h-touch min-w-touch overflow-hidden rounded-control"
+                      >
                         <ImageFrame image={image} variant={photoVariant} ratio="1/1" alt={alt} />
-                      </span>
-                    </button>
-                  ) : (
-                    <a
-                      key={image.id}
-                      href={image.urls.large}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Xem ảnh lớn: ${alt}`}
-                      className="block min-h-touch min-w-touch overflow-hidden rounded-control"
-                    >
-                      <ImageFrame image={image} variant={photoVariant} ratio="1/1" alt={alt} />
-                    </a>
-                  );
-                })}
-              </div>
+                      </a>
+                    );
+                  })}
+                </div>
               </div>
               {actions && <div className="flex flex-wrap gap-2">{actions(milestone)}</div>}
             </CardBody>

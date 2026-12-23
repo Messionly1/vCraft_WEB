@@ -104,7 +104,12 @@ describe('decideMediaAccess', () => {
       decideMediaAccess(params, admin, async () => ({ ...image, attachments: [quote] }), lookup),
     ).resolves.toBeNull();
     await expect(
-      decideMediaAccess(params, admin, async () => ({ ...image, attachments: [quote, news] }), lookup),
+      decideMediaAccess(
+        params,
+        admin,
+        async () => ({ ...image, attachments: [quote, news] }),
+        lookup,
+      ),
     ).resolves.toMatchObject({ publicCache: true });
     expect(allow).toHaveBeenCalledWith(admin, news.ownerId);
   });
@@ -116,7 +121,9 @@ describe('decideMediaAccess', () => {
     });
     const findAsset = async () => ({ ...image, attachments: [news] });
 
-    await expect(decideMediaAccess(params, admin, findAsset, () => resolver)).resolves.toMatchObject({
+    await expect(
+      decideMediaAccess(params, admin, findAsset, () => resolver),
+    ).resolves.toMatchObject({
       publicCache: false,
     });
     expect(resolver).toHaveBeenCalledWith(undefined, news.ownerId);
@@ -126,7 +133,9 @@ describe('decideMediaAccess', () => {
     const resolver = vi.fn<AccessResolver>(async (viewer) => viewer?.role === 'ADMIN');
     const findAsset = async () => ({ ...image, attachments: [quote] });
 
-    await expect(decideMediaAccess(params, admin, findAsset, () => resolver)).resolves.toMatchObject({
+    await expect(
+      decideMediaAccess(params, admin, findAsset, () => resolver),
+    ).resolves.toMatchObject({
       publicCache: false,
     });
     expect(resolver).toHaveBeenCalledExactlyOnceWith(admin, quote.ownerId);

@@ -269,7 +269,10 @@ function RequestDetail({
   );
 }
 
-function detailNews(before: Schemas['QuoteRequestDetail'], after: Schemas['QuoteRequestDetail']): string[] {
+function detailNews(
+  before: Schemas['QuoteRequestDetail'],
+  after: Schemas['QuoteRequestDetail'],
+): string[] {
   const more = after.bidCount - before.bidCount;
   return [
     ...requestStatusChange(before.status, after.status),

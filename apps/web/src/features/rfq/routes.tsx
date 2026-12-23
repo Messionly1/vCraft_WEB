@@ -31,14 +31,26 @@ export const rfqRoutes: RouteObject[] = [
     path: '/xuong/phan-viec',
     lazy: async () => {
       const Page = (await import('./MyAllotmentsPage')).default;
-      return { Component: () => <RequireRole roles={['ARTISAN']}><Page /></RequireRole> };
+      return {
+        Component: () => (
+          <RequireRole roles={['ARTISAN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
     },
   },
   {
     path: '/xuong/phan-viec/:allotmentId',
     lazy: async () => {
       const Page = (await import('./AllotmentDetailPage')).default;
-      return { Component: () => <RequireRole roles={['ARTISAN']}><Page /></RequireRole> };
+      return {
+        Component: () => (
+          <RequireRole roles={['ARTISAN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
     },
   },
   {
@@ -97,14 +109,26 @@ export const rfqRoutes: RouteObject[] = [
     path: '/quan-tri/dieu-phoi',
     lazy: async () => {
       const Page = (await import('./AdminDispatchPage')).default;
-      return { Component: () => <RequireRole roles={['ADMIN']}><Page /></RequireRole> };
+      return {
+        Component: () => (
+          <RequireRole roles={['ADMIN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
     },
   },
   {
     path: '/quan-tri/dieu-phoi/:requestId',
     lazy: async () => {
       const Page = (await import('./AdminRequestDetailPage')).default;
-      return { Component: () => <RequireRole roles={['ADMIN']}><Page /></RequireRole> };
+      return {
+        Component: () => (
+          <RequireRole roles={['ADMIN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
     },
   },
 ];

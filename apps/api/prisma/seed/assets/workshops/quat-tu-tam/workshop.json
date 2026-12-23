@@ -408,9 +408,7 @@
       "referencePrice": 30000,
       "status": "HIDDEN",
       "description": "Quạt cầm tay thủ công làm riêng cho sự kiện của FPT: nan tre tự nhiên, vải in thiết kế của khách hàng. Đơn đặt riêng nên xưởng để ở chế độ Ẩn.",
-      "images": [
-        "workshops/quat-tu-tam/products/fpt/01.jpg"
-      ]
+      "images": ["workshops/quat-tu-tam/products/fpt/01.jpg"]
     },
     {
       "key": "mua-xoe-dong-dien",
@@ -420,9 +418,7 @@
       "dimensions": "Nan 33 cm, xòe tròn 180°",
       "referencePrice": 85000,
       "description": "Quạt múa xòe tròn cho các tiết mục đồng diễn và sự kiện: mặt lụa hồng sen, viền lông vũ mềm, nan tre sơn đỏ bóng. Khi cả đội mở quạt cùng lúc, sân khấu như nở một vòng hoa. Xưởng nhận làm theo bộ đồng màu và in thêm logo ban tổ chức ở nan cái.",
-      "images": [
-        "workshops/quat-tu-tam/products/mua-xoe/01.jpg"
-      ]
+      "images": ["workshops/quat-tu-tam/products/mua-xoe/01.jpg"]
     }
   ],
   "batches": [
@@ -436,9 +432,7 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Tre được bó và tập kết trong ngõ xưởng trước khi chẻ.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/01-chon-tre.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
@@ -486,16 +480,12 @@
         {
           "stage": "Kiểm phẩm",
           "description": "Kiểm tra độ mở đều của nan và màu vẽ.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/08-kiem-pham.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/08-kiem-pham.jpg"]
         },
         {
           "stage": "Thành phẩm",
           "description": "Lô quạt hoàn thành, đóng gói giao khách.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"]
         }
       ]
     },
@@ -509,16 +499,12 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn tre già, thẳng cho nan quạt cầm tay.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/01-chon-tre.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Chẻ và vót nan cỡ cầm tay.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"]
         },
         {
           "stage": "Khoan lỗ, xâu chốt, ghép khung",
@@ -558,16 +544,12 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn tre cho lô quạt sự kiện.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/01-chon-tre.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/01-chon-tre.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Chẻ, vót nan.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/02-vot-nan.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/02-vot-nan.jpg"]
         }
       ]
     }
