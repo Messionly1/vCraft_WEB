@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../shared/auth/AuthProvider';
+import { excerpt, usePageTitle } from '../../shared/lib/pageTitle';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatVnd } from '../../shared/lib/format';
@@ -192,6 +193,11 @@ export default function PublicProductDetailPage() {
     [productId],
   );
   const { resource, reload } = useLoad(loadProduct);
+  const product = resource.status === 'ready' ? resource.data : undefined;
+  usePageTitle(
+    product && `${product.name} – ${product.showroom.name}`,
+    excerpt(product?.description),
+  );
   // The card the visitor came from hands over its thumbnail, so the image is there at once.
   const media = handoffMedia(useLocation().state);
 
