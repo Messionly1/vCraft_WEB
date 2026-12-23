@@ -37,9 +37,18 @@ const TILES = Array.from({ length: 47 }, (_, i) => {
 
 function HallRoof() {
   return (
-    <svg className="vc-dinh-roof" viewBox="0 0 820 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <svg
+      className="vc-dinh-roof"
+      viewBox="0 0 820 150"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
       {/* upper tier */}
-      <path d="M250 34 H570 C 590 46 606 54 628 56 L 612 66 H208 L 192 56 C 214 54 230 46 250 34 Z" fill="#3a1610" />
+      <path
+        d="M250 34 H570 C 590 46 606 54 628 56 L 612 66 H208 L 192 56 C 214 54 230 46 250 34 Z"
+        fill="#3a1610"
+      />
       <path d="M244 28 H576 L 570 35 H250 Z" fill="#4d1d12" />
       {/* lower, sweeping tier */}
       <path
@@ -56,15 +65,51 @@ function HallRoof() {
       />
       <path d="M48 138 H772 L 764 148 H56 Z" fill="#24100b" />
       {/* dragon-tail eaves */}
-      <path d="M10 119 C -4 110 -2 86 18 80 C 14 92 18 100 28 104" fill="none" stroke="#3a1610" strokeWidth="7" strokeLinecap="round" />
-      <path d="M810 119 C 824 110 822 86 802 80 C 806 92 802 100 792 104" fill="none" stroke="#3a1610" strokeWidth="7" strokeLinecap="round" />
-      <path d="M194 57 C 184 50 186 38 196 36 M626 57 C 636 50 634 38 624 36" fill="none" stroke="#3a1610" strokeWidth="5" strokeLinecap="round" />
+      <path
+        d="M10 119 C -4 110 -2 86 18 80 C 14 92 18 100 28 104"
+        fill="none"
+        stroke="#3a1610"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M810 119 C 824 110 822 86 802 80 C 806 92 802 100 792 104"
+        fill="none"
+        stroke="#3a1610"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M194 57 C 184 50 186 38 196 36 M626 57 C 636 50 634 38 624 36"
+        fill="none"
+        stroke="#3a1610"
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
       {/* "two dragons facing the moon" on the ridge, reduced to curls and a pearl */}
-      <path d="M300 28 C 320 10 350 14 368 22 M520 28 C 500 10 470 14 452 22" fill="none" stroke="#c9963f" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M288 28 c -6 -10 0 -18 8 -16 M532 28 c 6 -10 0 -18 -8 -16" fill="none" stroke="#c9963f" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M300 28 C 320 10 350 14 368 22 M520 28 C 500 10 470 14 452 22"
+        fill="none"
+        stroke="#c9963f"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M288 28 c -6 -10 0 -18 8 -16 M532 28 c 6 -10 0 -18 -8 -16"
+        fill="none"
+        stroke="#c9963f"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
       <circle cx="410" cy="18" r="9" fill="#e0452c" />
       <circle cx="407" cy="15" r="2.6" fill="#ffd6a0" />
-      <path d="M396 26 c -8 -2 -10 -8 -6 -12 M424 26 c 8 -2 10 -8 6 -12" fill="none" stroke="#e8b04a" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M396 26 c -8 -2 -10 -8 -6 -12 M424 26 c 8 -2 10 -8 6 -12"
+        fill="none"
+        stroke="#e8b04a"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -83,12 +128,21 @@ function Pillar({ words }: { words: string[] }) {
 
 function Note({ item }: { item: News }) {
   return (
-    <li className="vc-dinh-pinned" style={{ '--vc-dinh-tilt': `${tiltFor(item.id, 1.4)}deg` } as CSSProperties}>
+    <li
+      className="vc-dinh-pinned"
+      style={{ '--vc-dinh-tilt': `${tiltFor(item.id, 1.4)}deg` } as CSSProperties}
+    >
       <Link to={`/tin-tuc/${item.id}`} className="vc-dinh-note">
         <span className="vc-dinh-nail" aria-hidden="true" />
         {item.coverImage && (
           <span className="vc-dinh-photo" aria-hidden="true">
-            <img src={item.coverImage.urls.thumb} alt="" loading="lazy" decoding="async" draggable={false} />
+            <img
+              src={item.coverImage.urls.thumb}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
           </span>
         )}
         <span className="vc-dinh-note-text">
@@ -113,7 +167,10 @@ function Incense({ share }: { share: number }) {
   return (
     <span className="vc-dinh-joss" aria-hidden="true">
       <span className="vc-dinh-joss-holder" />
-      <span className="vc-dinh-joss-stick" style={{ width: `${Math.max(left * 100, left > 0 ? 3 : 0)}%` }}>
+      <span
+        className="vc-dinh-joss-stick"
+        style={{ width: `${Math.max(left * 100, left > 0 ? 3 : 0)}%` }}
+      >
         {left > 0 && (
           <>
             <span className="vc-dinh-joss-tip" />
@@ -132,7 +189,10 @@ function Notice({ item, now }: { item: Request; now: number }) {
   const label = item.isAcceptingBids ? remainingLabel(closesAt - now) : null;
   const share = item.isAcceptingBids ? incenseLeft(closesAt, now, item.postedAt) : 0;
   return (
-    <li className="vc-dinh-pinned" style={{ '--vc-dinh-tilt': `${tiltFor(item.id, 1.1)}deg` } as CSSProperties}>
+    <li
+      className="vc-dinh-pinned"
+      style={{ '--vc-dinh-tilt': `${tiltFor(item.id, 1.1)}deg` } as CSSProperties}
+    >
       <Link to={`/san-yeu-cau/${item.id}`} className="vc-dinh-notice">
         <span className="vc-dinh-nail is-red" aria-hidden="true" />
         <span className="vc-dinh-notice-head">
@@ -203,7 +263,11 @@ export function DinhBoard({
           <HallRoof />
           <div className="vc-dinh-eave-lamps" aria-hidden="true">
             {EAVE_LAMPS.map((left, i) => (
-              <span key={left} className={cn('vc-dinh-eave-lamp', i % 3 === 1 && 'is-long')} style={{ left: `${left}%` }}>
+              <span
+                key={left}
+                className={cn('vc-dinh-eave-lamp', i % 3 === 1 && 'is-long')}
+                style={{ left: `${left}%` }}
+              >
                 <Lantern />
               </span>
             ))}

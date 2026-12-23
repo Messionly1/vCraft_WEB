@@ -13,7 +13,6 @@ import { createApp } from '../../app';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
 
-
 const app = createApp();
 const mine = '/api/v1/me/products';
 const catalog = '/api/v1/products';
