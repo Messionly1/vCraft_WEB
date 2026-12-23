@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
+| Phiên bản | 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/01/2027 |
 
 ## 1. Chuẩn bị chung
@@ -72,9 +72,9 @@ Thứ tự trình bày đề xuất: K2 → K1 → K3 → K5 → K4 → K6 → K
 
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
-| 1 | Admin | `/quan-tri/ho-so` (SCR-37) | Mở hồ sơ `artisan-cho1` | Hàng chờ có 4 hồ sơ, gồm 1 hồ sơ nộp lần 3 |
-| 2 | Admin | `/quan-tri/ho-so/:profileId` (SCR-38) | Xem CCCD đầy đủ, ảnh xưởng, bấm **Duyệt** | Hồ sơ chuyển Đã duyệt. Audit log có dòng `PROFILE_APPROVE` |
-| 3 | Hộ mới | `/thong-bao` (SCR-17) | Đăng nhập `artisan-cho1` | Có thông báo NTF-16 "Hồ sơ của bạn đã được duyệt" |
+| 1 | Admin | `/quan-tri` (SCR-36) → `/quan-tri/ho-so` (SCR-37) | Trên "Sân đình", ô "Hồ sơ chờ duyệt", bấm **Mở hàng chờ duyệt**. Ở hàng chờ, bấm chip **Chờ duyệt**, rồi bấm `J` / `K` để chọn và `Enter` để mở hồ sơ `artisan-cho1` (nhãn "Nộp hôm nay") | Ô việc ghi 4 hồ sơ và hồ sơ chờ lâu nhất 6 ngày (tô son vì ≥ 3 ngày). Hàng chờ có 4 hồ sơ; 1 hồ sơ mang nhãn "Nộp lại" (lần 3) |
+| 2 | Admin | `/quan-tri/ho-so/:profileId` (SCR-38, "Chi tiết hồ sơ xét duyệt") | Xem CCCD đầy đủ, khối "Ảnh xưởng", lịch sử "Lần nộp", bấm **Duyệt** → hộp thoại "Duyệt hồ sơ" → xác nhận | Hồ sơ chuyển Đã duyệt. Audit log có dòng `PROFILE_APPROVE`; "Sổ bộ gần đây" ở SCR-36 có dòng mới đóng triện "Ấn" |
+| 3 | Hộ mới | SCR-19 → `/thong-bao` (SCR-17) | Nếu đã mở sẵn trang "Lá đơn vào phường nghề" của `artisan-cho1` trước bước 2: bấm **Xem lại kết quả**, phiên được làm mới và chuyển sang `/xuong`. Nếu chưa: đăng nhập `artisan-cho1`. Sau đó mở chuông thông báo | Có thông báo NTF-16 "Hồ sơ của bạn đã được duyệt". Gợi ý: mở SCR-19 trước bước 2 để thấy lá đơn đang ở bước "Làng xét đơn" |
 | 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Thẻ **Hồ sơ xưởng**: viết câu chuyện làm nghề, tải ảnh bìa. Thẻ **Vị trí & giờ mở cửa**: chọn điểm trên bản đồ, đặt giờ mở cửa. Thẻ **Thư viện ảnh**: thêm 2 ảnh (tùy chọn). Ảnh lấy ở `apps/api/prisma/seed/assets/showroom/04-qcs-51.jpg`, `05-qcs-52.jpg`, `06-qcs-53.jpg` (chưa xưởng nào trong seed dùng), chép sẵn vào laptop 2. Bấm **Công khai** | Trước khi điền: thẻ "Quạt hoàn thiện showroom" có 12 nan, 5 nan bắt buộc lấy từ `missingForPublish` do máy chủ tính (ảnh bìa, câu chuyện, tọa độ…, BRULE-09) còn trống, nút Công khai bị tắt. Bấm từng mục dưới quạt để nhảy tới thẻ tương ứng; thẻ "Khách sẽ thấy" cập nhật sau mỗi lần lưu. Đủ 5 nan bắt buộc thì công khai được và nhận slug (7 nan còn lại chỉ là gợi ý). Danh sách "Thông tin còn thiếu" chỉ hiện khi máy chủ từ chối (ERR-SHOW-02) |
 | 5 | Guest | `/showroom`, `/ban-do` | Tải lại danh bạ, bản đồ | Hộ mới có trong danh bạ và có pin (sau tối đa 60 giây cache) |
 
@@ -84,9 +84,9 @@ Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `
 
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
-| 1 | Hộ A | `/xuong/lo/:batchId` (SCR-25) | Mở lô 9 mốc, bấm tải PNG mã QR | Ảnh QR tải về, in được cỡ 2 × 2 cm |
+| 1 | Hộ A | `/xuong/lo` (SCR-24, "Sân phơi quạt") → `/xuong/lo/:batchId` (SCR-25) | Chạm quạt của lô 9 mốc trên sân phơi. Ở trang lô, bấm **Tải ảnh QR (PNG)**; muốn in tem thì dùng **Tem treo cán quạt** (A4, QR 2 / 3 / 4 cm) | Ảnh QR tải về, in được cỡ 2 × 2 cm. Nhật ký trên trang xưởng dùng ảnh nhỏ cạnh mô tả (#209), trang công khai vẫn dùng ảnh lớn |
 | 2 | Guest | Điện thoại | Quét QR đã in sẵn | Mở `/lo/:code` (SCR-06) trong ≤ 3 giây trên 4G |
-| 3 | Guest | `/lo/:code` | Cuộn qua 9 mốc, mỗi mốc 2 ảnh | Có tên hộ, sản phẩm, link về showroom |
+| 3 | Guest | `/lo/:code` | Cuộn qua 9 mốc, mỗi mốc 2 ảnh. Nếu còn thời gian: **In phiếu nguồn gốc**, **Thiệp khoe lô**, **Chia sẻ lô này**, **Lưu mã QR** | Có tên hộ, sản phẩm, link về showroom |
 
 Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL:` khi seed. Tạo trang in QR (cỡ 2 / 2,5 / 3 cm, kèm vạch 100 mm để kiểm tỉ lệ): `node tools/demo/print-qr.mjs <URL công khai> --out qr-k2.html`, mở file bằng trình duyệt và in 100 %. Script báo lỗi nếu API chưa đặt `PUBLIC_BASE_URL` theo URL đó; dùng quick tunnel thì mỗi lần đổi link phải in lại. **In QR trên VPS thật trước 10/12 (M4)** và quét bằng cả 2 điện thoại. Ghi kết quả vào §3.
 
@@ -96,9 +96,9 @@ Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL
 |---|---|---|---|---|
 | 1 | Buyer | `/mua-si/yeu-cau/:requestId` (SCR-34) | Mở yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị" (Bidding) | Bảng so sánh: A 3.000, B 2.000, C 1.000. "Quạt báo giá": mỗi báo giá một nan, chạm nan để chọn, viền vàng theo tổng số lượng đã chọn |
 | 2 | Buyer | SCR-34 | Chỉ chọn A, bấm **Chốt báo giá** | Bị từ chối ERR-RFQ-10 (tổng 3.000 < 5.000), không có gì thay đổi |
-| 3 | Buyer | SCR-34 | Chọn A + B, xác nhận | Yêu cầu Accepted, C Rejected, sinh 2 phần việc |
-| 4 | Hộ A, B | `/xuong/phan-viec/:allotmentId` (SCR-31) | Bắt đầu sản xuất, cập nhật tiến độ, gắn lô, báo bàn giao | Yêu cầu chuyển In Production đúng 1 lần |
-| 5 | Buyer | SCR-34 | Xác nhận đã nhận hàng cho cả 2 phần việc | Yêu cầu Delivered; lịch sử trạng thái đủ các bước |
+| 3 | Buyer | SCR-34 | Chọn A + B, bấm **Chốt báo giá** → hộp xác nhận "Chốt 2 báo giá với tổng 5.000 chiếc?" → **Chốt báo giá** | Dấu son "Đã chốt". Yêu cầu Accepted, C Rejected, sinh 2 phần việc. Khối báo giá thành "Các báo giá đã nhận" chỉ đọc (không còn cột chọn); tóm tắt hiện "Hạn giao hàng" |
+| 4 | Hộ A, B | `/xuong/phan-viec` (SCR-30) → `/xuong/phan-viec/:allotmentId` (SCR-31) | Trên "Bến sông phần việc", chạm bến Awarded rồi mở phần việc (tiêu đề trang là tên yêu cầu). Bấm **Bắt đầu sản xuất**. Ở **Cập nhật tiến độ**, kéo quạt hoặc chạm chip 25 / 50 / 75 / 100 %, bấm **Lưu tiến độ**. **Gắn lô**, rồi điền khối **Báo bàn giao** và bấm **Báo bàn giao** | Thuyền trên sông đi sang bến kế tiếp. Yêu cầu chuyển In Production đúng 1 lần. Báo bàn giao xong có dấu son "Đã bàn giao" |
+| 5 | Buyer | SCR-34 | Bấm **Xác nhận đã nhận hàng** ở từng phần việc → xác nhận "Xác nhận đã nhận … chiếc từ xưởng …?" | Yêu cầu Delivered. Lịch sử trạng thái đủ các bước (hiện 6 mốc mới nhất, bấm "Xem n mốc trước đó" để mở thêm) |
 
 Dữ liệu: có sẵn trong seed (yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị"). Huy đã chạy PASS từ Draft đến Delivered ngày 28/11. Sau K3 chạy `demo-restore` nếu còn làm K5 trên cùng yêu cầu.
 
@@ -129,7 +129,7 @@ Dữ liệu: dùng yêu cầu 5.000 chiếc của K3 khi còn Bidding (thứ t�
 | 1 | Admin | `/quan-tri/dieu-phoi` (SCR-43) | Xem yêu cầu đang Bidding | Chỉ có **số** báo giá, không có giá, không có nút chọn hộ |
 | 2 | Admin | `/quan-tri/dieu-phoi/:requestId` (SCR-44) | Mở yêu cầu đã chốt ("Quạt in logo cho hội nghị khách hàng"), xem báo giá đã đóng | Mục "Báo giá và phần việc đã đóng" tự tải ở chế độ chỉ đọc (không có bước xác nhận trên UI); API tự ghi `RFQ_VIEW_CLOSED_BIDS` trước khi trả dữ liệu |
 | 3 | Admin | `/quan-tri/nhat-ky` (SCR-45) | Lọc hành động | Có dòng `RFQ_VIEW_CLOSED_BIDS` ghi trước khi đọc |
-| 4 | Admin | SCR-44 | Hủy một yêu cầu vi phạm (nhập lý do) | Yêu cầu biến khỏi sàn; audit `RFQ_CANCEL_VIOLATION` |
+| 4 | Admin | SCR-44 | Cuộn xuống cuối trang, mở khối **Hủy yêu cầu vi phạm** (đang gập), nhập lý do, bấm nút màu đỏ | Yêu cầu biến khỏi sàn; audit `RFQ_CANCEL_VIOLATION`; "Sổ bộ gần đây" ở SCR-36 có triện "Bác" |
 
 Dữ liệu: yêu cầu đã chốt có sẵn ("Quạt in logo cho hội nghị khách hàng"). Seed không có yêu cầu vi phạm: trước buổi demo cho `buyer2` tạo và đăng một yêu cầu có tiêu đề vi phạm, rồi chụp bản lưu riêng (`demo-snapshot.sh k6`).
 
@@ -137,12 +137,12 @@ Dữ liệu: yêu cầu đã chốt có sẵn ("Quạt in logo cho hội nghị 
 
 | Bước | Ai | Màn hình | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|---|
-| 1 | Admin | `/quan-tri/tai-khoan` (SCR-39) | Khóa `xuong-quat-hoa-an`, nhập lý do | Tài khoản LOCKED |
+| 1 | Admin | `/quan-tri/tai-khoan` (SCR-39) | Tìm `xuong-quat-hoa-an` trong sổ tài khoản (ô tìm kiếm → **Tìm kiếm**), bấm **Khóa** cỡ nhỏ ở cuối dòng, nhập "Lý do khóa", bấm **Xác nhận khóa** | Dòng tài khoản ghi Bị khóa, "Lý do khóa" hiện ngay dưới dòng |
 | 2 | Hộ đó | bất kỳ trang nào | Thao tác tiếp trên phiên cũ | Bị đăng xuất; đăng nhập lại báo tài khoản bị khóa kèm lý do |
 | 3 | Guest | `/showroom`, `/ban-do` | Tải lại | Showroom và pin biến mất |
-| 4 | Buyer | SCR-34 của yêu cầu hộ này đã báo giá | Xem bảng so sánh | Báo giá của hộ tự chuyển Withdrawn |
+| 4 | Buyer | SCR-34 của yêu cầu hộ này đã báo giá ("Quạt vẽ phong cảnh làm quà lưu niệm du lịch") | Xem bảng so sánh | Báo giá của hộ có nhãn "Đã rút" (Withdrawn) |
 | 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động" |
-| 6 | Admin | SCR-39 | Mở khóa | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
+| 6 | Admin | SCR-39 | Bấm **Mở khóa** trên dòng đó, nhập "Ghi chú mở khóa", bấm **Xác nhận mở khóa** | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
 
 Dữ liệu: có sẵn. Showroom và lô K7 từ #104, #109; 2 báo giá Submitted và 1 phần việc của Hòa An từ seed RFQ-12. Phần việc đang sản xuất được giữ nguyên khi khóa. Huy đã chạy PASS ngày 28/11; chưa đo phiên cũ bị từ chối sau bao lâu, nên đo ở lần chạy thử. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
 
