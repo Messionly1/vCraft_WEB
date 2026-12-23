@@ -85,7 +85,7 @@ tools/        Script sinh mã từ đặc tả
 
 Dùng Ubuntu 22.04 trở lên, Docker Engine và plugin Docker Compose v2.20.3 trở lên. Mở cổng TCP 80 và 443, trỏ bản ghi DNS A của tên miền demo đến IP công khai của VPS. Chốt tên miền trước khi in mã QR vì mã đã in giữ nguyên `PUBLIC_BASE_URL`.
 
-**Khởi động lần đầu.** Chạy bằng Bash trên VPS. Repo đang để private nên VPS cần quyền clone (deploy key chỉ đọc hoặc `gh auth login`). Hai lệnh `openssl` tạo riêng mật khẩu PostgreSQL và khóa JWT. Giữ lại `deploy/.env.prod` cho các lần cập nhật.
+**Khởi động lần đầu.** Chạy bằng Bash trên VPS. Repo đang để công khai nên VPS clone được mà không cần quyền. Nếu chuyển repo về private thì VPS cần deploy key chỉ đọc hoặc `gh auth login`. Hai lệnh `openssl` tạo riêng mật khẩu PostgreSQL và khóa JWT. Giữ lại `deploy/.env.prod` cho các lần cập nhật.
 
 ```bash
 git clone https://github.com/Messionly1/vCraft_WEB.git ~/vcraft
