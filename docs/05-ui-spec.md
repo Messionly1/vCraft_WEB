@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.35 |
-| Ngày | 19/12/2026 |
+| Phiên bản | 0.36 |
+| Ngày | 21/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -49,6 +49,7 @@
 | 0.33 | 14/12/2026 | Trí | Đợt UX 32, SCR-33 "Phiếu đặt làm": form chia 4 mục đánh số có triện (Món hàng · Số lượng và ngân sách · Yêu cầu chế tác · Thời hạn), khung rộng `max-w-page`. Cột phải (dính theo khi cuộn ở ≥ 1024 px, tự cuộn nếu màn hình thấp): tờ cáo thị xem trước dùng chính thẻ của SCR-10 (`Notice preview`), cập nhật theo từng chữ gõ; ghi chú ai thấy phần nào theo SRS §6.2; dòng "Còn n mục để đăng" kèm nút Đăng / Lưu nháp / Hủy, rồi danh sách 6 điều kiện đăng (`publishReadiness`, cùng luật với `validateRequestForm`, chạm để nhảy tới mục) và 3 gợi ý "Giúp báo giá sát hơn" không bắt buộc. Trên điện thoại cột này nằm sau form (TASK-RFQ-06, FR-RFQ-01). |
 | 0.34 | 14/12/2026 | Trí | Đợt UX 33, SCR-32 "Yêu cầu của tôi": lọc trạng thái bằng một hàng chip (cuộn ngang trên điện thoại, chip đang chọn tự cuộn vào khung) thay cho ô chọn. Mỗi thẻ có dải "Việc tiếp theo" (`nextStep.ts`) kèm nút: Nháp → soạn tiếp và đăng; Đã đăng → chờ báo giá đến hạn nhận; Đang nhận báo giá → so sánh và chốt ngay (FR-RFQ-13 cho chốt trước hạn); quá hạn nhận → nhắc ngày cuối cùng được chốt (hạn nhận + 7 ngày, ADR-04), tô son; Đã chốt / Đang sản xuất → theo dõi tiến độ; Hết hạn → tạo yêu cầu mới. Sửa / Xóa nháp / Hủy yêu cầu thành dòng chữ nhỏ, không còn nút đỏ đặc (TASK-RFQ-06, FR-RFQ-12). |
 | 0.35 | 14/12/2026 | Trí | Đợt UX 34: thêm §2.6, màu khu làm việc. `<main data-area>` mang màu khu: chàm cho mua sỉ, lục đồng cho quản trị, gỗ (brand) cho xưởng. Các lớp màu brand thường dùng đổi theo khu bằng CSS, nên nút chính, chip, liên kết, viền nhấn của mọi trang trong khu cùng một sắc. `PageHeader` trong khu có nhãn khu kèm triện và nét bút lông dưới tiêu đề. §3: `Card accent` (vạch trái và góc nhuộm theo màu trạng thái, `urgent` là son) dùng ở danh sách yêu cầu, báo giá, phần việc, sản phẩm, tài khoản, điều phối; `StatusBadge` không còn giãn hết chiều ngang trong cột; số trên "Sổ cái hôm nay" to hơn, mực màu khu. SCR-16 Hồ sơ cá nhân: "danh thiếp" ở đầu trang, gồm triện chữ cái đầu trên nền màu khu có nan quạt chìm, vai trò, tên, email và số điện thoại; form bên dưới không lặp lại email và vai trò. Sau review của Thắng, khu quản trị đổi từ son thẫm sang lục đồng để nút chính không lẫn với nút nguy hiểm màu đỏ (TASK-AUTH-04, TASK-MEDIA-05, FR-MEDIA-09). |
+| 0.36 | 21/12/2026 | Huy | §3.1: splash khi khởi tạo trang, quạt giấy dó mở nan trong 760 ms; bỏ qua đường dẫn QR, đăng nhập, đăng ký và chế độ giảm chuyển động (NFR-18.1, NFR-01.2, NFR-14). |
 
 ---
 
@@ -285,6 +286,13 @@ return (
   </>
 );
 ```
+
+### 3.1. Splash khi khởi tạo ứng dụng (v0.36)
+
+- Nền giấy dó và hai đường viền vàng nâu mảnh, quạt xếp tre với tranh phong cảnh, tre, hoa và vành son điểm vàng. Logo vCraft và dòng “LÀNG QUẠT CHÀNG SƠN” bên dưới, dùng kiểu chữ Lora hoặc font serif dự phòng.
+- Khung HTML trang đầu dùng CSS nội tuyến; hình quạt SVG độc lập (`public/fan-splash.svg`) chỉ được tải khi splash xuất hiện. SVG gồm 17 nếp và 2 nan cái mở quanh chốt trong 760 ms, easing nhẹ, không âm thanh hoặc thanh tiến trình.
+- Chỉ chạy lúc tải mới tài liệu HTML (kể cả reload). Khi React có phần tử đầu tiên trong `#root`, splash bắt đầu mờ trong 140 ms; không đợi animation mở quạt, phiên đăng nhập, API hoặc ảnh nội dung. Nếu khởi tạo không thành công thì tự ẩn sau tối đa khoảng 5 giây. Khung trang luôn có thể nhận tương tác nhờ `pointer-events: none`, splash chỉ trang trí và được ẩn với trình đọc màn hình.
+- Bỏ qua truy cập trực tiếp `/lo/:code`, đăng nhập, đăng ký và `prefers-reduced-motion: reduce`; các entry này không tải SVG. Chuyển route SPA dùng `NavigationProgress`, `FanLoader` và View Transitions hiện có.
 
 ## 4. Bố cục màn hình chính
 
