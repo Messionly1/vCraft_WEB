@@ -27,7 +27,16 @@ export default function AdminNews() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   async function act(item: Schemas['NewsAdminItem'], action: 'delete' | 'pin') {
-    if (busy || (action === 'delete' && !await askConfirm({ message: 'Xóa tin “' + item.title + '”?', confirmLabel: 'Xóa', tone: 'danger' }))) return;
+    if (
+      busy ||
+      (action === 'delete' &&
+        !(await askConfirm({
+          message: 'Xóa tin “' + item.title + '”?',
+          confirmLabel: 'Xóa',
+          tone: 'danger',
+        })))
+    )
+      return;
     setBusy(true);
     setError(undefined);
     try {

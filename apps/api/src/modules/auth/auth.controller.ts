@@ -2,12 +2,7 @@ import type { Request, Response } from 'express';
 import { env } from '../../config/env';
 import { toFieldErrors } from '../../shared/http/validate';
 import { authErrors } from './auth.errors';
-import {
-  changePasswordInput,
-  loginInput,
-  registerBuyerInput,
-  updateMeInput,
-} from './auth.schemas';
+import { changePasswordInput, loginInput, registerBuyerInput, updateMeInput } from './auth.schemas';
 import * as service from './auth.service';
 import { REFRESH_LIFETIME_MS } from './auth.tokens';
 
@@ -34,7 +29,10 @@ export function sendSession(
   res.status(status).json(result.body);
 }
 
-export const clientInfo = (req: Request) => ({ userAgent: req.get('user-agent'), ipAddress: req.ip });
+export const clientInfo = (req: Request) => ({
+  userAgent: req.get('user-agent'),
+  ipAddress: req.ip,
+});
 
 export async function registerBuyer(req: Request, res: Response) {
   const input = registerBuyerInput.safeParse(req.body);
@@ -78,7 +76,9 @@ export async function changePassword(req: Request, res: Response) {
   if (!input.success) {
     const fields = toFieldErrors(input.error);
     // A missing or over-long current password can never match.
-    const code = fields.some(({ field }) => field === 'newPassword') ? 'ERR-AUTH-05' : 'ERR-AUTH-09';
+    const code = fields.some(({ field }) => field === 'newPassword')
+      ? 'ERR-AUTH-05'
+      : 'ERR-AUTH-09';
     throw authErrors.create(code, { details: { fields } });
   }
   await service.changePassword(req.user!, input.data);

@@ -14,7 +14,6 @@ import { env } from '../../config/env';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
 
-
 const app = createApp();
 const mine = '/api/v1/me/showroom';
 const directory = '/api/v1/showrooms';
