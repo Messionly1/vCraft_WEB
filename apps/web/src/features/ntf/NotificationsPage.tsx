@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../shared/auth/AuthProvider';
-import { Button } from '../../shared/ui';
+import { Button, PageHeader, cn } from '../../shared/ui';
 import { inboxChanges, markAllNotificationsRead } from './api';
 import { NotificationList } from './NotificationList';
 
@@ -30,9 +30,13 @@ export default function NotificationsPage() {
   }
 
   return (
-    <section className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="font-display text-2xl font-bold text-ink">Thông báo</h1>
-      <div className="my-4 flex flex-wrap items-center justify-between gap-2">
+    <section className="mx-auto grid w-full max-w-3xl min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Thông báo"
+        description="Thông báo của cùng một yêu cầu xếp chung một nhóm. Bấm một dòng để mở đúng màn hình liên quan."
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Same pill chips as the status filters of SCR-27 / SCR-32. */}
         <div role="group" aria-label="Lọc thông báo" className="flex gap-2">
           {[false, true].map((unread) => (
             <button
@@ -40,20 +44,25 @@ export default function NotificationsPage() {
               type="button"
               aria-pressed={unreadOnly === unread}
               onClick={() => setUnreadOnly(unread)}
-              className="min-h-touch rounded-md border border-brand px-3 py-1.5 text-brand-dark aria-pressed:bg-brand-dark aria-pressed:text-paper"
+              className={cn(
+                'inline-flex min-h-touch items-center whitespace-nowrap rounded-pill border px-4 text-sm font-semibold motion-safe:transition-colors',
+                unreadOnly === unread
+                  ? 'border-brand bg-brand text-paper-light'
+                  : 'border-paper-edge bg-paper-light text-ink-muted hover:border-brand hover:text-brand',
+              )}
             >
               {unread ? 'Chưa đọc' : 'Tất cả'}
             </button>
           ))}
         </div>
-        <Button variant="secondary" loading={marking} onClick={markAll}>
+        <Button variant="ghost" size="sm" loading={marking} onClick={markAll}>
           Đánh dấu tất cả đã đọc
         </Button>
       </div>
-      <p role="status" className="mb-2 text-sm text-ink-muted">
+      <p role="status" className="text-sm text-ink-muted empty:hidden">
         {message}
       </p>
-      <div className="overflow-hidden rounded-md border border-paper-dark">
+      <div className="vc-paper min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-card">
         <NotificationList key={`${user?.id}-${unreadOnly}`} unreadOnly={unreadOnly} />
       </div>
     </section>

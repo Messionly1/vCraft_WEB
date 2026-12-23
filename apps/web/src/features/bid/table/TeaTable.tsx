@@ -128,7 +128,8 @@ export function QuoteSlip({
   );
 }
 
-function changeText(change: VersionChange) {
+/** One change in words, e.g. "Đơn giá 45.000 → 44.000 đ (−1.000)". Also used on the version history of SCR-29 / SCR-35. */
+export function changeText(change: VersionChange) {
   if (change.field === 'completionDate') {
     return `Hoàn thành ${formatCalendarDate(change.from)} → ${formatCalendarDate(change.to)}`;
   }
