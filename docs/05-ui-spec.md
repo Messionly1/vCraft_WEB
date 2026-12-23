@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.46 |
-| Ngày | 23/12/2026 |
+| Phiên bản | 0.48 |
+| Ngày | 24/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -60,6 +60,8 @@
 | 0.44 | 22/12/2026 | Trí | Đợt UX 41, SCR-19 "Lá đơn vào phường nghề" (TASK-ADM-02): ba bước Nộp đơn → Làng xét đơn → Đóng triện (bị từ chối: "Trả đơn để bổ sung"), nút "Xem lại kết quả" khi đang chờ, gợi ý chuẩn bị showroom. Trang của nghệ nhân ghi "Hồ sơ nghệ nhân" trên tiêu đề thay nhãn khu quản trị. |
 | 0.45 | 22/12/2026 | Trí | Đợt UX 42, SCR-24 "Sân phơi quạt" (TASK-BATCH-02): mặt quạt dán ảnh thật của sản phẩm (thumbnail công khai từ danh sách sản phẩm của xưởng, cắt theo các nếp đã mở, nếp xen kẽ phủ bóng); thẻ lô có ảnh nhỏ cạnh tên sản phẩm. Không có ảnh thì giữ quạt giấy màu. |
 | 0.46 | 23/12/2026 | Trí | SCR-27 "Báo giá của tôi" (TASK-BID-02): thẻ 2 cột như SCR-32, một dòng giá (đơn giá · số lượng · thành tiền), dải "Việc tiếp theo" theo trạng thái báo giá (Sửa hoặc rút / Sửa và gửi lại (FR-BID-04) / Mở phần việc), lọc bằng chip dùng nhãn trạng thái chung. Lịch sử phiên bản (FR-BID-05, TASK-BID-03): các phiên bản nối bằng sợi chỉ, dấu số phiên bản; mỗi phiên bản ghi thay đổi so với phiên bản trước (▼ giảm, ▲ tăng), cùng cách viết với "Bàn trà". SCR-17 (TASK-NTF-02): PageHeader, chip Tất cả / Chưa đọc, danh sách trong thẻ giấy; danh sách ở chuông giữ nguyên. Không đổi API. |
+| 0.47 | 23/12/2026 | Trí | SCR-11 chi tiết yêu cầu (TASK-RFQ-06, FR-RFQ-07): ngân sách, người mua, sản phẩm mẫu, số hộ được chia vào cùng lưới với số lượng và các hạn (2 cột từ điện thoại, 4 cột từ lg), "Buyer" thành "Người mua"; công đoạn hiện dạng chip; hành động chính đứng đầu (Gửi / Sửa báo giá, Quản lý yêu cầu, thêm "Mở báo giá và bàn bạc" cho xưởng đã báo giá), Hủy / Xóa nháp là chữ đỏ nhẹ cuối hàng. Không đổi API. |
+| 0.48 | 24/12/2026 | Trí | SCR-41 quản lý tin tức (TASK-NEWS-01): trang có khung max-w-page như các trang quản trị khác (trước đó tràn sát mép); một sổ tin: ảnh nhỏ, tiêu đề, trạng thái, nhãn "Tin ghim", loại tin, giờ đăng / sửa; nút chữ nhỏ Xem · Ghim · Sửa · Xóa (đỏ nhẹ) thay cho nút Xóa đỏ đặc mỗi dòng; chip lọc Tất cả / Nháp / Đã đăng. SCR-42: lề trên và breadcrumb "Quản lý tin tức". Không đổi API. |
 
 ---
 
