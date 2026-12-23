@@ -160,6 +160,11 @@ class Sparks {
     this.live = true;
   }
 
+  /** Some dust is still drifting (or its last fade-out frame is still to be drawn). */
+  get active() {
+    return this.live;
+  }
+
   update(dt: number) {
     if (!this.live) return;
     let alive = false;
@@ -293,6 +298,11 @@ export class Flock {
 
   get home() {
     return this.birds.every((b) => b.state === 'home');
+  }
+
+  /** Every bird is home and the last gold dust has faded: nothing left to animate. */
+  get still() {
+    return this.home && !this.sparks.active;
   }
 
   /** Put every bird back on the painting at once (a new design was chosen). */
