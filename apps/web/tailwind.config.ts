@@ -60,8 +60,11 @@ export default {
       },
       fontFamily: {
         // Be Vietnam Pro: chữ thân, thiết kế cho tiếng Việt. Lora: tiêu đề, nét thư pháp cổ điển.
+        // Hai font "Fallback" (index.css) giữ bề rộng chữ lúc Be Vietnam Pro chưa tải xong.
         sans: [
           '"Be Vietnam Pro"',
+          '"Be Vietnam Pro Fallback"',
+          '"Be Vietnam Pro Fallback Roboto"',
           'system-ui',
           '-apple-system',
           '"Segoe UI"',

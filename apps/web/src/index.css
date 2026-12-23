@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Be Vietnam Pro comes from Google Fonts with display=swap and is wider than the system font
+   (×1.04–1.09 Arial, ×1.10–1.12 Roboto, measured on Vietnamese text), so text reflowed when it
+   arrived: chips wrapped to a new row, paragraphs gained a line (layout shift on slow phones).
+   Local faces scaled to its width keep the line breaks. Arial on desktop / iOS, Roboto on Android;
+   500 / 600 use the nearest face. */
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans');
+  font-weight: 400;
+  size-adjust: 107%;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback';
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'),
+    local('Liberation Sans Bold');
+  font-weight: 700;
+  size-adjust: 104%;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback Roboto';
+  src: local('Roboto'), local('Roboto-Regular');
+  font-weight: 400;
+  size-adjust: 110%;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback Roboto';
+  src: local('Roboto Medium'), local('Roboto-Medium');
+  font-weight: 500;
+  size-adjust: 110%;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback Roboto';
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  font-weight: 700;
+  size-adjust: 112%;
+}
+
 /* Nền, font, focus và chuyển động dùng chung (docs/05-ui-spec.md §2, §5) */
 @layer base {
   html {
