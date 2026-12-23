@@ -13,6 +13,7 @@ import {
   SkeletonGrid,
   StatusBadge,
   statusInfo,
+  Textarea,
   useConfirm,
 } from '../../shared/ui';
 import { StatusHistoryList } from './StatusHistoryList';
@@ -243,8 +244,8 @@ export default function AdminRequestDetailPage() {
                   lý do.
                 </p>
                 <FormField label="Lý do hủy" hint="Tối thiểu 10 ký tự">
-                  <textarea
-                    className="min-h-28 w-full rounded-control border border-line p-3"
+                  <Textarea
+                    className="min-h-28"
                     maxLength={500}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
