@@ -141,6 +141,7 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 | 4.7 | Nhiều Buyer tạo yêu cầu thì các hộ có bị "spam" thông báo không? | Chỉ những hộ trùng danh mục hoặc công đoạn mới được thông báo (NTF-01); một thao tác chỉ tạo tối đa một thông báo cho mỗi người nhận | Huy |
 | 4.8 | Polling 30 giây có tốn tài nguyên không? | Mỗi lần hỏi chỉ là một request nhỏ có phân quyền, và chỉ chạy khi tab đang hiện. Với quy mô một làng (vài chục hộ) thì tải không đáng kể; WebSocket sẽ phức tạp hơn mà không thêm giá trị nghiệp vụ | Thắng |
 | 4.9 | Mật khẩu demo nằm trong README có sao không? | Đó chỉ là tài khoản seed cho môi trường demo. Bản thật đặt `SEED_ADMIN_PASSWORD` riêng và không build với biến `VITE_DEMO_*` của bảng "Đổi vai" (`07-demo-script.md` §1.5) | Thắng |
+| 4.10 | Thư viện có lỗ hổng không, nhóm có kiểm tra không? | Có, nhóm chạy `npm audit` ngày 23/12: 16 cảnh báo, nhưng gói duy nhất chạy ở production là React Router 6. Cả 4 lỗ hổng của nó đều không khai thác được với cách web đang dùng: không SSR, không `redirect()`, còn `returnTo` đi qua `safeReturnTo`. Các cảnh báo còn lại nằm ở công cụ dev (Vite chỉ nghe `localhost`, ESLint, Prisma CLI). Chi tiết và đề xuất nâng gói ở `docs/defence/npm-audit-2026-12-23.md` | Thắng |
 
 ## 5. Phần của từng người (tự ôn, mở được trong 10 giây)
 
