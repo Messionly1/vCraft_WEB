@@ -52,7 +52,7 @@ npm run dev:api     # http://localhost:3000/api/v1/health
 npm run dev:web     # http://localhost:5173 (proxy /api/v1 và /media sang api)
 ```
 
-Vài giây đầu sau khi API khởi động, `/health` có thể báo `{"status":"degraded","db":false}` vì chưa nối xong PostgreSQL. Gọi lại sẽ thấy `{"status":"ok","db":true,"redis":true}`.
+Lần gọi `/health` đầu tiên sau khi API khởi động, hoặc sau một lúc không ai gọi, có thể báo `{"status":"degraded","db":false}`. Lý do: phép thử DB chỉ chờ 2 giây, trong khi Prisma phải mở lại kết nối tới PostgreSQL. Gọi lại sẽ thấy `{"status":"ok","db":true,"redis":true}`. Đã gặp trên Windows với Docker Desktop ngày 23/12.
 
 ## Lệnh thường dùng
 
