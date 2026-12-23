@@ -1,0 +1,250 @@
+/* "Bến sông phần việc" (đợt UX 35). Tên lớp vc-allot-river-* duy nhất toàn dự án (CSS chunk lười tải
+   rò sang trang khác). Chỉ animate transform / opacity; nước đứng yên khi data-decor="still". */
+
+.vc-allot-river {
+  position: relative;
+  --vc-allot-river-lane: 2.75rem;
+}
+.vc-allot-river.is-compact {
+  --vc-allot-river-lane: 1.5rem;
+}
+
+/* ── Làn thuyền ─────────────────────────────────────────── */
+.vc-allot-river-lane {
+  position: relative;
+  height: var(--vc-allot-river-lane);
+}
+.vc-allot-river-boat {
+  position: absolute;
+  bottom: -0.45rem;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  width: 25%;
+  justify-content: center;
+  transform: translateX(calc(var(--at, 0) * 100%));
+  transition: transform 1.6s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+.is-compact .vc-allot-river-boat {
+  bottom: -0.35rem;
+}
+.vc-allot-river-bob {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  animation: vc-allot-river-rock 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.9s);
+}
+.vc-allot-river-flag {
+  position: absolute;
+  top: -0.85rem;
+  left: 50%;
+  transform: translateX(-10%);
+  border-radius: 0.25rem;
+  background: #b3261e;
+  padding: 0 0.35rem;
+  color: #fcf9f2;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+  white-space: nowrap;
+}
+
+.vc-allot-river-hull {
+  fill: #523419;
+}
+.vc-allot-river-rim {
+  fill: none;
+  stroke: #c1904f;
+  stroke-width: 1.2;
+}
+.vc-allot-river-roof {
+  fill: #d3ac72;
+  stroke: #6e4622;
+  stroke-width: 1;
+}
+.vc-allot-river-fans path {
+  fill: #f2e6cf;
+  stroke: #8b5a2b;
+  stroke-width: 0.8;
+}
+.vc-allot-river-tie {
+  fill: #b3261e;
+}
+.vc-allot-river-seal {
+  fill: none;
+  stroke: #b3261e;
+  stroke-width: 2.2;
+  stroke-dasharray: 3 1.4;
+}
+.is-late .vc-allot-river-hull {
+  fill: #6e2b1c;
+}
+
+/* ── Dòng nước ──────────────────────────────────────────── */
+.vc-allot-river-water {
+  position: relative;
+  display: block;
+  height: 0.8rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e4eaf3;
+  box-shadow: inset 0 1px 2px rgb(26 51 88 / 0.18);
+}
+.is-compact .vc-allot-river-water {
+  height: 0.4rem;
+}
+.vc-allot-river-flow {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  height: 100%;
+  animation: vc-allot-river-flow 9s linear infinite;
+}
+.vc-allot-river-wave {
+  fill: rgb(36 71 122 / 0.32);
+}
+.vc-allot-river-glint {
+  fill: none;
+  stroke: rgb(252 249 242 / 0.75);
+  stroke-width: 0.8;
+}
+
+/* ── Bến ────────────────────────────────────────────────── */
+.vc-allot-river-wharves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0.15rem;
+  text-align: center;
+}
+.vc-allot-river-pier {
+  display: block;
+  width: 1.5rem;
+  height: 0.85rem;
+  margin: -0.55rem auto 0.15rem;
+  fill: none;
+  stroke: #9c8e7d;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.vc-allot-river-wharves .is-passed .vc-allot-river-pier,
+.vc-allot-river-wharves .is-here .vc-allot-river-pier {
+  stroke: #6e4622;
+}
+.vc-allot-river-name {
+  display: block;
+  font-family: Lora, Georgia, serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #6b5e50;
+}
+.vc-allot-river-status {
+  display: block;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: #6b5e50;
+}
+.vc-allot-river-wharves .is-here .vc-allot-river-name {
+  color: #b3261e;
+}
+.vc-allot-river-dot {
+  display: block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0.1rem auto 0;
+  border-radius: 999px;
+  background: #dccba8;
+}
+.vc-allot-river-wharves .is-passed .vc-allot-river-dot {
+  background: #a8733a;
+}
+.vc-allot-river-wharves .is-here .vc-allot-river-dot {
+  background: #b3261e;
+}
+
+/* ── Toàn cảnh bến (SCR-30) ─────────────────────────────── */
+.vc-allot-river.is-overview {
+  isolation: isolate;
+}
+.vc-allot-river.is-overview > .vc-allot-river-water {
+  position: absolute;
+  top: 2.45rem;
+  right: 0;
+  left: 0;
+  z-index: -1;
+}
+.vc-allot-river.is-overview .vc-allot-river-wharves {
+  gap: 0.4rem;
+  margin: 0;
+}
+.vc-allot-river-stop {
+  display: grid;
+  min-height: 44px;
+  justify-items: center;
+  gap: 0.1rem;
+  border-radius: 0.75rem;
+  padding: 0 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.vc-allot-river-stop:hover {
+  border-color: #dccba8;
+}
+.is-here > .vc-allot-river-stop {
+  border-color: #b3261e;
+  background: rgb(252 249 242 / 0.7);
+}
+.vc-allot-river-fleet {
+  display: flex;
+  height: 2.9rem;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  padding-bottom: 0;
+}
+.vc-allot-river-count {
+  font-family: Lora, Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #523419;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Chuyển động ────────────────────────────────────────── */
+@keyframes vc-allot-river-rock {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(2deg);
+  }
+}
+@keyframes vc-allot-river-flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+[data-decor='still'] .vc-allot-river-bob,
+[data-decor='still'] .vc-allot-river-flow,
+.vc-allot-river:not([data-decor]) .vc-allot-river-bob,
+.vc-allot-river:not([data-decor]) .vc-allot-river-flow {
+  animation-play-state: paused;
+}
+/* Danh sách có nhiều thẻ: sông thu nhỏ trên thẻ đứng yên như tranh. */
+.is-compact .vc-allot-river-bob,
+.is-compact .vc-allot-river-flow {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-allot-river-boat {
+    transition: none;
+  }
+  .vc-allot-river-bob,
+  .vc-allot-river-flow {
+    animation: none;
+  }
+}

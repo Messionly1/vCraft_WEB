@@ -4,12 +4,16 @@ import { useLoad } from '../../shared/api/useLoad';
 import { useLiveNews } from '../../shared/api/useLiveNews';
 import type { Schemas } from '../../shared/api/client';
 import { formatCalendarDate, formatDateTimeVN, formatThousands, formatVnd } from '../../shared/lib/format';
-import { Button, Card, ErrorBanner, FormField, Input, LiveBadge, PageHeader, Select, SkeletonText, StatusBadge, Textarea, useConfirm } from '../../shared/ui';
+import { Button, Card, ErrorBanner, FormField, Input, LiveBadge, PageHeader, QuickPicks, Select, SkeletonText, StatusBadge, Textarea, useConfirm } from '../../shared/ui';
+import { stampSeal } from '../../shared/ui/stampSeal';
 import { listMyBatches } from '../batch/api';
 import { addAllotmentProgress, getAllotment, handOverAllotment, linkAllotmentBatch, startAllotment, unlinkAllotmentBatch } from './api';
 import { FanRange } from '../../shared/ui/FanRange';
 import { WholesaleJourney } from '../../shared/ui/WholesaleJourney';
 import { AllotmentFanProgress } from './visual/AllotmentFanProgress';
+import { AllotmentRiver } from './visual/AllotmentRiver';
+
+const PROGRESS_PICKS = [25, 50, 75, 100].map((value) => ({ label: `${value}%`, value: String(value) }));
 
 type PageData = {
   allotment: Schemas['Allotment'];
@@ -115,6 +119,7 @@ export default function AllotmentDetailPage() {
                 <h2 className="font-display text-xl font-bold">Tình trạng phần việc</h2>
                 <span className="flex flex-wrap items-center gap-2">{allotment.status !== 'DELIVERED' && <LiveBadge />}<StatusBadge kind="allotment" status={allotment.status} /></span>
               </div>
+              <AllotmentRiver className="py-1" status={allotment.status} isOverdue={allotment.isOverdue} />
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-ink-muted">Số lượng</dt><dd className="font-semibold">{formatThousands(allotment.quantity)} chiếc</dd></div>
                 <div><dt className="text-ink-muted">Đơn giá</dt><dd className="font-semibold">{formatVnd(allotment.unitPrice)}</dd></div>
@@ -129,6 +134,7 @@ export default function AllotmentDetailPage() {
                   <h2 className="font-semibold">Cập nhật tiến độ</h2>
                   <FormField label="Phần trăm hoàn thành" required><Input aria-invalid={progressError ? true : undefined} type="number" min="0" max="100" step="1" placeholder={`Hiện ${allotment.progressPercent}%`} value={percent} onChange={(event) => { setPercent(event.target.value); setProgressError(undefined); }} /></FormField>
                   <FanRange aria-label="Kéo để chọn phần trăm hoàn thành" min="0" max="100" step="5" value={percent === '' ? allotment.progressPercent : Number(percent) || 0} onChange={(event) => { setPercent(event.target.value); setProgressError(undefined); }} />
+                  <QuickPicks label="Chọn nhanh tiến độ" picks={PROGRESS_PICKS} value={percent} onPick={(value) => { setPercent(value); setProgressError(undefined); }} />
                   {progressError && <p className="text-sm text-danger" role="alert">{progressError}</p>}
                   <FormField label="Ghi chú"><Textarea maxLength={500} value={progressNote} onChange={(event) => setProgressNote(event.target.value)} /></FormField>
                   <Button type="submit" loading={pending} disabled={percent === ''}>Lưu tiến độ</Button>
@@ -144,9 +150,23 @@ export default function AllotmentDetailPage() {
             </Card>
             <Card padded className="grid gap-3">
               <h2 className="font-display text-xl font-bold">Lịch sử tiến độ</h2>
-              {allotment.progressUpdates.length ? <ol className="grid gap-2">{allotment.progressUpdates.map((update) => <li className="border-l-2 border-brand pl-3 text-sm" key={update.id}><strong>{update.percent}%</strong><span className="ml-2 text-ink-muted">{formatDateTimeVN(update.createdAt)}</span>{update.note && <p className="mt-1 text-ink-muted">{update.note}</p>}</li>)}</ol> : <p className="text-sm text-ink-muted">Chưa có cập nhật.</p>}
+              {allotment.progressUpdates.length ? (
+                <ol className="grid gap-3">
+                  {allotment.progressUpdates.map((update) => (
+                    <li className="relative border-l-2 border-paper-edge pl-4 text-sm" key={update.id}>
+                      <span aria-hidden="true" className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-brand" />
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <strong className="font-display text-base tabular-nums">{update.percent}%</strong>
+                        <span aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-paper-dark"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.max(0, Math.min(100, update.percent))}%` }} /></span>
+                        <time className="text-ink-muted" dateTime={update.createdAt}>{formatDateTimeVN(update.createdAt)}</time>
+                      </div>
+                      {update.note && <p className="mt-1 text-ink-muted">{update.note}</p>}
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="text-sm text-ink-muted">Chưa có cập nhật.</p>}
             </Card>
-            {canEdit && <Card padded className="grid gap-3"><h2 className="font-display text-xl font-bold">Báo bàn giao</h2><FormField label="Ghi chú bàn giao"><Textarea maxLength={500} value={handoverNote} onChange={(event) => setHandoverNote(event.target.value)} /></FormField><Button variant="secondary" disabled={allotment.batches.length === 0} loading={pending} onClick={async () => { if (await askConfirm({ message: 'Xác nhận báo bàn giao phần việc này?', confirmLabel: 'Báo bàn giao' })) void mutate(() => handOverAllotment(allotmentId, handoverNote.trim() || undefined)); }}>Báo bàn giao</Button>{allotment.batches.length === 0 && <p className="text-sm text-ink-muted">Cần gắn ít nhất một lô trước khi báo bàn giao.</p>}</Card>}
+            {canEdit && <Card padded className="grid gap-3"><h2 className="font-display text-xl font-bold">Báo bàn giao</h2><FormField label="Ghi chú bàn giao"><Textarea maxLength={500} value={handoverNote} onChange={(event) => setHandoverNote(event.target.value)} /></FormField><Button variant="secondary" disabled={allotment.batches.length === 0} loading={pending} onClick={async () => { if (await askConfirm({ message: 'Xác nhận báo bàn giao phần việc này?', confirmLabel: 'Báo bàn giao' })) void mutate(async () => { await handOverAllotment(allotmentId, handoverNote.trim() || undefined); stampSeal('Đã bàn giao'); }); }}>Báo bàn giao</Button>{allotment.batches.length === 0 && <p className="text-sm text-ink-muted">Cần gắn ít nhất một lô trước khi báo bàn giao.</p>}</Card>}
             </div>
             </div>
             {allotment.status === 'DELIVERED' && <p className="rounded-control bg-success-soft p-4 text-sm font-semibold text-success">Người mua đã xác nhận nhận phần việc này.</p>}
