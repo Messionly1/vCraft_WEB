@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { PERMISSION_CLASSES, createArtisan, denialFor, describeDb, loginAs, sessionFor } from '../../../test';
+import {
+  PERMISSION_CLASSES,
+  createArtisan,
+  denialFor,
+  describeDb,
+  loginAs,
+  sessionFor,
+} from '../../../test';
 import { createApp } from '../../app';
 import { prisma } from '../../shared/db/prisma';
 import { connectRedis, redis } from '../../shared/redis/client';
@@ -57,9 +64,14 @@ describeDb('ADM permissions', () => {
     'P10 · %s reads own status and resubmits only after rejection',
     async (role) => {
       const session = (await sessionFor(role))!;
-      const profile = await prisma.artisanProfile.findUniqueOrThrow({ where: { userId: session.user.id } });
+      const profile = await prisma.artisanProfile.findUniqueOrThrow({
+        where: { userId: session.user.id },
+      });
       const other = await createArtisan();
-      const own = await session.auth(request(app).get(self)).query({ userId: other.id }).expect(200);
+      const own = await session
+        .auth(request(app).get(self))
+        .query({ userId: other.id })
+        .expect(200);
       expect(own.body).toMatchObject({
         id: profile.id,
         status: profile.status,
@@ -111,11 +123,14 @@ describeDb('ADM permissions', () => {
 
   it.each(
     operations.flatMap(([row, method, path]) =>
-      PERMISSION_CLASSES.filter((role) => role !== 'ADMIN').map((role) => [row, role, method, path] as const),
+      PERMISSION_CLASSES.filter((role) => role !== 'ADMIN').map(
+        (role) => [row, role, method, path] as const,
+      ),
     ),
   )('%s · %s refused %s %s', async (_row, role, method, path) => {
     const session = await sessionFor(role);
-    const url = admin + path.replace(':profile', target.artisanProfile!.id).replace(':user', target.id);
+    const url =
+      admin + path.replace(':profile', target.artisanProfile!.id).replace(':user', target.id);
     const req = request(app)[method](url);
     session?.auth(req);
     if (path.endsWith('/reject') || path.endsWith('/lock')) req.send({ reason });
@@ -143,7 +158,10 @@ describeDb('ADM permissions', () => {
     expect(JSON.stringify(detail.body)).toMatch(/\b\d{12}\b/);
     const list = await auth(request(app).get(profiles)).query({ q: target.email }).expect(200);
     expect(list.body.items).toEqual([
-      expect.objectContaining({ id: profile.id, nationalIdMasked: '********' + nationalId.slice(-4) }),
+      expect.objectContaining({
+        id: profile.id,
+        nationalIdMasked: '********' + nationalId.slice(-4),
+      }),
     ]);
     expectRedacted(list.body, nationalId);
     const accounts = await auth(request(app).get(admin + '/users'))

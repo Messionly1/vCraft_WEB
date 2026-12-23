@@ -17,8 +17,12 @@ export function validate(mode: AuthMode, input: Schemas['RegisterBuyerInput']): 
     fields.email = 'Vui lòng nhập địa chỉ email hợp lệ (tối đa 254 ký tự).';
   }
   if (mode === 'register') {
-    if (input.password.length < 8 || input.password.length > 72 ||
-        !/\p{L}/u.test(input.password) || !/[0-9]/.test(input.password)) {
+    if (
+      input.password.length < 8 ||
+      input.password.length > 72 ||
+      !/\p{L}/u.test(input.password) ||
+      !/[0-9]/.test(input.password)
+    ) {
       fields.password = passwordPolicy;
     }
     if (input.displayName.length < 2 || input.displayName.length > 60) {
