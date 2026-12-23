@@ -49,7 +49,8 @@ const countFailure = `
 
 export async function recordLoginFailure(keys: LoginKeys) {
   try {
-    await redis.multi()
+    await redis
+      .multi()
       .eval(countFailure, 2, keys.emailCounter, keys.emailLock, windowSeconds, 5)
       .eval(countFailure, 2, keys.ipCounter, keys.ipLock, windowSeconds, 20)
       .exec();

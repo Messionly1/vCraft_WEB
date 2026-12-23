@@ -48,13 +48,21 @@ export default function MyBidsPage() {
     const old = new Map(before.map((bid) => [bid.id, bid.status]));
     return after.flatMap((bid) => {
       const was = old.get(bid.id);
-      return was ? ownBidChange(was, bid.status).map((line) => `${bid.quoteRequest.title}: ${line.toLowerCase()}`) : [];
+      return was
+        ? ownBidChange(was, bid.status).map(
+            (line) => `${bid.quoteRequest.title}: ${line.toLowerCase()}`,
+          )
+        : [];
     });
   });
 
   return (
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <PageHeader title="Báo giá của tôi" description="Theo dõi báo giá và trạng thái yêu cầu." actions={<LiveBadge />} />
+      <PageHeader
+        title="Báo giá của tôi"
+        description="Theo dõi báo giá và trạng thái yêu cầu."
+        actions={<LiveBadge />}
+      />
       <div className="max-w-sm">
         <label className="mb-1.5 block text-sm font-medium" htmlFor="bid-status">
           Lọc trạng thái
@@ -127,7 +135,10 @@ export default function MyBidsPage() {
               ))}
             </ul>
           ) : (
-            <EmptyState icon={<EmptyEnvelopeArt />} title={status ? 'Chưa có báo giá ở trạng thái này' : 'Bạn chưa gửi báo giá'} />
+            <EmptyState
+              icon={<EmptyEnvelopeArt />}
+              title={status ? 'Chưa có báo giá ở trạng thái này' : 'Bạn chưa gửi báo giá'}
+            />
           )}
           <Pagination meta={resource.data.meta} />
         </>

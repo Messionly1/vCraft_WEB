@@ -105,19 +105,19 @@ function AccountCard({
         {created}
       </p>
       <div className="ml-auto md:ml-0 md:justify-self-end">
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={target}
-        onClick={() => {
-          setText('');
-          setError(undefined);
-          setTouched(false);
-          setOpen(true);
-        }}
-      >
-        {action}
-      </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={target}
+          onClick={() => {
+            setText('');
+            setError(undefined);
+            setTouched(false);
+            setOpen(true);
+          }}
+        >
+          {action}
+        </Button>
       </div>
       {!locking && (
         <p className="basis-full text-sm text-danger md:col-span-5">
@@ -195,34 +195,34 @@ function AccountsList({ role, status, q, page }: ReturnType<typeof parseAccounts
         <>
           {items.length ? (
             <Card className="overflow-hidden">
-            <div
-              aria-hidden="true"
-              className="hidden gap-x-4 border-b border-paper-edge bg-paper-dark/40 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted md:grid md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_6rem_6.5rem]"
-            >
-              <span>Tài khoản</span>
-              <span>Vai trò</span>
-              <span>Trạng thái</span>
-              <span>Ngày tạo</span>
-              <span />
-            </div>
-            <ul className="divide-y divide-paper-edge">
-              {items.map((account) => (
-                <li key={account.id} className="min-w-0">
-                  <AccountCard
-                    initial={account}
-                    conflict={conflict?.id === account.id ? conflict : undefined}
-                    onConflict={(notice) => {
-                      setConflict(notice);
-                      reload();
-                    }}
-                    onChanged={() => {
-                      if (conflict?.id === account.id) setConflict(undefined);
-                      if (status !== 'ALL') reload();
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
+              <div
+                aria-hidden="true"
+                className="hidden gap-x-4 border-b border-paper-edge bg-paper-dark/40 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted md:grid md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_6rem_6.5rem]"
+              >
+                <span>Tài khoản</span>
+                <span>Vai trò</span>
+                <span>Trạng thái</span>
+                <span>Ngày tạo</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-paper-edge">
+                {items.map((account) => (
+                  <li key={account.id} className="min-w-0">
+                    <AccountCard
+                      initial={account}
+                      conflict={conflict?.id === account.id ? conflict : undefined}
+                      onConflict={(notice) => {
+                        setConflict(notice);
+                        reload();
+                      }}
+                      onChanged={() => {
+                        if (conflict?.id === account.id) setConflict(undefined);
+                        if (status !== 'ALL') reload();
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
             </Card>
           ) : (
             <EmptyState title="Không có tài khoản phù hợp" />
@@ -247,7 +247,10 @@ export default function AccountsPage() {
   }
   return (
     <section className="mx-auto max-w-page space-y-5 px-4 py-8">
-      <PageHeader title="Quản lý tài khoản" description="Người mua và hộ làm nghề. Khóa tài khoản cần ghi lý do; mọi thao tác được ghi vào nhật ký quản trị." />
+      <PageHeader
+        title="Quản lý tài khoản"
+        description="Người mua và hộ làm nghề. Khóa tài khoản cần ghi lý do; mọi thao tác được ghi vào nhật ký quản trị."
+      />
       <form
         noValidate
         key={location.key}
