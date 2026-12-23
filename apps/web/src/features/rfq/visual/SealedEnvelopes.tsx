@@ -6,7 +6,12 @@ const MAX_DRAWN = 8;
 
 export function Envelope({ className, broken }: { className?: string; broken?: boolean }) {
   return (
-    <svg viewBox="0 0 40 28" className={cn('vc-envelope', broken && 'is-broken', className)} aria-hidden="true" focusable="false">
+    <svg
+      viewBox="0 0 40 28"
+      className={cn('vc-envelope', broken && 'is-broken', className)}
+      aria-hidden="true"
+      focusable="false"
+    >
       <rect x="1" y="1" width="38" height="26" rx="2" className="vc-envelope-paper" />
       <path d="M1.5 2L20 16L38.5 2" className="vc-envelope-flap" />
       <g className="vc-envelope-seal">
@@ -34,7 +39,10 @@ export function SealedEnvelopes({
           {Array.from({ length: drawn }, (_, index) => (
             <Envelope
               key={index}
-              className={cn(compact ? 'h-4 w-6' : 'h-6 w-9', index > 0 && (compact ? '-ml-2' : '-ml-3'))}
+              className={cn(
+                compact ? 'h-4 w-6' : 'h-6 w-9',
+                index > 0 && (compact ? '-ml-2' : '-ml-3'),
+              )}
             />
           ))}
           {count > MAX_DRAWN && (

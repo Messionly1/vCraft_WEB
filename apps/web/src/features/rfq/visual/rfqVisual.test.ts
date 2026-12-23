@@ -15,7 +15,9 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
 function memoryStorage(initial?: string) {
-  const data = new Map<string, string>(initial === undefined ? [] : [['vcraft.bids.opened', initial]]);
+  const data = new Map<string, string>(
+    initial === undefined ? [] : [['vcraft.bids.opened', initial]],
+  );
   return {
     data,
     getItem: (key: string) => data.get(key) ?? null,
@@ -48,7 +50,9 @@ describe('remainingLabel', () => {
 describe('incenseLeft', () => {
   const closes = Date.parse('2026-12-20T17:00:00Z');
   it('is the share of the window from posting to closing', () => {
-    expect(incenseLeft(closes, closes - 5 * DAY, new Date(closes - 10 * DAY).toISOString())).toBeCloseTo(0.5);
+    expect(
+      incenseLeft(closes, closes - 5 * DAY, new Date(closes - 10 * DAY).toISOString()),
+    ).toBeCloseTo(0.5);
   });
   it('uses 14 days without postedAt and clamps to 0…1', () => {
     expect(incenseLeft(closes, closes - 7 * DAY)).toBeCloseTo(0.5);
@@ -81,7 +85,9 @@ describe('opened bids storage', () => {
     expect(unopened(['a:1'], memoryStorage('{"a":1}'))).toEqual(new Set(['a:1']));
   });
   it('keeps only the newest 500 keys', () => {
-    const storage = memoryStorage(JSON.stringify(Array.from({ length: 500 }, (_, i) => `old:${i}`)));
+    const storage = memoryStorage(
+      JSON.stringify(Array.from({ length: 500 }, (_, i) => `old:${i}`)),
+    );
     markOpened(['new:1'], storage);
     const saved = JSON.parse(storage.data.get('vcraft.bids.opened')!) as string[];
     expect(saved).toHaveLength(500);

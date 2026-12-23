@@ -155,7 +155,10 @@ export function stopAmbience() {
   if (!el || el.paused) return;
   fadeTo(0, FADE_OUT_S);
   window.clearTimeout(pauseTimer);
-  pauseTimer = window.setTimeout(() => {
-    if (!wanted) el.pause();
-  }, FADE_OUT_S * 1000 + 50);
+  pauseTimer = window.setTimeout(
+    () => {
+      if (!wanted) el.pause();
+    },
+    FADE_OUT_S * 1000 + 50,
+  );
 }
