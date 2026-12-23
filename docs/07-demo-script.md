@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.7 Draft, 23/12/2026: thêm §5 checklist ngày vấn đáp: thời lượng từng kịch bản (ước tính, tổng 15 phút, xen K5 trước bước chốt của K3), việc cần làm trước giờ vào phòng (khôi phục bản lưu `k6`, làm ấm cache trang lô K2, chạy sẵn test K4 / K8), ba mức xử lý khi mất mạng, cách in QR cho K2. 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
+| Phiên bản | 0.8 Draft, 24/12/2026: §5.1 thay số ước tính bằng thời gian đo ở lượt diễn tập K1 … K8 ngày 24/12 (script tự động trên `main` + #222 … #229), kèm chỗ phải chờ và chỗ dễ bấm nhầm; §3 thêm dòng 24/12; §5.3 mức 3 thêm bộ ảnh dự phòng 81 trang; K1 bước 5 ghi kết quả đo (danh bạ, bản đồ cập nhật ngay); cảnh báo reseed sau khi diễn tập K1 (#243). 0.7 Draft, 23/12/2026: thêm §5 checklist ngày vấn đáp: thời lượng từng kịch bản (ước tính, tổng 15 phút, xen K5 trước bước chốt của K3), việc cần làm trước giờ vào phòng (khôi phục bản lưu `k6`, làm ấm cache trang lô K2, chạy sẵn test K4 / K8), ba mức xử lý khi mất mạng, cách in QR cho K2. 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/01/2027 |
 
 ## 1. Chuẩn bị chung
@@ -76,7 +76,7 @@ Thứ tự trình bày đề xuất: K2 → K1 → K3 → K5 → K4 → K6 → K
 | 2 | Admin | `/quan-tri/ho-so/:profileId` (SCR-38, "Chi tiết hồ sơ xét duyệt") | Xem CCCD đầy đủ, khối "Ảnh xưởng", lịch sử "Lần nộp", bấm **Duyệt** → hộp thoại "Duyệt hồ sơ" → xác nhận | Hồ sơ chuyển Đã duyệt. Audit log có dòng `PROFILE_APPROVE`; "Sổ bộ gần đây" ở SCR-36 có dòng mới đóng triện "Ấn" |
 | 3 | Hộ mới | SCR-19 → `/thong-bao` (SCR-17) | Nếu đã mở sẵn trang "Lá đơn vào phường nghề" của `artisan-cho1` trước bước 2: bấm **Xem lại kết quả**, phiên được làm mới và chuyển sang `/xuong`. Nếu chưa: đăng nhập `artisan-cho1`. Sau đó mở chuông thông báo | Có thông báo NTF-16 "Hồ sơ của bạn đã được duyệt". Gợi ý: mở SCR-19 trước bước 2 để thấy lá đơn đang ở bước "Làng xét đơn" |
 | 4 | Hộ mới | `/xuong/showroom` (SCR-21) | Thẻ **Hồ sơ xưởng**: viết câu chuyện làm nghề, tải ảnh bìa. Thẻ **Vị trí & giờ mở cửa**: chọn điểm trên bản đồ, đặt giờ mở cửa. Thẻ **Thư viện ảnh**: thêm 2 ảnh (tùy chọn). Ảnh lấy ở `apps/api/prisma/seed/assets/showroom/04-qcs-51.jpg`, `05-qcs-52.jpg`, `06-qcs-53.jpg` (chưa xưởng nào trong seed dùng), chép sẵn vào laptop 2. Bấm **Công khai** | Trước khi điền: thẻ "Quạt hoàn thiện showroom" có 12 nan, 5 nan bắt buộc lấy từ `missingForPublish` do máy chủ tính (ảnh bìa, câu chuyện, tọa độ…, BRULE-09) còn trống, nút Công khai bị tắt. Bấm từng mục dưới quạt để nhảy tới thẻ tương ứng; thẻ "Khách sẽ thấy" cập nhật sau mỗi lần lưu. Đủ 5 nan bắt buộc thì công khai được và nhận slug (7 nan còn lại chỉ là gợi ý). Danh sách "Thông tin còn thiếu" chỉ hiện khi máy chủ từ chối (ERR-SHOW-02) |
-| 5 | Guest | `/showroom`, `/ban-do` | Tải lại danh bạ, bản đồ | Hộ mới có trong danh bạ và có pin (sau tối đa 60 giây cache) |
+| 5 | Guest | `/showroom`, `/ban-do` | Tải lại danh bạ, bản đồ | Hộ mới có trong danh bạ và có pin. Theo thiết kế có thể chờ tối đa 60 giây cache; lượt đo 24/12 thấy ngay khi tải lại |
 
 Dữ liệu: có sẵn. Muốn thể hiện cả bước đăng ký thì dùng `/dang-ky/nghe-nhan` (SCR-14) với CCCD giả `000000999999` và 1 ảnh xưởng (một trong 3 ảnh ở bước 4).
 
@@ -182,6 +182,7 @@ Dùng khi giảng viên hỏi về tiêu chí "giao diện có bản sắc" (0,2
 | trước 10/12 | VPS | K2: quét QR in 2 cm bằng Android, iPhone | Chưa làm | SYS-09 (VPS + tên miền) chưa xong, M4 chưa đạt. Kết quả quét qua tunnel ở dòng 03/12 |
 | 10/12 | Laptop Trí, `main` (c20b96f), DB riêng seed mới, Chromium | K1 … K8 | PASS (Trí) | K2: trang truy xuất 1,55–1,65 s (bản build, RTT 150 ms / 1,6 Mbps); lần đầu sau khi khôi phục DB 3,08 s do cache nguội, nên mở trang trước buổi demo. QR PNG giải đúng URL. K4 / K8: 6 file test tích hợp, 67/67 PASS |
 | 14/12 | Laptop Trí, `origin/main` (dff2b1c) | Quét 38 trang × 1.440 / 375 px, 4 vai trò | PASS (Trí) | Không lỗi console, ảnh vỡ hay cuộn ngang |
+| 24/12 | Laptop Trí, `main` 0cce27f + #222 … #229 (bản gộp tạm), `vite preview` + API dev, DB riêng sau `npm run seed` | K1 … K8 theo thứ tự §5.1, script tự động 1440 × 900, chụp từng bước | PASS (Trí): 69 bước, không lỗi, không HTTP 5xx | Thời gian từng kịch bản ở §5.1. Lượt đầu lộ lỗi: reseed sau khi đã duyệt `artisan-cho1` làm lần duyệt sau trả HTTP 500 (showroom cũ còn sót), sửa ở #243. K7: phiên cũ của hộ bị đưa về Đăng nhập ngay ở lần tải trang kế tiếp (đóng dòng 28/11). Test K4 4 file 57/57 PASS trong 109 giây, test K8 3 file 40/40 PASS trong 42 giây |
 | trước 14/01/2027 | Máy demo chính thức | Diễn tập toàn bộ theo thứ tự §2, bấm giờ (mục tiêu ≤ 15 phút) | | |
 
 ## 4. Phương án dự phòng
@@ -200,19 +201,21 @@ Dùng khi giảng viên hỏi về tiêu chí "giao diện có bản sắc" (0,2
 
 ### 5.1. Thời lượng từng kịch bản
 
-Đây là số ước tính theo số bước của từng kịch bản. Bấm giờ thật ở buổi diễn tập (§3, dòng "trước 14/01/2027") rồi sửa lại cột "Thời lượng".
+Cột "Máy" là thời gian thao tác đo ở lượt diễn tập 24/12 (§3): script bấm liền tay, chưa tính lời nói. Hai lượt chạy cho hai số, lượt sau chậm hơn do máy bận. Cột "Dự kiến" là tổng gồm lời giải thích, giữ trong 15 phút. Phần máy chỉ khoảng 4 phút, còn khoảng 11 phút để nói.
 
-| Thứ tự | Kịch bản | Người dẫn | Thời lượng | Ghi chú |
-|---|---|---|---|---|
-| 1 | K2 Truy xuất | Trí | 2 phút | Quét QR in sẵn bằng 2 điện thoại. Trang lô đã mở sẵn một lần để cache ấm (§5.2) |
-| 2 | K1 Hộ mới lên sàn | Thắng, Trí | 2,5 phút | Bước 5 (danh bạ, bản đồ) có thể chờ tới 60 giây cache: nói trong lúc chờ |
-| 3 | K3 Chia đơn | Huy, Trí | 3 phút | Xen K5 vào **trước bước 3 (Chốt báo giá)** để khỏi phải khôi phục dữ liệu giữa K3 và K5 |
-| 4 | K5 Báo giá kín | Huy, Thắng | 1,5 phút | DevTools → Network đã mở sẵn trên laptop 3 |
-| 5 | K4 Đồng thời | Thắng | 1,5 phút | Chỉ mở kết quả test đã chạy sẵn, không chạy lại lúc demo |
-| 6 | K6 Công bằng của Admin | Thắng | 1,5 phút | Cần yêu cầu vi phạm có trong bản lưu `k6` (§5.2) |
-| 7 | K7 Khóa hộ | Thắng, Trí | 2 phút | Đổi dữ liệu nhiều nhất. Sau K7 chỉ còn K8 nên không cần khôi phục |
-| 8 | K8 Hết hạn | Huy, Thắng | 1 phút | Nếu `sent-4` đã `EXPIRED` từ trước: theo dòng cuối của §4 |
-| | **Tổng** | | **15 phút** | §2.9 chỉ làm nếu còn thời gian, mỗi mục ≤ 30 giây |
+| Thứ tự | Kịch bản | Người dẫn | Máy (24/12) | Dự kiến | Chỗ phải chờ, chỗ dễ bấm nhầm |
+|---|---|---|---|---|---|
+| 1 | K2 Truy xuất | Trí | 11–18 giây | 2 phút | Quét QR in sẵn bằng 2 điện thoại. Trang lô đã mở sẵn một lần để cache ấm (§5.2). Khối "Tem treo cán quạt" gồm ô **Cỡ mã QR**, ô **Số tem** và nút **In tờ tem** |
+| 2 | K1 Hộ mới lên sàn | Thắng, Trí | 46–49 giây (duyệt 22–24, điền showroom và công khai 25) | 2,5 phút | "Sân đình" tải chậm nhất buổi (4,5–6,5 giây lần đầu). Ở hàng chờ, `artisan-cho1` (Nguyễn Thu Hà) là dòng thứ 4: bấm `J` 4 lần, nhìn đúng tên rồi mới `Enter`. Nút trong hộp thoại là **Xác nhận duyệt**. Hộ mới vào sẽ gặp "Thẻ dẫn đường" (**Xem hồ sơ** / **Hoàn tất**): bấm **Hoàn tất** cho gọn. Tải ảnh bìa mất khoảng 4–5 giây. Danh bạ và bản đồ có hộ mới ngay khi tải lại |
+| 3 | K3 Chia đơn | Huy, Trí | 53–74 giây (Buyer chốt 14–15, mỗi hộ 12–21, Buyer nhận hàng 8; phần còn lại là đổi vai) | 3 phút | Xen K5 vào **trước bước 3**. Bước 2: nút **Chốt báo giá** vẫn bấm được khi chỉ chọn A. Lỗi ERR-RFQ-10 ("Chưa đủ số lượng: còn thiếu 2.000 chiếc") hiện ở **đầu trang**, cuộn lên để chỉ. Bước 3: nút mở hộp thoại và nút xác nhận cùng tên **Chốt báo giá**. Bước 4: vào phần việc qua liên kết **Bến nhận việc** trên "Bến sông phần việc". **Báo bàn giao** cũng mở hộp thoại, phải bấm **Báo bàn giao** lần nữa. Bước 5: hộp thoại tên "Xác nhận", nút là **Đã nhận hàng** (cạnh nút **Hủy**) |
+| 4 | K5 Báo giá kín | Huy, Thắng | 8–9 giây | 1,5 phút | DevTools → Network đã mở sẵn trên laptop 3. JSON của Hộ C **có** tên Buyer: đúng thiết kế, hộ được biết ai đặt hàng. Thứ không có là giá và tên của hộ A, B. `buyer2` không thấy báo giá nào; Guest không có mô tả, hạn giao, công đoạn |
+| 5 | K4 Đồng thời | Thắng | không có thao tác (test chạy sẵn: 109 giây) | 1,5 phút | Chỉ mở kết quả test đã chạy sẵn. Chạy lại tại chỗ mất gần 2 phút |
+| 6 | K6 Công bằng của Admin | Thắng | 21–26 giây | 1,5 phút | Cần yêu cầu vi phạm có trong bản lưu `k6` (§5.2). Khối hủy là dòng gập **Hủy yêu cầu vi phạm…** ở cuối trang. Hộp xác nhận có hai nút **Hủy** (đóng hộp thoại) và **Hủy yêu cầu** (xác nhận): dễ bấm nhầm, phải bấm **Hủy yêu cầu** |
+| 7 | K7 Khóa hộ | Thắng, Trí | 54 giây | 2 phút | Nút trên dòng tài khoản là **Khóa**, ô nhập là **Lý do khóa**, rồi **Xác nhận khóa**. Phiên cũ của hộ bị đưa về Đăng nhập ngay ở lần tải trang kế tiếp; đăng nhập lại báo "Tài khoản đã bị khóa. Lý do: …". Bước 4: nhãn **Đã rút** nằm ở cột "Trạng thái" của bảng so sánh, phải cuộn qua quạt báo giá mới thấy. Sau K7 chỉ còn K8 nên không cần khôi phục |
+| 8 | K8 Hết hạn | Huy, Thắng | 12–13 giây (test chạy sẵn: 42 giây) | 1 phút | Sau khi khôi phục hoặc seed khoảng 5 phút, job đã chuyển `sent-4` sang `EXPIRED`: theo dòng cuối của §4 |
+| | **Tổng** | | **khoảng 4 phút** | **15 phút** | §2.9 chỉ làm nếu còn thời gian, mỗi mục ≤ 30 giây |
+
+Đừng chạy lại `npm run seed` sau khi đã diễn tập K1 trên cùng DB: trước #243, lần duyệt `artisan-cho1` sau đó trả HTTP 500 vì showroom cũ còn sót. Dùng `demo-restore` để đưa dữ liệu về.
 
 ### 5.2. Trước giờ vào phòng (theo thứ tự)
 
@@ -236,7 +239,9 @@ Xử lý theo từng mức. Chỉ xuống mức dưới khi mức trên không d
 |---|---|---|---|
 | 1 | VPS lỗi nhưng còn Internet | Bật Cloudflare Tunnel từ laptop: README, mục "Dự phòng: Cloudflare Tunnel từ laptop" | Không có gì. Tên miền giữ nguyên nên QR đã in vẫn dùng được |
 | 2 | Không có Internet | Một laptop chạy `docker compose -f docker-compose.prod.yml up -d` với `NGINX_MODE=http` (§1.4). Laptop và điện thoại nối chung Wi-Fi phát từ một điện thoại | Mã QR đã in trỏ tới tên miền công khai nên không mở được: nhập URL lô bằng tay trên điện thoại (`http://<IP LAN>/lo/<mã lô>`). Font Google không tải được, chữ hiện bằng font hệ thống. Nền bản đồ OpenStreetMap để trống, nhưng ghim và popup vẫn hiện |
-| 3 | Không chạy được bản nào | Chiếu ảnh chụp màn hình có sẵn trong slide vấn đáp ("vCraft – Slide vấn đáp") và mở kết quả test K4 / K8 trên laptop 3 | Nói theo `08-van-dap.md` §1 và §3 |
+| 3 | Không chạy được bản nào | Mở bộ ảnh dự phòng: mỗi bước K1 … K8 một trang có chú thích, chụp ở lượt diễn tập 24/12 (81 trang, 1440 × 900). Bản PDF và ảnh rời nằm ngoài repo, xem dòng ngay dưới bảng. Kèm theo đó: ảnh màn hình trong slide vấn đáp ("vCraft – Slide vấn đáp") và kết quả test K4 / K8 trên laptop 3 | Nói theo `08-van-dap.md` §1 và §3, lật ảnh theo từng bước |
+
+Bộ ảnh dự phòng (ngoài repo, không commit): trên máy Trí ở `vcraft-pdf/demo-anh-du-phong/` cạnh thư mục repo, gồm `vcraft-demo-anh-du-phong.pdf` (9 MB), ảnh PNG rời đặt tên theo bước và `README.md` liệt kê từng bước. Bản trên mạng (riêng tư, Trí chia sẻ cho nhóm): artifact "vCraft · Ảnh dự phòng K1–K8", https://claude.ai/artifact/C42YwR72gpYEEYuU3tFek7. Chép bản PDF vào cả 3 laptop và 2 điện thoại từ hôm trước.
 
 Để mức 2 chạy được khi không có mạng, phải chuẩn bị từ hôm trước, vì lúc mất mạng thì không cài hay tải gì được nữa:
 - Build sẵn image trên laptop dự phòng: `docker compose -f docker-compose.prod.yml build`.
