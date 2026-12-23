@@ -15,7 +15,7 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| BRD v1.3, SRS v1.2, Design v1.3 | **Approved** (23/12, PR `docs/defence-prep`): đổi dòng Trạng thái theo bảng duyệt đủ 3 chữ ký; design ghi rõ 1.4 … 1.11 là thay đổi sau đóng băng đã duyệt qua PR. `06-tasks.md` đánh dấu hoàn tất. **Còn:** gắn tag hợp đồng (repo chưa có tag; hợp đồng đang là 1.5.0) |
+| BRD v1.3, SRS v1.2, Design v1.3 | **Approved** (23/12, PR `docs/defence-prep`): đổi dòng Trạng thái theo bảng duyệt đủ 3 chữ ký; design ghi rõ 1.4 … 1.11 là thay đổi sau đóng băng đã duyệt qua PR. `06-tasks.md` đánh dấu hoàn tất. Tag `contract-v1.5.0` đã gắn trên `main` (7eae1bc) ngày 23/12 |
 | Hợp đồng | `openapi.yaml` 1.4.0 (102 operation, tách `QuoteRequestCreateInput` / `UpdateInput`), `schema.prisma` (26 model), đã qua validate / lint. **Đóng băng 21/11/2026**: đổi hợp đồng phải mở PR `contract: …` và được 2 người duyệt. Branch protection không bật được (repo private gói Free), nên quy tắc này dựa vào kỷ luật nhóm |
 | `docs/05-ui-spec.md` | v0.24 trên `main` (0.22 … 0.24: chủ đề nghệ thuật cho dải đầu trang §2.5, khung tranh trang chi tiết, "Đêm hội làng" ở SCR-01); trước đó đợt UX 7 … 17 (tường quạt SCR-04, chi tiết SCR-05, bảng cáo thị SCR-10, bản đồ theo giờ và cụm quạt SCR-07, quạt báo giá SCR-34, giấy dó / chuông / phiếu chế tác, rà 360 px, khu làm việc nghệ nhân SCR-23 … 26, điều hướng theo vai trò 0.20). §1 bảng route; §2 token (thêm `cham`); §3 `shared/ui` (thêm `stampSeal`, `FanRange`); §4 bố cục màn hình; §5 responsive / trợ năng |
 | `docs/06-tasks.md` | v1.2 Draft: Sprint 0 + Sprint 1 chi tiết (§6.5 ghi phần khung đã có), Sprint 2 có "Cần trước" / "Xong khi", Sprint 3 ở mức task; §10 hướng dẫn giao task cho AI |
