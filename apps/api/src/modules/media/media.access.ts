@@ -1,6 +1,6 @@
 import type { AttachmentOwnerType, MediaAsset, MediaAttachment } from '@prisma/client';
 import { z } from 'zod';
-import { getAccessResolver, type AccessResolver } from './index';
+import { getAccessResolver, type AccessResolver } from './media.resolvers';
 
 const protectedMediaParams = z.object({
   mediaId: z.uuid(),

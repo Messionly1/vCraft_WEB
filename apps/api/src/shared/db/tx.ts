@@ -2,8 +2,9 @@
 // Người phụ trách: Huy (TASK-RFQ-01): hoàn thiện retry deadlock, đổi mã lỗi khi hết thời gian chờ khóa,
 // harness test đồng thời. Chữ ký dưới đây là HỢP ĐỒNG NỘI BỘ (design §3.3), không đổi.
 import { Prisma, type BidStatus, type QuoteRequestStatus } from '@prisma/client';
-import { bidErrors } from '../../modules/bid';
-// Import RFQ internals directly to avoid the public barrel cycling through rfq.service back to this file.
+// Import the leaf files, not the module barrels: modules/bid and modules/rfq re-export their services,
+// which import this file, so a barrel import here would close an import cycle.
+import { bidErrors } from '../../modules/bid/bid.errors';
 import { rfqErrors } from '../../modules/rfq/rfq.errors';
 import { applyExpiryIfDue } from '../../modules/rfq/rfq.expiry';
 import type { AppError } from '../http/errors';

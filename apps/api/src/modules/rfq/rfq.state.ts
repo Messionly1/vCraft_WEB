@@ -5,7 +5,8 @@ import type {
   QuoteRequestStatus,
 } from '@prisma/client';
 import type { Tx } from '../../shared/db/prisma';
-import { bidErrors } from '../bid';
+// Leaf import: the BID barrel re-exports bid.service, which imports shared/db/tx -> rfq.expiry -> this file.
+import { bidErrors } from '../bid/bid.errors';
 import { rfqErrors } from './rfq.errors';
 
 export type TransitionState = QuoteRequestStatus | BidStatus | AllotmentStatus;
