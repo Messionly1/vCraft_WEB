@@ -48,7 +48,11 @@ function useWares(showrooms: Showroom[]) {
                 total: page.meta.total,
               },
             ] as const,
-          () => [showroom.id, { fans: stallFans([], showroom.coverImage, showroom.name), total: -1 }] as const,
+          () =>
+            [
+              showroom.id,
+              { fans: stallFans([], showroom.coverImage, showroom.name), total: -1 },
+            ] as const,
         ),
       ),
     ).then((entries) => {
@@ -72,7 +76,13 @@ function Bunting() {
         return (
           <i
             key={index}
-            style={{ left: `${t * 100}%`, top: `${4 + buntingSag(t) * 2}px`, ['--k' as string]: index } as CSSProperties}
+            style={
+              {
+                left: `${t * 100}%`,
+                top: `${4 + buntingSag(t) * 2}px`,
+                ['--k' as string]: index,
+              } as CSSProperties
+            }
           />
         );
       })}
@@ -93,7 +103,12 @@ function Fan({ fan, index }: { fan: StallFan; index: number }) {
   return (
     <span
       className="vc-stall-hang"
-      style={{ ['--k' as string]: index, ['--tilt' as string]: `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
+      style={
+        {
+          ['--k' as string]: index,
+          ['--tilt' as string]: `${TILTS[index % TILTS.length]}deg`,
+        } as CSSProperties
+      }
     >
       <span className="vc-stall-thread" />
       <span className="vc-fan">
@@ -132,11 +147,15 @@ function Stall({
     warm(showroomKey(showroom.slug), () => getShowroom(showroom.slug)),
   );
   const hours = pin ? todayHours(pin.openingHours) : undefined;
-  const cover = showroom.coverImage && !showroom.coverImage.isPrivate ? showroom.coverImage : undefined;
+  const cover =
+    showroom.coverImage && !showroom.coverImage.isPrivate ? showroom.coverImage : undefined;
   const fans = wares?.fans ?? [];
   const status = statusLine(open, hours);
   return (
-    <li className={cn('vc-stall', open && 'is-open')} style={{ ['--i' as string]: index } as CSSProperties}>
+    <li
+      className={cn('vc-stall', open && 'is-open')}
+      style={{ ['--i' as string]: index } as CSSProperties}
+    >
       <Link
         to={to}
         {...prefetch}
@@ -174,7 +193,10 @@ function Stall({
           <Lantern lit={open} />
         </div>
         <span className="vc-stall-counter">
-          <span className="block truncate text-sm font-semibold" title={showroom.categories.map(({ name }) => name).join(' · ')}>
+          <span
+            className="block truncate text-sm font-semibold"
+            title={showroom.categories.map(({ name }) => name).join(' · ')}
+          >
             {showroom.categories.length
               ? showroom.categories.map(({ name }) => name).join(' · ')
               : 'Quạt thủ công'}
@@ -199,13 +221,36 @@ function BambooPlot({ className }: { className: string }) {
     <li className={cn('vc-plot', className)} aria-hidden="true">
       <svg viewBox="0 0 120 200" className="vc-plot-bamboo" preserveAspectRatio="xMidYMax meet">
         {[18, 42, 64, 88, 104].map((x, stalk) => (
-          <g key={x} className="vc-plot-stalk" style={{ ['--k' as string]: stalk } as CSSProperties}>
+          <g
+            key={x}
+            className="vc-plot-stalk"
+            style={{ ['--k' as string]: stalk } as CSSProperties}
+          >
             <line x1={x} y1="200" x2={x + (stalk % 2 ? 6 : -5)} y2={30 + stalk * 14} />
             {[60, 100, 140, 175].map((y) => (
-              <line key={y} className="vc-plot-node" x1={x - 3} y1={y + stalk * 3} x2={x + 3} y2={y + stalk * 3} />
+              <line
+                key={y}
+                className="vc-plot-node"
+                x1={x - 3}
+                y1={y + stalk * 3}
+                x2={x + 3}
+                y2={y + stalk * 3}
+              />
             ))}
-            <ellipse cx={x + 10} cy={40 + stalk * 14} rx="11" ry="3" transform={`rotate(-28 ${x + 10} ${40 + stalk * 14})`} />
-            <ellipse cx={x - 9} cy={58 + stalk * 12} rx="10" ry="2.6" transform={`rotate(32 ${x - 9} ${58 + stalk * 12})`} />
+            <ellipse
+              cx={x + 10}
+              cy={40 + stalk * 14}
+              rx="11"
+              ry="3"
+              transform={`rotate(-28 ${x + 10} ${40 + stalk * 14})`}
+            />
+            <ellipse
+              cx={x - 9}
+              cy={58 + stalk * 12}
+              rx="10"
+              ry="2.6"
+              transform={`rotate(32 ${x - 9} ${58 + stalk * 12})`}
+            />
           </g>
         ))}
       </svg>
@@ -234,7 +279,10 @@ export function MarketFilters({
     <div className="vc-market-filters">
       <label className="vc-signpost">
         <span>Loại quạt</span>
-        <select value={categoryId ?? ''} onChange={(event) => onChange('categoryId', event.target.value)}>
+        <select
+          value={categoryId ?? ''}
+          onChange={(event) => onChange('categoryId', event.target.value)}
+        >
           <option value="">Tất cả</option>
           {categories.map(({ id, name }) => (
             <option key={id} value={id}>
@@ -262,7 +310,9 @@ function summary(total: number, openCount: number, category?: string, stage?: st
   if (!category && !stage) {
     return `${total} gian hàng${openCount > 0 ? ` · ${openCount} gian đang mở hàng` : ''}`;
   }
-  const parts = [category && `bán ${category}`, stage && `nhận công đoạn “${stage}”`].filter(Boolean);
+  const parts = [category && `bán ${category}`, stage && `nhận công đoạn “${stage}”`].filter(
+    Boolean,
+  );
   return `${total} gian ${parts.join(', ')}`;
 }
 

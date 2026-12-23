@@ -577,12 +577,19 @@ describe('artisan batches', () => {
 
     const lock = (id: string, showroomId: string) =>
       withTx((tx) => lockBatchForShowroom(tx, id, showroomId));
-    await expect(lock(first.id, artisan.showroomId)).resolves.toEqual({ kind: 'owned', batch: expected });
+    await expect(lock(first.id, artisan.showroomId)).resolves.toEqual({
+      kind: 'owned',
+      batch: expected,
+    });
     await expect(lock(first.id, other.showroomId)).resolves.toEqual({ kind: 'notOwned' });
     await expect(lock(first.id, '')).resolves.toEqual({ kind: 'notOwned' });
     await expect(lock(randomUUID(), artisan.showroomId)).resolves.toEqual({ kind: 'notFound' });
     await expect(lock('malformed', artisan.showroomId)).resolves.toEqual({ kind: 'notFound' });
-    expect(batchNotFoundError()).toMatchObject({ code: 'ERR-BATCH-09', status: 404, message: 'Không tìm thấy lô.' });
+    expect(batchNotFoundError()).toMatchObject({
+      code: 'ERR-BATCH-09',
+      status: 404,
+      message: 'Không tìm thấy lô.',
+    });
   });
 
   it('serializes completion and milestone creation', async () => {

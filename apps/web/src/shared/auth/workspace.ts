@@ -1,7 +1,11 @@
 import type { CurrentUser } from '../api/client';
 import { safeReturnTo } from './returnTo';
 
-export const WORKSPACE = { BUYER: '/mua-si/yeu-cau', ARTISAN: '/xuong', ADMIN: '/quan-tri' } as const;
+export const WORKSPACE = {
+  BUYER: '/mua-si/yeu-cau',
+  ARTISAN: '/xuong',
+  ADMIN: '/quan-tri',
+} as const;
 
 export function homeFor(
   user: Pick<CurrentUser, 'role' | 'artisanProfileStatus' | 'mustChangePassword'>,
