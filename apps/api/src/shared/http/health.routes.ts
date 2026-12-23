@@ -5,18 +5,41 @@ import { redis } from '../redis/client';
 
 export const healthRouter = Router();
 
-async function probe(fn: () => Promise<unknown>, ms = 2000): Promise<boolean> {
+/** Ngân sách cho một lần kiểm tra; healthcheck của compose chờ tới 30 s. */
+export const PROBE_BUDGET_MS = 5000;
+/** Nghỉ trước khi thử lại một lần hỏng nhanh (kết nối cũ bị đóng sau thời gian nằm yên). */
+export const PROBE_RETRY_DELAY_MS = 200;
+
+/**
+ * true khi `fn` thành công trong `budgetMs`. Lần đầu sau khi để yên, Prisma phải mở lại kết nối
+ * (Windows + Docker Desktop mất vài giây) nên lần gọi chậm vẫn được chờ tới hết ngân sách, không
+ * gọi chồng thêm. Lần gọi hỏng ngay (kết nối cũ đã chết) được thử lại một lần trong ngân sách còn lại.
+ */
+export async function probe(
+  fn: () => Promise<unknown>,
+  budgetMs = PROBE_BUDGET_MS,
+  retryDelayMs = PROBE_RETRY_DELAY_MS,
+): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), budgetMs);
+  });
+  const attempt = async () => {
+    try {
+      await fn();
+      return true;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      try {
+        await fn();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
   try {
-    await Promise.race([
-      fn(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), ms);
-      }),
-    ]);
-    return true;
-  } catch {
-    return false;
+    return await Promise.race([attempt(), deadline]);
   } finally {
     clearTimeout(timer);
   }
