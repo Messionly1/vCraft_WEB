@@ -578,6 +578,10 @@ html[data-vt='fan'] [data-vt-logo] {
     transform: translateX(100%);
   }
 }
+/* Skeleton.tsx sets data-sheen from one shared IntersectionObserver: no sheen off screen. */
+.vc-skeleton:not([data-sheen='on'])::after {
+  animation-play-state: paused;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .vc-toast,
