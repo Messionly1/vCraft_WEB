@@ -59,7 +59,8 @@ export default function NotificationsPage() {
           Đánh dấu tất cả đã đọc
         </Button>
       </div>
-      <p role="status" className="text-sm text-ink-muted empty:hidden">
+      {/* Stays in the accessibility tree (no display:none) so the result is announced; empty, it cancels the grid gap. */}
+      <p role="status" className="text-sm text-ink-muted empty:-mt-4">
         {message}
       </p>
       <div className="vc-paper min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-card">
