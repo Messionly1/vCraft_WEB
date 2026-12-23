@@ -79,11 +79,13 @@ export function QuickNavigation({ user }: { user: CurrentUser | null }) {
           setOpen(true);
         }}
         className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 rounded-control border border-paper-edge px-2 text-xs font-semibold text-brand-dark hover:bg-brand-50"
-        aria-label="Điều hướng nhanh"
+        aria-keyshortcuts="Control+K"
       >
         <span aria-hidden="true" className="text-base leading-none">
           ⌕
         </span>
+        {/* The name is the visible words (WCAG 2.5.3); on phones only the icon shows. */}
+        <span className="sr-only sm:hidden">Đi nhanh</span>
         <span className="hidden sm:inline">
           Đi nhanh{' '}
           <kbd className="ml-1 rounded border border-paper-edge px-1 font-sans text-[10px]">

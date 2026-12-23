@@ -46,12 +46,12 @@ export function AccountMenu({ user, logout }: { user: CurrentUser; logout: () =>
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-touch items-center gap-2 rounded-control px-1.5 hover:bg-brand-50"
       >
+        {/* The initial is CSS content, not text: the visible text stays the name in aria-label (WCAG 2.5.3). */}
         <span
           aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent-dark bg-accent font-display font-bold text-paper-light shadow-card"
-        >
-          {accountInitial(user.displayName)}
-        </span>
+          data-initial={accountInitial(user.displayName)}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent-dark bg-accent font-display font-bold text-paper-light shadow-card before:content-[attr(data-initial)]"
+        />
         <span className="hidden max-w-32 truncate text-sm font-semibold md:block">
           {user.displayName}
         </span>
