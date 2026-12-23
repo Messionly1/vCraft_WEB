@@ -3,12 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { race } from '../../../test/race';
 import { prisma } from './prisma';
-import {
-  lockRow,
-  withRequestAndUserLock,
-  withRequestLock,
-  withTx,
-} from './tx';
+import { lockRow, withRequestAndUserLock, withRequestLock, withTx } from './tx';
 
 let dbUp = false;
 let buyerId: string;
@@ -86,19 +81,18 @@ describe('transaction and request locks', () => {
 
     const cancel = withRequestAndUserLock(
       requestId,
-      async (tx) =>
-        [
-          buyerId,
-          ...(
-            await tx.bid.findMany({
-              where: {
-                quoteRequestId: requestId,
-                status: { in: ['SUBMITTED', 'WITHDRAWN'] },
-              },
-              select: { artisanId: true },
-            })
-          ).map((bid) => bid.artisanId),
-        ],
+      async (tx) => [
+        buyerId,
+        ...(
+          await tx.bid.findMany({
+            where: {
+              quoteRequestId: requestId,
+              status: { in: ['SUBMITTED', 'WITHDRAWN'] },
+            },
+            select: { artisanId: true },
+          })
+        ).map((bid) => bid.artisanId),
+      ],
       async (tx) => {
         await tx.bid.update({
           where: { id: bidId },

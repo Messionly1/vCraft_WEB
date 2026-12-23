@@ -300,11 +300,17 @@ describe('MEDIA API and attachments', () => {
     );
 
     const path = `/api/v1/media/${mediaId}/thumb`;
-    const beforeClose = await request(app).get(path).auth(admin.token, { type: 'bearer' }).expect(403);
+    const beforeClose = await request(app)
+      .get(path)
+      .auth(admin.token, { type: 'bearer' })
+      .expect(403);
     expect(beforeClose.body.code).toBe('ERR-MEDIA-06');
 
     await prisma.quoteRequest.update({ where: { id: quote.id }, data: { status: 'ACCEPTED' } });
-    const afterClose = await request(app).get(path).auth(admin.token, { type: 'bearer' }).expect(200);
+    const afterClose = await request(app)
+      .get(path)
+      .auth(admin.token, { type: 'bearer' })
+      .expect(200);
     expect(afterClose.headers['content-type']).toMatch(/^image\/webp/u);
     expect(afterClose.headers['cache-control']).toBe('private, no-store');
   });
