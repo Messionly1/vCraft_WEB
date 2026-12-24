@@ -42,6 +42,7 @@ import {
   updateQuoteRequest,
 } from './api';
 import {
+  buildRequestPreview,
   includeSelected,
   saveQuoteRequest,
   validationSummary,
@@ -335,17 +336,12 @@ function RequestForm({
   const missing = readiness.filter((item) => !item.done);
   const extras = helpfulExtras(form, images.length + fixedAttachmentIds.length);
   const previewNow = Date.now();
-  const preview: Schemas['QuoteRequestSummary'] = {
-    id: current?.id ?? 'xem-truoc',
-    title: form.title.trim() || 'Tiêu đề yêu cầu của bạn',
-    category: category ? { id: category.id, name: category.name } : undefined,
-    quantity: quantityNumber,
-    bidDeadline: form.bidDeadline || addDays(today, 7),
-    status: 'SENT',
-    bidCount: 0,
-    isAcceptingBids: true,
-    postedAt: postedAt ?? new Date(previewNow).toISOString(),
-  };
+  const preview = buildRequestPreview(
+    form,
+    current,
+    category ? { id: category.id, name: category.name } : undefined,
+    previewNow,
+  );
   return (
     // Phiếu đặt làm (SCR-33): bốn mục đánh số bên trái; bên phải là tờ cáo thị xem trước, việc
     // còn thiếu để đăng và nút lưu / đăng, dính theo khi cuộn trên màn hình rộng.
@@ -686,9 +682,21 @@ function RequestForm({
               <span className="vc-board-plaque">Cáo thị · Đặt làm sỉ</span>
             </div>
             <div className="vc-board-wood">
-              <Notice item={preview} now={previewNow} preview />
+              <Notice
+                item={preview}
+                now={previewNow}
+                preview
+                previewDescription={preview.description}
+              />
             </div>
           </div>
+          <p className="text-xs text-ink-muted" role="status" aria-live="polite">
+            {saving === 'publish'
+              ? 'Đang gửi yêu cầu lên sàn…'
+              : current?.status === 'SENT'
+                ? 'Yêu cầu đã được đăng lên sàn.'
+                : 'Bản nháp · chưa đăng lên sàn.'}
+          </p>
           <p className="text-xs text-ink-muted">
             Ai cũng thấy tờ này trên Sàn yêu cầu, kể cả khách chưa đăng nhập. Mô tả, công đoạn và
             hạn giao hiện cho người đã đăng nhập; ngân sách và tệp đính kèm chỉ hiện cho các hộ đã

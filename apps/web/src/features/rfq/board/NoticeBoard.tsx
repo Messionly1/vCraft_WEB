@@ -24,13 +24,15 @@ export function Notice({
   item,
   now,
   preview,
+  previewDescription,
 }: {
   item: Schemas['QuoteRequestSummary'];
   now: number;
   preview?: boolean;
+  previewDescription?: string;
 }) {
-  const age = noticeAge(item, now);
-  const mark = noticeMark(item, now);
+  const age = preview ? 0 : noticeAge(item, now);
+  const mark = preview ? null : noticeMark(item, now);
   const big = !preview && item.quantity >= BIG_ORDER;
   const Tag = preview ? 'div' : 'li';
   const style = {
@@ -55,9 +57,14 @@ export function Notice({
         <StatusBadge kind="quoteRequest" status={item.status} />
       </div>
       {preview ? (
-        <p className="vc-notice-title min-w-0 break-words font-display font-semibold leading-snug text-ink">
-          {item.title}
-        </p>
+        <>
+          <p className="vc-notice-title min-w-0 break-words font-display font-semibold leading-snug text-ink">
+            {item.title || 'Chưa nhập tiêu đề'}
+          </p>
+          <p className="line-clamp-3 break-words text-sm text-ink-muted">
+            {previewDescription?.trim() || 'Chưa nhập mô tả'}
+          </p>
+        </>
       ) : (
         <Link
           to={`/san-yeu-cau/${encodeURIComponent(item.id)}`}
@@ -68,13 +75,26 @@ export function Notice({
         </Link>
       )}
       <p className="vc-notice-qty">
-        <strong>{formatThousands(item.quantity)}</strong> chiếc
-        <span className="text-ink-muted"> · {item.category?.name ?? 'Chưa phân loại'}</span>
+        {preview && item.quantity <= 0 ? (
+          <strong>Chưa nhập số lượng</strong>
+        ) : (
+          <>
+            <strong>{formatThousands(item.quantity)}</strong> chiếc
+          </>
+        )}
+        <span className="text-ink-muted">
+          {' · '}
+          {item.category?.name ?? (preview ? 'Chưa chọn danh mục' : 'Chưa phân loại')}
+        </span>
       </p>
       <dl className="grid gap-2 text-sm">
         <div>
           <dt className="inline text-ink-muted">Hạn nhận báo giá: </dt>
-          <dd className="inline font-medium">{formatCalendarDate(item.bidDeadline)}</dd>
+          <dd className="inline font-medium">
+            {preview && !item.bidDeadline
+              ? 'Chưa chọn hạn nhận báo giá'
+              : formatCalendarDate(item.bidDeadline)}
+          </dd>
           {item.isAcceptingBids && (
             <dd className="mt-1.5 pl-4">
               <IncenseCountdown bidDeadline={item.bidDeadline} postedAt={item.postedAt} size="sm" />
