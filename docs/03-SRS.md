@@ -12,9 +12,9 @@
 | Mã tài liệu | `docs/03-SRS.md` |
 | Phiên bản | 1.2 |
 | Ngày phát hành | 16/11/2026 |
-| Trạng thái | **Draft v1.2**, chờ cả nhóm duyệt (bản Approved gần nhất: v1.1). Ký duyệt ở bảng duyệt bên dưới |
+| Trạng thái | **Approved v1.2** (đủ 3 chữ ký ngày 19/11/2026, xem bảng duyệt bên dưới) |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
-| Tài liệu nguồn (bước liền trước) | `docs/02-BRD.md` v1.3 (Draft, đồng bộ cùng SRS v1.2) |
+| Tài liệu nguồn (bước liền trước) | `docs/02-BRD.md` v1.3 (Approved, đồng bộ cùng SRS v1.2) |
 | Tài liệu kế tiếp | `docs/04-design.md`, hợp đồng API và lược đồ dữ liệu |
 
 **Bảng duyệt** (mỗi người tự điền khi đã đọc và đồng ý; đủ 3 dòng thì đổi Trạng thái sang Approved)
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 1.0 | 16/11/2026 | Nhóm 7 | Bản đầu tiên, chuyển BRD v1.1 thành yêu cầu phần mềm |
 | 1.1 | 16/11/2026 | Nhóm 7 | Xử lý Open Issues (mục 12): chốt không bán lẻ; lỗi dùng chung chuyển sang `ERR-SYS-01 … 04`; bổ sung ràng buộc mật khẩu ban đầu (FR-ADM-11); chuyển module NTF và FR-SHOW-11 sang Thắng; các mục còn lại chấp nhận như SRS đang xử lý |
-| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1); FR-ADM-06 thêm ERR-ADM-12 cho đối xứng với FR-ADM-05 · **19/11/2026 (review PR #1 của Huy, không đổi version):** FR-RFQ-02, FR-RFQ-21, NFR-15.3, NFR-15.5 ghi rõ ngoại lệ "xóa nháp thì xóa luôn dòng lịch sử ST-01 của nháp", khớp với thiết kế `onDelete: Cascade` đã có |
+| 1.2 | 16/11/2026 | Nhóm 7 | Rút gọn phạm vi theo tiêu chí chấm điểm của giảng viên (`00-de-bai.md`, §11.4). **Hủy 12 FR**: FR-AUTH-09, FR-ADM-14, FR-ADM-15, FR-NEWS-07, FR-MAP-05, FR-PROD-09, FR-BATCH-08, FR-BATCH-09, FR-MEDIA-07, FR-RFQ-26, FR-BID-11, FR-NTF-05 (kèm SCR-18, SCR-46, P04, P36, L4 và 6 mã lỗi). **Hạ Must → Should 10 FR**: FR-AUTH-03, FR-ADM-08, FR-ADM-09, FR-ADM-10, FR-MEDIA-06, FR-RFQ-10, FR-RFQ-24, FR-BID-04, FR-BID-05, FR-BID-12. Bỏ trạng thái đã đọc của tin nhắn (FR-BID-10). Giảm phạm vi kiểm thử của NFR-01.3, NFR-07.1, NFR-08.1, NFR-09.1; hủy NFR-15.6. Thêm NFR-18.x, NFR-19.x, NFR-20.x (§9.5) và §11.4 đối chiếu tiêu chí chấm điểm. Đồng bộ với BRD v1.3 · **19/11/2026 (sửa lời, không đổi version):** sửa lỗi hình thức R1 … R10 theo `06-tasks.md` §2, không đổi nghiệp vụ hay ID; thêm bảng duyệt; sửa thông điệp ERR-BATCH-01 cho khớp ràng buộc 1 … 1.000.000 (review PR #1); FR-ADM-06 thêm ERR-ADM-12 cho đối xứng với FR-ADM-05 · **19/11/2026 (review PR #1 của Huy, không đổi version):** FR-RFQ-02, FR-RFQ-21, NFR-15.3, NFR-15.5 ghi rõ ngoại lệ "xóa nháp thì xóa luôn dòng lịch sử ST-01 của nháp", khớp với thiết kế `onDelete: Cascade` đã có · **23/12/2026 (không đổi version):** đổi Trạng thái sang Approved vì bảng duyệt đã đủ 3 chữ ký |
 
 **Quy ước ID của SRS** (cố định, không đánh số lại; ID bị bỏ ghi "Đã hủy")
 

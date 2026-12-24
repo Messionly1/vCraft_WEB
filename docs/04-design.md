@@ -12,9 +12,9 @@
 | Mã tài liệu | `docs/04-design.md` |
 | Phiên bản | 1.11 |
 | Ngày phát hành | 10/12/2026 |
-| Trạng thái | Draft v1.3, chờ nhóm duyệt trước khi đóng băng hợp đồng (21/11/2026). Ký duyệt ở bảng duyệt bên dưới |
+| Trạng thái | **Approved v1.3** (đủ 3 chữ ký 19–20/11/2026, cùng đóng băng hợp đồng 21/11/2026). Các bản 1.4 … 1.11 là thay đổi sau đóng băng, mỗi bản đã được duyệt qua PR theo §13; thay đổi hợp đồng ghi ở §13.1 |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
-| Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Draft, chờ duyệt) |
+| Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Approved) |
 | Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.5.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
@@ -41,7 +41,7 @@
 | 1.8 | 29/11/2026 | Huy | §12: ghi rõ ngoại lệ reseed `StatusHistory` chỉ cho fixture RFQ-12 ở database demo/test; AuditLog và trigger bất biến được giữ. Không đổi hợp đồng |
 | 1.9 | 03/12/2026 | Huy | §12.1: làm rõ profile perf gồm số lượng trong bảng cộng các xưởng thật; không đổi hợp đồng |
 | 1.10 | 10/12/2026 | Trí | Thêm ADR-16 (three.js cho khối "Cấu tạo chiếc quạt" ở trang chủ, và bản 3D tùy chọn trên máy tính ở SCR-06; PR #133). Thư viện lớn ngoài stack đã chốt nên cần cả nhóm duyệt: Thắng và Huy đã duyệt trong review PR #133. Không đổi hợp đồng |
-| 1.11 | 10/12/2026 | Huy | Bổ sung hợp đồng 1.5.0: `cancelQuoteRequest` khai báo `ERR-RFQ-06` cho trạng thái ngoài Sent / Bidding; làm rõ lỗi sai trạng thái ở ST-04 / ST-05 và ma trận FR-RFQ-09 (§5.2, §15.3, §13.1) |
+| 1.11 | 10/12/2026 | Huy | Bổ sung hợp đồng 1.5.0: `cancelQuoteRequest` khai báo `ERR-RFQ-06` cho trạng thái ngoài Sent / Bidding; làm rõ lỗi sai trạng thái ở ST-04 / ST-05 và ma trận FR-RFQ-09 (§5.2, §15.3, §13.1) · **23/12/2026 (không đổi version):** đổi Trạng thái sang Approved vì bảng duyệt đã đủ 3 chữ ký |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
