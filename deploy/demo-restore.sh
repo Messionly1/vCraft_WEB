@@ -16,6 +16,6 @@ snapshot="$PWD/deploy/snapshots/$name"
     'cd "${UPLOAD_DIR:?}"; find . -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xf /snapshot/uploads.tar'
 "${compose[@]}" exec -T redis redis-cli -e FLUSHALL
 "${compose[@]}" up -d --wait api web
-url=$("${compose[@]}" exec -T api printenv PUBLIC_BASE_URL)
+url=$("${compose[@]}" exec -T api printenv WEB_ORIGIN)
 curl -fsS --retry 5 --retry-connrefused "${url%/}/api/v1/health"
 printf '\nRestored %s in %d seconds.\n' "$name" "$SECONDS"
