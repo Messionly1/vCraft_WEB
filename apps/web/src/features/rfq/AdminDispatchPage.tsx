@@ -137,7 +137,12 @@ export default function AdminDispatchPage() {
                       </div>
                     </dl>
                     {item.allotments && (
-                      <div className="overflow-x-auto">
+                      <div
+                        className="overflow-x-auto"
+                        tabIndex={0}
+                        role="region"
+                        aria-label={`Phân bổ: ${item.title}`}
+                      >
                         <table className="w-full min-w-[34rem] text-left text-sm">
                           <thead>
                             <tr className="border-b border-line text-ink-muted">
