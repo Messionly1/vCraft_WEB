@@ -10,11 +10,11 @@
 |---|---|
 | Tên tài liệu | Technical Design – vCraft |
 | Mã tài liệu | `docs/04-design.md` |
-| Phiên bản | 1.11 |
-| Ngày phát hành | 10/12/2026 |
+| Phiên bản | 1.12 |
+| Ngày phát hành | 23/12/2026 |
 | Trạng thái | **Approved v1.3** (đủ 3 chữ ký 19–20/11/2026, cùng đóng băng hợp đồng 21/11/2026). Các bản 1.4 … 1.11 là thay đổi sau đóng băng, mỗi bản đã được duyệt qua PR theo §13; thay đổi hợp đồng ghi ở §13.1 |
 | Đơn vị soạn | Nhóm 7 (INT3306, Fall 2026) |
-| Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.2 (Approved) |
+| Tài liệu nguồn (bước liền trước) | `docs/03-SRS.md` v1.3 (Approved v1.2, bản 1.3 đồng bộ §6.1 với hợp đồng) |
 | Hợp đồng đi kèm | `docs/contracts/openapi.yaml` v1.5.0 (102 operation) · `apps/api/prisma/schema.prisma` (26 model) |
 | Tài liệu kế tiếp | `docs/05-ui-spec.md`, `docs/06-tasks.md` |
 
@@ -42,6 +42,7 @@
 | 1.9 | 03/12/2026 | Huy | §12.1: làm rõ profile perf gồm số lượng trong bảng cộng các xưởng thật; không đổi hợp đồng |
 | 1.10 | 10/12/2026 | Trí | Thêm ADR-16 (three.js cho khối "Cấu tạo chiếc quạt" ở trang chủ, và bản 3D tùy chọn trên máy tính ở SCR-06; PR #133). Thư viện lớn ngoài stack đã chốt nên cần cả nhóm duyệt: Thắng và Huy đã duyệt trong review PR #133. Không đổi hợp đồng |
 | 1.11 | 10/12/2026 | Huy | Bổ sung hợp đồng 1.5.0: `cancelQuoteRequest` khai báo `ERR-RFQ-06` cho trạng thái ngoài Sent / Bidding; làm rõ lỗi sai trạng thái ở ST-04 / ST-05 và ma trận FR-RFQ-09 (§5.2, §15.3, §13.1) · **23/12/2026 (không đổi version):** đổi Trạng thái sang Approved vì bảng duyệt đã đủ 3 chữ ký |
+| 1.12 | 23/12/2026 | Trí | §13.1 thêm mục 13.1.1 "Lệch đã biết, chưa sửa": 2 chỗ mô tả hợp đồng không khớp code (`unlinkAllotmentBatch` thiếu `ERR-RFQ-19`; mô tả `listRequestBids` ghi ERR-RFQ-15 cho người không phải Buyer chủ, trong khi `x-roles: [BUYER]` cho ERR-AUTH-03). Hợp đồng đóng băng nên chỉ ghi nhận. Không đổi hợp đồng hay code |
 
 **Quy ước ID của tài liệu này:** `ADR-xx` (quyết định kiến trúc), `OI-DES-xx` (vấn đề mở). Các ID `FR`, `ERR`, `ST`, `NTF`, `SCR`, `AS-SRS`, `NFR` là của SRS; `BRULE`, `BR` là của BRD. Tên field, tên bảng, đường dẫn API trong tài liệu này viết đúng như trong hai file hợp đồng.
 
@@ -683,6 +684,15 @@ Nguyên tắc: ưu tiên thay đổi cộng thêm (thêm trường tùy chọn, 
 | 19/11/2026 | 1.2.0 | PR #1 (trước khi đóng băng) | Cộng thêm: `BatchTrace.showroom` có `id`, `latitude`, `longitude` (vắng mặt cùng điều kiện với `slug`). Sửa mô tả `ShowroomRef.id`. Thêm `FR-NTF-01` vào `x-fr` của 7 operation có phát thông báo (`registerArtisan`, `resubmitArtisanProfile`, `approveArtisanProfile`, `rejectArtisanProfile`, `lockUser`, `cancelQuoteRequest`, `adminCancelQuoteRequest`). §3.3 thêm `media.claim` / `media.release` | FR-QR-03, FR-SHOW-01 … 03, FR-NTF-01 | Chờ duyệt khi đóng băng 21/11 |
 | 21/11/2026 | 1.4.0 | PR #31 (sau đóng băng) | Cộng thêm: `MyShowroom.collectionProductIds` (tùy chọn, id sản phẩm Công khai theo thứ tự bộ sưu tập). Trước đó `setShowroomCollection` bắt buộc gửi `collectionOrder` đầy đủ nhưng không operation nào trả thứ tự đã lưu, nên web không mở lại được thứ tự cũ và sẽ ghi đè nó. Chỉ module SHOW (Trí) phải sửa theo | FR-SHOW-10 | Thắng, Huy |
 | 10/12/2026 | 1.5.0 | PR #155 (sau đóng băng) | Cộng thêm: `cancelQuoteRequest` khai báo `ERR-RFQ-06` (HTTP 409 đã có) khi trạng thái yêu cầu không thuộc Sent / Bidding; không đổi request/response thành công | FR-RFQ-09, ERR-RFQ-06 | Chờ duyệt: Trí, Thắng |
+
+#### 13.1.1. Lệch đã biết, chưa sửa (ghi 23/12/2026)
+
+Hai chỗ mô tả trong `openapi.yaml` 1.5.0 không khớp code. Hợp đồng đóng băng và cả hai không đổi hình dạng dữ liệu, nên nhóm chỉ ghi lại. Nếu có PR `contract:` sau này thì sửa luôn.
+
+| Operation | Hợp đồng ghi | Code làm | Cách sửa ở lần đổi hợp đồng tới |
+|---|---|---|---|
+| `unlinkAllotmentBatch` | `x-errors: [ERR-RFQ-15, ERR-RFQ-17, ERR-RFQ-21, ERR-BATCH-09]` | Dùng chung `lockOwnedBatchForAllotment` với `linkAllotmentBatch`, nên gỡ lô của hộ khác trả `ERR-RFQ-19` (`rfq.service.ts`) | Thêm `ERR-RFQ-19` vào `x-errors` |
+| `listRequestBids` | Mô tả: "Buyer khác, Artisan, Admin gọi đều nhận ERR-RFQ-15" | `x-roles: [BUYER]`, nên Artisan và Admin bị chặn ở middleware với `ERR-AUTH-03` (theo §4.2); chỉ Buyer khác nhận `ERR-RFQ-15` | Sửa mô tả: "Buyer khác nhận ERR-RFQ-15; vai trò khác nhận ERR-AUTH-03" |
 
 ---
 
