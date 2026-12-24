@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 0.2 Draft, 23/12/2026: sửa theo review #216 của Thắng (6.1 `.strict()` chỉ ở RFQ / BID; 9.1, 9.2 SQL thô và `pg_advisory_xact_lock`; 7.6 `$queryRawUnsafe` trong `tx.ts`; 5.1 ngoại lệ import; 3.4 thêm 5 hộ hư cấu của #201; 5.3 `WindReveal.tsx`). 0.1 Draft, 23/12/2026: bản đầu |
+| Phiên bản | 0.6 Draft, 24/12/2026: thêm §4A "Thay đổi trong đợt rà soát 23–24/12" (refresh giữ phiên khi 5xx, CSP, vòng import, lỗi offline khi chuyển trang, hiệu năng, CI, axe, IDOR / XSS / upload) và câu 4A.10 "nhóm kiểm thử thế nào"; §6 cập nhật số test. 0.5 Draft, 24/12/2026: thêm §5.0 "Ai trả lời phần nào" (chủ đề → người trả lời chính → người đỡ); mỗi người 5 câu khó nhất trên module của mình, đáp kèm file và test (Thắng TH1 … TH5, Huy H1 … H5, Trí chọn 5 trong T1 … T7); Phụ lục B và §7 cập nhật theo lượt diễn tập 24/12, ghi rõ việc cần Trí / Thắng. 0.4 Draft, 23/12/2026: thêm Phụ lục B (sản phẩm phải nộp hoặc trình bày → bằng chứng → còn thiếu). 0.3 Draft, 23/12/2026: thêm Phụ lục A đối chiếu đề bài ↔ FR ↔ màn hình. 0.2 Draft, 23/12/2026: sửa theo review #216 của Thắng (6.1 `.strict()` chỉ ở RFQ / BID; 9.1, 9.2 SQL thô và `pg_advisory_xact_lock`; 7.6 `$queryRawUnsafe` trong `tx.ts`; 5.1 ngoại lệ import; 3.4 thêm 5 hộ hư cấu của #201; 5.3 `WindReveal.tsx`). 0.1 Draft, 23/12/2026: bản đầu |
 | Buổi vấn đáp | 14/01/2027, demo trực tiếp, không cần slide hay tài liệu (`00-de-bai.md` §1) |
 | Căn cứ | Tiêu chí chấm của giảng viên (`00-de-bai.md`), kịch bản demo `07-demo-script.md` v0.5, code trên `main` (7eae1bc, 23/12/2026) |
 | Người đọc | Cả nhóm: Thắng, Trí, Huy |
@@ -82,7 +82,7 @@ Sau đó chuyển sang K2 (quét QR) theo thứ tự ở `07-demo-script.md` §2
 
 | # | Hỏi | Đáp | Mở | Ai |
 |---|---|---|---|---|
-| 5.1 | Kiến trúc backend? | Monolith chia module. Mỗi module có `routes → controller → service → repository`, `schemas` (Zod), `mapper` (nơi duy nhất chọn trường trả về), `errors` và `index.ts` (API công khai cho module khác). Quy tắc chung là module khác chỉ gọi qua `index.ts`. Hiện có 3 ngoại lệ: `bid.service.ts` import `rfq.errors` và `rfq.state` (báo giá dùng chung máy trạng thái của yêu cầu), `qr.mapper.ts` import `batch.code` (dựng URL công khai của lô) | `apps/api/src/modules/rfq/`, `modules/_template/` | Huy |
+| 5.1 | Kiến trúc backend? | Monolith chia module. Mỗi module có `routes → controller → service → repository`, `schemas` (Zod), `mapper` (nơi duy nhất chọn trường trả về), `errors` và `index.ts` (API công khai cho module khác). Quy tắc chung là module khác chỉ gọi qua `index.ts`. Ngoại lệ là vài chỗ import thẳng file lá của module khác: `bid.service.ts` → `rfq.errors`, `rfq.state` (báo giá dùng chung máy trạng thái của yêu cầu); `rfq.state.ts` → `bid.errors`; `qr.mapper.ts` → `batch.code` (dựng URL công khai của lô); `shared/db/tx.ts` → `bid.errors`, `rfq.errors`, `rfq.expiry`. Lý do ở `tx.ts` và `rfq.state.ts`: đi qua `index.ts` sẽ kéo cả service vào và tạo vòng import, còn file lá thì không (4A.4) | `apps/api/src/modules/rfq/`, `modules/_template/` | Huy |
 | 5.2 | Dùng những mẫu thiết kế nào? | Layered / Repository (truy cập dữ liệu tách khỏi nghiệp vụ); Mapper / DTO; Middleware chain (`authenticate`, `requireRole`, `validate`, `rateLimit`); State machine bằng bảng chuyển trạng thái; Unit of Work qua `withTx`; Facade qua `index.ts` của module | `shared/db/tx.ts`, `rfq.state.ts` | Huy |
 | 5.3 | Tách giao diện khỏi xử lý nghiệp vụ thế nào? | Frontend chia `features/<mod>` (trang, component) và `shared/` (`api`, `ui`, `lib`). Component không gọi API bằng `fetch` trực tiếp mà qua `shared/api` (chỉ `WindReveal.tsx` gọi `fetch` để tải ảnh trang trí, không phải gọi API). Logic thuần (định dạng, tính ngày, âm lịch) nằm ở `shared/lib`, có unit test riêng | `apps/web/src/shared/lib/` | Trí |
 | 5.4 | Frontend và backend giữ khớp nhau thế nào? | Hợp đồng `openapi.yaml` là nguồn sự thật, kiểu TypeScript được sinh tự động cho cả hai phía (`types.gen.ts`, `api-types.gen.ts`, ADR-12). Đổi hợp đồng sau đóng băng phải qua PR và được 2 người duyệt | `docs/contracts/openapi.yaml`, `04-design.md` §13.1 | Huy |
@@ -141,8 +141,43 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 | 4.7 | Nhiều Buyer tạo yêu cầu thì các hộ có bị "spam" thông báo không? | Chỉ những hộ trùng danh mục hoặc công đoạn mới được thông báo (NTF-01); một thao tác chỉ tạo tối đa một thông báo cho mỗi người nhận | Huy |
 | 4.8 | Polling 30 giây có tốn tài nguyên không? | Mỗi lần hỏi chỉ là một request nhỏ có phân quyền, và chỉ chạy khi tab đang hiện. Với quy mô một làng (vài chục hộ) thì tải không đáng kể; WebSocket sẽ phức tạp hơn mà không thêm giá trị nghiệp vụ | Thắng |
 | 4.9 | Mật khẩu demo nằm trong README có sao không? | Đó chỉ là tài khoản seed cho môi trường demo. Bản thật đặt `SEED_ADMIN_PASSWORD` riêng và không build với biến `VITE_DEMO_*` của bảng "Đổi vai" (`07-demo-script.md` §1.5) | Thắng |
+| 4.10 | Thư viện có lỗ hổng không, nhóm có kiểm tra không? | Có. Nhóm chạy `npm audit` ngày 23/12 và thấy 16 cảnh báo. Gói production duy nhất bị cảnh báo là React Router 6, đã nâng lên 7.18.8 (#224, xem 4.11). Hai lỗi critical ở Vite và cross-spawn có bản sửa minor, đã nâng lên Vite 8.4.5 và cross-spawn 7.1.2 (#225). Còn lại ESLint / typescript-eslint (moderate, chỉ khi dev và trong CI) và Prisma CLI 6 (4 high). CLI có trong image API và chạy `prisma migrate deploy` mỗi lần container khởi động, nhưng chỉ đọc schema và cấu hình của nhóm, không nhận dữ liệu từ người dùng. Muốn hết 4 cảnh báo này phải nâng major lên Prisma 8, đụng tới `schema.prisma` (hợp đồng đã đóng băng), nên để sau buổi vấn đáp. Chi tiết ở `docs/defence/npm-audit-2026-12-23.md` | Thắng |
+| 4.11 | Vì sao nâng React Router lên 7 ngay trước buổi vấn đáp? | Nhánh 6.x có lỗ hổng high và không còn bản vá. Nhóm đã kiểm 4 lỗ hổng: không cái nào khai thác được với cách web đang dùng (không SSR, không `redirect()`, `returnTo` đi qua `safeReturnTo`). Nhưng giữ 6.x thì phần phòng thủ chỉ còn dựa vào một hàm. Nâng cũng ít rủi ro: v7 vẫn import từ `react-router-dom` nên không đổi import nào. Các thay đổi hành vi của v7 đều không áp dụng: chỉ có một route splat cho trang 404, không có link tương đối, không dùng loader / action / fetcher. Kiểm tra: typecheck, lint, 631 test web, build, và quét route của 4 vai trò ở 1.440 / 375 px. Kết quả giống hệt bản v6, kể cả chuyển hướng sau đăng nhập và trang 404 | Trí (web), Thắng |
+
+## 4A. Thay đổi trong đợt rà soát 23–24/12
+
+Đợt QA trên bản gộp ngày 23–24/12 (nhật ký `vcraft-wt/_coord/2312-plan.md`, mục 5 … 9) sinh ra các PR dưới đây. Ngày 24/12 các PR này vẫn đang chờ duyệt. Trước giờ vào phòng, kiểm lại PR đã merge chưa: PR chưa merge thì nói "đang chờ duyệt", không nói "đã có trên `main`". Đường dẫn web tính từ `apps/web/src/`.
+
+| # | Hỏi | Đáp | Mở (PR, file, test) | Ai |
+|---|---|---|---|---|
+| 4A.1 | Máy chủ lỗi đúng lúc làm mới phiên thì người dùng có bị đăng xuất không? | Trước đây có. Lúc máy bận, `/auth/refresh` trả 500 (Prisma P2028); web xóa token nên người đang đăng nhập bị đẩy về Guest, dù cookie refresh vẫn hợp lệ. Nay: gặp 5xx hoặc lỗi mạng thì thử lại 2 lần (sau 250 ms và 1 s), mọi request 401 vẫn gộp vào một lần refresh. Thử lại vẫn lỗi mà đang có phiên thì **giữ phiên**, chỉ request hiện tại báo lỗi (banner + Thử lại). 401 thật (hết phiên, bị thu hồi, bị khóa) thì về Guest ngay, không thử lại | #226; `shared/api/client.ts`; `shared/api/sessionHint.test.ts` (4 ca: 5xx rồi phục hồi, mọi lần thử đều lỗi vẫn giữ phiên, khởi động khi server sập, 401 không thử lại) | Thắng |
+| 4A.2 | Có Content-Security-Policy và header bảo mật không? Sao vẫn để `style-src 'unsafe-inline'`? | Có, đặt ở nginx: CSP, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `nosniff`. `script-src 'self'` cộng mã băm sha256 của script inline duy nhất trong `index.html`: không có `unsafe-inline` hay `unsafe-eval` cho script, nên script lạ chèn vào trang không chạy. Ngoài ra `frame-ancestors 'none'` (chống nhúng trang để lừa bấm), `object-src 'none'`; `img-src` chỉ mở thêm cho ô bản đồ OSM. Style vẫn cần `unsafe-inline`: React dùng thuộc tính `style` cho vị trí, màu động (quạt, thanh tiến độ), và Google Fonts nạp stylesheet. Rủi ro của CSS inline thấp hơn nhiều so với script, và React đã escape mọi chuỗi người dùng nhập. Có test chặn nới lỏng chính sách: sửa script inline mà quên cập nhật mã băm thì test đỏ và in mã băm mới. Kiểm tra: nginx 1.27 phục vụ bản build, 17 lượt xem trang của các vai trò, 0 vi phạm CSP | #236; `deploy/nginx/site.conf`; `shared/lib/csp.test.ts` | Thắng |
+| 4A.3 | Vì sao phải bật `jitless` cho Zod? | Zod 4 thử `new Function` khi dựng schema để biên dịch sẵn hàm kiểm tra (JIT). CSP không có `unsafe-eval` nên trình duyệt chặn và báo vi phạm ở trang sửa showroom. `z.config({ jitless: true })` tắt bước đó: Zod kiểm bằng code thường, chậm hơn không đáng kể với form vài chục trường, đổi lại giữ được CSP chặt | #236; `features/show/zodSetup.ts` (nạp đầu tiên trong `ShowroomEditorPage.tsx`) | Trí |
+| 4A.4 | Có vòng import giữa các module không? Vì sao phải gỡ? | Quét tĩnh `apps/api/src` thấy 4 vòng, ví dụ `shared/db/tx.ts` → `bid/index.ts` → `bid.service.ts` → `tx.ts`. Chưa gây lỗi vì giá trị chỉ dùng lúc gọi hàm, nhưng chỉ cần một hằng dùng ngay lúc nạp module là sẽ thành `undefined` tùy thứ tự import. Đã gỡ về 0: `tx.ts` và `rfq.state.ts` import thẳng file lá `bid.errors`; registry `registerAccessResolver` của media tách sang `media.resolvers.ts`, API công khai của module không đổi | #219; `apps/api/src/shared/db/tx.ts`, `modules/media/media.resolvers.ts`; unit test media / rfq / bid 47/47, test tích hợp chạy trên CI | Huy (tx), Trí (media) |
+| 4A.5 | Mất mạng đúng lúc chuyển trang thì người dùng thấy gì? | Mọi route tải lười (lazy). Trước đây chunk không tải được thì hiện "Không tìm thấy trang" và mất cả header, người dùng tưởng trang không tồn tại. Nay `routeErrorKind` phân loại lỗi: 404 thật vẫn là "Không tìm thấy trang"; chunk lỗi hoặc đang offline là **"Mất kết nối"** kèm nút "Tải lại trang"; lỗi khác là "Trang gặp sự cố". Trang lỗi hiện bên trong layout, header và menu vẫn còn. Cùng đợt đã kiểm: API 500 hoặc mất mạng ở trang chính của 4 vai trò đều có banner + Thử lại; 5 form chính bấm gửi 3 lần chỉ ghi 1 lần, dữ liệu đang nhập còn nguyên | #229; `router.tsx`, `shared/pages/ErrorPages.tsx`, `shared/pages/routeErrorKind.ts`; `routeErrorKind.test.ts` | Thắng |
+| 4A.6 | Trang nhiều hoạt cảnh có làm máy chậm không? | Đã đo: vào trang, cuộn tới cuối như người dùng, rồi đo luồng chính lúc rảnh (bản build, 1440 px và 375 px, CPU 1× và 4×). Trước khi sửa, trang chủ bận 77 % (1440 px, 1×) tới 98 % (375 px, 4×) **mãi mãi** sau khi cuộn xuống: hoạt cảnh của hero vẫn chạy khi đã khuất, mỗi khung hình bắt Chrome xếp lớp lại cả trang. Sửa: hoạt cảnh trang trí chỉ chạy khi đang trên màn hình và tab đang hiện (`useDecorLive`); khối 3D vẽ theo nhu cầu, vòng lặp ngủ khi đứng yên và thức khi kéo, xoay, đổi tranh; khung chờ (skeleton) và tường quạt ở `/san-pham` cũng dừng khi khuất. Sau khi sửa: trang chủ còn khoảng 1 % (1×) và khoảng 5 % (4×), `/lo/:code` từ 30–46 % về 0 %, `/showroom` và tin tức về 0 %, `/san-pham` lúc rảnh từ 70 % về 0 % | #223, #222; `shared/ui/themes/useDecorLive.ts`, `features/home/fan3d/FanScene.ts`, `shared/ui/Skeleton.tsx`, `features/prod/wall/FanWall.tsx` | Trí |
+| 4A.7 | CI chạy thế nào khi cả nhóm đẩy code liên tục? | Mỗi PR chạy typecheck, lint, Prettier, test (có PostgreSQL và Redis), build và `contract:check`. Push mới vào một PR thì hủy lượt cũ của chính PR đó; lượt trên `main` không bao giờ bị hủy. PR chỉ sửa `docs/**` hoặc `*.md` thì bỏ qua, nhưng sửa `docs/contracts/**` (openapi) vẫn chạy vì phải kiểm hợp đồng. Từ 24/12 repo công khai nên CI chạy trên runner của GitHub; runner tự host là phương án dự phòng | #228; `.github/workflows/ci.yml` | Thắng |
+| 4A.8 | Giao diện có đạt khả năng truy cập không? Kiểm bằng gì? | Quét bằng axe-core 4.14 theo WCAG 2.1 AA: 4 vai trò, 1440 và 375 px, 82 lượt xem trang. Đã sửa mọi vi phạm thật: tên đọc của nút "Đi nhanh" (mọi trang) và menu tài khoản không khớp chữ hiển thị, quạt tiến độ ở `/xuong`, thẻ `<dl>` ở ước tính giá sỉ, bảng điều phối cuộn ngang được bằng bàn phím. Quét lại: 0 vi phạm. Chỉ còn một lần báo nhầm về tương phản màu lúc hiệu ứng mờ dần đang chạy. Không có lỗi tương phản thật (NFR-14) | #227; `shared/layout/QuickNavigation.tsx`, `shared/layout/AccountMenu.tsx`, `features/rfq/visual/ProgressFan.tsx`, `features/rfq/AdminDispatchPage.tsx` | Trí |
+| 4A.9 | Đã thử tấn công chưa: xem dữ liệu của người khác (IDOR), chèn script (XSS), tải tệp độc? | Có, trong đợt QA 24/12. **IDOR**: 47 ca chéo tài khoản (Artisan A ↔ B: sản phẩm, lô, mốc, báo giá, phần việc, ảnh, thông báo; Buyer A ↔ B: yêu cầu, nháp, hủy, chốt, báo giá, lịch sử, giao nhận; khách chưa đăng nhập). Tất cả trả 401 / 403 / 404; Artisan chỉ thấy báo giá của mình (`myBid`), không thấy giá hộ khác. Quyền kiểm ở service theo chủ sở hữu, không chỉ ẩn nút. **XSS**: chèn mã vào showroom, sản phẩm, tin tức, tin nhắn báo giá, tên tệp: 0 điểm thực thi, đều hiện dạng chữ (React escape, cộng CSP ở 4A.2). **Upload**: sai loại, SVG, tệp đa định dạng (polyglot), HTML giả PDF, ảnh 13.000 px, trên 10 MB, trên 25 MB (413), 11 tệp một lần, sai ngữ cảnh: đều bị từ chối. Sharp đọc định dạng thật của tệp chứ không tin đuôi tên tệp. PDF chỉ chủ tải được (`attachment`, `no-store`) | Nhật ký QA mục 6 (`_coord/2312-plan.md`); bộ test phân quyền SYS-07 (9 file `*.permissions.int.test.ts`); `apps/api/src/modules/media/media.processing.ts` | Thắng (IDOR, XSS), Trí (upload) |
+| 4A.10 | Nhóm kiểm thử thế nào? | Bốn lớp. (1) **Test tự động**: 188 file, khoảng 1.165 test API (có DB thật) và khoảng 650 test web; bản gộp 23/12: API 1.167/1.167, web 646/646. CI chạy trên mọi PR (4A.7). (2) **Đồng thời**: 11 cặp thao tác xung đột của RFQ-14, mỗi cặp bắn đồng thời 20 lượt, 220/220 PASS; kiểm cả bất biến (trạng thái, lịch sử, số báo giá, phần việc, thông báo) chứ không chỉ mã lỗi (K4). (3) **Phân quyền**: bộ SYS-07 phủ bảng quyền P01 … P36, mỗi dòng có ít nhất một ca bị từ chối, cộng test CCCD và audit. (4) **Chạy như người dùng**: script diễn tập K1 … K8 trên trình duyệt thật, 69 bước, chụp ảnh từng bước, bấm giờ (24/12, 69/69 PASS); lượt đầu đã bắt được một lỗi thật (reseed sau khi duyệt hồ sơ làm lần duyệt sau lỗi 500, sửa ở #243). Thêm các đợt quét tay: trạng thái lỗi, bảo mật, axe, hiệu năng (4A.5 … 4A.9) | `07-demo-script.md` §3, §5.1; test `rfq.accept.int.test.ts`, `bid.int.test.ts`, `rfq.int.test.ts`, `rfq.allotments.int.test.ts`; `*.permissions.int.test.ts`; `06-tasks.md` TASK-SYS-07 | Thắng (tổng quan), Huy (đồng thời) |
 
 ## 5. Phần của từng người (tự ôn, mở được trong 10 giây)
+
+### 5.0. Ai trả lời phần nào
+
+Chia theo module trong `CLAUDE.md`. Người trả lời chính nói trước. Người kia chỉ nói khi người chính mời, hoặc sau khoảng 10 giây im lặng, và mở đầu bằng "Em xin bổ sung". Câu hỏi chạm hai module thì người giữ dữ liệu trả lời phần dữ liệu, người kia nói phần giao diện.
+
+| Chủ đề giảng viên hỏi | Module | Trả lời chính | Đỡ | Câu cần ôn |
+|---|---|---|---|---|
+| Đăng nhập, phiên, refresh, khóa đăng nhập, phân quyền, đổi mật khẩu | AUTH | Thắng | Huy | TH2, TH3, 4A.1; §3.7 |
+| Duyệt hồ sơ, khóa / mở khóa tài khoản, nhật ký kiểm toán, Admin không phân bổ đơn | ADM | Thắng | Huy | TH1, TH4, TH5, 4A.9; 4.4 |
+| Tin tức, bản đồ, thông báo, polling | NEWS, MAP, NTF | Thắng | Trí | 4.7, 4.8 |
+| Khung dự án, Docker, triển khai, VPS / tunnel, seed, CI, `npm audit` | SYS | Thắng | Trí | 4.1, 4.9, 4.10, 4A.2, 4A.5, 4A.7 |
+| Showroom, sản phẩm, lô, nhật ký sản xuất, trang QR, ảnh | SHOW, PROD, BATCH, QR, MEDIA | Trí | Thắng | T1, T2, T4, T5, T6 |
+| Giao diện, design system, hiệu năng trang công khai, three.js | Web (Trí) | Trí | Huy | T7, 4A.3, 4A.6, 4A.8; 4.2, 4.5, 4.11; §3.3, §3.4 |
+| Sàn yêu cầu, báo giá kín, chốt và chia đơn, phần việc, hết hạn | RFQ, BID | Huy | Thắng | H1 … H5 |
+| Đồng thời, `FOR UPDATE`, cột `version`, state machine | RFQ, BID (dùng chung `shared/db/tx.ts`) | Huy | Thắng | H1, H4, 4A.4; K4 |
+| Câu chung: quy trình spec, dùng AI, Git và review, test | Cả nhóm | Thắng mở đầu | Người có module liên quan | 4.3, 4A.10; §3.5 |
 
 ### 5.1. Trí (SHOW, PROD, BATCH, QR, MEDIA, design system)
 
@@ -156,13 +191,36 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 | T6 | "Dấu vân tay" trên phiếu nguồn gốc là gì? | Mã băm SHA-256 của nhật ký công khai, tính bằng Web Crypto ở trình duyệt. Lần quét sau mà nhật ký bị sửa thì mã băm khác. Phiếu ghi rõ đây không phải giấy chứng nhận của cơ quan nhà nước | `features/qr/passport.ts` |
 | T7 | CSS của các trang có giẫm lên nhau không? | Từng có lỗi: CSS của chunk nạp lười vẫn ở lại khi chuyển trang. Nhóm đặt quy tắc mọi lớp trong `features/` có tiền tố `vc-` và tên duy nhất toàn dự án; có test `cssCollisions.test.ts` chặn tên trùng | `shared/ui/cssCollisions.test.ts` |
 
+5 câu khó nhất của Trí: T1, T2, T4, T5, T6 (đã có ở bảng trên). T3 và T7 dễ hơn, ôn sau.
+
 ### 5.2. Thắng (AUTH, ADM, NEWS, MAP, NTF, SYS)
 
-Ôn kỹ: §3.7 câu 7.1 … 7.4, 7.6; §3.8; `auth.service.ts` (`login`, `refreshSession`, `replayRotation`: nhiều tab refresh cùng lúc vẫn giữ phiên, #158); `adm` duyệt hồ sơ và audit; bản đồ react-leaflet và cache `cache:map:pins`.
+Đường dẫn tính từ `apps/api/`.
+
+| # | Hỏi | Đáp | Mở |
+|---|---|---|---|
+| TH1 | Access token còn hạn 15 phút, sao khóa tài khoản là hộ bị đá ra ngay? | Mỗi request, `authenticate` không chỉ kiểm chữ ký JWT mà còn kiểm phiên `sid` (Redis, rồi DB) và trạng thái tài khoản. `lockUser` chạy trong một transaction: đặt `LOCKED`, rút mọi báo giá `Submitted` của hộ (ST-14 biến thể, NTF-04), ghi audit. Sau commit: xóa phiên và cache phiên (`revokeSessions`), xóa cache công khai (pin bản đồ, showroom, trang lô, sàn), nên lần gọi kế tiếp trả 401. Diễn tập 24/12: phiên cũ bị đưa về Đăng nhập ngay ở lần tải trang sau; đăng nhập lại báo ERR-AUTH-08 kèm lý do | `src/modules/adm/adm.accounts.service.ts` (`lockUser`), `src/shared/auth/authenticate.ts` (`resolveUser`); test `adm.locks.int.test.ts` "revokes the session and records one lock and one unlock" |
+| TH2 | Refresh token xoay vòng thì mở nhiều tab cùng refresh có bị đăng xuất không? | Không. DB chỉ lưu băm của refresh token. `rotateSession` khóa dòng phiên; tab thắng ghi cặp cookie cũ → mới vào Redis **trước khi commit** (`rememberRotation`). Tab chờ khóa thấy cookie cũ đã đổi thì nhận lại đúng cookie mới trong 30 giây (`ROTATION_GRACE_SECONDS`, `replayRotation`). Sau đăng xuất, khóa hay đổi mật khẩu thì không trả lại nữa (#158) | `src/modules/auth/auth.service.ts` (`refreshSession`, `replayRotation`), `auth.grace.ts`; test `auth.int.test.ts` "rotates once for concurrent refreshes and hands every caller the same new cookie", "does not replay a rotation after logout" |
+| TH3 | Chống dò mật khẩu và dò email thế nào? | Khóa 15 phút sau 5 lần sai một email, hoặc 20 lần sai từ một IP, đếm trong Redis. Email không tồn tại vẫn chạy `bcrypt.compare` với một băm giả (`DUMMY_HASH`), nên thời gian trả lời và lỗi ERR-AUTH-06 giống hệt, không đoán được email nào có tài khoản. Trạng thái "bị khóa" chỉ được báo sau khi mật khẩu đúng. Redis lỗi thì vẫn kiểm mật khẩu, không chặn toàn bộ đăng nhập | `src/modules/auth/auth.service.ts` (`login`), `auth.lockout.ts`; test `auth.int.test.ts` "only discloses an account lock after password verification", "locks one IP after twenty failures across different emails"; `auth.lockout.test.ts` |
+| TH4 | Hai Admin cùng bấm Duyệt và Từ chối một hồ sơ thì sao? | `reviewProfile` khóa dòng hồ sơ bằng `SELECT … FOR UPDATE` (`lockRow`), đọc lại trạng thái, chỉ xử lý nếu còn `PENDING`; người thua nhận ERR-ADM-07. Duyệt, tạo showroom Nháp, gửi NTF-16 và ghi audit nằm trong cùng transaction: hoặc đủ cả, hoặc không có gì. Chủ hồ sơ đang bị khóa thì cả hai quyết định đều bị từ chối (ERR-ADM-12) | `src/modules/adm/adm.service.ts` (`reviewProfile`), `src/shared/db/tx.ts` (`lockRow`); test `adm.int.test.ts` "commits exactly one racing decision" (20 lượt) |
+| TH5 | Nhật ký kiểm toán có sửa hay xóa được không, kể cả bằng SQL? | Không. Migration `immutable_logs` gắn trigger chặn `UPDATE` / `DELETE` trên `AuditLog` và `StatusHistory` (báo lỗi "append-only"). Audit được ghi trong cùng transaction với thao tác: thao tác hỏng thì dòng audit cũng rollback, không có dòng "ma". Xem báo giá đã đóng (K6) ghi `RFQ_VIEW_CLOSED_BIDS` trước khi trả dữ liệu | `prisma/migrations/20261119000100_immutable_logs/migration.sql`; test `adm.audit.int.test.ts` "leaves zero audit rows when the operation fails after auditing" |
+
+Ôn thêm: §3.7 câu 7.1 … 7.4, 7.6; §3.8; bản đồ react-leaflet và cache `cache:map:pins` (công khai showroom xóa cache này, nên hộ mới hiện ngay: diễn tập K1 24/12).
+
 
 ### 5.3. Huy (RFQ, BID)
 
-Ôn kỹ: §3.1 câu 1.3 … 1.5, 1.8; §3.7 câu 7.5; `shared/db/tx.ts` (`withRequestLock`, thứ tự khóa); `rfq.state.ts`; `rfq.mapper.ts` (V1 … V8); bộ test 11 cặp xung đột (`07-demo-script.md` K4).
+Đường dẫn tính từ `apps/api/`.
+
+| # | Hỏi | Đáp | Mở |
+|---|---|---|---|
+| H1 | Buyer bấm Chốt đúng lúc hộ sửa giá hoặc rút báo giá thì sao? | Mọi thao tác ghi trên một yêu cầu đi qua `withRequestLock`: khóa dòng `QuoteRequest` bằng `FOR UPDATE`, rồi khóa các dòng `Bid` theo thứ tự id tăng dần để không deadlock. Khi chốt, web gửi kèm số phiên bản báo giá Buyer đã xem (`seenVersion`). Hộ sửa giá sau lúc Buyer xem thì `currentVersion` khác, chốt bị từ chối ERR-RFQ-11 và trả bảng báo giá mới nhất. Báo giá đã rút thì ERR-RFQ-12. Bên nào lấy khóa trước thì thắng, bên sau thấy trạng thái mới | `src/shared/db/tx.ts` (`withRequestLock`, `lockRow`), `src/modules/rfq/rfq.service.ts` (chốt báo giá); test `rfq.accept.int.test.ts` cặp 1 … 6, mỗi cặp 20 lượt (K4) |
+| H2 | Quy tắc chốt nhiều báo giá là gì? Thiếu số lượng thì sao? | Tổng số lượng các báo giá được chọn phải **≥** số lượng yêu cầu; thiếu thì ERR-RFQ-10 báo còn thiếu bao nhiêu chiếc, không thay đổi gì (K3 bước 2). Đủ thì trong một transaction: yêu cầu sang Accepted (ST-09), báo giá được chọn thành Accepted, báo giá còn lại thành Rejected, mỗi hộ được chọn có một phần việc (`Allotment`) ghi đúng phiên bản giá đã chốt, kèm thông báo | `src/modules/rfq/rfq.service.ts` (kiểm `selectedQuantity < requestedQuantity`); test `rfq.accept.int.test.ts` |
+| H3 | "Báo giá kín" làm ở đâu: giao diện ẩn hay máy chủ không trả? | Máy chủ không trả. `rfq.mapper.ts` xếp người xem vào 8 lớp V1 … V8 (Buyer chủ yêu cầu, hộ đã báo giá, hộ chưa báo giá, Admin, Guest…) rồi chỉ đưa vào JSON các trường lớp đó được thấy. Hộ chỉ thấy báo giá của mình; Guest không có mô tả, hạn giao, công đoạn. Hộ thấy tên Buyer là đúng thiết kế (D4 / D5) | `src/modules/rfq/rfq.mapper.ts` (`seesD2`, `seesD4D5`, `seesContact`); test `rfq.read.int.test.ts`, `bid.int.test.ts` (các kiểm tra `not.toHaveProperty`); K5 bước 4 |
+| H4 | State machine chặn chuyển trạng thái sai ở đâu? Có ghi lịch sử không? | Mọi chuyển trạng thái đi qua một hàm `transition()` với bảng `TRANSITION_RULES` (mã ST-xx, trạng thái nguồn → đích, điều kiện). Chuyển sai thì báo lỗi trước khi ghi. Trạng thái mới và dòng `StatusHistory` ghi trong cùng transaction; lịch sử là append-only (trigger). Hai chuyển trạng thái đồng thời chỉ một bên ghi | `src/modules/rfq/rfq.state.ts`; test `rfq.transition-matrix.int.test.ts` "is exhaustive and remains synchronized with the exported rule table", "serializes concurrent transitions and records the winning ST-02 exactly once" |
+| H5 | Hết hạn nhận báo giá xử lý thế nào nếu job chưa kịp chạy? | Cơ chế kép (ADR-04). Job 5 phút quét yêu cầu quá hạn, chuyển ST-07 / ST-08, bỏ qua dòng đang bị khóa (`SKIP LOCKED`) để lần sau xử lý. Ngoài ra, ngay sau khi khóa yêu cầu, `withRequestLock` gọi `applyExpiryIfDue`: quá hạn thì commit `EXPIRED` và NTF-10 trước, rồi mới trả lỗi (ERR-RFQ-08 / ERR-BID-06). Không ai gửi được báo giá sau hạn, kể cả trong 5 phút trước khi job chạy | `src/modules/rfq/rfq.expiry.ts`, `src/jobs/expireQuoteRequests.ts`; test `expireQuoteRequests.int.test.ts` "skips a locked request without blocking and processes it on the next run", `rfq.state.int.test.ts`; K8 |
+
+Ôn thêm: §3.1 câu 1.3 … 1.5, 1.8; §3.7 câu 7.5; bộ test 11 cặp xung đột (`07-demo-script.md` K4).
 
 ## 6. Số liệu cần nhớ
 
@@ -170,7 +228,7 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 |---|---|---|
 | Yêu cầu chức năng | 112 FR còn hiệu lực (89 Must + 23 Should), 12 FR đã hủy | `03-SRS.md` v1.2 |
 | Hợp đồng | 102 operation (`openapi.yaml` 1.5.0), 26 model | `04-design.md` |
-| Test | 180 file; 14/12: API 1.164/1.166, web 532/532 | `context.md` §8 |
+| Test | 188 file; khoảng 1.165 test API, khoảng 650 test web (bản gộp 23/12: API 1.167/1.167, web 646/646); diễn tập K1 … K8 bằng script 69/69 bước (24/12) | `context.md` §8; nhật ký `_coord/2312-plan.md`; `07-demo-script.md` §3 |
 | Đồng thời | 11 cặp xung đột × 20 lượt = 220 lượt PASS | K4 |
 | Phiên | Access JWT 15 phút; refresh 7 ngày, xoay vòng; bcrypt cost 10 | `auth.tokens.ts`, `session-cache.ts` |
 | Khóa đăng nhập | 5 lần / email, 20 lần / IP trong 15 phút; API 600 request / phút / IP | `auth.lockout.ts`, `env.ts` |
@@ -184,8 +242,80 @@ Trả lời thật, nêu lý do và nêu đã làm gì để giảm rủi ro.
 
 | Việc | Ai | Trạng thái |
 |---|---|---|
-| Diễn tập toàn bộ theo `07-demo-script.md` §2 trên máy demo chính thức, bấm giờ ≤ 15 phút | Cả nhóm | Chưa làm |
+| Diễn tập toàn bộ theo `07-demo-script.md` §2 trên máy demo chính thức, bấm giờ ≤ 15 phút | Cả nhóm | Đã chạy tự động trên laptop Trí ngày 24/12 (69 bước PASS, phần máy khoảng 4 phút, `07-demo-script.md` §5.1). Còn lượt có người dẫn và lời nói trên máy demo chính thức |
 | Mỗi người trả lời thử §3 – §5 của mình, mở bằng chứng trong 10 giây | Cả nhóm | Chưa làm |
 | In tem QR 2 cm từ link sẽ dùng hôm demo, quét bằng 2 điện thoại | Trí | Chưa làm (in lại mỗi lần đổi link tunnel) |
 | Chốt có làm VPS (SYS-09) hay không; nếu không thì chọn phương án tunnel hoặc LAN | Thắng | Chưa chốt |
 | Mở trang QR K2 một lần trước buổi demo để cache nóng (lần đầu 3,08 giây) | Trí | Làm vào hôm demo |
+| Tạo bản lưu `k6` (có yêu cầu vi phạm cho K6) trên máy demo | Thắng | Chưa làm (`07-demo-script.md` §5.2) |
+| Bổ sung tên bài, tác giả, người đồng ý và ngày đồng ý cho nhạc nền trong `apps/web/public/audio/CREDITS.md` | Trí | Chờ thông tin |
+
+## Phụ lục A. Đối chiếu đề bài ↔ FR ↔ màn hình
+
+Dùng khi giảng viên chỉ vào một dòng của đề bài và hỏi "chỗ này làm ở đâu". Mã `ĐB-…` lấy từ `02-BRD.md` §14.1, mã FR từ `03-SRS.md` §4 và §11.1, route từ `05-ui-spec.md` §1. Bảng chỉ ghi FR còn hiệu lực. Cột **Demo** là kịch bản trong `07-demo-script.md`.
+
+### A.1. Chức năng theo vai trò (đề bài §2, §3)
+
+| Mục đề bài | Yêu cầu | FR chính | Màn hình (route) | Code | Demo | Ai |
+|---|---|---|---|---|---|---|
+| ĐB-2 | "Triển lãm số": mỗi hộ một không gian riêng kể chuyện làm nghề | FR-SHOW-07 (công khai, URL cố định), FR-SHOW-08 (trang showroom), FR-SHOW-09 (danh bạ), FR-SHOW-11 (trang chủ) | SCR-01 `/`, SCR-02 `/showroom`, SCR-03 `/showroom/:slug` | `modules/show/`, `features/show/`, `features/home/` | K1 bước 4–5 | Trí (trang chủ: Thắng) |
+| ĐB-3.A1 | Artisan quản lý hồ sơ xưởng: lịch sử gia đình, ảnh xưởng, chứng nhận | FR-SHOW-01 (hồ sơ, câu chuyện), FR-SHOW-02 (chứng nhận), FR-SHOW-03 (thư viện ảnh), FR-SHOW-04 (danh mục, công đoạn), FR-SHOW-10 | SCR-21 `/xuong/showroom` (thẻ Hồ sơ xưởng, Thư viện ảnh, chứng nhận) | `show.service.ts` (`missingForPublish`) | K1 bước 4 | Trí |
+| ĐB-3.A2 | Đăng sản phẩm, kèm giá và nhật ký sản xuất | FR-PROD-02 … 05 (sản phẩm), FR-BATCH-01 … 07 (lô, mốc). Giá là "giá tham khảo" vì không bán lẻ (BRULE-10) | SCR-22 `/xuong/san-pham`, SCR-23 form sản phẩm, SCR-24 `/xuong/lo`, SCR-25, SCR-26 form mốc | `modules/prod/`, `modules/batch/` | K2 | Trí |
+| ĐB-3.A3 | Nhận và chào giá các yêu cầu báo giá | FR-RFQ-05 (ghép hộ phù hợp), FR-BID-01 (gửi kín), FR-BID-02 … 05 (sửa thành phiên bản mới, rút, gửi lại), FR-BID-07, FR-BID-09, 10 (bàn bạc) | SCR-20 `/xuong`, SCR-10 `/san-yeu-cau`, SCR-28 form báo giá, SCR-27 `/xuong/bao-gia`, SCR-29 | `modules/bid/` | K3, K5 | Huy |
+| ĐB-3.B1 | Xem sản phẩm theo hộ hoặc theo phân loại | FR-PROD-01 (danh mục), FR-PROD-06 (lọc theo hộ / phân loại), FR-PROD-07 (chi tiết), FR-PROD-08 (tìm, sắp xếp), FR-SHOW-09 | SCR-04 `/san-pham`, SCR-05 `/san-pham/:productId`, SCR-02 | `prod.service.ts` (`cache:products:*`) | Mở SCR-04, lọc theo hộ | Trí |
+| ĐB-3.B2 | Bản đồ làng nghề, biết xưởng nào đang mở cửa đón khách | FR-MAP-01 … 04 (pin, popup, "Đang mở cửa", lọc); dữ liệu từ FR-SHOW-05 (tọa độ), FR-SHOW-06 (giờ mở cửa) | SCR-07 `/ban-do` | `modules/map/`, `shared/lib/openingHours.ts` | K1 bước 5 | Thắng (vị trí, giờ: Trí) |
+| ĐB-3.B3 | Buyer tạo yêu cầu báo giá; hệ thống gửi tới hộ phù hợp để chào giá | FR-RFQ-01 … 04 (nháp, đăng), FR-RFQ-03 (tạo từ sản phẩm), FR-RFQ-05 (ghép hộ), FR-NTF-01 (thông báo), FR-RFQ-06, 07 (sàn) | SCR-33 `/mua-si/yeu-cau/moi`, SCR-32 `/mua-si/yeu-cau`, SCR-10, SCR-11 | `rfq.service.ts`, `rfq.notifications.ts` | K3 | Huy, Thắng |
+| ĐB-3.C1 | Admin kiểm duyệt, cấp tài khoản cho hộ (đúng người trong làng, tránh hàng nhái) | FR-ADM-01 (đăng ký kèm CCCD, ảnh xưởng), FR-ADM-02 … 07 (hàng chờ, duyệt, từ chối, nộp lại), FR-ADM-08 … 11 (tài khoản, khóa, tạo hộ), FR-ADM-12, 13 (audit) | SCR-14 `/dang-ky/nghe-nhan`, SCR-19 `/xuong/ho-so`, SCR-36 … SCR-40 `/quan-tri/...`, SCR-45 | `modules/adm/` | K1, K7 | Thắng |
+| ĐB-3.C2 | Admin quản lý tin tức cộng đồng (giá nguyên liệu, lịch cúp điện, chính sách) | FR-NEWS-01 … 03 (tạo, sửa, xóa), FR-NEWS-04, 05 (xem), FR-NEWS-06 (ghim) | SCR-41 `/quan-tri/tin-tuc`, SCR-42, SCR-08 `/tin-tuc`, SCR-09 | `modules/news/` | Mở SCR-08 | Thắng |
+
+### A.2. Yêu cầu kỹ thuật (đề bài §4)
+
+| Mục đề bài | Yêu cầu | FR chính | Màn hình (route) | Code | Demo | Ai |
+|---|---|---|---|---|---|---|
+| ĐB-4.1a | Lưu vòng đời lô: mảng mốc thời gian và ảnh chứng minh | FR-BATCH-01 … 06, FR-BATCH-07 (Hoàn thành) | SCR-24 "Sân phơi quạt", SCR-25, SCR-26 | `batch.service.ts`, `batch.repository.ts` | K2 bước 1 | Trí |
+| ĐB-4.1b | Tự sinh QR cho mỗi lô; quét ra landing page kể toàn bộ quy trình; cùng lô cùng QR | FR-QR-01 (sinh mã, URL), FR-QR-02 (tải ảnh QR), FR-QR-03 (trang công khai), FR-QR-04 (trạng thái đặc biệt), FR-QR-05 | SCR-25 nút **Tải ảnh QR (PNG)**, SCR-06 `/lo/:code` | `batch.code.ts` (`generateBatchCode`), `qr.mapper.ts`, `features/batch/BatchQr.tsx` | K2 | Trí |
+| ĐB-4.2a | State machine báo giá: Draft → Sent → Bidding → Accepted → In Production → Delivered | FR-RFQ-04, FR-RFQ-08, 09, 11 (sửa, hủy, hết hạn), FR-RFQ-13 (chốt), FR-RFQ-15 … 20 (phần việc), FR-RFQ-21, 22 (lịch sử), FR-BID-06, FR-BID-13 | SCR-34 `/mua-si/yeu-cau/:requestId`, SCR-30, SCR-31 `/xuong/phan-viec/...` | `rfq.state.ts` (bảng ST-01 …), `rfq.service.ts` | K3, K8 | Huy |
+| ĐB-4.2b | Logic khóa bản ghi và cập nhật trạng thái | FR-RFQ-14 (tuần tự hóa, chống lặp), FR-BID-08, FR-BID-12; SRS §5.6 (11 cặp xung đột) | Không có màn hình riêng; lỗi xung đột hiện trên SCR-34, SCR-28 | `shared/db/tx.ts` (`withRequestLock`, `lockRow`), `rfq.schemas.ts` (`seenVersion`), 4 file test ở K4 | K4 | Huy |
+| ĐB-4.3a | Tích hợp API bản đồ (Google Maps hoặc Leaflet) | FR-MAP-01 | SCR-07 `/ban-do` | `features/map/` (react-leaflet + OpenStreetMap) | K1 bước 5 | Thắng |
+| ĐB-4.3b | Pin theo tọa độ; bấm pin xem popup thông tin hộ | FR-MAP-01, FR-MAP-02; tọa độ từ FR-SHOW-05 | SCR-07, chọn điểm trên bản đồ ở SCR-21 | `map.service.ts` (`cache:map:pins`) | K1 bước 5 | Thắng |
+| ĐB-4.4a | Giao diện đẹp, tập trung vào hình ảnh | FR-MEDIA-09 (bố cục lấy ảnh làm trung tâm), FR-SHOW-11 | Tất cả; điểm nhấn ở `07-demo-script.md` §2.9 | `05-ui-spec.md` §2, `shared/ui/` | §2.9 | Trí |
+| ĐB-4.4b | Upload nhiều ảnh; tối ưu, đổi kích thước ở backend để danh sách hàng trăm sản phẩm không chậm | FR-MEDIA-01 (nhiều ảnh một lần), FR-MEDIA-02 (kiểm tra từng tệp), FR-MEDIA-03 (3 kích thước), FR-MEDIA-04, FR-MEDIA-05 (thumbnail, tải dần), FR-MEDIA-08 (ảnh kín) | Bộ tải ảnh ở SCR-14, 21, 23, 26, 33, 42; thumbnail ở SCR-02, 04, 05, 06 | `media.processing.ts` (Sharp, WebP 300 / 800 / 1.600), `media.access.ts` | K1 bước 4 (tải ảnh) | Trí |
+
+### A.3. Điều chỉnh của giảng viên
+
+| Mục | Yêu cầu | FR chính | Màn hình (route) | Code | Demo | Ai |
+|---|---|---|---|---|---|---|
+| GV-01 | Admin không nhận đơn, không phân bổ đơn; Buyer tự chọn hộ, BQL chỉ giám sát | Buyer chốt: FR-RFQ-13. Admin giám sát: FR-RFQ-23 (bảng điều phối chỉ có số báo giá), FR-RFQ-24 (xem báo giá đã đóng, ghi audit trước), FR-RFQ-10 (hủy yêu cầu vi phạm), FR-ADM-12 | SCR-43 `/quan-tri/dieu-phoi`, SCR-44, SCR-45 `/quan-tri/nhat-ky` | `rfq.mapper.ts` (lớp người xem V5, V6: không có nút chọn hộ) | K6 | Huy, Thắng |
+
+### A.4. Phần không làm theo nghĩa đen của đề bài
+
+| Đề bài | Nhóm làm | Lý do |
+|---|---|---|
+| §2 "giúp BQL phân bổ các đơn hàng lớn" | Buyer tự chọn một hoặc nhiều hộ để chia đơn; BQL chỉ giám sát | GV-01 |
+| §3 "Đăng tải sản phẩm: không chỉ có giá bán" | Sản phẩm có "giá tham khảo", không có giỏ hàng, không thanh toán | BRULE-10, OI-03: sản phẩm là "Triển lãm số", mua sỉ đi qua sàn báo giá |
+| §3 "Khách hàng (Buyer / Tourist)" | Tourist là Guest: xem mọi trang công khai, quét QR, xem bản đồ mà không cần tài khoản. Buyer phải đăng ký để tạo yêu cầu | `02-BRD.md` §5.2 (vai trò người dùng) |
+| §3 "hệ thống sẽ gửi yêu cầu này đến các hộ gia đình phù hợp" | Mọi hộ đã duyệt đều thấy yêu cầu trên sàn; hộ trùng danh mục / công đoạn được thông báo và xếp ưu tiên | BR-35, BRULE-57: không giấu yêu cầu với hộ nào, để công bằng |
+
+## Phụ lục B. Sản phẩm phải nộp hoặc trình bày
+
+Đề bài chỉ yêu cầu rõ ba điều: nhóm 3 sinh viên, tự chọn công nghệ, và **demo trực tiếp tại buổi vấn đáp, không cần slide hay tài liệu** (`00-de-bai.md` §1). Đề bài không yêu cầu nộp báo cáo, video hay hướng dẫn cài đặt.
+
+Bảng dưới gồm ba nhóm: điều đề bài ghi rõ, các tiêu chí chấm, và những thứ không ghi trong đề nhưng cần có để buổi demo chạy được.
+
+| # | Yêu cầu | Nguồn | Bằng chứng / file | Còn thiếu (23/12) |
+|---|---|---|---|---|
+| B1 | Nhóm 3 sinh viên | §1 | Bảng phân công module trong `CLAUDE.md`; `01-quyet-dinh-nghiep-vu.md` | – |
+| B2 | Tự chọn công nghệ | §1 | Tech stack ở `01-quyet-dinh-nghiep-vu.md`; lý do từng lựa chọn ở các ADR trong `04-design.md` | – |
+| B3 | Demo trực tiếp tại buổi vấn đáp | §1 | `07-demo-script.md`: kịch bản K1 … K8, checklist ngày vấn đáp ở §5; lượt diễn tập tự động 24/12 có bấm giờ và bộ ảnh dự phòng (§5.1, §5.3) | Lượt có người dẫn trên máy demo chính thức (§7) |
+| B4 | Không cần slide hay tài liệu | §1 | Slide "vCraft – Slide vấn đáp" chỉ dùng khi không chạy được bản nào (`07-demo-script.md` §5.3, mức 3) | – |
+| B5 | Theo lịch thi của Nhà trường | §1 | Ngày 14/01/2027 | Giờ và phòng thi: theo thông báo của Nhà trường, không ghi trong repo |
+| B6 | Chức năng cho 3 vai trò và 4 yêu cầu kỹ thuật | §3, §4, GV-01 | Phụ lục A | Các điểm không làm theo nghĩa đen của đề, kèm lý do: A.4 |
+| B7 | 9 tiêu chí chấm | Bảng tiêu chí | Bằng chứng theo từng tiêu chí: §2; câu hỏi: §3 | – |
+| B8 | Môi trường demo truy cập được từ điện thoại (để quét QR) | §4.1 (ngầm định) | VPS (TASK-SYS-09) hoặc Cloudflare Tunnel, theo README mục "Triển khai bản demo"; phương án dự phòng ở `07-demo-script.md` §4 và §5.3 | **SYS-09 chưa xong**: cần Thắng chốt dùng VPS hay tunnel (§7) |
+| B9 | Hướng dẫn cài đặt và chạy | Ngầm định | README mục "Chạy lần đầu", đã chạy thử trên bản clone sạch ngày 23/12 (#231) | – |
+| B10 | Tài khoản demo theo vai trò | Ngầm định | Bảng tài khoản trong README; vai trò theo máy ở `07-demo-script.md` §1.1 – §1.2 | – |
+| B11 | Dữ liệu mẫu | Ngầm định | `npm run seed`: 10 xưởng công khai, kèm yêu cầu báo giá cho K3 … K8. Bản lưu khôi phục được: `deploy/demo-snapshot.*` | Bản lưu `k6` (có yêu cầu vi phạm cho K6) chưa tạo trên máy demo |
+| B12 | Tem QR in sẵn cho K2 | §4.1 (ngầm định) | `tools/demo/print-qr.mjs`; các bước ở `07-demo-script.md` §5.4 | Chưa in từ URL sẽ dùng hôm demo |
+| B13 | Mã nguồn | Ngầm định | Repo GitHub `Messionly1/vCraft_WEB`, đang để công khai | – |
+| B14 | Quyền dùng ảnh và âm thanh | Ngầm định (câu hỏi 3.4) | Ảnh: `apps/api/prisma/seed/assets/CREDITS.md`, `XIN-PHEP.md`, `apps/web/src/features/home/assets/CREDITS.md` | **Âm thanh**: `apps/web/public/audio/CREDITS.md` còn thiếu tên bài, tác giả, người đồng ý và ngày đồng ý. Cần Trí bổ sung, không tự điền |
+| B15 | Báo cáo, video | – | Đề bài không yêu cầu | – |
