@@ -1,7 +1,5 @@
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import AuditPage from './AuditPage';
-import CreateArtisanPage from './CreateArtisanPage';
 
 export const admRoutes: RouteObject[] = [
   {
@@ -75,18 +73,28 @@ export const admRoutes: RouteObject[] = [
   },
   {
     path: '/quan-tri/tai-khoan/tao-nghe-nhan',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <CreateArtisanPage />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const { default: Page } = await import('./CreateArtisanPage');
+      return {
+        element: (
+          <RequireRole roles={['ADMIN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
+    },
   },
   {
     path: '/quan-tri/nhat-ky',
-    element: (
-      <RequireRole roles={['ADMIN']}>
-        <AuditPage />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const { default: Page } = await import('./AuditPage');
+      return {
+        element: (
+          <RequireRole roles={['ADMIN']}>
+            <Page />
+          </RequireRole>
+        ),
+      };
+    },
   },
 ];
