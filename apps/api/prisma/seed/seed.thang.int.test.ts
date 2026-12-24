@@ -62,4 +62,26 @@ describeDb('TASK-SYS-06 demo seed', () => {
     ).toBe(2);
     expect(await prisma.news.count({ where: { publishedAt: null, status: 'DRAFT' } })).toBe(1);
   }, 30_000);
+
+  it('returns a demo-approved pending profile to the queue without its showroom', async () => {
+    const steps = ['auth', 'accounts'];
+    await runSeed(prisma, steps);
+    const before = await counts();
+    const pending = artisans.find((row) => row.history.at(-1)!.decision === 'PENDING')!;
+    // What approving in K1 leaves behind: a draft showroom and NTF-16 for the artisan.
+    await prisma.showroom.create({
+      data: { ownerId: pending.id, name: 'Xưởng sau buổi diễn tập', contactPhone: '0900000000' },
+    });
+    await prisma.notification.create({
+      data: {
+        recipientId: pending.id,
+        type: 'NTF_16',
+        summary: 'Hồ sơ đã được duyệt, showroom Nháp đã sẵn sàng.',
+      },
+    });
+    await runSeed(prisma, steps);
+    expect(await counts()).toEqual(before);
+    expect(await prisma.showroom.findUnique({ where: { ownerId: pending.id } })).toBeNull();
+    expect(await prisma.notification.count({ where: { recipientId: pending.id } })).toBe(0);
+  }, 30_000);
 });
