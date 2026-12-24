@@ -101,20 +101,46 @@ async function toApiError(res: Response): Promise<ApiError> {
 
 let refreshing: Promise<AuthSession | null> | null = null;
 
-/** refreshSession: đổi cookie vc_rt lấy access token mới. Nhiều request 401 cùng lúc chỉ refresh một lần. */
+/** Chờ trước mỗi lần thử lại refresh khi server lỗi 5xx hoặc mất mạng (không thử lại khi 401). */
+export const REFRESH_RETRY_DELAYS_MS = [250, 1000];
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Một lần gọi /auth/refresh: session, `null` khi server nói không còn phiên, 'unavailable' khi 5xx / mạng. */
+async function refreshOnce(): Promise<AuthSession | null | 'unavailable'> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+    if (res.status >= 500) return 'unavailable';
+    return res.ok ? ((await res.json()) as AuthSession) : null;
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/**
+ * refreshSession: đổi cookie vc_rt lấy access token mới. Nhiều request 401 cùng lúc chỉ refresh một lần.
+ * Chỉ khi server trả lời rõ là hết phiên (4xx) mới về Guest. 5xx / mất mạng (DB quá tải, mạng chập chờn)
+ * thì thử lại vài lần; vẫn lỗi mà đang có phiên thì giữ nguyên phiên, chỉ request hiện tại báo lỗi.
+ */
 export function refreshSession(): Promise<AuthSession | null> {
   refreshing ??= (async () => {
     try {
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'same-origin',
-      });
-      const session = res.ok ? ((await res.json()) as AuthSession) : null;
-      // 5xx: server lỗi chứ không phải hết phiên, đừng ghi cờ '0'.
-      tokenStore.set(session, res.status < 500);
-      return session;
-    } catch {
-      tokenStore.set(null, false);
+      let result = await refreshOnce();
+      for (const delay of REFRESH_RETRY_DELAYS_MS) {
+        if (result !== 'unavailable') break;
+        await wait(delay);
+        result = await refreshOnce();
+      }
+      if (result !== 'unavailable') {
+        tokenStore.set(result);
+        return result;
+      }
+      // Server lỗi chứ không phải hết phiên: không ghi cờ '0', không đẩy người đang đăng nhập về Guest.
+      // Lúc khởi động (chưa có token) vẫn phải chốt trạng thái, nên tạm coi là Guest; F5 sẽ thử lại.
+      if (accessToken === null) tokenStore.set(null, false);
       return null;
     } finally {
       refreshing = null;
