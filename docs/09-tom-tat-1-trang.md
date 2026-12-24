@@ -39,7 +39,7 @@ nginx (web tĩnh, CSP) ──► API Express + Zod + Prisma (Node.js 20)
 |---|---|
 | Yêu cầu chức năng | 112 FR (89 Must, 23 Should) |
 | Hợp đồng API | 102 operation (OpenAPI), 26 model dữ liệu |
-| Test tự động | 184 file: khoảng 1.165 test API (chạy trên DB thật), khoảng 650 test web |
+| Test tự động | 188 file: khoảng 1.165 test API (chạy trên DB thật), khoảng 650 test web |
 | Đồng thời | 11 cặp thao tác xung đột × 20 lượt = 220 lượt PASS, ví dụ "Chốt" đúng lúc "Sửa giá" |
 | Trang QR | Tải 1,55–1,65 giây (bản build, mạng 4G giả lập RTT 150 ms / 1,6 Mbps, đo 10/12/2026) |
 | Diễn tập demo | 8 kịch bản, 69 bước chạy tự động trên trình duyệt thật, 69/69 PASS (24/12/2026) |
