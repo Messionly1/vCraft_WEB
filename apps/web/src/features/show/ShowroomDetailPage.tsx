@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
+import { excerpt, usePageTitle } from '../../shared/lib/pageTitle';
 import { formatVnd } from '../../shared/lib/format';
 import { take } from '../../shared/lib/prefetch';
 import { handoffMedia, mediaName, mediaStyle } from '../../shared/lib/viewTransition';
@@ -473,6 +474,7 @@ export default function ShowroomDetailPage() {
     [slug],
   );
   const { result, retry } = useShowroomLoad(load);
+  usePageTitle(result?.data?.name, excerpt(result?.data?.story));
   const media = handoffMedia(useLocation().state);
   const strip = <ThemeStrip theme="sonmai" />;
   if (result?.data)

@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, fetchProtectedBlob, type Schemas } from '../../shared/api/client';
+import { usePageTitle } from '../../shared/lib/pageTitle';
 import { useLoad } from '../../shared/api/useLoad';
 import { useLiveNews } from '../../shared/api/useLiveNews';
 import { useAuth } from '../../shared/auth/AuthProvider';
@@ -315,6 +316,7 @@ export default function QuoteRequestDetailPage() {
   );
   // Sealed-bid count, status and the workshop's own bid refresh without reloading the page.
   const { resource, reload } = useLoad(load, { liveMs: 10_000 });
+  usePageTitle(resource.status === 'ready' ? resource.data.title : undefined);
   useLiveNews(resource.status === 'ready' ? resource.data : undefined, detailNews);
   const notFound =
     resource.status === 'error' &&

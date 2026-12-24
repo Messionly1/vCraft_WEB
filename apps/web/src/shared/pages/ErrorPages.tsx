@@ -7,6 +7,7 @@ import { routeErrorKind } from './routeErrorKind';
 import { WoodblockFrame } from '../ui/themes/frames';
 import { ThemeStrip } from '../ui/themes/ThemedHero';
 import './errorPages.css';
+import { usePageTitle } from '../lib/pageTitle';
 
 function ErrorLayout({
   art,
@@ -183,6 +184,7 @@ function TiedFan() {
 }
 
 export function NotFoundPage() {
+  usePageTitle('Không tìm thấy trang');
   return (
     <ErrorLayout
       art={<TornFan />}

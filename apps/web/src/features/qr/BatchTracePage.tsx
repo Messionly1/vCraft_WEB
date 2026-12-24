@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
+import { usePageTitle } from '../../shared/lib/pageTitle';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatCalendarDate, formatThousands } from '../../shared/lib/format';
 import { useScrollProgress } from '../../shared/lib/scrollProgress';
@@ -59,6 +60,12 @@ export default function BatchTracePage() {
   const { code = '' } = useParams();
   const load = useCallback((signal: AbortSignal) => getBatchTrace(code, signal), [code]);
   const { resource, reload } = useLoad(load);
+  const trace = resource.status === 'ready' ? resource.data : undefined;
+  usePageTitle(
+    trace && `Lô ${trace.batch.code} · ${trace.product.name}`,
+    trace &&
+      `Truy xuất lô ${trace.batch.code}: ${trace.product.name} của ${trace.showroom.name}, ${trace.milestones.length} mốc sản xuất.`,
+  );
   const items = useRef<(HTMLLIElement | null)[]>([]);
   const count = resource.status === 'ready' ? resource.data.milestones.length : 0;
   const progress = useScrollProgress(items, 0.55, count);
