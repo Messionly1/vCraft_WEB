@@ -24,6 +24,15 @@ const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<
   (match) => match[1]!,
 );
 
+describe('production Permissions-Policy', () => {
+  // features/batch/voice/DictationButton.tsx uses SpeechRecognition; microphone=() makes start()
+  // fail with not-allowed, and only behind nginx, so the dev server never shows it.
+  it('keeps the microphone available to our own pages for dictation', () => {
+    const policy = site.match(/add_header Permissions-Policy "([^"]+)"/)?.[1] ?? '';
+    expect(policy.split(',').map((part) => part.trim())).toContain('microphone=(self)');
+  });
+});
+
 describe('production Content-Security-Policy', () => {
   it('is set in the nginx site config', () => {
     expect(csp).not.toBe('');
