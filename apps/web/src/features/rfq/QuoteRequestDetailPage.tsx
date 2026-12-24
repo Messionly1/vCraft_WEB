@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, fetchProtectedBlob, type Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
@@ -58,6 +58,15 @@ function ProtectedPdf({ file }: { file: Schemas['FileRef'] }) {
         </Button>
       )}
       {error != null && <ErrorBanner error={error} />}
+    </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-ink-muted">{label}</dt>
+      <dd className="break-words font-semibold">{children}</dd>
     </div>
   );
 }
@@ -129,30 +138,32 @@ function RequestDetail({
             <SealedEnvelopes count={request.bidCount} />
           </div>
         </div>
-        <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        {/* Every fact the viewer may see, in one grid (SRS §6.2 decides which ones arrive). */}
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm lg:grid-cols-4">
           {request.quantity !== undefined && (
-            <div>
-              <dt className="text-ink-muted">Số lượng</dt>
-              <dd className="font-semibold">{formatThousands(request.quantity)} chiếc</dd>
-            </div>
+            <Fact label="Số lượng">{formatThousands(request.quantity)} chiếc</Fact>
           )}
           {request.bidDeadline && (
-            <div>
-              <dt className="text-ink-muted">Hạn nhận báo giá</dt>
-              <dd className="font-semibold">{formatCalendarDate(request.bidDeadline)}</dd>
-            </div>
+            <Fact label="Hạn nhận báo giá">{formatCalendarDate(request.bidDeadline)}</Fact>
           )}
           {request.deliveryDeadline && (
-            <div>
-              <dt className="text-ink-muted">Hạn giao</dt>
-              <dd className="font-semibold">{formatCalendarDate(request.deliveryDeadline)}</dd>
-            </div>
+            <Fact label="Hạn giao">{formatCalendarDate(request.deliveryDeadline)}</Fact>
+          )}
+          {request.budget !== undefined && (
+            <Fact label="Ngân sách dự kiến">{formatVnd(request.budget)}</Fact>
+          )}
+          {request.buyerName && <Fact label="Người mua">{request.buyerName}</Fact>}
+          {request.referenceProduct && (
+            <Fact label="Sản phẩm mẫu">{request.referenceProduct.name}</Fact>
+          )}
+          {request.allotmentCount !== undefined && (
+            <Fact label="Đã chia cho">{request.allotmentCount} hộ</Fact>
           )}
         </dl>
         {request.description ? (
           <div>
             <h2 className="mb-2 font-semibold">Mô tả</h2>
-            <p className="whitespace-pre-wrap break-words text-ink-muted">{request.description}</p>
+            <p className="whitespace-pre-wrap break-words">{request.description}</p>
           </div>
         ) : request.viewerClass === 'V8' ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-dashed border-brand-300 bg-brand-50 p-4">
@@ -171,26 +182,20 @@ function RequestDetail({
           </div>
         ) : null}
         {request.stages?.length ? (
-          <p className="text-sm">
-            <span className="font-semibold">Công đoạn:</span>{' '}
-            {request.stages.map(({ name }) => name).join(', ')}
-          </p>
+          <div>
+            <h2 className="mb-2 font-semibold">Công đoạn cần gia công</h2>
+            <ul className="flex flex-wrap gap-2">
+              {request.stages.map(({ id, name }) => (
+                <li
+                  key={id}
+                  className="rounded-pill border border-paper-edge bg-paper px-3 py-1 text-sm"
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
-        {request.referenceProduct && (
-          <p className="text-sm">
-            <span className="font-semibold">Sản phẩm mẫu:</span> {request.referenceProduct.name}
-          </p>
-        )}
-        {request.buyerName && (
-          <p className="text-sm">
-            <span className="font-semibold">Buyer:</span> {request.buyerName}
-          </p>
-        )}
-        {request.budget !== undefined && (
-          <p className="text-sm">
-            <span className="font-semibold">Ngân sách dự kiến:</span> {formatVnd(request.budget)}
-          </p>
-        )}
         {request.isMatch && (
           <p className="rounded-control bg-success-soft p-3 text-sm font-semibold text-success">
             Yêu cầu này phù hợp với xưởng của bạn.
@@ -200,9 +205,6 @@ function RequestDetail({
           <p className="rounded-control bg-danger-soft p-3 text-sm">
             <span className="font-semibold">Lý do hủy:</span> {request.cancelReason}
           </p>
-        )}
-        {request.allotmentCount !== undefined && (
-          <p className="font-semibold">Đã chia cho {request.allotmentCount} hộ</p>
         )}
         {request.attachments?.length ? (
           <div>
@@ -223,35 +225,55 @@ function RequestDetail({
             </ul>
           </div>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        {/* The main step first; cancelling or deleting sits apart at the end, never as the loudest button. */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-paper-edge pt-4 empty:hidden">
           {can('SUBMIT_BID') && (
             <ButtonLink to={`/san-yeu-cau/${request.id}/bao-gia`}>Gửi báo giá</ButtonLink>
           )}
           {can('REVISE_BID') && request.myBid && (
             <ButtonLink to={`/xuong/bao-gia/${request.myBid.id}/sua`}>Sửa báo giá</ButtonLink>
           )}
+          {request.myBid && (
+            <ButtonLink variant="ghost" to={`/xuong/bao-gia/${request.myBid.id}`}>
+              Mở báo giá và bàn bạc
+            </ButtonLink>
+          )}
+          {user?.role === 'BUYER' && request.viewerClass === 'V1' && request.status !== 'DRAFT' && (
+            <ButtonLink to={`/mua-si/yeu-cau/${request.id}`}>Quản lý yêu cầu</ButtonLink>
+          )}
           {can('EDIT') && (
             <ButtonLink variant="secondary" to={`/mua-si/yeu-cau/${request.id}/sua`}>
               Sửa yêu cầu
             </ButtonLink>
           )}
-          {can('CANCEL') && (
-            <Button variant="danger" disabled={pending} onClick={() => setShowCancel(true)}>
-              Hủy yêu cầu
-            </Button>
-          )}
-          {can('DELETE') && (
-            <Button variant="danger" disabled={pending} onClick={() => void remove()}>
-              Xóa bản nháp
-            </Button>
-          )}
-          {user?.role === 'BUYER' && request.viewerClass === 'V1' && request.status !== 'DRAFT' && (
-            <ButtonLink to={`/mua-si/yeu-cau/${request.id}`}>Quản lý yêu cầu</ButtonLink>
-          )}
           {user?.role === 'BUYER' && request.viewerClass === 'V1' && (
             <ButtonLink variant="ghost" to="/mua-si/yeu-cau">
               Yêu cầu của tôi
             </ButtonLink>
+          )}
+          {(can('CANCEL') || can('DELETE')) && (
+            <div className="flex flex-wrap gap-2 sm:ml-auto">
+              {can('CANCEL') && (
+                <Button
+                  variant="ghost"
+                  className="!text-accent hover:!bg-accent/10"
+                  disabled={pending}
+                  onClick={() => setShowCancel(true)}
+                >
+                  Hủy yêu cầu
+                </Button>
+              )}
+              {can('DELETE') && (
+                <Button
+                  variant="ghost"
+                  className="!text-accent hover:!bg-accent/10"
+                  disabled={pending}
+                  onClick={() => void remove()}
+                >
+                  Xóa bản nháp
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </Card>
