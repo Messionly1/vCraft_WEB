@@ -6,10 +6,10 @@ import {
   BUNDLE,
   QTY_MAX,
   QTY_MIN,
-  RFQ_QTY_MAX,
   SLIDER_MAX,
   bundles,
-  quantityToSlider,
+  estimatorValues,
+  normalizeEstimatorQuantity,
   sliderToQuantity,
 } from './detailLogic';
 
@@ -51,7 +51,7 @@ export function WholesaleEstimator({
   const sliderId = useId();
   const count = bundles(quantity);
   const drawn = Math.min(count, DRAWN);
-  const quote = `/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(productId)}&soLuong=${quantity}`;
+  const estimate = estimatorValues(quantity, productId, price);
   return (
     <section
       className="vc-estimator grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
@@ -72,8 +72,11 @@ export function WholesaleEstimator({
             id={sliderId}
             min={0}
             max={SLIDER_MAX}
-            value={quantityToSlider(quantity)}
+            value={estimate.sliderValue}
             onChange={(event) => setQuantity(sliderToQuantity(Number(event.target.value)))}
+            aria-valuemin={QTY_MIN}
+            aria-valuemax={QTY_MAX}
+            aria-valuenow={quantity}
             aria-valuetext={`${quantity.toLocaleString('vi-VN')} chiếc`}
           />
           <div className="flex justify-between text-xs text-ink-muted">
@@ -103,12 +106,12 @@ export function WholesaleEstimator({
             <Input
               type="number"
               inputMode="numeric"
-              min={1}
-              max={RFQ_QTY_MAX}
+              min={QTY_MIN}
+              max={QTY_MAX}
               value={quantity}
               onChange={(event) => {
-                const value = Math.floor(Number(event.target.value));
-                if (Number.isFinite(value)) setQuantity(Math.min(RFQ_QTY_MAX, Math.max(1, value)));
+                const value = normalizeEstimatorQuantity(event.target.value);
+                if (value !== null) setQuantity(value);
               }}
               className="w-28"
               aria-label="Số lượng"
@@ -130,7 +133,7 @@ export function WholesaleEstimator({
                 className="whitespace-nowrap text-xl font-semibold tabular-nums text-brand-dark sm:text-2xl"
                 aria-live="polite"
               >
-                {formatVnd(price * quantity)}
+                {formatVnd(estimate.total)}
               </dd>
             </div>
           </dl>
@@ -140,7 +143,7 @@ export function WholesaleEstimator({
           </p>
         </div>
         {canQuote && (
-          <ButtonLink to={quote} className="justify-self-start text-center">
+          <ButtonLink to={estimate.quoteUrl} className="justify-self-start text-center">
             Yêu cầu báo giá cho {quantity.toLocaleString('vi-VN')} chiếc
           </ButtonLink>
         )}

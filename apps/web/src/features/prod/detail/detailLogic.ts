@@ -45,6 +45,19 @@ export function quantityToSlider(quantity: number) {
 
 export const SLIDER_MAX = SLIDER;
 
+export function normalizeEstimatorQuantity(raw: string): number | null {
+  const value = Math.floor(Number(raw));
+  return Number.isFinite(value) ? Math.min(QTY_MAX, Math.max(QTY_MIN, value)) : null;
+}
+
+export function estimatorValues(quantity: number, productId: string, price: number) {
+  return {
+    sliderValue: quantityToSlider(quantity),
+    total: price * quantity,
+    quoteUrl: `/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(productId)}&soLuong=${quantity}`,
+  };
+}
+
 export function bundles(quantity: number) {
   return Math.ceil(Math.max(0, quantity) / BUNDLE);
 }

@@ -4,7 +4,9 @@ import {
   QTY_MIN,
   SLIDER_MAX,
   bundles,
+  estimatorValues,
   niceQuantity,
+  normalizeEstimatorQuantity,
   quantityToSlider,
   sealLines,
   sliderToQuantity,
@@ -54,6 +56,24 @@ describe('wholesale estimator', () => {
     expect(bundles(100)).toBe(1);
     expect(bundles(150)).toBe(2);
     expect(bundles(0)).toBe(0);
+  });
+
+  it('keeps slider, reference total and RFQ handoff derived from one quantity', () => {
+    for (const quantity of [500, 1000, 2000, 5000]) {
+      expect(estimatorValues(quantity, 'product id', 25_000)).toEqual({
+        sliderValue: quantityToSlider(quantity),
+        total: quantity * 25_000,
+        quoteUrl: `/mua-si/yeu-cau/moi?referenceProductId=product%20id&soLuong=${quantity}`,
+      });
+    }
+  });
+
+  it('keeps direct input within the same range as the slider', () => {
+    expect(normalizeEstimatorQuantity('')).toBe(QTY_MIN);
+    expect(normalizeEstimatorQuantity('1')).toBe(QTY_MIN);
+    expect(normalizeEstimatorQuantity('10000.9')).toBe(QTY_MAX);
+    expect(normalizeEstimatorQuantity('1000000')).toBe(QTY_MAX);
+    expect(normalizeEstimatorQuantity('not a number')).toBeNull();
   });
 });
 
