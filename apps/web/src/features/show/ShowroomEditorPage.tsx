@@ -1,3 +1,5 @@
+// First: configures zod before the editor tabs build their schemas.
+import './zodSetup';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
