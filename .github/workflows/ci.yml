@@ -4,6 +4,19 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Docs-only PRs skip the 10-20 min run on the single self-hosted runner. The contract lives under
+    # docs/ but must still be checked, so docs/contracts is put back in (later patterns win).
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - 'docs/contracts/**'
+
+# A new push to a PR cancels its older, still queued or running check, so the runner only works on
+# the latest commit. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
