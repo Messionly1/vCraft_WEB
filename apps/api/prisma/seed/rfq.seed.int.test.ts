@@ -117,8 +117,13 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
 
   it('keeps board deadlines and posting history consistent with Vietnam calendar days', async () => {
     const today = vnDate();
-    for (const days of [1, 3, 7, 10]) {
-      const id = fixtureId(`rfq:request:board-${days}-${days === 1 ? 'day' : 'days'}`);
+    for (const [key, days] of [
+      ['board-1-day', 14],
+      ['board-3-days', 21],
+      ['board-7-days', 30],
+      ['board-10-days', 40],
+    ] as const) {
+      const id = fixtureId(`rfq:request:${key}`);
       const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id } });
       const history = await prisma.statusHistory.findMany({
         where: { quoteRequestId: id },
@@ -134,6 +139,18 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
         days + 3,
       );
     }
+    const activeBoardRequests = await prisma.quoteRequest.count({
+      where: {
+        id: {
+          in: ['board-1-day', 'board-3-days', 'board-7-days', 'board-10-days'].map((key) =>
+            fixtureId(`rfq:request:${key}`),
+          ),
+        },
+        status: { in: ['SENT', 'BIDDING'] },
+        bidClosesAt: { gt: new Date() },
+      },
+    });
+    expect(activeBoardRequests).toBeGreaterThanOrEqual(3);
   });
 
   it('recreates the same fixture when seeded repeatedly', async () => {

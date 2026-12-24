@@ -21,12 +21,46 @@ describe('TASK-RFQ-12 seed plan', () => {
     });
   });
 
-  it('adds four open notice-board deadlines without changing bid fixtures', () => {
-    expect(rfqSeedPlan.requests.filter(({ key }) => key.startsWith('board-'))).toEqual([
-      { key: 'board-1-day', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-      { key: 'board-3-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-      { key: 'board-7-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-      { key: 'board-10-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+  it('keeps four open notice-board deadlines relative to the seed date without changing bid fixtures', () => {
+    expect(
+      rfqSeedPlan.requests
+        .filter(({ key }) => key.startsWith('board-'))
+        .map(({ key, status, bidCount, allotmentCount, deadlineDaysFromNow }) => ({
+          key,
+          status,
+          bidCount,
+          allotmentCount,
+          deadlineDaysFromNow,
+        })),
+    ).toEqual([
+      {
+        key: 'board-1-day',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 14,
+      },
+      {
+        key: 'board-3-days',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 21,
+      },
+      {
+        key: 'board-7-days',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 30,
+      },
+      {
+        key: 'board-10-days',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 40,
+      },
     ]);
   });
 
