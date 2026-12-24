@@ -460,6 +460,12 @@ html[data-vt='fan'] [data-vt-logo] {
 .vc-scroll-cue {
   animation: vc-scroll-cue 2.2s ease-in-out infinite;
 }
+/* Home hero (FanHero, useDecorLive): its endless decor keeps running off screen otherwise, and every
+   frame drawn further down the page then re-layerizes the whole document. */
+.vc-fan-hero[data-decor='still']
+  :is(.vc-hero-sun, .vc-hero-mist, .vc-hero-bird, .vc-wing, .vc-scroll-cue) {
+  animation-play-state: paused;
+}
 
 /* SoundToggle: bốn vạch nhảy khi âm thanh đang bật */
 @keyframes vc-sound-bar {

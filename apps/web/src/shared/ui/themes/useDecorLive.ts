@@ -22,8 +22,12 @@ export function decorState(
   return ready && inView && tabVisible && !settled ? 'live' : 'still';
 }
 
-/** Sets `data-decor="live" | "still"` on the element; CSS pauses the decor animations while still. */
-export function useDecorLive<T extends HTMLElement>() {
+/**
+ * Sets `data-decor="live" | "still"` on the element; CSS pauses the decor animations while still.
+ * `liveMs` is how long it moves each time it comes into view; `Infinity` keeps it moving while seen
+ * (the home hero), so it only stops off screen or in a hidden tab.
+ */
+export function useDecorLive<T extends HTMLElement | SVGElement>(liveMs: number = DECOR_LIVE_MS) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
@@ -36,11 +40,11 @@ export function useDecorLive<T extends HTMLElement>() {
     const apply = () => {
       const state = decorState(ready, inView, document.visibilityState !== 'hidden', settled);
       el.dataset.decor = state;
-      if (state === 'live' && settleId === undefined) {
+      if (state === 'live' && settleId === undefined && Number.isFinite(liveMs)) {
         settleId = window.setTimeout(() => {
           settled = true;
           apply();
-        }, DECOR_LIVE_MS);
+        }, liveMs);
       }
     };
     apply();
@@ -84,6 +88,6 @@ export function useDecorLive<T extends HTMLElement>() {
       if (timerId !== undefined) window.clearTimeout(timerId);
       window.clearTimeout(settleId);
     };
-  }, []);
+  }, [liveMs]);
   return ref;
 }

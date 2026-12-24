@@ -8,6 +8,7 @@ import { todayHours } from '../../../shared/lib/openingHours';
 import { usePrefetch, warm } from '../../../shared/lib/prefetch';
 import { mediaName, mediaStyle, type MediaHandoff } from '../../../shared/lib/viewTransition';
 import { cn } from '../../../shared/ui';
+import { useDecorLive } from '../../../shared/ui/themes/useDecorLive';
 import { listProducts } from '../../prod/api';
 import { getShowroom, showroomKey } from '../api';
 import {
@@ -339,12 +340,14 @@ export function MarketStreet({
   children?: ReactNode;
 }) {
   const wares = useWares(showrooms);
+  // Bunting, bamboo and lantern glow sway for a while on screen, then rest (market.css).
+  const decor = useDecorLive<HTMLDivElement>();
   const evening = useMemo(() => isEvening(new Date()), []);
   const openCount = showrooms.filter(({ id }) => openIds.has(id)).length;
   const fillLg = emptyPlots(showrooms.length, 3);
   const fillSm = emptyPlots(showrooms.length, 2);
   return (
-    <div className={cn('vc-market', evening && 'is-evening')}>
+    <div ref={decor} className={cn('vc-market', evening && 'is-evening')}>
       <Bunting />
       <div className="vc-market-sign">
         <p className="font-display text-xl font-semibold sm:text-2xl">

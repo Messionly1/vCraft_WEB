@@ -597,6 +597,11 @@
   }
 }
 
+/* useDecorLive on .vc-market: the endless decor rests off screen and after its time on screen. */
+.vc-market:not([data-decor='live']) :is(.vc-bunting i, .vc-plot-stalk, .vc-stall-lantern-body) {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vc-stall,
   .vc-market-count,

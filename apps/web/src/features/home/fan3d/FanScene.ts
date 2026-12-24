@@ -62,6 +62,8 @@ export interface FanSceneEvents {
 }
 
 const HIGHLIGHT = new Color('#7A1E14');
+/** Unchanged frames in a row before the render loop sleeps (lets damping and fades finish). */
+const STILL_FRAMES = 3;
 const idleApi = window as Partial<Pick<Window, 'requestIdleCallback' | 'cancelIdleCallback'>>;
 const whenIdle = (fn: (deadline?: IdleDeadline) => void): number =>
   idleApi.requestIdleCallback
@@ -143,7 +145,12 @@ export class FanScene {
   private camFrom = { p: new Vector3(), t: new Vector3() };
   private camTo = { p: new Vector3(), t: new Vector3() };
   private frame = 0;
+  /** On screen: frames may be drawn. */
   private running = false;
+  /** On screen but nothing moves: the loop stopped until wake() (no GPU work on a still fan). */
+  private sleeping = false;
+  /** Frames in a row where nothing moved. */
+  private stillFrames = 0;
   /** Shaders built (compileAsync done): only then may a frame be drawn without stalling. */
   private compiled = false;
   private disposed = false;
@@ -304,6 +311,7 @@ export class FanScene {
     this.controls.minPolarAngle = 0.35;
     this.controls.maxPolarAngle = 1.85;
     this.controls.addEventListener('start', () => {
+      this.wake();
       this.tweens.delete('camera');
       if (this.controls.autoRotate) this.events.onGrab();
       this.controls.autoRotate = false;
@@ -435,6 +443,8 @@ export class FanScene {
       this.flock.recall();
       this.motifs.recall();
     }
+    // Swallows or cut-outs may have taken off (also from the idle cutting): keep drawing.
+    this.wake();
   }
 
   /** Let the swallows react to the spread from now on (after the opening animation). */
@@ -505,6 +515,7 @@ export class FanScene {
       return;
     }
     this.tweens.set(name, { from, to, start: performance.now() + delay, ms, apply });
+    this.wake();
   }
 
   // ——— Public setters used by the React wrapper ———
@@ -596,6 +607,7 @@ export class FanScene {
 
   setAutoRotate(on: boolean) {
     this.controls.autoRotate = on && !this.reduced;
+    this.wake();
   }
 
   setSelected(layer: LayerId | null) {
@@ -675,18 +687,21 @@ export class FanScene {
     this.artMat.map = art;
     this.artMat.metalnessMap = mask;
     this.artMat.roughnessMap = mask;
-    // The render loop draws the next frame anyway.
+    // The render loop draws the next frame anyway (woken if it was asleep on a still fan).
     if (!this.running) this.render();
+    else this.wake();
   }
 
   /** Tilt from the phone's gyroscope, in degrees: beta front/back, gamma left/right. */
   setTilt(beta: number | null, gamma: number | null) {
     if (beta === null || gamma === null) {
       this.fan.rotation.set(0, 0, 0);
+      this.wake();
       return;
     }
     this.fan.rotation.x = MathUtils.degToRad(MathUtils.clamp(beta - 45, -35, 35));
     this.fan.rotation.y = MathUtils.degToRad(MathUtils.clamp(gamma, -45, 45) * 1.4);
+    this.wake();
   }
 
   /** Front view of the finished fan as a JPEG data URL, for the quote request. */
@@ -738,9 +753,20 @@ export class FanScene {
   setRunning(on: boolean) {
     if (on === this.running) return;
     this.running = on;
+    this.sleeping = false;
+    this.stillFrames = 0;
     this.lastFrame = 0;
     if (on) this.frame = requestAnimationFrame(this.loop);
     else cancelAnimationFrame(this.frame);
+  }
+
+  /** Something may move again (a tween, a drag, a tilt, new art): restart a sleeping loop. */
+  private wake() {
+    this.stillFrames = 0;
+    if (!this.running || !this.sleeping || this.disposed) return;
+    this.sleeping = false;
+    this.lastFrame = 0;
+    this.frame = requestAnimationFrame(this.loop);
   }
 
   private loop = (now: number) => {
@@ -768,9 +794,24 @@ export class FanScene {
       t.apply(t.from + (t.to - t.from) * ease(k));
       if (k >= 1) this.tweens.delete(name);
     }
-    this.controls.update();
+    const moved = this.controls.update();
     this.render();
-    if (this.running) this.frame = requestAnimationFrame(this.loop);
+    if (!this.running) return;
+    // A still fan needs no new frames: drawing it 60 times a second kept the trace page (SCR-06)
+    // and the home page busy for nothing. Sleep once a few frames in a row changed nothing
+    // (damping has settled, no tween, no swallow or cut-out in the air, dust faded).
+    const still =
+      !moved &&
+      !this.controls.autoRotate &&
+      this.tweens.size === 0 &&
+      this.flock.still &&
+      this.motifs.home;
+    this.stillFrames = still ? this.stillFrames + 1 : 0;
+    if (this.stillFrames >= STILL_FRAMES) {
+      this.sleeping = true;
+      return;
+    }
+    this.frame = requestAnimationFrame(this.loop);
   };
 
   private render() {
