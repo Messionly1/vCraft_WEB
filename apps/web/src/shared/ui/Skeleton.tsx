@@ -1,9 +1,32 @@
 // Khung xương khi đang tải (NFR-18.2). Giữ đúng kích thước nội dung thật để trang không giật khi dữ liệu về.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from './cn';
 
+// One observer for every placeholder: the sheen runs only while the placeholder is on screen. An
+// endless sheen far off screen (a lazy image down the page, a section skipped by an anchor jump)
+// otherwise keeps the browser producing frames for nothing.
+let sheenObserver: IntersectionObserver | undefined;
+function watchSheen() {
+  sheenObserver ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      (entry.target as HTMLElement).dataset.sheen = entry.isIntersecting ? 'on' : 'off';
+    }
+  });
+  return sheenObserver;
+}
+
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn('vc-skeleton rounded-control', className)} />;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== 'function') return;
+    const observer = watchSheen();
+    observer.observe(el);
+    return () => observer.unobserve(el);
+  }, []);
+  return (
+    <div ref={ref} aria-hidden="true" className={cn('vc-skeleton rounded-control', className)} />
+  );
 }
 
 /** n dòng chữ giả; dòng cuối ngắn hơn */

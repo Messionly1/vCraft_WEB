@@ -13,6 +13,7 @@ import { usePrefetch, warm } from '../../../shared/lib/prefetch';
 import { sampleFromCard, type Sample } from '../../../shared/lib/sampleBook';
 import { mediaName, mediaStyle, type MediaHandoff } from '../../../shared/lib/viewTransition';
 import { ImageFrame, buttonClasses, cn } from '../../../shared/ui';
+import { useDecorLive } from '../../../shared/ui/themes/useDecorLive';
 import { getProduct, productKey } from '../api';
 import { knownCutout, loadCutout, type Cutout } from './cutout';
 import { SAMPLE_MIME, SampleButton, SampleToggle } from './SampleBook';
@@ -332,6 +333,8 @@ export function FanWall({
     return () => observer.disconnect();
   }, [root]);
   const register = useWind(root);
+  // Idle sway only once the page has loaded, while the wall is on screen, for a while (CSS).
+  const decor = useDecorLive<HTMLUListElement>();
   useOpenNearCentre(root, products);
   const style = {
     '--fan-clip': FAN_CLIP,
@@ -341,7 +344,7 @@ export function FanWall({
   } as CSSProperties;
   return (
     <div ref={root} className={cn('vc-wall', className)} style={style}>
-      <ul className="vc-wall-list">
+      <ul ref={decor} className="vc-wall-list">
         {products.map((product, index) => (
           <WallFan
             key={product.id}
@@ -364,6 +367,7 @@ export function FeaturedFan({ product }: { product: Schemas['ProductCard'] }) {
   const prefetch = usePrefetch(to, () =>
     warm(productKey(product.id), () => getProduct(product.id)),
   );
+  const decor = useDecorLive<HTMLElement>();
   const style = {
     '--fan-clip': FAN_CLIP,
     '--frame-clip': FRAME_CLIP,
@@ -372,7 +376,7 @@ export function FeaturedFan({ product }: { product: Schemas['ProductCard'] }) {
     '--sway-delay': '0s',
   } as CSSProperties;
   return (
-    <section className="vc-feature" style={style} aria-labelledby="vc-feature-title">
+    <section ref={decor} className="vc-feature" style={style} aria-labelledby="vc-feature-title">
       <div className="vc-wall-item" data-fan>
         <div className="vc-hang">
           <Link
