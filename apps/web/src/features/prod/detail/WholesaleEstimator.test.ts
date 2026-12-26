@@ -20,12 +20,9 @@ describe('WholesaleEstimator', () => {
     );
 
     expect(markup).toContain('value="500"');
-    expect(markup).toContain('aria-valuemin="100"');
-    expect(markup).toContain('aria-valuemax="10000"');
-    expect(markup).toContain('aria-valuenow="1000"');
     expect(markup).toContain('aria-valuetext="1.000 chiếc"');
-    expect(markup).toContain('min="100"');
-    expect(markup).toContain('max="10000"');
+    expect(markup).toContain('min="1"');
+    expect(markup).toContain('max="1000000"');
     expect(markup).toContain('value="1000"');
     expect(markup).toContain('25.000.000');
     expect(markup).toContain('Yêu cầu báo giá cho 1.000 chiếc');

@@ -6,11 +6,13 @@ import {
   BUNDLE,
   QTY_MAX,
   QTY_MIN,
+  RFQ_QTY_MAX,
   SLIDER_MAX,
   bundles,
   estimatorValues,
   normalizeEstimatorQuantity,
   sliderToQuantity,
+  typeEstimatorQuantity,
 } from './detailLogic';
 
 // "Bàn tính sỉ" (SCR-05): the buyer drags how many fans they need, bundles of 100 stack up, the
@@ -48,6 +50,7 @@ export function WholesaleEstimator({
   canQuote: boolean;
 }) {
   const [quantity, setQuantity] = useState(1000);
+  const [inputQuantity, setInputQuantity] = useState('1000');
   const sliderId = useId();
   const count = bundles(quantity);
   const drawn = Math.min(count, DRAWN);
@@ -73,10 +76,11 @@ export function WholesaleEstimator({
             min={0}
             max={SLIDER_MAX}
             value={estimate.sliderValue}
-            onChange={(event) => setQuantity(sliderToQuantity(Number(event.target.value)))}
-            aria-valuemin={QTY_MIN}
-            aria-valuemax={QTY_MAX}
-            aria-valuenow={quantity}
+            onChange={(event) => {
+              const nextQuantity = sliderToQuantity(Number(event.target.value));
+              setQuantity(nextQuantity);
+              setInputQuantity(String(nextQuantity));
+            }}
             aria-valuetext={`${quantity.toLocaleString('vi-VN')} chiếc`}
           />
           <div className="flex justify-between text-xs text-ink-muted">
@@ -90,7 +94,10 @@ export function WholesaleEstimator({
               key={preset}
               type="button"
               aria-pressed={quantity === preset}
-              onClick={() => setQuantity(preset)}
+              onClick={() => {
+                setQuantity(preset);
+                setInputQuantity(String(preset));
+              }}
               className={cn(
                 'min-h-touch rounded-pill border px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast',
                 quantity === preset
@@ -106,12 +113,25 @@ export function WholesaleEstimator({
             <Input
               type="number"
               inputMode="numeric"
-              min={QTY_MIN}
-              max={QTY_MAX}
-              value={quantity}
+              min={1}
+              max={RFQ_QTY_MAX}
+              value={inputQuantity}
               onChange={(event) => {
-                const value = normalizeEstimatorQuantity(event.target.value);
-                if (value !== null) setQuantity(value);
+                const next = typeEstimatorQuantity(event.target.value, quantity);
+                setInputQuantity(next.input);
+                setQuantity(next.quantity);
+              }}
+              onBlur={() => {
+                const nextQuantity = normalizeEstimatorQuantity(inputQuantity, quantity);
+                setQuantity(nextQuantity);
+                setInputQuantity(String(nextQuantity));
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  const nextQuantity = normalizeEstimatorQuantity(inputQuantity, quantity);
+                  setQuantity(nextQuantity);
+                  setInputQuantity(String(nextQuantity));
+                }
               }}
               className="w-28"
               aria-label="Số lượng"

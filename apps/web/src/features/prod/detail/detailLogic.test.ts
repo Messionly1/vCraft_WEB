@@ -10,6 +10,7 @@ import {
   quantityToSlider,
   sealLines,
   sliderToQuantity,
+  typeEstimatorQuantity,
 } from './detailLogic';
 import { parseQuantityParam } from '../../../shared/lib/quoteQuantity';
 
@@ -68,12 +69,33 @@ describe('wholesale estimator', () => {
     }
   });
 
-  it('keeps direct input within the same range as the slider', () => {
-    expect(normalizeEstimatorQuantity('')).toBe(QTY_MIN);
-    expect(normalizeEstimatorQuantity('1')).toBe(QTY_MIN);
-    expect(normalizeEstimatorQuantity('10000.9')).toBe(QTY_MAX);
-    expect(normalizeEstimatorQuantity('1000000')).toBe(QTY_MAX);
-    expect(normalizeEstimatorQuantity('not a number')).toBeNull();
+  it('preserves every typed digit and supports the RFQ quantity maximum', () => {
+    for (const [digits, expected] of [
+      ['500', [5, 50, 500]],
+      ['2500', [2, 25, 250, 2500]],
+      ['3333', [3, 33, 333, 3333]],
+      ['1000000', [1, 10, 100, 1000, 10000, 100000, 1000000]],
+    ] as const) {
+      let typed = '';
+      let quantity = 1000;
+      for (const [index, digit] of [...digits].entries()) {
+        typed += digit;
+        const next = typeEstimatorQuantity(typed, quantity);
+        expect(next.input).toBe(typed);
+        expect(next.quantity).toBe(expected[index]);
+        quantity = next.quantity;
+      }
+    }
+  });
+
+  it('clamps only on commit and keeps invalid intermediate input available for editing', () => {
+    expect(typeEstimatorQuantity('', 500)).toEqual({ input: '', quantity: 500 });
+    expect(typeEstimatorQuantity('0', 500)).toEqual({ input: '0', quantity: 500 });
+    expect(typeEstimatorQuantity('1000001', 500)).toEqual({ input: '1000001', quantity: 500 });
+    expect(normalizeEstimatorQuantity('', 500)).toBe(500);
+    expect(normalizeEstimatorQuantity('0', 500)).toBe(1);
+    expect(normalizeEstimatorQuantity('1000001', 500)).toBe(1_000_000);
+    expect(normalizeEstimatorQuantity('not a number', 500)).toBe(500);
   });
 });
 

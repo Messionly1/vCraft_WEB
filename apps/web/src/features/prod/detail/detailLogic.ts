@@ -1,4 +1,5 @@
 // Pure helpers of the product detail page (SCR-05): seal text and wholesale estimator.
+import { RFQ_QTY_MAX } from '../../../shared/lib/quoteQuantity';
 export { RFQ_QTY_MAX } from '../../../shared/lib/quoteQuantity';
 
 /**
@@ -45,9 +46,24 @@ export function quantityToSlider(quantity: number) {
 
 export const SLIDER_MAX = SLIDER;
 
-export function normalizeEstimatorQuantity(raw: string): number | null {
-  const value = Math.floor(Number(raw));
-  return Number.isFinite(value) ? Math.min(QTY_MAX, Math.max(QTY_MIN, value)) : null;
+export function parseEstimatorQuantity(raw: string): number | null {
+  if (!/^\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return value >= 1 && value <= RFQ_QTY_MAX ? value : null;
+}
+
+export function typeEstimatorQuantity(raw: string, currentQuantity: number) {
+  return {
+    input: raw,
+    quantity: parseEstimatorQuantity(raw) ?? currentQuantity,
+  };
+}
+
+export function normalizeEstimatorQuantity(raw: string, fallback: number): number {
+  if (raw.trim() === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(RFQ_QTY_MAX, Math.max(1, Math.floor(value)));
 }
 
 export function estimatorValues(quantity: number, productId: string, price: number) {
