@@ -148,8 +148,8 @@ const TITLES: Record<string, string> = {
   'expired-bidding': 'Quạt nan tre cho lễ hội làng',
   'board-1-day': 'Quạt giấy dó cho hội nghị cuối tuần',
   'board-3-days': 'Quạt vải in họa tiết cho ngày hội làng',
-  'board-7-days': 'Quạt nan tre làm quà tặng doanh nghiệp',
-  'board-10-days': 'Quạt lụa vẽ hoa cho sự kiện mùa xuân',
+  'board-20-days': 'Quạt nan tre làm quà tặng doanh nghiệp',
+  'board-26-days': 'Quạt lụa vẽ hoa cho sự kiện mùa xuân',
 };
 
 function requestTitle(key: string): string {
