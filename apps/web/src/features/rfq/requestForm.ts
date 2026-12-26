@@ -14,6 +14,29 @@ export interface RequestFormState {
 }
 
 export type RequestIntent = 'draft' | 'publish';
+export type RequestPreview = Schemas['QuoteRequestSummary'] & { description: string };
+
+export function buildRequestPreview(
+  form: RequestFormState,
+  current: QuoteRequest | null,
+  category: { id: string; name: string } | undefined,
+  now = Date.now(),
+): RequestPreview {
+  const quantity = Number(form.quantity);
+  const isPublished = current?.status === 'SENT';
+  return {
+    id: current?.id ?? 'xem-truoc',
+    title: form.title.trim(),
+    description: form.description.trim(),
+    category,
+    quantity: form.quantity.trim() && Number.isFinite(quantity) ? quantity : 0,
+    bidDeadline: form.bidDeadline,
+    status: isPublished ? 'SENT' : 'DRAFT',
+    bidCount: current?.bidCount ?? 0,
+    isAcceptingBids: current?.status === 'SENT' ? current.isAcceptingBids : false,
+    postedAt: current?.postedAt ?? new Date(now).toISOString(),
+  };
+}
 
 export function validationSummary(intent: RequestIntent): string {
   const action = intent === 'publish' ? 'đăng yêu cầu' : 'lưu yêu cầu';

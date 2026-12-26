@@ -42,6 +42,7 @@ import {
   updateQuoteRequest,
 } from './api';
 import {
+  buildRequestPreview,
   includeSelected,
   saveQuoteRequest,
   validationSummary,
@@ -335,17 +336,12 @@ function RequestForm({
   const missing = readiness.filter((item) => !item.done);
   const extras = helpfulExtras(form, images.length + fixedAttachmentIds.length);
   const previewNow = Date.now();
-  const preview: Schemas['QuoteRequestSummary'] = {
-    id: current?.id ?? 'xem-truoc',
-    title: form.title.trim() || 'Tiêu đề yêu cầu của bạn',
-    category: category ? { id: category.id, name: category.name } : undefined,
-    quantity: quantityNumber,
-    bidDeadline: form.bidDeadline || addDays(today, 7),
-    status: 'SENT',
-    bidCount: 0,
-    isAcceptingBids: true,
-    postedAt: postedAt ?? new Date(previewNow).toISOString(),
-  };
+  const preview = buildRequestPreview(
+    form,
+    current,
+    category ? { id: category.id, name: category.name } : undefined,
+    previewNow,
+  );
   return (
     // Phiếu đặt làm (SCR-33): bốn mục đánh số bên trái; bên phải là tờ cáo thị xem trước, việc
     // còn thiếu để đăng và nút lưu / đăng, dính theo khi cuộn trên màn hình rộng.
@@ -689,10 +685,25 @@ function RequestForm({
               <Notice item={preview} now={previewNow} preview />
             </div>
           </div>
+          <section aria-label="Mô tả riêng của yêu cầu" className="grid gap-1">
+            <h3 className="text-xs font-semibold text-ink-muted">
+              Mô tả yêu cầu · chỉ người đã đăng nhập thấy
+            </h3>
+            <p className="whitespace-pre-wrap break-words text-sm text-ink">
+              {preview.description || 'Chưa nhập mô tả'}
+            </p>
+          </section>
+          <p className="text-xs text-ink-muted" role="status" aria-live="polite">
+            {saving === 'publish'
+              ? 'Đang gửi yêu cầu lên sàn…'
+              : current?.status === 'SENT'
+                ? 'Yêu cầu đã được đăng lên sàn.'
+                : 'Bản nháp · chưa đăng lên sàn.'}
+          </p>
           <p className="text-xs text-ink-muted">
-            Ai cũng thấy tờ này trên Sàn yêu cầu, kể cả khách chưa đăng nhập. Mô tả, công đoạn và
-            hạn giao hiện cho người đã đăng nhập; ngân sách và tệp đính kèm chỉ hiện cho các hộ đã
-            duyệt (SRS §6.2).
+            Ai cũng thấy tờ này trên Sàn yêu cầu. Khách chưa đăng nhập chỉ thấy bản rút gọn; mô tả,
+            công đoạn và hạn giao chỉ hiển thị sau khi đăng nhập. Ngân sách và tệp đính kèm chỉ hiện
+            cho các hộ đã duyệt (SRS §6.2).
           </p>
         </section>
         <Card padded className="grid gap-3">
