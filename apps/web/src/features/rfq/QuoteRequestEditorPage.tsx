@@ -682,14 +682,17 @@ function RequestForm({
               <span className="vc-board-plaque">Cáo thị · Đặt làm sỉ</span>
             </div>
             <div className="vc-board-wood">
-              <Notice
-                item={preview}
-                now={previewNow}
-                preview
-                previewDescription={preview.description}
-              />
+              <Notice item={preview} now={previewNow} preview />
             </div>
           </div>
+          <section aria-label="Mô tả riêng của yêu cầu" className="grid gap-1">
+            <h3 className="text-xs font-semibold text-ink-muted">
+              Mô tả yêu cầu · chỉ người đã đăng nhập thấy
+            </h3>
+            <p className="whitespace-pre-wrap break-words text-sm text-ink">
+              {preview.description || 'Chưa nhập mô tả'}
+            </p>
+          </section>
           <p className="text-xs text-ink-muted" role="status" aria-live="polite">
             {saving === 'publish'
               ? 'Đang gửi yêu cầu lên sàn…'
@@ -698,9 +701,9 @@ function RequestForm({
                 : 'Bản nháp · chưa đăng lên sàn.'}
           </p>
           <p className="text-xs text-ink-muted">
-            Ai cũng thấy tờ này trên Sàn yêu cầu, kể cả khách chưa đăng nhập. Mô tả, công đoạn và
-            hạn giao hiện cho người đã đăng nhập; ngân sách và tệp đính kèm chỉ hiện cho các hộ đã
-            duyệt (SRS §6.2).
+            Ai cũng thấy tờ này trên Sàn yêu cầu. Khách chưa đăng nhập chỉ thấy bản rút gọn; mô tả,
+            công đoạn và hạn giao chỉ hiển thị sau khi đăng nhập. Ngân sách và tệp đính kèm chỉ hiện
+            cho các hộ đã duyệt (SRS §6.2).
           </p>
         </section>
         <Card padded className="grid gap-3">

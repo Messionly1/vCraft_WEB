@@ -1,5 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { Schemas } from '../../shared/api/client';
+import { Notice } from './board/NoticeBoard';
 import {
   buildRequestPreview,
   boardState,
@@ -27,6 +31,26 @@ const form = (overrides: Partial<RequestFormState> = {}): RequestFormState => ({
 });
 
 describe('RFQ request form helpers', () => {
+  it('does not render the private Buyer description inside a public Notice preview', () => {
+    const privateDescription = 'Chỉ Buyer và người được phép mới xem được mô tả này.';
+    const item = {
+      id: 'request-id',
+      title: 'Yêu cầu quạt giấy',
+      quantity: 500,
+      bidDeadline: '2026-11-27',
+      status: 'DRAFT',
+      bidCount: 0,
+      isAcceptingBids: false,
+      description: privateDescription,
+    } as Schemas['QuoteRequestSummary'];
+    const markup = renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(Notice, { item, now: 1_000, preview: true })),
+    );
+
+    expect(markup).not.toContain(privateDescription);
+    expect(markup).toContain('Nháp');
+  });
+
   it('keeps new, partial and restored form previews as unpublished drafts', () => {
     const empty = buildRequestPreview(
       form({

@@ -24,12 +24,10 @@ export function Notice({
   item,
   now,
   preview,
-  previewDescription,
 }: {
   item: Schemas['QuoteRequestSummary'];
   now: number;
   preview?: boolean;
-  previewDescription?: string;
 }) {
   const age = preview ? 0 : noticeAge(item, now);
   const mark = preview ? null : noticeMark(item, now);
@@ -61,9 +59,6 @@ export function Notice({
           <p className="vc-notice-title min-w-0 break-words font-display font-semibold leading-snug text-ink">
             {item.title || 'Chưa nhập tiêu đề'}
           </p>
-          <p className="line-clamp-3 break-words text-sm text-ink-muted">
-            {previewDescription?.trim() || 'Chưa nhập mô tả'}
-          </p>
         </>
       ) : (
         <Link
@@ -76,7 +71,7 @@ export function Notice({
       )}
       <p className="vc-notice-qty">
         {preview && item.quantity <= 0 ? (
-          <strong>Chưa nhập số lượng</strong>
+          <span className="font-normal text-ink-muted">Chưa nhập số lượng</span>
         ) : (
           <>
             <strong>{formatThousands(item.quantity)}</strong> chiếc
@@ -95,7 +90,7 @@ export function Notice({
               ? 'Chưa chọn hạn nhận báo giá'
               : formatCalendarDate(item.bidDeadline)}
           </dd>
-          {item.isAcceptingBids && (
+          {(item.isAcceptingBids || (preview && Boolean(item.bidDeadline))) && (
             <dd className="mt-1.5 pl-4">
               <IncenseCountdown bidDeadline={item.bidDeadline} postedAt={item.postedAt} size="sm" />
             </dd>
