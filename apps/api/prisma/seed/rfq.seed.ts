@@ -70,7 +70,7 @@ const REQUESTS: RequestFixture[] = [
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
-    deadlineDaysFromNow: 14,
+    deadlineDaysFromNow: 1,
     postedDaysAgo: 4,
   },
   {
@@ -78,23 +78,23 @@ const REQUESTS: RequestFixture[] = [
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
-    deadlineDaysFromNow: 21,
+    deadlineDaysFromNow: 3,
     postedDaysAgo: 4,
   },
   {
-    key: 'board-7-days',
+    key: 'board-20-days',
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
-    deadlineDaysFromNow: 30,
+    deadlineDaysFromNow: 20,
     postedDaysAgo: 4,
   },
   {
-    key: 'board-10-days',
+    key: 'board-26-days',
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
-    deadlineDaysFromNow: 40,
+    deadlineDaysFromNow: 26,
     postedDaysAgo: 4,
   },
 ];
@@ -668,13 +668,16 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 }
 
 export const rfqSeedPlan = {
-  requests: REQUESTS.map(({ key, status, bidCount, allotmentCount, deadlineDaysFromNow }) => ({
-    key,
-    status,
-    bidCount,
-    allotmentCount,
-    deadlineDaysFromNow,
-  })),
+  requests: REQUESTS.map(
+    ({ key, status, bidCount, allotmentCount, deadlineDaysFromNow, postedDaysAgo }) => ({
+      key,
+      status,
+      bidCount,
+      allotmentCount,
+      deadlineDaysFromNow,
+      postedDaysAgo,
+    }),
+  ),
   bidCount: EXPECTED_BIDS,
   versionCount: EXPECTED_VERSIONS,
   allotmentCount: EXPECTED_ALLOTMENTS,

@@ -117,11 +117,11 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
 
   it('keeps board deadlines and posting history consistent with Vietnam calendar days', async () => {
     const today = vnDate();
-    for (const [key, days] of [
-      ['board-1-day', 14],
-      ['board-3-days', 21],
-      ['board-7-days', 30],
-      ['board-10-days', 40],
+    for (const [key, remainingDays, postedDaysAgo] of [
+      ['board-1-day', 1, 4],
+      ['board-3-days', 3, 4],
+      ['board-20-days', 20, 4],
+      ['board-26-days', 26, 4],
     ] as const) {
       const id = fixtureId(`rfq:request:${key}`);
       const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id } });
@@ -131,18 +131,21 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       });
       expect(row.status).toBe('SENT');
       expect(row.bidCount).toBe(0);
-      expect(row.bidDeadline?.toISOString().slice(0, 10)).toBe(addDays(today, days));
-      expect(row.bidClosesAt).toEqual(bidClosesAt(addDays(today, days)));
+      expect(row.bidDeadline?.toISOString().slice(0, 10)).toBe(addDays(today, remainingDays));
+      expect(row.bidClosesAt).toEqual(bidClosesAt(addDays(today, remainingDays)));
       expect(history.map(({ transitionCode }) => transitionCode)).toEqual(['ST-01', 'ST-02']);
       expect(history[1]?.createdAt).toEqual(row.postedAt);
-      expect(diffDays(vnDate(row.postedAt!), addDays(today, days))).toBeGreaterThanOrEqual(
-        days + 3,
+      const postedToDeadlineDays = diffDays(
+        vnDate(row.postedAt!),
+        row.bidDeadline!.toISOString().slice(0, 10),
       );
+      expect(postedToDeadlineDays).toBe(postedDaysAgo + remainingDays);
+      expect(postedToDeadlineDays).toBeLessThanOrEqual(30);
     }
     const activeBoardRequests = await prisma.quoteRequest.count({
       where: {
         id: {
-          in: ['board-1-day', 'board-3-days', 'board-7-days', 'board-10-days'].map((key) =>
+          in: ['board-1-day', 'board-3-days', 'board-20-days', 'board-26-days'].map((key) =>
             fixtureId(`rfq:request:${key}`),
           ),
         },

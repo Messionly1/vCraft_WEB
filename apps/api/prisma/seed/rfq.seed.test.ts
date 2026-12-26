@@ -21,47 +21,58 @@ describe('TASK-RFQ-12 seed plan', () => {
     });
   });
 
-  it('keeps four open notice-board deadlines relative to the seed date without changing bid fixtures', () => {
+  it('keeps board deadlines within BRULE-19 relative to their posting dates', () => {
+    const boardRequests = rfqSeedPlan.requests.filter(({ key }) => key.startsWith('board-'));
     expect(
-      rfqSeedPlan.requests
-        .filter(({ key }) => key.startsWith('board-'))
-        .map(({ key, status, bidCount, allotmentCount, deadlineDaysFromNow }) => ({
+      boardRequests.map(
+        ({ key, status, bidCount, allotmentCount, deadlineDaysFromNow, postedDaysAgo }) => ({
           key,
           status,
           bidCount,
           allotmentCount,
           deadlineDaysFromNow,
-        })),
+          postedDaysAgo,
+        }),
+      ),
     ).toEqual([
       {
         key: 'board-1-day',
         status: 'SENT',
         bidCount: 0,
         allotmentCount: 0,
-        deadlineDaysFromNow: 14,
+        deadlineDaysFromNow: 1,
+        postedDaysAgo: 4,
       },
       {
         key: 'board-3-days',
         status: 'SENT',
         bidCount: 0,
         allotmentCount: 0,
-        deadlineDaysFromNow: 21,
+        deadlineDaysFromNow: 3,
+        postedDaysAgo: 4,
       },
       {
-        key: 'board-7-days',
+        key: 'board-20-days',
         status: 'SENT',
         bidCount: 0,
         allotmentCount: 0,
-        deadlineDaysFromNow: 30,
+        deadlineDaysFromNow: 20,
+        postedDaysAgo: 4,
       },
       {
-        key: 'board-10-days',
+        key: 'board-26-days',
         status: 'SENT',
         bidCount: 0,
         allotmentCount: 0,
-        deadlineDaysFromNow: 40,
+        deadlineDaysFromNow: 26,
+        postedDaysAgo: 4,
       },
     ]);
+    for (const { deadlineDaysFromNow, postedDaysAgo } of boardRequests) {
+      expect(deadlineDaysFromNow).toBeDefined();
+      expect(postedDaysAgo).toBeDefined();
+      expect(postedDaysAgo! + deadlineDaysFromNow!).toBeLessThanOrEqual(30);
+    }
   });
 
   it('plans about 45 bids, 70 versions and 12 allotments', () => {
