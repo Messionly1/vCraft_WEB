@@ -25,6 +25,7 @@ type RequestFixture = {
   status: RequestState;
   bidCount: number;
   allotmentCount: number;
+  categoryName?: string;
   cancelledBy?: 'BUYER' | 'ADMIN';
   deadlineDaysFromNow?: number;
   postedDaysAgo?: number;
@@ -44,7 +45,13 @@ const REQUESTS: RequestFixture[] = [
   { key: 'bidding-5', status: 'BIDDING', bidCount: 5, allotmentCount: 0 },
   { key: 'accepted-1', status: 'ACCEPTED', bidCount: 2, allotmentCount: 1 },
   { key: 'accepted-2', status: 'ACCEPTED', bidCount: 2, allotmentCount: 1 },
-  { key: 'production-1', status: 'IN_PRODUCTION', bidCount: 2, allotmentCount: 2 },
+  {
+    key: 'production-1',
+    status: 'IN_PRODUCTION',
+    bidCount: 2,
+    allotmentCount: 2,
+    categoryName: 'Quạt vải / lụa',
+  },
   { key: 'production-2', status: 'IN_PRODUCTION', bidCount: 2, allotmentCount: 2 },
   { key: 'production-3', status: 'IN_PRODUCTION', bidCount: 2, allotmentCount: 2 },
   { key: 'delivered-1', status: 'DELIVERED', bidCount: 2, allotmentCount: 2 },
@@ -63,8 +70,20 @@ const REQUESTS: RequestFixture[] = [
     allotmentCount: 0,
     cancelledBy: 'ADMIN',
   },
-  { key: 'expired-sent', status: 'EXPIRED', bidCount: 1, allotmentCount: 0 },
-  { key: 'expired-bidding', status: 'EXPIRED', bidCount: 1, allotmentCount: 0 },
+  {
+    key: 'expired-sent',
+    status: 'EXPIRED',
+    bidCount: 1,
+    allotmentCount: 0,
+    categoryName: 'Quạt vải / lụa',
+  },
+  {
+    key: 'expired-bidding',
+    status: 'EXPIRED',
+    bidCount: 1,
+    allotmentCount: 0,
+    categoryName: 'Quạt nan tre',
+  },
   {
     key: 'board-1-day',
     status: 'SENT',
@@ -103,6 +122,7 @@ const EXPECTED_BIDS = REQUESTS.reduce((total, request) => total + request.bidCou
 const EXPECTED_ALLOTMENTS = REQUESTS.reduce((total, request) => total + request.allotmentCount, 0);
 const EXPECTED_VERSIONS = 70;
 const K3_QUANTITY = 5_000;
+const DEFAULT_CATEGORY = CATEGORIES[0]!;
 const K3_CATEGORY = 'Quạt quà tặng in logo';
 const K3_BID_QUANTITIES = [3_000, 2_000, 1_000] as const;
 const BUYER_EMAIL = 'buyer1@demo.vcraft.vn';
@@ -634,16 +654,26 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           'Seed at least two active public artisan fixtures with batches before TASK-RFQ-12.',
         );
       }
-      const [category, k3Category, stages] = await Promise.all([
-        tx.category.findFirst({ where: { name: CATEGORIES[0] }, select: { id: true } }),
-        tx.category.findUnique({ where: { name: K3_CATEGORY }, select: { id: true } }),
+      const [categories, stages] = await Promise.all([
+        tx.category.findMany({
+          where: {
+            name: { in: [DEFAULT_CATEGORY, K3_CATEGORY, 'Quạt vải / lụa', 'Quạt nan tre'] },
+          },
+          select: { id: true, name: true },
+        }),
         tx.processStage.findMany({
           where: { name: { in: STAGES.slice(0, 2) } },
           select: { id: true },
           orderBy: { sortOrder: 'asc' },
         }),
       ]);
-      if (!category || !k3Category || stages.length !== 2)
+      const categoryIds = new Map(categories.map(({ id, name }) => [name, id]));
+      if (
+        categories.length < 4 ||
+        !categoryIds.has(DEFAULT_CATEGORY) ||
+        !categoryIds.has(K3_CATEGORY) ||
+        stages.length !== 2
+      )
         throw new Error('Seed categories and process stages before TASK-RFQ-12.');
 
       await resetExistingFixture(tx, ids);
@@ -657,7 +687,9 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           artisans.map(({ id }) => id),
           batchArtisanIds,
           lockedArtisan.id,
-          fixture.key === 'k3-5000' ? k3Category.id : category.id,
+          categoryIds.get(
+            fixture.categoryName ?? (fixture.key === 'k3-5000' ? K3_CATEGORY : DEFAULT_CATEGORY),
+          )!,
           stages.map(({ id }) => id),
           now,
         );
@@ -668,11 +700,12 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 }
 
 export const rfqSeedPlan = {
-  requests: REQUESTS.map(({ key, status, bidCount, allotmentCount }) => ({
+  requests: REQUESTS.map(({ key, status, bidCount, allotmentCount, categoryName }) => ({
     key,
     status,
     bidCount,
     allotmentCount,
+    categoryName,
   })),
   bidCount: EXPECTED_BIDS,
   versionCount: EXPECTED_VERSIONS,

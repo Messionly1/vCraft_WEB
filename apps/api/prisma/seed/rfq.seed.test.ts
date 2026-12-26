@@ -3,6 +3,21 @@ import { fixtureId } from './seed.data';
 import { rfqSeedPlan } from './rfq.seed';
 
 describe('TASK-RFQ-12 seed plan', () => {
+  it('assigns explicit categories to the confirmed mismatched fixtures only', () => {
+    const categories = new Map(
+      rfqSeedPlan.requests.map(({ key, categoryName }) => [key, categoryName]),
+    );
+
+    expect(categories.get('expired-sent')).toBe('Quạt vải / lụa');
+    expect(categories.get('expired-bidding')).toBe('Quạt nan tre');
+    expect(categories.get('production-1')).toBe('Quạt vải / lụa');
+    expect(categories.get('k3-5000')).toBeUndefined();
+    expect(categories.get('bidding-3')).toBeUndefined();
+    expect(categories.get('bidding-4')).toBeUndefined();
+    expect(categories.get('accepted-2')).toBeUndefined();
+    expect(categories.get('delivered-1')).toBeUndefined();
+  });
+
   it('covers 26 requests across the required lifecycle states', () => {
     const counts = rfqSeedPlan.requests.reduce<Record<string, number>>((result, { status }) => {
       result[status] = (result[status] ?? 0) + 1;

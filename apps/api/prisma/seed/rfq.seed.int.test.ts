@@ -115,6 +115,29 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
     await runSeed(prisma);
   }, 180_000);
 
+  it('persists the confirmed fixture categories and preserves unrelated defaults', async () => {
+    const fixtures = await prisma.quoteRequest.findMany({
+      where: {
+        id: {
+          in: ['expired-sent', 'expired-bidding', 'production-1', 'sent-1', 'k3-5000'].map((key) =>
+            fixtureId(`rfq:request:${key}`),
+          ),
+        },
+      },
+      select: { id: true, category: { select: { id: true, name: true } } },
+    });
+    const categories = new Map(fixtures.map(({ id, category }) => [id, category]));
+
+    expect(categories.get(fixtureId('rfq:request:expired-sent'))?.name).toBe('Quạt vải / lụa');
+    expect(categories.get(fixtureId('rfq:request:expired-bidding'))?.name).toBe('Quạt nan tre');
+    expect(categories.get(fixtureId('rfq:request:production-1'))?.name).toBe('Quạt vải / lụa');
+    expect(categories.get(fixtureId('rfq:request:sent-1'))?.name).toBe('Quạt giấy');
+    expect(categories.get(fixtureId('rfq:request:k3-5000'))?.name).toBe('Quạt quà tặng in logo');
+    expect(categories.get(fixtureId('rfq:request:expired-sent'))?.id).toBe(
+      categories.get(fixtureId('rfq:request:production-1'))?.id,
+    );
+  });
+
   it('keeps board deadlines and posting history consistent with Vietnam calendar days', async () => {
     const today = vnDate();
     for (const days of [1, 3, 7, 10]) {
