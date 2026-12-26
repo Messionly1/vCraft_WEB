@@ -148,6 +148,16 @@ Ngay sau lần seed đầu tiên, trước khi cho người dùng thao tác, lư
 
 Cả hai lệnh nhận tên bản lưu làm đối số, mặc định là `initial`. Khôi phục sẽ đưa cả ảnh và nhật ký về thời điểm lưu, đồng thời xóa phiên đăng nhập và bộ nhớ đệm Redis. Mục tiêu với dữ liệu demo là ≤ 5 phút (NFR-11). Chạy thử trên thiết bị demo và xem số giây in ra sau khi kiểm tra sức khỏe API thành công.
 
+### Cổng cố định cho QR (GitHub Pages)
+
+`https://messionly1.github.io/vcraft/` là địa chỉ không đổi, tự chuyển người xem tới hệ thống đang chạy và giữ nguyên đường dẫn (`/vcraft/lo/<mã lô>` mở đúng trang lô). Dùng khi chưa có tên miền, để tem QR không phụ thuộc link tunnel. Mã nguồn: repo `Messionly1/vcraft`. Máy chạy hệ thống vẫn phải bật.
+
+1. Trong `deploy/.env.prod`, đặt `PUBLIC_BASE_URL=https://messionly1.github.io/vcraft` và `WEB_ORIGIN=<URL tunnel>`, rồi chạy lại `docker compose -f docker-compose.prod.yml up -d --wait`. Mọi QR trong app sẽ dùng địa chỉ cổng.
+2. Sửa `target.json` ở repo `Messionly1/vcraft` thành `{ "url": "<URL tunnel>" }`. Mỗi lần tunnel đổi link thì làm lại bước này và đổi `WEB_ORIGIN`. GitHub Pages cập nhật sau khoảng một phút, có lúc lâu hơn.
+3. In tem: `node tools/demo/print-qr.mjs <URL tunnel> --public https://messionly1.github.io/vcraft`.
+
+Lệnh seed sinh mã lô ngẫu nhiên, nên **sau khi in tem thì không seed lại**, chỉ khôi phục từ bản lưu.
+
 ### Dự phòng: Cloudflare Tunnel từ laptop
 
 1. DNS của tên miền demo phải do Cloudflare quản lý. Trên laptop, chuẩn bị cùng phiên bản mã nguồn, sao chép thư mục `deploy/snapshots/initial/` từ VPS và tạo `deploy/.env.prod`. Giữ nguyên `DOMAIN`, `PUBLIC_BASE_URL=https://${DOMAIN}`, `COOKIE_SECURE=true` và `TRUST_PROXY=1`.
