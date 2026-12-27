@@ -25,7 +25,7 @@ import {
   StatusBadge,
   type LightboxItem,
 } from '../../shared/ui';
-import { getShowroom, showroomKey } from './api';
+import { getShowroom, showroomKey, showroomPath } from './api';
 import { gridClass, linkClass, showroomColumns, ShowroomSkeleton } from './showroomUi';
 import { ActionBar } from './detail/ActionBar';
 import { ShowroomCatalog } from './catalog/ShowroomCatalog';
@@ -473,7 +473,7 @@ export default function ShowroomDetailPage() {
     (signal: AbortSignal) => take(showroomKey(slug), () => getShowroom(slug, signal)),
     [slug],
   );
-  const { result, retry } = useShowroomLoad(load);
+  const { result, retry } = useShowroomLoad(load, [showroomPath(slug)]);
   usePageTitle(result?.data?.name, excerpt(result?.data?.story));
   const media = handoffMedia(useLocation().state);
   const strip = <ThemeStrip theme="sonmai" />;

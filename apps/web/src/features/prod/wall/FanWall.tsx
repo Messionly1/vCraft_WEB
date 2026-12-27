@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useViewTransitionState } from 'react-router-dom';
 import type { Schemas } from '../../../shared/api/client';
 import { formatVnd } from '../../../shared/lib/format';
@@ -17,7 +18,8 @@ import { useDecorLive } from '../../../shared/ui/themes/useDecorLive';
 import { getProduct, productKey } from '../api';
 import { knownCutout, loadCutout, type Cutout } from './cutout';
 import { SAMPLE_MIME, SampleButton, SampleToggle } from './SampleBook';
-import { FAN_CLIP, FRAME_CLIP, LEAF, fanPolygon, leafFrame, leafTop, ribAngles } from './fanShape';
+import { FAN_CLIP, FRAME_CLIP, LEAF, leafTop } from './fanShape';
+import { ribsImage } from './ribs';
 import type { Swatch } from './swatch';
 import { useWind } from './wind';
 import './fanWall.css';
@@ -28,6 +30,8 @@ import './fanWall.css';
 // pointer passes quickly ("wind"). One list, rails drawn per cell, so re-sorting never remounts.
 
 const path = '/san-pham';
+/** Bamboo ribs, pleats and rivet over the clipped photo (fade out when the fan opens). */
+const RIBS = { backgroundImage: ribsImage() } as const;
 
 /** Per-product variety from its id, so the wall looks hand-hung but stays the same on reload. */
 function variety(id: string) {
@@ -41,52 +45,6 @@ function variety(id: string) {
     tagTilt: (r(24) - 0.5) * 5,
     give: 0.7 + r(4) * 0.6,
   };
-}
-
-const W = 150;
-const H = W / LEAF.aspect;
-
-/** Bamboo ribs, pleats and rivet drawn over the clipped photo (fade out when the fan opens). */
-function FanRibs() {
-  const { pivot, radius } = leafFrame();
-  const px = pivot.x * W;
-  const py = pivot.y * W;
-  const r = radius * W;
-  const at = (a: number, k: number) =>
-    [px + k * r * Math.sin(a), py - k * r * Math.cos(a)] as const;
-  const angles = ribAngles();
-  const outer = fanPolygon()
-    .slice(0, LEAF.outerSteps)
-    .map(([x, y]) => `${(x / 100) * W},${(y / 100) * H}`)
-    .join(' ');
-  return (
-    <svg className="vc-leaf-ribs" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      {angles.slice(1, -1).map((a, i) => {
-        const [x1, y1] = at(a, LEAF.inner);
-        const [x2, y2] = at(a, 1);
-        return (
-          <line
-            key={i}
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
-            className={i % 2 ? 'is-valley' : 'is-ridge'}
-          />
-        );
-      })}
-      {angles.map((a, i) => {
-        const [x, y] = at(a, LEAF.inner);
-        return <line key={`b${i}`} x1={px} y1={py} x2={x} y2={y} className="is-bamboo" />;
-      })}
-      <polyline points={outer} className="is-edge" />
-      {[angles[0]!, angles[angles.length - 1]!].map((a, i) => {
-        const [x, y] = at(a, 1.02);
-        return <line key={`g${i}`} x1={px} y1={py} x2={x} y2={y} className="is-guard" />;
-      })}
-      <circle cx={px} cy={py} r={2.4} className="is-rivet" />
-    </svg>
-  );
 }
 
 export function FanLeaf({
@@ -141,7 +99,7 @@ export function FanLeaf({
       <div className="vc-leaf-photo" style={media}>
         <ImageFrame image={image} alt={alt} variant={variant} ratio="3/2" priority={priority} />
       </div>
-      <FanRibs />
+      <span className="vc-leaf-ribs" style={RIBS} aria-hidden="true" />
     </div>
   );
 }
@@ -326,9 +284,12 @@ export function FanWall({
   useLayoutEffect(() => {
     const node = root.current;
     if (!node) return;
-    const measure = () => setPerRail(fansPerRail(node.clientWidth));
-    measure();
-    const observer = new ResizeObserver(measure);
+    // The first callback comes after the browser's own layout and before paint. Reading clientWidth
+    // here instead would force one more layout of the whole page. flushSync: no frame with the guess.
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.target.clientWidth;
+      if (width) flushSync(() => setPerRail(fansPerRail(width)));
+    });
     observer.observe(node);
     return () => observer.disconnect();
   }, [root]);

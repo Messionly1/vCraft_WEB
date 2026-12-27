@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { dropPrefetched, peekPrefetched, type PrefetchKey } from './client';
 
 type Resource<T> =
   { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; data: T };
@@ -11,16 +12,29 @@ type LoadOptions = {
    * and identical JSON does not re-render.
    */
   liveMs?: number;
+  /**
+   * What `load` requests, for pages whose data index.html asks for early. When that data has already
+   * arrived, the first render shows it at once instead of a skeleton.
+   */
+  prefetched?: PrefetchKey;
 };
 
 export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, options: LoadOptions = {}) {
   const [revision, reload] = useReducer((current: number) => current + 1, 0);
-  const [settled, setSettled] = useState<{
-    load: typeof load;
-    revision: number;
-    resource: Resource<T>;
-  }>();
+  const [settled, setSettled] = useState<
+    { load: typeof load; revision: number; resource: Resource<T> } | undefined
+  >(() => {
+    const data = options.prefetched && peekPrefetched<T>(options.prefetched);
+    return data === undefined ? undefined : { load, revision, resource: { status: 'ready', data } };
+  });
+  // The load that the early data already answers: its effect has nothing to fetch.
+  const answered = useRef(settled && { load, revision, key: options.prefetched! });
   useEffect(() => {
+    const early = answered.current;
+    if (early?.load === load && early.revision === revision) {
+      dropPrefetched(early.key);
+      return;
+    }
     const controller = new AbortController();
     const settle = (resource: Resource<T>) => {
       if (!controller.signal.aborted) setSettled({ load, revision, resource });

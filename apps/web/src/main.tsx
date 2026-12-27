@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import './index.css';
 import { router } from './router';
+import { readPrefetched } from './shared/api/client';
 import { AuthProvider } from './shared/auth/AuthProvider';
 import { ConfirmProvider, ToastProvider } from './shared/ui';
 import { demoPasswords } from './shared/demo/demoAccounts';
@@ -13,6 +14,8 @@ const DemoSwitcher = demo ? lazy(() => import('./shared/demo/DemoSwitcher')) : n
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Thiếu #root trong index.html');
+
+void readPrefetched();
 
 createRoot(root).render(
   <StrictMode>

@@ -12,8 +12,10 @@ export function listShowrooms(
 /** Key of a showroom in the prefetch cache (shared/lib/prefetch). */
 export const showroomKey = (slug: string) => `showroom:${slug}`;
 
+export const showroomPath = (slug: string) => `/showrooms/${encodeURIComponent(slug)}`;
+
 export function getShowroom(slug: string, signal?: AbortSignal) {
-  return apiFetch<Schemas['ShowroomPublic']>(`/showrooms/${encodeURIComponent(slug)}`, { signal });
+  return apiFetch<Schemas['ShowroomPublic']>(showroomPath(slug), { signal });
 }
 
 export function listCategories(signal: AbortSignal) {

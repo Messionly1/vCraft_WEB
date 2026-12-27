@@ -11,7 +11,16 @@ import { qrRoutes } from '../../features/qr/routes';
 import { rfqRoutes } from '../../features/rfq/routes';
 import { showRoutes } from '../../features/show/routes';
 import { useShowroomLoad } from '../../features/show/useShowroomLoad';
-import { ApiError, apiFetch, tokenStore, type AuthSession } from './client';
+import {
+  ApiError,
+  apiFetch,
+  dropPrefetched,
+  peekPrefetched,
+  readPrefetched,
+  tokenStore,
+  type AuthSession,
+  type PrefetchKey,
+} from './client';
 import { useLoad } from './useLoad';
 
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: null }) }));
@@ -93,7 +102,7 @@ describe('inline public page prefetch', () => {
     );
 
     // Server rendering captures the page's loader without running its effect.
-    const [load] = vi.mocked(hook).mock.calls[loaderIndex]!;
+    const [load, options] = vi.mocked(hook).mock.calls[loaderIndex]!;
     await load(new AbortController().signal);
     const [requestedUrl] = networkFetch.mock.calls[0]!;
 
@@ -103,6 +112,15 @@ describe('inline public page prefetch', () => {
       credentials: 'same-origin',
     });
     expect(prefetch.window.__vcPrefetch).toEqual({ [requestedUrl]: prefetch.promise });
+
+    // The page's first render looks the same response up by path and query.
+    const key = (Array.isArray(options)
+      ? options
+      : (options as { prefetched: PrefetchKey }).prefetched) as unknown as PrefetchKey;
+    vi.stubGlobal('window', prefetch.window);
+    await readPrefetched();
+    expect(peekPrefetched(key)).toEqual({});
+    dropPrefetched(key);
   });
 
   it.each([
@@ -132,6 +150,60 @@ describe('inline public page prefetch', () => {
       throw new Error('Storage is blocked');
     });
     expect(prefetch.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('early data for the first render', () => {
+  const key: PrefetchKey = ['/trace/CS-ABCDE-FGHIJ'];
+
+  it('is there until the page has rendered it, then loads go to the server', async () => {
+    const entries = stubPrefetch(Promise.resolve(Response.json({ source: 'prefetch' })));
+    await readPrefetched();
+
+    expect(peekPrefetched(key)).toEqual({ source: 'prefetch' });
+    expect(peekPrefetched(key)).toEqual({ source: 'prefetch' });
+    dropPrefetched(key);
+
+    expect(peekPrefetched(key)).toBeUndefined();
+    expect(entries).toEqual({});
+    await expect(apiFetch(key[0])).resolves.toEqual({ source: 'network' });
+  });
+
+  it('is gone once apiFetch has used the response', async () => {
+    stubPrefetch(Promise.resolve(Response.json({ source: 'prefetch' })));
+    await readPrefetched();
+
+    await expect(apiFetch(key[0])).resolves.toEqual({ source: 'prefetch' });
+    expect(peekPrefetched(key)).toBeUndefined();
+  });
+
+  it('is not offered when apiFetch used the response while it was being read', async () => {
+    stubPrefetch(Promise.resolve(Response.json({ source: 'prefetch' })));
+    const reading = readPrefetched();
+    const fetched = apiFetch(key[0]);
+
+    await expect(fetched).resolves.toEqual({ source: 'prefetch' });
+    await reading;
+    expect(peekPrefetched(key)).toBeUndefined();
+  });
+
+  it('is hidden from a signed-in user', async () => {
+    stubPrefetch(Promise.resolve(Response.json({ source: 'prefetch' })));
+    await readPrefetched();
+    tokenStore.set({ accessToken: 'at' } as AuthSession, false);
+
+    expect(peekPrefetched(key)).toBeUndefined();
+    dropPrefetched(key);
+  });
+
+  it.each([
+    ['an error response', () => Promise.resolve(Response.json({}, { status: 404 }))],
+    ['a failed request', () => Promise.reject(new TypeError('Network error'))],
+    ['a body that is not JSON', () => Promise.resolve(new Response('<html>'))],
+  ])('skips %s', async (_name, respond) => {
+    stubPrefetch(respond());
+    await expect(readPrefetched()).resolves.toBeUndefined();
+    expect(peekPrefetched(key)).toBeUndefined();
   });
 });
 

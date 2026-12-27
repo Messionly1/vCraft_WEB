@@ -149,6 +149,46 @@ export function refreshSession(): Promise<AuthSession | null> {
   return refreshing;
 }
 
+/** API path and query of a public page's main data, the same as its loader sends. */
+export type PrefetchKey = readonly [path: string, query?: Query];
+
+const prefetchedJson = new Map<string, unknown>();
+
+/**
+ * Parse the responses that index.html requested early, so a page can render with its data straight
+ * away (peekPrefetched). Called once, before the first render.
+ */
+export function readPrefetched(): Promise<void> {
+  const entries = Object.entries(window.__vcPrefetch ?? {});
+  return Promise.all(
+    entries.map(async ([url, pending]) => {
+      try {
+        const res = await pending;
+        if (!res?.ok) return;
+        const data: unknown = await res.clone().json();
+        // apiFetch may have used this response in the meantime.
+        if (window.__vcPrefetch?.[url] === pending) prefetchedJson.set(url, data);
+      } catch {
+        // The page's own request reports the error.
+      }
+    }),
+  ).then(() => undefined);
+}
+
+/** Early data for the page's first render, if it is here already. Safe to call while rendering. */
+export function peekPrefetched<T>([path, query]: PrefetchKey): T | undefined {
+  // Guests only: a signed-in user may see different data.
+  if (tokenStore.get() !== null) return undefined;
+  return prefetchedJson.get(buildUrl(path, query)) as T | undefined;
+}
+
+/** The page has rendered this data: later loads must go to the server. */
+export function dropPrefetched([path, query]: PrefetchKey) {
+  const url = buildUrl(path, query);
+  prefetchedJson.delete(url);
+  if (window.__vcPrefetch) delete window.__vcPrefetch[url];
+}
+
 const NO_RETRY = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/register'];
 
 export async function apiFetch<T>(
@@ -180,6 +220,7 @@ export async function apiFetch<T>(
     const pending = prefetch?.[url];
     if (prefetch && pending) {
       delete prefetch[url];
+      prefetchedJson.delete(url);
       prefetched = await pending.catch(() => undefined);
     }
   }

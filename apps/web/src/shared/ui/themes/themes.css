@@ -546,6 +546,9 @@
 }
 .vc-th-night {
   background: #1a0b08;
+  /* About 100 nodes, mostly SVG, at the bottom of every page: skipped until the reader comes near. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 196px;
 }
 .vc-th-lantern {
   animation: vc-th-lantern 3.8s ease-in-out infinite alternate;
