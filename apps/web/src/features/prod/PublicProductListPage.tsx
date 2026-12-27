@@ -160,7 +160,9 @@ export default function PublicProductListPage() {
         : listProducts({ categoryId, showroomId, q, sort, page }, signal),
     [categoryId, showroomId, q, sort, page, shortSearch],
   );
-  const { resource, reload } = useLoad(loadProducts);
+  const { resource, reload } = useLoad(loadProducts, {
+    prefetched: shortSearch ? undefined : ['/products', { categoryId, showroomId, q, sort, page }],
+  });
   const { resource: categories, reload: reloadCategories } = useLoad(listCategories);
   const [view, setView] = useState<View>(readView);
   const [colourOn, setColourOn] = useState(false);

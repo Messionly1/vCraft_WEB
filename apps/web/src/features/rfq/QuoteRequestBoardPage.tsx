@@ -68,7 +68,9 @@ export default function QuoteRequestBoardPage() {
     [state, categoryId, page],
   );
   const loadCategories = useCallback((signal: AbortSignal) => listCategories(signal), []);
-  const { resource, reload } = useLoad(loadRequests);
+  const { resource, reload } = useLoad(loadRequests, {
+    prefetched: ['/quote-requests', { state, categoryId, page }],
+  });
   const { resource: categoryResource, reload: reloadCategories } = useLoad(loadCategories);
   const [view, setView] = useState<BoardView>(readView);
   const now = useNow();

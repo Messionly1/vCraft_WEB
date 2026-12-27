@@ -14,7 +14,7 @@ function getHome(signal: AbortSignal) {
 }
 
 export default function HomePage() {
-  const { resource, reload } = useLoad(getHome);
+  const { resource, reload } = useLoad(getHome, { prefetched: ['/home'] });
   const loading = resource.status === 'loading';
   const data = resource.status === 'ready' ? resource.data : undefined;
   return (

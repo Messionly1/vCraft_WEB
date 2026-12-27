@@ -104,7 +104,7 @@ export default function ShowroomDirectoryPage() {
     (signal: AbortSignal) => listShowrooms({ categoryId, stageId, page }, signal),
     [categoryId, stageId, page],
   );
-  const directory = useShowroomLoad(loadDirectory);
+  const directory = useShowroomLoad(loadDirectory, ['/showrooms', { categoryId, stageId, page }]);
   const data = directory.result?.data;
   const pageCount = data ? Math.max(1, Math.ceil(data.meta.total / data.meta.pageSize)) : 1;
 

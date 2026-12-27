@@ -19,7 +19,7 @@ import {
   StatusBadge,
 } from '../../shared/ui';
 import { MilestoneTimeline, MilestoneTimelineSkeleton } from '../batch/MilestoneTimeline';
-import { getBatchTrace } from './api';
+import { getBatchTrace, tracePath } from './api';
 import { TracePassport, TraceSeal } from './TracePassport';
 import { ShareBar } from './trace/ShareBar';
 import { TraceCertificate } from './trace/TraceCertificate';
@@ -59,7 +59,7 @@ const pageWidth = 'mx-auto w-full max-w-3xl min-w-0 px-4 py-6 sm:px-6 sm:py-8';
 export default function BatchTracePage() {
   const { code = '' } = useParams();
   const load = useCallback((signal: AbortSignal) => getBatchTrace(code, signal), [code]);
-  const { resource, reload } = useLoad(load);
+  const { resource, reload } = useLoad(load, { prefetched: [tracePath(code)] });
   const trace = resource.status === 'ready' ? resource.data : undefined;
   usePageTitle(
     trace && `Lô ${trace.batch.code} · ${trace.product.name}`,
