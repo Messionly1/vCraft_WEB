@@ -18,7 +18,12 @@ describe('clusterPoints', () => {
 
 describe('fan layout', () => {
   it('centres a group', () => {
-    expect(centroid([{ x: 0, y: 0 }, { x: 10, y: 20 }])).toEqual({ x: 5, y: 10 });
+    expect(
+      centroid([
+        { x: 0, y: 0 },
+        { x: 10, y: 20 },
+      ]),
+    ).toEqual({ x: 5, y: 10 });
   });
   it('spreads pins left to right above the hub, symmetric, on one radius', () => {
     const offsets = fanOffsets(3);

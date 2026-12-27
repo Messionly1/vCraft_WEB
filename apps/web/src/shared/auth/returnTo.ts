@@ -11,7 +11,8 @@ export function safeReturnTo(raw: string | null | undefined): string | null {
       path.startsWith('//') ||
       path.includes('\\') ||
       /^\/(?:dang-nhap(?:\/|$)|dang-ky)/i.test(path)
-    ) return null;
+    )
+      return null;
     return raw;
   } catch {
     return null;

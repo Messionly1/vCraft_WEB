@@ -25,14 +25,19 @@ describe('validatePassword', () => {
     expect(validatePassword(ok)).toEqual({});
   });
 
-  it.each(['short1', 'onlyletters', '12345678', 'a1'.repeat(37)])('rejects %s by policy', (newPassword) => {
-    expect(validatePassword({ ...ok, newPassword, confirm: newPassword }).newPassword).toBe(PASSWORD_POLICY);
-  });
+  it.each(['short1', 'onlyletters', '12345678', 'a1'.repeat(37)])(
+    'rejects %s by policy',
+    (newPassword) => {
+      expect(validatePassword({ ...ok, newPassword, confirm: newPassword }).newPassword).toBe(
+        PASSWORD_POLICY,
+      );
+    },
+  );
 
   it('rejects reuse, a missing current password and a mismatched confirmation', () => {
-    expect(validatePassword({ ...ok, newPassword: 'oldPass1', confirm: 'oldPass1' }).newPassword).toMatch(
-      /khác/,
-    );
+    expect(
+      validatePassword({ ...ok, newPassword: 'oldPass1', confirm: 'oldPass1' }).newPassword,
+    ).toMatch(/khác/);
     expect(validatePassword({ ...ok, currentPassword: '' }).currentPassword).toBeDefined();
     expect(validatePassword({ ...ok, confirm: 'other' }).confirm).toBeDefined();
   });

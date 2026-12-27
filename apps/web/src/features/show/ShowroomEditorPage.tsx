@@ -1,3 +1,5 @@
+// First: configures zod before the editor tabs build their schemas.
+import './zodSetup';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
@@ -20,6 +22,7 @@ import { CustomizeTab } from './CustomizeTab';
 import { GalleryTab, SpecialtiesTab } from './GallerySpecialtiesTabs';
 import { LocationHoursTab } from './LocationHoursTab';
 import { ProfileTab } from './ProfileTab';
+import { ReadinessPanel } from './ReadinessPanel';
 import { isMissingItem, missingItems } from './helpers';
 import { EditorContext, type Showroom } from './showroomForm';
 
@@ -63,7 +66,13 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
   async function confirmLeaveTab(event: MouseEvent, id: string) {
     if (id === tab.id || !dirtyForms.current.size) return;
     event.preventDefault();
-    if (await askConfirm({ message: 'Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.', confirmLabel: 'Chuyển thẻ', tone: 'danger' }))
+    if (
+      await askConfirm({
+        message: 'Chuyển thẻ? Các thay đổi chưa lưu ở thẻ này sẽ bị bỏ.',
+        confirmLabel: 'Chuyển thẻ',
+        tone: 'danger',
+      })
+    )
       navigate(tabUrl(id));
   }
 
@@ -150,7 +159,8 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
           {!published && (
             <>
               {publishError != null && <ErrorBanner error={publishError} />}
-              {remaining.length > 0 && (
+              {/* The readiness fan below lists what is missing; this list only repeats what the server answered on a refused publish. */}
+              {Array.isArray(serverMissing) && remaining.length > 0 && (
                 <div>
                   <h2 className="text-base font-semibold">Thông tin còn thiếu để công khai</h2>
                   <ul className="flex flex-wrap gap-x-4">
@@ -180,6 +190,15 @@ function ShowroomEditor({ initial, reload }: { initial: Showroom; reload: () => 
             </>
           )}
         </CardBody>
+      </Card>
+      <Card padded>
+        <ReadinessPanel
+          showroom={showroom}
+          linkFor={(id) => ({
+            to: tabUrl(id),
+            onClick: (event) => void confirmLeaveTab(event, id),
+          })}
+        />
       </Card>
       <nav aria-label="Các thẻ quản lý showroom" className="min-w-0 p-1">
         <ul className="grid gap-1 sm:flex sm:flex-wrap">

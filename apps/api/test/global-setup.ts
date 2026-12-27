@@ -19,8 +19,11 @@ export default async function setup(project: TestProject) {
       await prisma.$connect();
     } catch (error) {
       // Connection failures skip DB suites. Configuration and migration errors should surface.
-      if (!(error instanceof Error) || !('errorCode' in error) ||
-          !['P1001', 'P1002', 'P1017'].includes(String(error.errorCode))) {
+      if (
+        !(error instanceof Error) ||
+        !('errorCode' in error) ||
+        !['P1001', 'P1002', 'P1017'].includes(String(error.errorCode))
+      ) {
         throw error;
       }
       project.provide('dbUp', false);

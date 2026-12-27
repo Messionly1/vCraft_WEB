@@ -57,9 +57,7 @@ describe('cardJourneyLayout', () => {
     const layout = cardJourneyLayout(titleLines, stepCount);
     const safeBottom = 1060;
     const rows = Math.ceil(layout.drawCount / 3);
-    const lastCenterY = rows
-      ? layout.rowStartY + (rows - 1) * layout.rowH + 36
-      : layout.rowStartY;
+    const lastCenterY = rows ? layout.rowStartY + (rows - 1) * layout.rowH + 36 : layout.rowStartY;
 
     expect(layout.rowH).toBeGreaterThanOrEqual(52);
     expect(layout.rowH).toBeLessThanOrEqual(74);

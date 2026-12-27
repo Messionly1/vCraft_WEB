@@ -3,16 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <style>
-      html.vc-startup-splash-active {
-        overflow: hidden;
-        scrollbar-gutter: stable;
-      }
-      html.vc-startup-splash-active #root {
-        visibility: hidden;
-      }
-    </style>
-    <meta name="description" content="vCraft – Triển lãm số làng quạt Chàng Sơn" />
+    <meta
+      name="description"
+      content="Triển lãm số làng quạt Chàng Sơn: showroom từng hộ, truy xuất nguồn gốc từng lô bằng QR, sàn yêu cầu báo giá cho mua sỉ."
+    />
+    <!-- Mạng xã hội không chạy JS: thẻ og tĩnh dùng chung; usePageTitle cập nhật og:title / og:description cho trình thu thập có chạy JS. -->
+    <meta property="og:site_name" content="vCraft – Làng quạt Chàng Sơn" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="vCraft – Làng quạt Chàng Sơn" />
+    <meta
+      property="og:description"
+      content="Triển lãm số làng quạt Chàng Sơn: showroom từng hộ, truy xuất nguồn gốc từng lô bằng QR, sàn yêu cầu báo giá cho mua sỉ."
+    />
+    <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#8B5A2B" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -79,13 +83,19 @@
             pointer-events: none;
             overflow: hidden;
             color: #6e4622;
-            background:
-              url('/fan-splash-grain.png') left top / 160px 160px,
-              radial-gradient(ellipse at 50% 43%, #fcf9f2 0%, #f7f1e3 58%, #ede3cc 100%);
+            background: radial-gradient(ellipse at 50% 43%, #fcf9f2 0%, #f7f1e3 58%, #ede3cc 100%);
             contain: layout paint;
             will-change: opacity;
             opacity: 1;
-            transition: opacity 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+            transition: opacity 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+          }
+          .vc-startup-splash-art-ready {
+            background-image:
+              url('/fan-splash-grain.png'),
+              radial-gradient(ellipse at 50% 43%, #fcf9f2 0%, #f7f1e3 58%, #ede3cc 100%);
+            background-size:
+              32px 32px,
+              auto;
           }
           .vc-startup-splash::before,
           .vc-startup-splash::after {
@@ -142,7 +152,7 @@
           .vc-startup-splash-art-ready .vc-startup-splash-fold {
             transform: rotate(var(--vc-startup-angle));
             will-change: transform;
-            animation: vc-startup-splash-open 1100ms cubic-bezier(0.42, 0, 0.22, 1) backwards;
+            animation: vc-startup-splash-open 760ms cubic-bezier(0.42, 0, 0.22, 1) backwards;
           }
           @keyframes vc-startup-splash-open {
             from {
@@ -292,7 +302,6 @@
       (() => {
         const template = document.getElementById('vc-startup-splash-template');
         const root = document.getElementById('root');
-        const documentElement = document.documentElement;
         if (!template || !root) return;
 
         // Skip direct QR and authentication entry points (including encoded or mixed-case URLs).
@@ -315,21 +324,27 @@
 
         const splash = template.content.firstElementChild;
         if (!splash) return;
+        try {
+          if (sessionStorage.getItem('vc-startup-splash-shown') === '1') {
+            template.remove();
+            return;
+          }
+        } catch {
+          // Storage can be disabled. The startup deadline still applies.
+        }
+
         let observer;
         let deadline;
-        let fadeDeadline;
-        let holdDeadline;
+        let frame;
+        let hadFrame = false;
         let leaving = false;
-        let firstFrame = false;
-        let appIsReady = false;
-        let openingIsComplete = false;
-        const finishedFolds = new Set();
         const remove = () => {
-          clearTimeout(fadeDeadline);
-          clearTimeout(holdDeadline);
+          leaving = true;
+          observer?.disconnect();
+          cancelAnimationFrame(frame);
+          clearTimeout(deadline);
           splash.removeEventListener('transitionend', onFadeEnd);
-          documentElement.classList.remove('vc-startup-splash-active');
-          root.style.visibility = '';
+          splash.removeEventListener('transitioncancel', onFadeEnd);
           splash.remove();
         };
         const onFadeEnd = (event) => {
@@ -338,91 +353,48 @@
         const dismiss = () => {
           if (leaving) return;
           leaving = true;
-          observer?.disconnect();
-          clearTimeout(deadline);
-          // On a fast startup the splash may never have been painted.
-          if (!firstFrame) {
+          if (!hadFrame) {
             remove();
             return;
           }
-          root.style.visibility = 'visible';
+          observer.disconnect();
+          observer = undefined;
+          clearTimeout(deadline);
           splash.addEventListener('transitionend', onFadeEnd);
+          splash.addEventListener('transitioncancel', onFadeEnd);
           splash.classList.add('vc-startup-splash-leaving');
-          // Start fading immediately; never wait for the opening animation to end.
-          // Fall back when the transition is skipped, cancelled or the tab is hidden.
-          fadeDeadline = setTimeout(remove, 360);
-        };
-        const tryDismiss = () => {
-          if (firstFrame && appIsReady && openingIsComplete) dismiss();
-        };
-        const finishOpening = () => {
-          if (openingIsComplete) return;
-          openingIsComplete = true;
-          // Keep the fully opened fan visible briefly before allowing the app to fade in.
-          holdDeadline = setTimeout(tryDismiss, 120);
-        };
-        const onOpeningEnd = (event) => {
-          if (
-            event.target?.classList?.contains('vc-startup-splash-fold') &&
-            event.animationName === 'vc-startup-splash-open'
-          ) {
-            finishedFolds.add(event.target);
-            if (finishedFolds.size === splash.querySelectorAll('.vc-startup-splash-fold').length) {
-              finishOpening();
-            }
-          }
-        };
-        const onOpeningCancel = (event) => {
-          if (
-            event.target?.classList?.contains('vc-startup-splash-fold') &&
-            event.animationName === 'vc-startup-splash-open'
-          ) {
-            finishOpening();
-          }
-        };
-        const markAppReady = () => {
-          appIsReady = true;
-          tryDismiss();
+          // A background tab or a skipped transition may never fire transitionend.
+          deadline = setTimeout(remove, 220);
         };
 
         try {
           observer = new MutationObserver(() => {
-            if (pageReady()) markAppReady();
+            if (pageReady()) dismiss();
           });
           observer.observe(root, { childList: true, subtree: true });
-          // Fail open even if the app bundle or a lazy route fails to initialize.
           deadline = setTimeout(dismiss, 5000);
-          documentElement.classList.add('vc-startup-splash-active');
-          root.style.visibility = 'hidden';
           document.body.append(splash);
-          splash.addEventListener('animationend', onOpeningEnd);
-          splash.addEventListener('animationcancel', onOpeningCancel);
-          requestAnimationFrame(() => {
-            firstFrame = true;
-            tryDismiss();
+          try {
+            sessionStorage.setItem('vc-startup-splash-shown', '1');
+          } catch {
+            // Restricted storage makes the once-per-session marker best effort.
+          }
+          frame = requestAnimationFrame(() => {
+            hadFrame = true;
+            if (leaving) return;
+            const art = new Image();
+            art.fetchPriority = 'low';
+            art.src = '/fan-splash.svg?v=2';
+            art
+              .decode()
+              .then(() => {
+                if (!leaving) splash.classList.add('vc-startup-splash-art-ready');
+              })
+              .catch(() => {});
           });
-          // Decode the static artwork before starting the opening motion, so a cold
-          // image request cannot skip its first frames. It is decorative and optional.
-          const art = new Image();
-          art.fetchPriority = 'low';
-          // The sprite has a different viewBox from the previous animated SVG.
-          art.src = '/fan-splash.svg?v=2';
-          art
-            .decode()
-            .then(() => {
-              if (!leaving) {
-                splash.classList.add('vc-startup-splash-art-ready');
-                if (!splash.querySelectorAll('.vc-startup-splash-fold').length) finishOpening();
-              }
-            })
-            .catch(finishOpening);
-          if (pageReady()) markAppReady();
+          if (pageReady()) dismiss();
         } catch {
-          observer?.disconnect();
-          clearTimeout(deadline);
-          documentElement.classList.remove('vc-startup-splash-active');
-          root.style.visibility = '';
-          splash.remove();
+          remove();
         } finally {
           template.remove();
         }

@@ -144,7 +144,9 @@ describeDb('community news', () => {
 
   it('saves a draft with only a valid title, even if the content is still short', async () => {
     const { auth } = await loginAs('ADMIN');
-    const res = await auth(http.post(path)).send({ ...draft, content: 'note' }).expect(201);
+    const res = await auth(http.post(path))
+      .send({ ...draft, content: 'note' })
+      .expect(201);
     expect(res.body).toMatchObject({ status: 'DRAFT', content: 'note' });
   });
 

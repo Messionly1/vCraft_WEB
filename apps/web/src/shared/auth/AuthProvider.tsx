@@ -53,13 +53,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateUser = useCallback((next: CurrentUser) => setUser(next), []);
 
-  const login = useCallback(async (input: Schemas['LoginInput']) => {
-    setSession(await authApi.login(input));
-  }, [setSession]);
+  const login = useCallback(
+    async (input: Schemas['LoginInput']) => {
+      setSession(await authApi.login(input));
+    },
+    [setSession],
+  );
 
-  const registerBuyer = useCallback(async (input: Schemas['RegisterBuyerInput']) => {
-    setSession(await authApi.registerBuyer(input));
-  }, [setSession]);
+  const registerBuyer = useCallback(
+    async (input: Schemas['RegisterBuyerInput']) => {
+      setSession(await authApi.registerBuyer(input));
+    },
+    [setSession],
+  );
 
   const logout = useCallback(async () => {
     try {

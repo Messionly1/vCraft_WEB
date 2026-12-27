@@ -859,7 +859,32 @@ export default function QuoteRequestEditorPage() {
     <section className="mx-auto grid w-full max-w-page min-w-0 gap-4 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
         title={requestId ? 'Sửa yêu cầu' : 'Tạo yêu cầu'}
-        breadcrumbs={[{ label: 'Yêu cầu của tôi', to: path }]}
+        breadcrumbs={[
+          {
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 transition-transform duration-150 ease-out group-hover:-translate-x-0.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 12H5" />
+                  <path d="m12 19-7-7 7-7" />
+                </svg>
+                <span className="group-hover:underline">Yêu cầu của tôi</span>
+              </span>
+            ),
+            to: path,
+            underlineOnHover: false,
+            className:
+              'group gap-1 text-sm font-medium text-ink-muted transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark',
+          },
+        ]}
       />
       {resource.status === 'loading' && <SkeletonText lines={8} />}
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}

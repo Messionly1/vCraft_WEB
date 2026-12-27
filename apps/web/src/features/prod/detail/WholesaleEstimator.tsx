@@ -115,28 +115,30 @@ export function WholesaleEstimator({
             />
           </label>
         </div>
-        <dl className="grid gap-3 rounded-card sm:grid-cols-2 border border-paper-edge bg-paper-light p-4">
-          <div>
-            <dt className="text-sm text-ink-muted">Số lượng</dt>
-            <dd className="text-2xl font-semibold tabular-nums">
-              {quantity.toLocaleString('vi-VN')}{' '}
-              <span className="text-base font-normal">chiếc</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-ink-muted">Tổng theo giá tham khảo</dt>
-            <dd
-              className="whitespace-nowrap text-xl font-semibold tabular-nums text-brand-dark sm:text-2xl"
-              aria-live="polite"
-            >
-              {formatVnd(price * quantity)}
-            </dd>
-          </div>
-          <p className="text-xs text-ink-muted sm:col-span-2">
+        <div className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4">
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-ink-muted">Số lượng</dt>
+              <dd className="text-2xl font-semibold tabular-nums">
+                {quantity.toLocaleString('vi-VN')}{' '}
+                <span className="text-base font-normal">chiếc</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-ink-muted">Tổng theo giá tham khảo</dt>
+              <dd
+                className="whitespace-nowrap text-xl font-semibold tabular-nums text-brand-dark sm:text-2xl"
+                aria-live="polite"
+              >
+                {formatVnd(price * quantity)}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-xs text-ink-muted">
             Chỉ để ước lượng. Giá sỉ thật do các hộ gửi báo giá kín trên sàn, thường thấp hơn khi
             đặt nhiều.
           </p>
-        </dl>
+        </div>
         {canQuote && (
           <ButtonLink to={quote} className="justify-self-start text-center">
             Yêu cầu báo giá cho {quantity.toLocaleString('vi-VN')} chiếc

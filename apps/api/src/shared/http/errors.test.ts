@@ -56,10 +56,12 @@ describe('shared/http/errors', () => {
   });
 
   it('defineErrors không nhân đôi dấu chấm khi giá trị đã kết thúc câu', () => {
-    const errors = defineErrors({ 'ERR-AUTH-08': 'Tài khoản đã bị khóa. Lý do: {reason}. Vui lòng liên hệ.' });
-    expect(errors.create('ERR-AUTH-08', { params: { reason: 'Phản ánh của khách.' } }).message).toBe(
-      'Tài khoản đã bị khóa. Lý do: Phản ánh của khách. Vui lòng liên hệ.',
-    );
+    const errors = defineErrors({
+      'ERR-AUTH-08': 'Tài khoản đã bị khóa. Lý do: {reason}. Vui lòng liên hệ.',
+    });
+    expect(
+      errors.create('ERR-AUTH-08', { params: { reason: 'Phản ánh của khách.' } }).message,
+    ).toBe('Tài khoản đã bị khóa. Lý do: Phản ánh của khách. Vui lòng liên hệ.');
     expect(errors.create('ERR-AUTH-08', { params: { reason: 'Phản ánh của khách' } }).message).toBe(
       'Tài khoản đã bị khóa. Lý do: Phản ánh của khách. Vui lòng liên hệ.',
     );

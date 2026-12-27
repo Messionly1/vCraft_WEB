@@ -94,7 +94,10 @@ export async function listDispatchBoard(req: Request, res: Response): Promise<vo
 }
 
 export async function adminCancelQuoteRequest(req: Request, res: Response): Promise<void> {
-  const { params, body } = res.locals.input as { params: QuoteRequestParams; body: AdminCancelBody };
+  const { params, body } = res.locals.input as {
+    params: QuoteRequestParams;
+    body: AdminCancelBody;
+  };
   res.json(await service.adminCancelQuoteRequest(req.user!.id, params.requestId, body));
 }
 
@@ -104,7 +107,10 @@ export async function adminGetClosedRequestBids(req: Request, res: Response): Pr
 }
 
 export async function adminListBidMessages(req: Request, res: Response): Promise<void> {
-  const { params, query } = res.locals.input as { params: BidMessageParams; query: AdminMessagesQuery };
+  const { params, query } = res.locals.input as {
+    params: BidMessageParams;
+    query: AdminMessagesQuery;
+  };
   res.json(await service.adminListBidMessages(req.user!.id, params.bidId, query.before));
 }
 
@@ -143,12 +149,14 @@ export async function addAllotmentProgress(req: Request, res: Response): Promise
 
 export async function linkAllotmentBatch(req: Request, res: Response): Promise<void> {
   const { params } = res.locals.input as { params: AllotmentBatchParams };
-  res.json(await service.linkAllotmentBatch(
-    req.user!.id,
-    req.user!.showroomId,
-    params.allotmentId,
-    params.batchId,
-  ));
+  res.json(
+    await service.linkAllotmentBatch(
+      req.user!.id,
+      req.user!.showroomId,
+      params.allotmentId,
+      params.batchId,
+    ),
+  );
 }
 
 export async function unlinkAllotmentBatch(req: Request, res: Response): Promise<void> {

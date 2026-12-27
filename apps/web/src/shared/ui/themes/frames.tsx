@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../cn';
 import './frames.css';
+import { useDecorLive } from './useDecorLive';
 
 /** Corner piece of crackled eggshell set in gold, rotated for each corner. */
 function EggshellCorner({ className }: { className: string }) {
@@ -85,8 +86,14 @@ export function WoodblockFrame({
 
 /** A small carp cut as a woodblock, used as the end mark of a story. */
 export function CarpMark({ className }: { className?: string }) {
+  const decor = useDecorLive<SVGSVGElement>();
   return (
-    <svg viewBox="0 0 120 40" className={cn('vc-thf-carp', className)} aria-hidden="true">
+    <svg
+      ref={decor}
+      viewBox="0 0 120 40"
+      className={cn('vc-thf-carp', className)}
+      aria-hidden="true"
+    >
       <path
         d="M6 30 C 20 10 50 4 78 14 C 90 18 98 20 106 16 L 112 24 L 104 30 C 96 26 88 28 78 30 C 50 38 22 38 6 30Z"
         fill="#e7a93a"

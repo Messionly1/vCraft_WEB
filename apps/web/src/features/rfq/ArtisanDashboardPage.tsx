@@ -1,7 +1,13 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoad } from '../../shared/api/useLoad';
-import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
+import {
+  formatCalendarDate,
+  formatThousands,
+  formatVnd,
+  vietnamToday,
+} from '../../shared/lib/format';
+import { dayPhase } from '../../shared/lib/villageSeason';
 import {
   ButtonLink,
   Card,
@@ -18,6 +24,15 @@ import { EmptyEnvelopeArt, FoldedFanArt } from './visual/EmptyArt';
 import { Ledger, MatchSeal } from './visual/Ledger';
 import { ProgressFan } from './visual/ProgressFan';
 import { ActionLink } from '../../shared/ui/ActionLink';
+import { TearCalendar } from './visual/TearCalendar';
+import { deadlineSheets, todayTasks } from './workday';
+
+const GREETING = {
+  dawn: 'Chào buổi sớm',
+  day: 'Chào ngày mới',
+  dusk: 'Chào buổi chiều',
+  night: 'Chào buổi tối',
+} as const;
 
 async function firstActiveAllotments(signal: AbortSignal) {
   const active: Awaited<ReturnType<typeof listMyAllotments>>['items'] = [];
@@ -44,6 +59,7 @@ export default function ArtisanDashboardPage() {
     return {
       showroom,
       requests: matches.slice(0, 4),
+      matches,
       matchCount: matches.length,
       // Only the newest page of the floor is read: when there is more, say what was counted.
       scanned: requests.meta.total > requests.items.length ? requests.items.length : undefined,
@@ -64,6 +80,71 @@ export default function ArtisanDashboardPage() {
       {resource.status === 'error' && <ErrorBanner error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && (
         <>
+          {(() => {
+            const today = vietnamToday();
+            const tasks = todayTasks(today, {
+              missingForPublish: resource.data.showroom.missingForPublish.length,
+              requests: resource.data.matches,
+              allotments: resource.data.allotments,
+            });
+            return (
+              <Card padded className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+                <TearCalendar
+                  today={today}
+                  sheets={deadlineSheets(today, resource.data.matches, resource.data.allotments)}
+                />
+                <section className="grid content-start gap-3" aria-labelledby="vc-today-tasks">
+                  <p className="font-display text-lg text-ink-muted">
+                    {GREETING[dayPhase(new Date())]}, {resource.data.showroom.name}
+                  </p>
+                  <h2
+                    id="vc-today-tasks"
+                    className="font-display text-2xl font-bold text-brand-dark"
+                  >
+                    Việc hôm nay
+                  </h2>
+                  {tasks.length ? (
+                    <ol className="grid gap-2">
+                      {tasks.map((task, i) => (
+                        <li key={task.key}>
+                          <Link
+                            to={task.to}
+                            className="group flex min-h-touch items-center gap-3 rounded-control border border-paper-edge bg-paper-light px-3 py-2 hover:border-brand"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={
+                                task.tone === 'urgent'
+                                  ? 'grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent font-display text-sm font-bold text-paper-light'
+                                  : 'grid h-7 w-7 shrink-0 place-items-center rounded-full border border-brand font-display text-sm font-bold text-brand-dark'
+                              }
+                            >
+                              {i + 1}
+                            </span>
+                            <span className="min-w-0 flex-1 text-sm font-semibold group-hover:text-brand-dark">
+                              {task.tone === 'urgent' && <span className="sr-only">Gấp: </span>}
+                              {task.text}
+                            </span>
+                            <span aria-hidden="true" className="text-brand">
+                              →
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="rounded-control bg-success-soft p-4 text-sm font-semibold text-success">
+                      Hôm nay xưởng không có việc gấp. Xem sàn yêu cầu để tìm đơn mới.
+                    </p>
+                  )}
+                  <p className="text-xs text-ink-muted">
+                    Gom từ yêu cầu hợp xưởng trên trang sàn mới nhất, phần việc đang làm và
+                    showroom.
+                  </p>
+                </section>
+              </Card>
+            );
+          })()}
           <Card padded className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-sm text-ink-muted">Showroom</p>
@@ -93,7 +174,11 @@ export default function ArtisanDashboardPage() {
                 to: '/san-yeu-cau',
                 seal: resource.data.matchCount > 0 ? <MatchSeal /> : undefined,
               },
-              { label: 'Báo giá đang chờ', value: String(resource.data.bidTotal), to: '/xuong/bao-gia' },
+              {
+                label: 'Báo giá đang chờ',
+                value: String(resource.data.bidTotal),
+                to: '/xuong/bao-gia',
+              },
               {
                 label: 'Phần việc đang làm',
                 value: `${resource.data.allotments.length}${resource.data.moreAllotments ? '+' : ''}`,
@@ -105,9 +190,7 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Yêu cầu phù hợp mới</h2>
-                <ActionLink to="/san-yeu-cau">
-                  Xem sàn
-                </ActionLink>
+                <ActionLink to="/san-yeu-cau">Xem sàn</ActionLink>
               </div>
               {resource.data.requests.length ? (
                 <ul className="grid gap-3">
@@ -135,9 +218,7 @@ export default function ArtisanDashboardPage() {
             <section className="grid content-start gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-semibold">Báo giá đang chờ</h2>
-                <ActionLink to="/xuong/bao-gia">
-                  Xem tất cả
-                </ActionLink>
+                <ActionLink to="/xuong/bao-gia">Xem tất cả</ActionLink>
               </div>
               {resource.data.bids.length ? (
                 <ul className="grid gap-3">
@@ -185,17 +266,34 @@ export default function ArtisanDashboardPage() {
             {resource.data.allotments.length ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {resource.data.allotments.slice(0, 4).map((allotment) => (
-                  <Card as="li" key={allotment.id} accent={statusInfo('allotment', allotment.status).tone}>
+                  <Card
+                    as="li"
+                    key={allotment.id}
+                    accent={statusInfo('allotment', allotment.status).tone}
+                  >
                     <CardBody>
-                      <Link className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent" to={`/xuong/phan-viec/${allotment.id}`}>{allotment.quoteRequest.title}</Link>
-                      <p className="text-sm text-ink-muted">{formatThousands(allotment.quantity)} chiếc · hạn {formatCalendarDate(allotment.committedDate)}</p>
-                      <p className="text-sm">Tiến độ {allotment.progressPercent}%{allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}</p>
+                      <Link
+                        className="inline-flex min-h-touch items-center font-semibold text-brand-dark hover:text-accent"
+                        to={`/xuong/phan-viec/${allotment.id}`}
+                      >
+                        {allotment.quoteRequest.title}
+                      </Link>
+                      <p className="text-sm text-ink-muted">
+                        {formatThousands(allotment.quantity)} chiếc · hạn{' '}
+                        {formatCalendarDate(allotment.committedDate)}
+                      </p>
+                      <p className="text-sm">
+                        Tiến độ {allotment.progressPercent}%
+                        {allotment.isOverdue && <span className="ml-2 text-accent">Trễ hạn</span>}
+                      </p>
                       <StatusBadge kind="allotment" status={allotment.status} />
                     </CardBody>
                   </Card>
                 ))}
               </ul>
-            ) : <EmptyState icon={<FoldedFanArt />} title="Chưa có phần việc được giao" />}
+            ) : (
+              <EmptyState icon={<FoldedFanArt />} title="Chưa có phần việc được giao" />
+            )}
           </section>
         </>
       )}

@@ -107,11 +107,9 @@ describe('RFQ-04 read controllers', () => {
 
       await controller.cancelQuoteRequest(req, res);
 
-      expect(service.cancelQuoteRequest).toHaveBeenCalledWith(
-        buyerId,
-        requestId,
-        { reason: 'Không còn nhu cầu' },
-      );
+      expect(service.cancelQuoteRequest).toHaveBeenCalledWith(buyerId, requestId, {
+        reason: 'Không còn nhu cầu',
+      });
       expect(res.json).toHaveBeenCalledWith(result);
     });
 

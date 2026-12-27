@@ -6,6 +6,8 @@ import { Card, CardBody, ImageFrame, Skeleton, SkeletonText, cn } from '../../sh
 type Milestone = Schemas['Milestone'];
 const timelineClass = 'grid gap-4 border-l border-paper-edge pl-4 sm:pl-6';
 const evidenceGrid = 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3';
+// Workshop view: small proof photos beside the text, so nine milestones fit in a few screens.
+const compactGrid = 'grid grid-cols-3 gap-2 sm:w-56 sm:shrink-0 sm:grid-cols-2';
 
 /**
  * Milestones below the fold start lowered and transparent, then rise in once when scrolled to.
@@ -63,6 +65,7 @@ export function MilestoneTimeline({
   onOpenPhoto,
   reveal = false,
   decorate,
+  compact = false,
 }: {
   milestones: Milestone[];
   actions?: (milestone: Milestone) => ReactNode;
@@ -76,7 +79,10 @@ export function MilestoneTimeline({
   reveal?: boolean;
   /** Decoration beside each milestone title, e.g. an ink scene on the public trace page. */
   decorate?: (milestone: Milestone) => ReactNode;
+  /** Thumbnails beside the text instead of large photos below it (workshop batch page). */
+  compact?: boolean;
 }) {
+  const photoVariant = compact ? 'thumb' : 'medium';
   const list = useRevealOnScroll(reveal, milestones.length);
   return (
     <ol ref={list} className={timelineClass}>
@@ -110,46 +116,57 @@ export function MilestoneTimeline({
                 </div>
                 {decorate?.(milestone)}
               </header>
-              <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
-              <div className={evidenceGrid}>
-                {milestone.images.length === 0 && (
-                  <ImageFrame image={null} variant="medium" ratio="1/1" alt={milestone.stageName} />
+              <div
+                className={cn(
+                  compact ? 'grid gap-3 sm:flex sm:items-start sm:justify-between' : 'contents',
                 )}
-                {milestone.images.map((image, index) => {
-                  const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
-                  return image.isPrivate ? (
+              >
+                <p className="whitespace-pre-wrap break-words">{milestone.description}</p>
+                <div className={compact ? compactGrid : evidenceGrid}>
+                  {milestone.images.length === 0 && (
                     <ImageFrame
-                      key={image.id}
-                      image={image}
-                      variant="medium"
-                      alt={alt}
+                      image={null}
+                      variant={photoVariant}
                       ratio="1/1"
+                      alt={milestone.stageName}
                     />
-                  ) : onOpenPhoto ? (
-                    <button
-                      key={image.id}
-                      type="button"
-                      onClick={() => onOpenPhoto(milestoneIndex, index)}
-                      aria-label={`Xem ảnh lớn: ${alt}`}
-                      className="group block min-h-touch min-w-touch overflow-hidden rounded-control"
-                    >
-                      <span className="block transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                        <ImageFrame image={image} variant="medium" ratio="1/1" alt={alt} />
-                      </span>
-                    </button>
-                  ) : (
-                    <a
-                      key={image.id}
-                      href={image.urls.large}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Xem ảnh lớn: ${alt}`}
-                      className="block min-h-touch min-w-touch overflow-hidden rounded-control"
-                    >
-                      <ImageFrame image={image} variant="medium" ratio="1/1" alt={alt} />
-                    </a>
-                  );
-                })}
+                  )}
+                  {milestone.images.map((image, index) => {
+                    const alt = image.alt || `${milestone.stageName} – ảnh ${index + 1}`;
+                    return image.isPrivate ? (
+                      <ImageFrame
+                        key={image.id}
+                        image={image}
+                        variant={photoVariant}
+                        alt={alt}
+                        ratio="1/1"
+                      />
+                    ) : onOpenPhoto ? (
+                      <button
+                        key={image.id}
+                        type="button"
+                        onClick={() => onOpenPhoto(milestoneIndex, index)}
+                        aria-label={`Xem ảnh lớn: ${alt}`}
+                        className="group block min-h-touch min-w-touch overflow-hidden rounded-control"
+                      >
+                        <span className="block transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+                          <ImageFrame image={image} variant={photoVariant} ratio="1/1" alt={alt} />
+                        </span>
+                      </button>
+                    ) : (
+                      <a
+                        key={image.id}
+                        href={image.urls.large}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Xem ảnh lớn: ${alt}`}
+                        className="block min-h-touch min-w-touch overflow-hidden rounded-control"
+                      >
+                        <ImageFrame image={image} variant={photoVariant} ratio="1/1" alt={alt} />
+                      </a>
+                    );
+                  })}
+                </div>
               </div>
               {actions && <div className="flex flex-wrap gap-2">{actions(milestone)}</div>}
             </CardBody>

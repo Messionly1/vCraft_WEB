@@ -11,7 +11,11 @@ import { reasonInput } from './adm.schemas';
 export const accountsRouter = Router();
 const admin = requireRole('ADMIN');
 const user = '/admin/users/:userId';
-const validUserId = validate({ params: userParams }, 'ERR-SYS-01', sysErrors.messages['ERR-SYS-01']);
+const validUserId = validate(
+  { params: userParams },
+  'ERR-SYS-01',
+  sysErrors.messages['ERR-SYS-01'],
+);
 
 accountsRouter.get('/admin/users', authenticate('listUsers'), admin, controller.listUsers);
 accountsRouter.post(

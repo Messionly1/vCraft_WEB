@@ -25,7 +25,11 @@ export function FanRange({
       <span aria-hidden="true" className="vc-fanrange-rider">
         <svg viewBox="-24 -24 48 28" width="48" height="28">
           {Array.from({ length: RIBS }, (_, i) => (
-            <g key={i} className="vc-fanrange-rib" style={{ '--k': i / (RIBS - 1) - 0.5 } as CSSProperties}>
+            <g
+              key={i}
+              className="vc-fanrange-rib"
+              style={{ '--k': i / (RIBS - 1) - 0.5 } as CSSProperties}
+            >
               <path d="M0 0L-3.6 -20.5A21 21 0 0 1 3.6 -20.5Z" className="vc-fanrange-paper" />
               <line x1="0" y1="2" x2="0" y2="-21" className="vc-fanrange-stick" />
             </g>

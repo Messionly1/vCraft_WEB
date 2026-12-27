@@ -1,4 +1,9 @@
-import { apiFetch, type AuthSession, type CurrentUser, type Schemas } from '../../shared/api/client';
+import {
+  apiFetch,
+  type AuthSession,
+  type CurrentUser,
+  type Schemas,
+} from '../../shared/api/client';
 
 export function login(input: Schemas['LoginInput']) {
   return apiFetch<AuthSession>('/auth/login', { method: 'POST', body: input });

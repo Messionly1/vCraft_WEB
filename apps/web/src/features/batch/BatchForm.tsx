@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, type Schemas } from '../../shared/api/client';
 import { fieldErrors } from '../../shared/api/formErrors';
-import { Button, ErrorBanner, FormField, Input, Select, Textarea, useConfirm } from '../../shared/ui';
+import {
+  Button,
+  ErrorBanner,
+  FormField,
+  Input,
+  Select,
+  Textarea,
+  useConfirm,
+} from '../../shared/ui';
 
 type Details = Pick<Schemas['BatchInput'], 'quantity' | 'startDate' | 'note'>;
 type ProductOption = Pick<Schemas['MyProductListItem'], 'id' | 'name'>;
@@ -70,7 +78,14 @@ export function BatchForm({
             <Button
               variant="secondary"
               onClick={async () => {
-                if (await askConfirm({ message: 'Tải bản mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.', confirmLabel: 'Tải bản mới', tone: 'danger' })) onReload();
+                if (
+                  await askConfirm({
+                    message: 'Tải bản mới nhất? Các thay đổi chưa lưu sẽ bị bỏ.',
+                    confirmLabel: 'Tải bản mới',
+                    tone: 'danger',
+                  })
+                )
+                  onReload();
               }}
             >
               Tải dữ liệu mới nhất

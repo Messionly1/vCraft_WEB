@@ -29,7 +29,11 @@ export function RequestCard({ item }: { item: Schemas['QuoteRequestSummary'] }) 
             <dd className="inline font-medium">{formatCalendarDate(item.bidDeadline)}</dd>
             {item.isAcceptingBids && (
               <dd className="mt-1.5 pl-4">
-                <IncenseCountdown bidDeadline={item.bidDeadline} postedAt={item.postedAt} size="sm" />
+                <IncenseCountdown
+                  bidDeadline={item.bidDeadline}
+                  postedAt={item.postedAt}
+                  size="sm"
+                />
               </dd>
             )}
           </div>

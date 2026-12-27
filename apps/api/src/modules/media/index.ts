@@ -1,5 +1,5 @@
 // API công khai của module MEDIA cho module khác (design §3.3, §7). Phụ trách: Trí.
-import type { AttachmentOwnerType, MediaContext } from '@prisma/client';
+import type { MediaContext } from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { ErrorDetails } from '../../shared/http/errors';
 import { mediaErrors } from './media.errors';
@@ -37,19 +37,5 @@ export interface ClaimOptions {
   uploaderId: string;
 }
 
-export type AccessResolver = (
-  viewer: { id: string; role: string } | undefined,
-  ownerId: string,
-) => Promise<boolean>;
-
-const resolvers = new Map<AttachmentOwnerType, AccessResolver>();
-
-/** Module sở hữu tệp kín đăng ký luật xem (design §7.5). Gọi khi nạp module. */
-export function registerAccessResolver(ownerType: AttachmentOwnerType, fn: AccessResolver): void {
-  resolvers.set(ownerType, fn);
-}
-
-/** Dùng nội bộ bởi getProtectedMedia */
-export function getAccessResolver(ownerType: AttachmentOwnerType): AccessResolver | undefined {
-  return resolvers.get(ownerType);
-}
+export { getAccessResolver, registerAccessResolver } from './media.resolvers';
+export type { AccessResolver } from './media.resolvers';

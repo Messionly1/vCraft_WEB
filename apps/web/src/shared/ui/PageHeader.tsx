@@ -6,8 +6,10 @@ import { cn } from './cn';
 import { AREA_LABEL, useWorkspaceArea } from './workspaceArea';
 
 export interface Crumb {
-  label: string;
+  label: ReactNode;
   to?: string;
+  className?: string;
+  underlineOnHover?: boolean;
 }
 
 export interface PageHeaderProps {
@@ -49,7 +51,11 @@ export function PageHeader({
                   {c.to ? (
                     <Link
                       to={c.to}
-                      className="inline-flex min-h-touch min-w-0 items-center hover:text-brand hover:underline [overflow-wrap:anywhere]"
+                      className={cn(
+                        'inline-flex min-h-touch min-w-0 items-center hover:text-brand [overflow-wrap:anywhere]',
+                        c.underlineOnHover === false ? 'hover:no-underline' : 'hover:underline',
+                        c.className,
+                      )}
                     >
                       {c.label}
                     </Link>

@@ -241,12 +241,17 @@ export default function VillageMapPage() {
         stamp="Chàng Sơn"
         lead="Tìm xưởng đang mở cửa, xưởng đón khách tham quan, hoặc để vCraft dẫn bạn đi một vòng qua các hộ làm quạt theo tuyến gợi ý."
       >
-        {workshops.resource.status === 'ready' && (
+        {workshops.resource.status === 'ready' ? (
           <HeroChip>
             {previewMin === null ? `Bây giờ ${clock}` : `Xem thử lúc ${clock}`} · {openCount}/
             {all.length} xưởng {previewMin === null ? 'đang mở' : 'mở lúc đó'} · {visitorCount}{' '}
             xưởng đón khách
           </HeroChip>
+        ) : (
+          // Same text shape while the workshops load, so the map below does not drop when it arrives.
+          <span aria-hidden="true" className="invisible">
+            <HeroChip>Bây giờ {clock} · 00/00 xưởng đang mở · 00 xưởng đón khách</HeroChip>
+          </span>
         )}
       </ThemedHero>
       <section className="mx-auto grid max-w-[84rem] gap-5 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">

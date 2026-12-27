@@ -1,0 +1,54 @@
+/* "Quạt hoàn thiện showroom" (đợt UX 37). Lớp vc-ready-fan-* duy nhất toàn dự án. */
+.vc-ready-fan {
+  display: block;
+  width: 100%;
+  max-width: 12rem;
+  margin-inline: auto;
+  overflow: visible;
+}
+.vc-ready-fan-panel {
+  fill: rgb(252 249 242 / 0.4);
+  stroke: #9c8e7d;
+  stroke-width: 0.8;
+  stroke-dasharray: 3 2.5;
+  transition:
+    fill 0.45s ease,
+    opacity 0.2s ease;
+}
+.vc-ready-fan-panel.is-done {
+  fill: #e4cba0;
+  stroke: #a8733a;
+  stroke-dasharray: none;
+}
+.vc-ready-fan-panel.is-required {
+  fill: #b3261e;
+  stroke: #8c1c16;
+  stroke-dasharray: none;
+}
+.vc-ready-fan-panel.is-focus {
+  fill: #f9d9d5;
+  stroke: #b3261e;
+  stroke-width: 1.6;
+  stroke-dasharray: none;
+}
+.vc-ready-fan-panel.is-focus.is-done {
+  fill: #d3ac72;
+}
+.vc-ready-fan-panel.is-focus.is-required {
+  fill: #e35d4f;
+}
+.vc-ready-fan-stick {
+  stroke: #6e4622;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.vc-ready-fan-hub {
+  fill: #3a2412;
+  stroke: #d3ac72;
+  stroke-width: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-ready-fan-panel {
+    transition: none;
+  }
+}

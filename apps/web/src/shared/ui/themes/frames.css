@@ -183,6 +183,11 @@
   }
 }
 
+/* useDecorLive: the carp swims for a while on screen, then rests. */
+.vc-thf-carp:not([data-decor='live']) {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vc-thf-lacquer-gloss::before,
   .vc-thf-carp {

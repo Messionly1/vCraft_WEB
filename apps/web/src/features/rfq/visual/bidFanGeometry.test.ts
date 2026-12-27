@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { PAPER_START, RIB_MAX, RIB_MIN, SPREAD, bidRibs, edgeArc, paperReach, paperWidth, polar } from './bidFanGeometry';
+import {
+  PAPER_START,
+  RIB_MAX,
+  RIB_MIN,
+  SPREAD,
+  bidRibs,
+  edgeArc,
+  paperReach,
+  paperWidth,
+  polar,
+} from './bidFanGeometry';
 
 const bid = (id: string, unitPrice: number) => ({ id, unitPrice, quantity: 100, selectable: true });
 

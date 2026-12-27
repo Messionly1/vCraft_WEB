@@ -15,6 +15,7 @@ import { playFanSound } from '../../../shared/lib/fanSound';
 import { prefetchRoute } from '../../../shared/lib/prefetch';
 import { supportsViewTransitions } from '../../../shared/lib/viewTransition';
 import { ButtonLink, cn } from '../../../shared/ui';
+import { useDecorLive } from '../../../shared/ui/themes/useDecorLive';
 import { CHAPTERS, type FanChapter } from './chapters';
 import { FanArt } from './FanArt';
 import { HeroBackdrop } from './HeroBackdrop';
@@ -260,12 +261,15 @@ export function FanHero() {
   }, [active]);
 
   const isOpen = open === 1;
+  // Sun, mist, swallows and the scroll cue stop once the hero is scrolled away or the tab is hidden.
+  const decor = useDecorLive<HTMLElement>(Infinity);
   const shown = active >= 0 ? CHAPTERS[active] : undefined;
 
   return (
     <section
+      ref={decor}
       aria-labelledby={`${uid}-title`}
-      className="relative isolate overflow-hidden text-paper-light"
+      className="vc-fan-hero relative isolate overflow-hidden text-paper-light"
     >
       <HeroBackdrop uid={uid} />
       <div className="mx-auto grid max-w-[84rem] items-center gap-6 px-4 pb-16 pt-8 sm:px-6 sm:pb-24 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-2 lg:pb-32 lg:pt-6">

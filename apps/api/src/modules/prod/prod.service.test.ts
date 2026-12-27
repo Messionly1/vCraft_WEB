@@ -90,6 +90,11 @@ describe('updateProduct', () => {
       updateProduct(artisan, existing.id, { version: existing.version }),
     ).rejects.toMatchObject({ code });
 
-    expect(repository.findOwnProduct).toHaveBeenNthCalledWith(2, artisan.showroomId, existing.id, tx);
+    expect(repository.findOwnProduct).toHaveBeenNthCalledWith(
+      2,
+      artisan.showroomId,
+      existing.id,
+      tx,
+    );
   });
 });

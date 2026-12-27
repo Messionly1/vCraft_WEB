@@ -43,7 +43,9 @@ export const updateQuoteRequestBody = z
 
 export const quoteRequestParams = z.object({ requestId }).strict();
 export const allotmentParams = z.object({ allotmentId: requestId }).strict();
-export const allotmentBatchParams = z.object({ allotmentId: requestId, batchId: requestId }).strict();
+export const allotmentBatchParams = z
+  .object({ allotmentId: requestId, batchId: requestId })
+  .strict();
 
 export const listQuoteRequestsQuery = z
   .object({
@@ -53,26 +55,37 @@ export const listQuoteRequestsQuery = z
   })
   .strict();
 
-export const listMyQuoteRequestsQuery = z
-  .object({
-    status: z
-      .enum([
-        'DRAFT',
-        'SENT',
-        'BIDDING',
-        'ACCEPTED',
-        'IN_PRODUCTION',
-        'DELIVERED',
-        'CANCELLED',
-        'EXPIRED',
-      ])
-      .optional()
-      .catch(undefined),
-    page: pageQuery.catch(1),
-  });
+export const listMyQuoteRequestsQuery = z.object({
+  status: z
+    .enum([
+      'DRAFT',
+      'SENT',
+      'BIDDING',
+      'ACCEPTED',
+      'IN_PRODUCTION',
+      'DELIVERED',
+      'CANCELLED',
+      'EXPIRED',
+    ])
+    .optional()
+    .catch(undefined),
+  page: pageQuery.catch(1),
+});
 
 export const dispatchBoardQuery = z.object({
-  status: z.enum(['DRAFT', 'SENT', 'BIDDING', 'ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED']).optional().catch(undefined),
+  status: z
+    .enum([
+      'DRAFT',
+      'SENT',
+      'BIDDING',
+      'ACCEPTED',
+      'IN_PRODUCTION',
+      'DELIVERED',
+      'CANCELLED',
+      'EXPIRED',
+    ])
+    .optional()
+    .catch(undefined),
   categoryId: z.uuid().optional().catch(undefined),
   page: pageQuery.catch(1),
 });
@@ -83,7 +96,12 @@ export const adminMessagesQuery = z.object({ before: z.uuid().optional().catch(u
 
 export const cancelQuoteRequestBody = z
   .object({
-    reason: z.string().trim().max(500).transform((value) => value || undefined).optional(),
+    reason: z
+      .string()
+      .trim()
+      .max(500)
+      .transform((value) => value || undefined)
+      .optional(),
   })
   .strict();
 
@@ -96,14 +114,19 @@ export const acceptBidsBody = z
   .strict();
 
 export const listMyAllotmentsQuery = z.object({
-  status: z.enum(['AWARDED', 'IN_PRODUCTION', 'HANDED_OVER', 'DELIVERED']).optional().catch(undefined),
+  status: z
+    .enum(['AWARDED', 'IN_PRODUCTION', 'HANDED_OVER', 'DELIVERED'])
+    .optional()
+    .catch(undefined),
   page: pageQuery.catch(1),
 });
 
-export const progressInput = z.object({
-  percent: z.number().int().min(0).max(100),
-  note: z.string().max(500).optional(),
-}).strict();
+export const progressInput = z
+  .object({
+    percent: z.number().int().min(0).max(100),
+    note: z.string().max(500).optional(),
+  })
+  .strict();
 
 export const handOverInput = z.object({ handoverNote: z.string().max(500).optional() }).strict();
 

@@ -1,6 +1,7 @@
 // Xưởng cho seed demo: mỗi thư mục assets/workshops/<slug>/ có workshop.json (thông tin, sản phẩm,
 // lô) và ảnh của chính xưởng đó, nên tên sản phẩm luôn đi cùng đúng ảnh. Nguồn: assets/CREDITS.md.
-// Tất cả là xưởng thật (đã xin phép), trừ K7_WORKSHOP: xưởng hư cấu, ảnh CC BY-SA từ Wikimedia Commons, để kịch bản
+// Bốn xưởng thật đã xin phép (assets/XIN-PHEP.md); các hộ còn lại là hư cấu, `source` ghi rõ "hư cấu".
+// K7_WORKSHOP cũng là xưởng hư cấu, ảnh CC BY-SA từ Wikimedia Commons, để kịch bản
 // khóa hộ (K7) không phải khóa tài khoản mang tên người thật trước người xem.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -75,7 +76,7 @@ export const DEMO_CERTIFICATE_IMAGES = [
 
 let cache: Workshop[] | undefined;
 
-/** Các xưởng thật, sắp theo slug để thứ tự ổn định. */
+/** Các xưởng trong assets/workshops, sắp theo slug để thứ tự ổn định. */
 export function loadWorkshops(): Workshop[] {
   cache ??= readdirSync(WORKSHOP_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

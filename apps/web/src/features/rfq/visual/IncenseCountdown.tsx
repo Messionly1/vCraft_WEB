@@ -52,7 +52,10 @@ export function IncenseCountdown({
         aria-hidden="true"
         className={cn('vc-incense-stick', size === 'sm' ? 'w-20' : 'w-36 sm:w-48')}
       >
-        <span className="vc-incense-burn" style={{ width: `${Math.max(share * 100, label ? 4 : 0)}%` }}>
+        <span
+          className="vc-incense-burn"
+          style={{ width: `${Math.max(share * 100, label ? 4 : 0)}%` }}
+        >
           {label && (
             <>
               <span className="vc-incense-ember" />

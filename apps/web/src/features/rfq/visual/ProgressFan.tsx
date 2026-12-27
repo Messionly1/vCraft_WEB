@@ -61,7 +61,7 @@ export function ProgressFan({ items, more }: { items: ProgressItem[]; more?: boo
             <g key={item.id} role="listitem">
               <Link
                 to={`/xuong/phan-viec/${item.id}`}
-                aria-label={`${item.title}: ${item.progressPercent}%${item.isOverdue ? ', trễ hạn' : ''}`}
+                aria-label={`${index + 1}. ${item.title}: ${item.progressPercent}%${item.isOverdue ? ', trễ hạn' : ''}`}
                 onPointerEnter={() => setHover(item.id)}
                 onPointerLeave={() => setHover(undefined)}
                 onFocus={() => setHover(item.id)}

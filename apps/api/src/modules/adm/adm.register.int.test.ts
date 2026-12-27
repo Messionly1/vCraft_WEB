@@ -49,7 +49,8 @@ function register(
     if (value !== undefined) req = req.field(name, value);
   }
   for (let i = 0; i < workshop; i++) req = req.attach('workshopImages', body, `xưởng ${i}.jpg`);
-  for (let i = 0; i < certificate; i++) req = req.attach('certificateImages', body, `giấy ${i}.jpg`);
+  for (let i = 0; i < certificate; i++)
+    req = req.attach('certificateImages', body, `giấy ${i}.jpg`);
   return req;
 }
 
@@ -112,7 +113,11 @@ describeDb('registerArtisan', () => {
     });
     expect(profile.submissions).toHaveLength(1);
     const [submission] = profile.submissions;
-    expect(submission).toMatchObject({ submissionNo: 1, decision: 'PENDING', ownerName: input.ownerName });
+    expect(submission).toMatchObject({
+      submissionNo: 1,
+      decision: 'PENDING',
+      ownerName: input.ownerName,
+    });
 
     const attachments = await prisma.mediaAttachment.findMany({
       where: { ownerId: submission!.id },
@@ -149,7 +154,10 @@ describeDb('registerArtisan', () => {
       .get('/api/v1/me/artisan-profile')
       .set('Authorization', `Bearer ${res.body.accessToken}`)
       .expect(200);
-    expect(own.body).toMatchObject({ status: 'PENDING', nationalIdMasked: '********' + input.nationalId.slice(-4) });
+    expect(own.body).toMatchObject({
+      status: 'PENDING',
+      nationalIdMasked: '********' + input.nationalId.slice(-4),
+    });
     expect(own.body.workshopImages).toHaveLength(2);
     expect(own.body.certificateImages).toHaveLength(1);
   });
@@ -178,7 +186,15 @@ describeDb('registerArtisan', () => {
     ).expect(400);
     expect(res.body.code).toBe('ERR-ADM-01');
     expect(fieldNames(res)).toEqual(
-      ['email', 'nationalId', 'ownerName', 'password', 'phone', 'workshopAddress', 'workshopImages'].sort(),
+      [
+        'email',
+        'nationalId',
+        'ownerName',
+        'password',
+        'phone',
+        'workshopAddress',
+        'workshopImages',
+      ].sort(),
     );
     const byField = Object.fromEntries(
       res.body.details.fields.map((f: { field: string; code: string }) => [f.field, f.code]),
@@ -232,9 +248,10 @@ describeDb('registerArtisan', () => {
     'rejects a national ID held by a %s profile (ERR-ADM-03)',
     async (profileStatus) => {
       const holder = await createArtisan({ profileStatus });
-      const res = await register({ ...form(), nationalId: holder.artisanProfile!.nationalId }).expect(
-        409,
-      );
+      const res = await register({
+        ...form(),
+        nationalId: holder.artisanProfile!.nationalId,
+      }).expect(409);
       expect(res.body.code).toBe('ERR-ADM-03');
       expect(await prisma.artisanProfile.count()).toBe(1);
       expect(await prisma.mediaAsset.count()).toBe(0);
@@ -269,7 +286,10 @@ describeDb('registerArtisan', () => {
 
   it('lets exactly one of two concurrent registrations with the same email succeed', async () => {
     const email = `same-${randomUUID()}@example.test`;
-    const results = await Promise.all([register({ ...form(), email }), register({ ...form(), email })]);
+    const results = await Promise.all([
+      register({ ...form(), email }),
+      register({ ...form(), email }),
+    ]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     expect(results.find((r) => r.status === 409)!.body.code).toBe('ERR-AUTH-04');
     expect(await prisma.user.count()).toBe(1);

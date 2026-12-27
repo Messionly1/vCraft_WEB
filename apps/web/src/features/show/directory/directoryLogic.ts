@@ -35,7 +35,8 @@ export function stallFans(
     .filter((product) => product.thumbnail && !product.thumbnail.isPrivate)
     .slice(0, count)
     .map((product) => ({ src: product.thumbnail!.urls.thumb, name: product.name }));
-  if (fans.length === 0 && cover && !cover.isPrivate) fans.push({ src: cover.urls.thumb, name: coverName });
+  if (fans.length === 0 && cover && !cover.isPrivate)
+    fans.push({ src: cover.urls.thumb, name: coverName });
   return fans;
 }
 

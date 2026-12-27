@@ -41,10 +41,9 @@ export function acceptBids(id: string, body: Schemas['AcceptBidsInput']) {
 const allotmentUrl = (id: string) => `/allotments/${encodeURIComponent(id)}`;
 
 export function listRequestAllotments(requestId: string, signal?: AbortSignal) {
-  return apiFetch<{ items: Schemas['Allotment'][] }>(
-    `${requestUrl(requestId)}/allotments`,
-    { signal },
-  );
+  return apiFetch<{ items: Schemas['Allotment'][] }>(`${requestUrl(requestId)}/allotments`, {
+    signal,
+  });
 }
 
 export function listMyAllotments(
@@ -70,11 +69,17 @@ export function addAllotmentProgress(id: string, body: Schemas['ProgressInput'])
 }
 
 export function linkAllotmentBatch(allotmentId: string, batchId: string) {
-  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(allotmentId)}/batches/${encodeURIComponent(batchId)}`, { method: 'PUT' });
+  return apiFetch<Schemas['Allotment']>(
+    `${allotmentUrl(allotmentId)}/batches/${encodeURIComponent(batchId)}`,
+    { method: 'PUT' },
+  );
 }
 
 export function unlinkAllotmentBatch(allotmentId: string, batchId: string) {
-  return apiFetch<Schemas['Allotment']>(`${allotmentUrl(allotmentId)}/batches/${encodeURIComponent(batchId)}`, { method: 'DELETE' });
+  return apiFetch<Schemas['Allotment']>(
+    `${allotmentUrl(allotmentId)}/batches/${encodeURIComponent(batchId)}`,
+    { method: 'DELETE' },
+  );
 }
 
 export function handOverAllotment(id: string, handoverNote?: string) {
@@ -142,24 +147,42 @@ export function getProduct(id: string, signal?: AbortSignal) {
   return apiFetch<Schemas['ProductPublic']>(`/products/${encodeURIComponent(id)}`, { signal });
 }
 
-export function listDispatchBoard(query: { status?: RequestStatus; categoryId?: string; page: number }, signal?: AbortSignal) {
-  return apiFetch<{ items: Schemas['DispatchItem'][]; meta: Schemas['PageMeta'] }>('/admin/quote-requests', { query, signal });
+export function listDispatchBoard(
+  query: { status?: RequestStatus; categoryId?: string; page: number },
+  signal?: AbortSignal,
+) {
+  return apiFetch<{ items: Schemas['DispatchItem'][]; meta: Schemas['PageMeta'] }>(
+    '/admin/quote-requests',
+    { query, signal },
+  );
 }
 
 export function adminCancelQuoteRequest(id: string, reason: string) {
-  return apiFetch<Schemas['DispatchItem']>(`/admin/quote-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { reason } });
+  return apiFetch<Schemas['DispatchItem']>(
+    `/admin/quote-requests/${encodeURIComponent(id)}/cancel`,
+    { method: 'POST', body: { reason } },
+  );
 }
 
 export function adminGetClosedRequestBids(id: string, signal?: AbortSignal) {
-  return apiFetch<Schemas['AdminClosedRequest']>(`/admin/quote-requests/${encodeURIComponent(id)}/bids`, { signal });
+  return apiFetch<Schemas['AdminClosedRequest']>(
+    `/admin/quote-requests/${encodeURIComponent(id)}/bids`,
+    { signal },
+  );
 }
 
 export function adminListBidMessages(id: string, before?: string, signal?: AbortSignal) {
-  return apiFetch<Schemas['MessagePage']>(`/admin/bids/${encodeURIComponent(id)}/messages`, { query: { before }, signal });
+  return apiFetch<Schemas['MessagePage']>(`/admin/bids/${encodeURIComponent(id)}/messages`, {
+    query: { before },
+    signal,
+  });
 }
 
 export function getQuoteRequestHistory(id: string, signal?: AbortSignal) {
-  return apiFetch<{ items: Schemas['StatusHistoryItem'][] }>(`/quote-requests/${encodeURIComponent(id)}/history`, { signal });
+  return apiFetch<{ items: Schemas['StatusHistoryItem'][] }>(
+    `/quote-requests/${encodeURIComponent(id)}/history`,
+    { signal },
+  );
 }
 
 export function getMyShowroom(signal?: AbortSignal) {

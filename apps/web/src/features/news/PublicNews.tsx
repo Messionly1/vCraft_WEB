@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, type Schemas } from '../../shared/api/client';
+import { excerpt, usePageTitle } from '../../shared/lib/pageTitle';
 import { useLoad } from '../../shared/api/useLoad';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { NotFoundPage } from '../../shared/pages/ErrorPages';
@@ -116,6 +117,7 @@ export function NewsDetail() {
     useCallback((signal: AbortSignal) => getNews(newsId, signal), [newsId]),
   );
   const item = resource.status === 'ready' ? resource.data : undefined;
+  usePageTitle(item?.title, excerpt(item?.content));
   const related = useRelated(item);
   const [read] = useState(() => readIds());
   const body = useRef<HTMLDivElement>(null);

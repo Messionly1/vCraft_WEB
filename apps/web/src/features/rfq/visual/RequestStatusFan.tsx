@@ -94,10 +94,15 @@ export function RequestStatusFan({
   return (
     <figure className={cn('grid justify-items-center gap-1', className)}>
       <FanSvg status={status} className="h-auto w-full max-w-[18rem]" />
-      <figcaption className="text-center text-sm font-semibold text-brand-dark">{caption}</figcaption>
+      <figcaption className="text-center text-sm font-semibold text-brand-dark">
+        {caption}
+      </figcaption>
       <ol className="sr-only">
         {FAN_STEPS.map((step, index) => (
-          <li key={step} aria-current={shape === 'open' && index === papered - 1 ? 'step' : undefined}>
+          <li
+            key={step}
+            aria-current={shape === 'open' && index === papered - 1 ? 'step' : undefined}
+          >
             {statusInfo('quoteRequest', step).label}
             {shape === 'open' && index < papered - 1 ? ' (đã qua)' : ''}
           </li>

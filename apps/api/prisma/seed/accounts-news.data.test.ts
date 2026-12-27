@@ -49,7 +49,8 @@ describe('demo news fixtures', () => {
   });
 
   it('uses existing assets and keeps the image count within the news limit', () => {
-    for (const file of newsImages()) expect(existsSync(path.join(ASSET_DIR, file)), file).toBe(true);
+    for (const file of newsImages())
+      expect(existsSync(path.join(ASSET_DIR, file)), file).toBe(true);
     for (const { images } of articles) expect(images.length).toBeLessThanOrEqual(10);
     expect(
       [

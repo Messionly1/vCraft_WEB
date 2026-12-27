@@ -38,7 +38,10 @@ async function seedPublicCache(slug: string) {
   for (const key of publicKeys(slug)) await redis.set(key, '{}', 'EX', 30);
 }
 async function cachedCount(slug: string) {
-  return (await Promise.all(publicKeys(slug).map((key) => redis.exists(key)))).reduce((a, b) => a + b, 0);
+  return (await Promise.all(publicKeys(slug).map((key) => redis.exists(key)))).reduce(
+    (a, b) => a + b,
+    0,
+  );
 }
 
 describeDb('ADM accounts', () => {
@@ -151,7 +154,9 @@ describeDb('ADM accounts', () => {
       const res = await admin.auth(request(app).post(`${users}/${buyer.id}/lock`)).send(body);
       expect(res.status).toBe(status);
       expect(res.body.code).toBe(code);
-      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).status).toBe('ACTIVE');
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).status).toBe(
+        'ACTIVE',
+      );
     });
 
     it('refuses an already locked account, an Admin, an unknown or malformed id, and non-admins', async () => {

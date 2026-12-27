@@ -462,196 +462,223 @@ export async function acceptBids(
     return [...new Set([buyerId, ...(request?.bids.map(({ artisanId }) => artisanId) ?? [])])];
   };
 
-  const result = await withRequestAndUserLock(requestId, getAcceptanceUserIds, async (tx) => {
-    const current = await repo.findForWrite(tx, requestId);
-    if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
-    if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
-      throw rfqErrors.create('ERR-RFQ-07');
-    }
-    if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
-    if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
-    if (current.status !== 'BIDDING') {
-      throw rfqErrors.create('ERR-RFQ-06', {
-        params: { status: REQUEST_STATUS_LABELS[current.status] },
-        details: { status: current.status },
+  const result = await withRequestAndUserLock(
+    requestId,
+    getAcceptanceUserIds,
+    async (tx) => {
+      const current = await repo.findForWrite(tx, requestId);
+      if (!current || current.buyerId !== buyerId) throw rfqErrors.create('ERR-RFQ-15');
+      if (
+        current.status === 'ACCEPTED' ||
+        current.status === 'IN_PRODUCTION' ||
+        current.status === 'DELIVERED'
+      ) {
+        throw rfqErrors.create('ERR-RFQ-07');
+      }
+      if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+      if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+      if (current.status !== 'BIDDING') {
+        throw rfqErrors.create('ERR-RFQ-06', {
+          params: { status: REQUEST_STATUS_LABELS[current.status] },
+          details: { status: current.status },
+        });
+      }
+      if (input.selections.length === 0) throw rfqErrors.create('ERR-RFQ-16');
+
+      const selectionIds = input.selections.map(({ bidId }) => bidId);
+      if (new Set(selectionIds).size !== selectionIds.length) throw rfqErrors.create('ERR-RFQ-16');
+
+      const allIds = await tx.bid.findMany({
+        where: { quoteRequestId: requestId },
+        orderBy: { id: 'asc' },
+        select: { id: true },
       });
-    }
-    if (input.selections.length === 0) throw rfqErrors.create('ERR-RFQ-16');
-
-    const selectionIds = input.selections.map(({ bidId }) => bidId);
-    if (new Set(selectionIds).size !== selectionIds.length) throw rfqErrors.create('ERR-RFQ-16');
-
-    const allIds = await tx.bid.findMany({
-      where: { quoteRequestId: requestId },
-      orderBy: { id: 'asc' },
-      select: { id: true },
-    });
-    for (const { id } of allIds) {
-      await tx.$queryRaw`SELECT id FROM "Bid" WHERE id = ${id}::uuid FOR UPDATE`;
-    }
-    const bids = await repo.findBidsForAcceptance(tx, requestId);
-    const byId = new Map(bids.map((bid) => [bid.id, bid]));
-    const latestBidRows = () => bids.map((item) => bidModule.toCompareRow(item, current.deliveryDeadline));
-    const selectedBids = input.selections.map((selection) => {
-      const bid = byId.get(selection.bidId);
-      if (!bid || bid.status !== 'SUBMITTED') {
-        throw rfqErrors.create('ERR-RFQ-12', {
-          params: { 'tên hộ': bid?.artisan.showroom?.name ?? 'hộ được chọn' },
+      for (const { id } of allIds) {
+        await tx.$queryRaw`SELECT id FROM "Bid" WHERE id = ${id}::uuid FOR UPDATE`;
+      }
+      const bids = await repo.findBidsForAcceptance(tx, requestId);
+      const byId = new Map(bids.map((bid) => [bid.id, bid]));
+      const latestBidRows = () =>
+        bids.map((item) => bidModule.toCompareRow(item, current.deliveryDeadline));
+      const selectedBids = input.selections.map((selection) => {
+        const bid = byId.get(selection.bidId);
+        if (!bid || bid.status !== 'SUBMITTED') {
+          throw rfqErrors.create('ERR-RFQ-12', {
+            params: { 'tên hộ': bid?.artisan.showroom?.name ?? 'hộ được chọn' },
+            details: { bids: latestBidRows() },
+          });
+        }
+        return { selection, bid };
+      });
+      const selected: Array<{
+        bid: (typeof bids)[number];
+        version: NonNullable<(typeof bids)[number]['versions'][number]>;
+      }> = [];
+      for (const { selection, bid } of selectedBids) {
+        if (bid.currentVersion !== selection.seenVersion) {
+          throw rfqErrors.create('ERR-RFQ-11', {
+            params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
+            details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
+          });
+        }
+        const version = bid.versions[0];
+        if (!version || version.versionNo !== selection.seenVersion) {
+          throw rfqErrors.create('ERR-RFQ-11', {
+            params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
+            details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
+          });
+        }
+        selected.push({ bid, version });
+      }
+      const requestedQuantity = current.quantity ?? 0;
+      const selectedQuantity = selected.reduce((sum, item) => sum + item.version.quantity, 0);
+      if (selectedQuantity < requestedQuantity) {
+        throw rfqErrors.create('ERR-RFQ-10', {
+          params: { n: (requestedQuantity - selectedQuantity).toLocaleString('vi-VN') },
           details: { bids: latestBidRows() },
         });
       }
-      return { selection, bid };
-    });
-    const selected: Array<{
-      bid: (typeof bids)[number];
-      version: NonNullable<(typeof bids)[number]['versions'][number]>;
-    }> = [];
-    for (const { selection, bid } of selectedBids) {
-      if (bid.currentVersion !== selection.seenVersion) {
-        throw rfqErrors.create('ERR-RFQ-11', {
-          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
-          details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
-        });
-      }
-      const version = bid.versions[0];
-      if (!version || version.versionNo !== selection.seenVersion) {
-        throw rfqErrors.create('ERR-RFQ-11', {
-          params: { 'tên hộ': bid.artisan.showroom?.name ?? 'hộ được chọn' },
-          details: { currentVersion: bid.currentVersion, bids: latestBidRows() },
-        });
-      }
-      selected.push({ bid, version });
-    }
-    const requestedQuantity = current.quantity ?? 0;
-    const selectedQuantity = selected.reduce((sum, item) => sum + item.version.quantity, 0);
-    if (selectedQuantity < requestedQuantity) {
-      throw rfqErrors.create('ERR-RFQ-10', {
-        params: { n: (requestedQuantity - selectedQuantity).toLocaleString('vi-VN') },
-        details: { bids: latestBidRows() },
-      });
-    }
 
-    const selectedIds = new Set(selectionIds);
-    const submittedCount = bids.filter((bid) => bid.status === 'SUBMITTED').length;
-    await transition(tx, {
-      code: 'ST-09',
-      entityType: 'QUOTE_REQUEST',
-      entityId: requestId,
-      quoteRequestId: requestId,
-      actorId: buyerId,
-    });
-    await repo.markAccepted(tx, requestId, now, submittedCount);
+      const selectedIds = new Set(selectionIds);
+      const submittedCount = bids.filter((bid) => bid.status === 'SUBMITTED').length;
+      await transition(tx, {
+        code: 'ST-09',
+        entityType: 'QUOTE_REQUEST',
+        entityId: requestId,
+        quoteRequestId: requestId,
+        actorId: buyerId,
+      });
+      await repo.markAccepted(tx, requestId, now, submittedCount);
 
-    const created: Array<{
-      id: string;
-      bidId: string;
-      bidVersionNo: number;
-      quantity: number;
-      unitPrice: number;
-      committedDate: Date;
-      artisanId: string;
-      showroom: { id: string; name: string; slug: string | null } | null;
-    }> = [];
-    for (const { bid, version } of selected) {
-      await transition(tx, {
-        code: 'ST-16',
-        entityType: 'BID',
-        entityId: bid.id,
-        quoteRequestId: requestId,
-      });
-      await tx.bid.update({ where: { id: bid.id }, data: { acceptedVersion: version.versionNo } });
-      const allotment = await tx.allotment.create({
-        data: {
-          quoteRequestId: requestId,
-          bidId: bid.id,
-          artisanId: bid.artisanId,
-          bidVersionNo: version.versionNo,
-          quantity: version.quantity,
-          unitPrice: version.unitPrice,
-          committedDate: version.completionDate,
-        },
-      });
-      await transition(tx, {
-        code: 'ST-19',
-        entityType: 'ALLOTMENT',
-        entityId: allotment.id,
-        quoteRequestId: requestId,
-      });
-      created.push({
-        id: allotment.id,
-        bidId: bid.id,
-        bidVersionNo: version.versionNo,
-        quantity: version.quantity,
-        unitPrice: version.unitPrice,
-        committedDate: version.completionDate,
-        artisanId: bid.artisanId,
-        showroom: bid.artisan.showroom,
-      });
-      await ntf.notify(tx, {
-        recipientId: bid.artisanId,
-        type: 'NTF_06',
-        summary: rfqNotificationSummaries.bidAccepted(current.title, version.quantity),
-        targetType: 'ALLOTMENT',
-        targetId: allotment.id,
-        quoteRequestId: requestId,
-      }, { actorId: buyerId });
-    }
-    for (const bid of bids) {
-      if (bid.status === 'SUBMITTED' && !selectedIds.has(bid.id)) {
+      const created: Array<{
+        id: string;
+        bidId: string;
+        bidVersionNo: number;
+        quantity: number;
+        unitPrice: number;
+        committedDate: Date;
+        artisanId: string;
+        showroom: { id: string; name: string; slug: string | null } | null;
+      }> = [];
+      for (const { bid, version } of selected) {
         await transition(tx, {
-          code: 'ST-17',
+          code: 'ST-16',
           entityType: 'BID',
           entityId: bid.id,
           quoteRequestId: requestId,
         });
-        await ntf.notify(tx, {
-          recipientId: bid.artisanId,
-          type: 'NTF_07',
-          summary: rfqNotificationSummaries.bidRejected(current.title),
-          targetType: 'BID',
-          targetId: bid.id,
+        await tx.bid.update({
+          where: { id: bid.id },
+          data: { acceptedVersion: version.versionNo },
+        });
+        const allotment = await tx.allotment.create({
+          data: {
+            quoteRequestId: requestId,
+            bidId: bid.id,
+            artisanId: bid.artisanId,
+            bidVersionNo: version.versionNo,
+            quantity: version.quantity,
+            unitPrice: version.unitPrice,
+            committedDate: version.completionDate,
+          },
+        });
+        await transition(tx, {
+          code: 'ST-19',
+          entityType: 'ALLOTMENT',
+          entityId: allotment.id,
           quoteRequestId: requestId,
-        }, { actorId: buyerId });
+        });
+        created.push({
+          id: allotment.id,
+          bidId: bid.id,
+          bidVersionNo: version.versionNo,
+          quantity: version.quantity,
+          unitPrice: version.unitPrice,
+          committedDate: version.completionDate,
+          artisanId: bid.artisanId,
+          showroom: bid.artisan.showroom,
+        });
+        await ntf.notify(
+          tx,
+          {
+            recipientId: bid.artisanId,
+            type: 'NTF_06',
+            summary: rfqNotificationSummaries.bidAccepted(current.title, version.quantity),
+            targetType: 'ALLOTMENT',
+            targetId: allotment.id,
+            quoteRequestId: requestId,
+          },
+          { actorId: buyerId },
+        );
       }
-    }
-    await tx.quoteRequest.update({
-      where: { id: requestId },
-      data: { allotmentCount: created.length },
-    });
-    return {
-      request: await ownerDetail(tx, requestId, now),
-      allotments: created.map((allotment) => ({
-        id: allotment.id,
-        quoteRequest: { id: requestId, title: current.title, status: 'ACCEPTED' as const },
-        bidId: allotment.bidId,
-        bidVersionNo: allotment.bidVersionNo,
-        ...(allotment.showroom
-          ? {
-              artisan: {
-                id: allotment.showroom.id,
-                name: allotment.showroom.name,
-                ...(allotment.showroom.slug ? { slug: allotment.showroom.slug } : {}),
-              },
-            }
-          : {}),
-        quantity: allotment.quantity,
-        unitPrice: allotment.unitPrice,
-        totalAmount: allotment.quantity * allotment.unitPrice,
-        committedDate: dateOnly(allotment.committedDate),
-        status: 'AWARDED' as const,
-        progressPercent: 0,
-        isOverdue: vnDate(now) > dateOnly(allotment.committedDate),
-        progressUpdates: [],
-        batches: [],
-      })),
-    };
-  }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
+      for (const bid of bids) {
+        if (bid.status === 'SUBMITTED' && !selectedIds.has(bid.id)) {
+          await transition(tx, {
+            code: 'ST-17',
+            entityType: 'BID',
+            entityId: bid.id,
+            quoteRequestId: requestId,
+          });
+          await ntf.notify(
+            tx,
+            {
+              recipientId: bid.artisanId,
+              type: 'NTF_07',
+              summary: rfqNotificationSummaries.bidRejected(current.title),
+              targetType: 'BID',
+              targetId: bid.id,
+              quoteRequestId: requestId,
+            },
+            { actorId: buyerId },
+          );
+        }
+      }
+      await tx.quoteRequest.update({
+        where: { id: requestId },
+        data: { allotmentCount: created.length },
+      });
+      return {
+        request: await ownerDetail(tx, requestId, now),
+        allotments: created.map((allotment) => ({
+          id: allotment.id,
+          quoteRequest: { id: requestId, title: current.title, status: 'ACCEPTED' as const },
+          bidId: allotment.bidId,
+          bidVersionNo: allotment.bidVersionNo,
+          ...(allotment.showroom
+            ? {
+                artisan: {
+                  id: allotment.showroom.id,
+                  name: allotment.showroom.name,
+                  ...(allotment.showroom.slug ? { slug: allotment.showroom.slug } : {}),
+                },
+              }
+            : {}),
+          quantity: allotment.quantity,
+          unitPrice: allotment.unitPrice,
+          totalAmount: allotment.quantity * allotment.unitPrice,
+          committedDate: dateOnly(allotment.committedDate),
+          status: 'AWARDED' as const,
+          progressPercent: 0,
+          isOverdue: vnDate(now) > dateOnly(allotment.committedDate),
+          progressUpdates: [],
+          batches: [],
+        })),
+      };
+    },
+    { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' },
+  );
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   await invalidateGuestReads(requestId);
   return result.value;
 }
 
-const ADMIN_CLOSED_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED'] as const;
+const ADMIN_CLOSED_STATUSES = [
+  'ACCEPTED',
+  'IN_PRODUCTION',
+  'DELIVERED',
+  'CANCELLED',
+  'EXPIRED',
+] as const;
 
 export async function listDispatchBoard(query: DispatchBoardQuery) {
   const pageSize = PAGE_SIZE.admin;
@@ -659,45 +686,84 @@ export async function listDispatchBoard(query: DispatchBoardQuery) {
   return toPage(rows.map(toDispatchItem), total, query.page, pageSize);
 }
 
-export async function adminCancelQuoteRequest(adminId: string, requestId: string, input: AdminCancelBody) {
+export async function adminCancelQuoteRequest(
+  adminId: string,
+  requestId: string,
+  input: AdminCancelBody,
+) {
   const recipients = async (tx: Tx) => {
     const request = await repo.findCancellationRecipients(tx, requestId);
-    return [...new Set([...(request ? [request.buyerId] : []), ...(request?.bids.map((bid) => bid.artisanId) ?? [])])];
+    return [
+      ...new Set([
+        ...(request ? [request.buyerId] : []),
+        ...(request?.bids.map((bid) => bid.artisanId) ?? []),
+      ]),
+    ];
   };
-  const result = await withRequestAndUserLock(requestId, recipients, async (tx) => {
-    const current = await repo.findForWrite(tx, requestId);
-    if (!current) throw rfqErrors.create('ERR-RFQ-15');
-    if (current.status === 'ACCEPTED' || current.status === 'IN_PRODUCTION' || current.status === 'DELIVERED') {
-      throw rfqErrors.create('ERR-RFQ-07');
-    }
-    if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
-    if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
-    if (current.status !== 'SENT' && current.status !== 'BIDDING') throw rfqErrors.create('ERR-RFQ-15');
+  const result = await withRequestAndUserLock(
+    requestId,
+    recipients,
+    async (tx) => {
+      const current = await repo.findForWrite(tx, requestId);
+      if (!current) throw rfqErrors.create('ERR-RFQ-15');
+      if (
+        current.status === 'ACCEPTED' ||
+        current.status === 'IN_PRODUCTION' ||
+        current.status === 'DELIVERED'
+      ) {
+        throw rfqErrors.create('ERR-RFQ-07');
+      }
+      if (current.status === 'CANCELLED') throw rfqErrors.create('ERR-RFQ-09');
+      if (current.status === 'EXPIRED') throw rfqErrors.create('ERR-RFQ-08');
+      if (current.status !== 'SENT' && current.status !== 'BIDDING')
+        throw rfqErrors.create('ERR-RFQ-15');
 
-    await transition(tx, {
-      code: 'ST-06', entityType: 'QUOTE_REQUEST', entityId: requestId, quoteRequestId: requestId,
-      actorId: adminId, reason: input.reason,
-    });
-    await repo.setAdminCancellation(tx, requestId, input.reason, new Date());
-    const bids = await repo.findCancellationBids(tx, requestId);
-    for (const bid of bids) await lockRow(tx, 'Bid', bid.id);
-    for (const bid of bids) {
-      if (bid.status === 'SUBMITTED') await transition(tx, {
-        code: 'ST-18', entityType: 'BID', entityId: bid.id, quoteRequestId: requestId, reason: input.reason,
+      await transition(tx, {
+        code: 'ST-06',
+        entityType: 'QUOTE_REQUEST',
+        entityId: requestId,
+        quoteRequestId: requestId,
+        actorId: adminId,
+        reason: input.reason,
       });
-    }
-    await adm.audit(tx, {
-      actorId: adminId, action: 'RFQ_CANCEL_VIOLATION', targetType: 'QUOTE_REQUEST',
-      targetId: requestId, targetLabel: current.title, reason: input.reason,
-    });
-    const userIds = [...new Set([current.buyerId, ...bids.map((bid) => bid.artisanId)])];
-    await ntf.notifyMany(tx, userIds.map((recipientId) => ({
-      recipientId, type: 'NTF_09' as const,
-      summary: rfqNotificationSummaries.requestCancelledByAdmin(current.title, input.reason),
-      targetType: 'QUOTE_REQUEST' as const, targetId: requestId, quoteRequestId: requestId,
-    })), { actorId: adminId });
-    return repo.findOwnerDetail(tx, requestId);
-  }, { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' });
+      await repo.setAdminCancellation(tx, requestId, input.reason, new Date());
+      const bids = await repo.findCancellationBids(tx, requestId);
+      for (const bid of bids) await lockRow(tx, 'Bid', bid.id);
+      for (const bid of bids) {
+        if (bid.status === 'SUBMITTED')
+          await transition(tx, {
+            code: 'ST-18',
+            entityType: 'BID',
+            entityId: bid.id,
+            quoteRequestId: requestId,
+            reason: input.reason,
+          });
+      }
+      await adm.audit(tx, {
+        actorId: adminId,
+        action: 'RFQ_CANCEL_VIOLATION',
+        targetType: 'QUOTE_REQUEST',
+        targetId: requestId,
+        targetLabel: current.title,
+        reason: input.reason,
+      });
+      const userIds = [...new Set([current.buyerId, ...bids.map((bid) => bid.artisanId)])];
+      await ntf.notifyMany(
+        tx,
+        userIds.map((recipientId) => ({
+          recipientId,
+          type: 'NTF_09' as const,
+          summary: rfqNotificationSummaries.requestCancelledByAdmin(current.title, input.reason),
+          targetType: 'QUOTE_REQUEST' as const,
+          targetId: requestId,
+          quoteRequestId: requestId,
+        })),
+        { actorId: adminId },
+      );
+      return repo.findOwnerDetail(tx, requestId);
+    },
+    { conflictCode: 'ERR-RFQ-13', expiryErrorCode: 'ERR-RFQ-08' },
+  );
   if (!result.found) throw rfqErrors.create('ERR-RFQ-15');
   await invalidateGuestReads(requestId);
   const item = await repo.findDispatchItem(requestId);
@@ -708,33 +774,62 @@ export async function adminCancelQuoteRequest(adminId: string, requestId: string
 export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string) {
   const request = await repo.findHistoryContext(requestId);
   const isBuyerOwner = viewer.role === 'BUYER' && viewer.id === request?.buyerId;
-  const isRelatedArtisan = viewer.role === 'ARTISAN' && request?.bids.some((bid) => bid.artisanId === viewer.id);
-  if (!request || (request.status === 'DRAFT' && !isBuyerOwner) ||
-      (viewer.role === 'BUYER' && !isBuyerOwner) ||
-      (viewer.role === 'ARTISAN' && !isRelatedArtisan)) {
+  const isRelatedArtisan =
+    viewer.role === 'ARTISAN' && request?.bids.some((bid) => bid.artisanId === viewer.id);
+  if (
+    !request ||
+    (request.status === 'DRAFT' && !isBuyerOwner) ||
+    (viewer.role === 'BUYER' && !isBuyerOwner) ||
+    (viewer.role === 'ARTISAN' && !isRelatedArtisan)
+  ) {
     throw rfqErrors.create('ERR-RFQ-15');
   }
-  const closed = ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number]);
-  const allowedBidIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
-    ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id).map((bid) => bid.id));
-  const allowedAllotmentIds = viewer.role === 'BUYER' && viewer.id === request.buyerId
-    ? undefined : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id && bid.allotment).map((bid) => bid.allotment!.id));
+  const closed = ADMIN_CLOSED_STATUSES.includes(
+    request.status as (typeof ADMIN_CLOSED_STATUSES)[number],
+  );
+  const allowedBidIds =
+    viewer.role === 'BUYER' && viewer.id === request.buyerId
+      ? undefined
+      : new Set(request.bids.filter((bid) => bid.artisanId === viewer.id).map((bid) => bid.id));
+  const allowedAllotmentIds =
+    viewer.role === 'BUYER' && viewer.id === request.buyerId
+      ? undefined
+      : new Set(
+          request.bids
+            .filter((bid) => bid.artisanId === viewer.id && bid.allotment)
+            .map((bid) => bid.allotment!.id),
+        );
   const rows = await repo.findRequestStatusHistory(requestId);
   const visible = rows.filter((row) => {
     if (row.entityType === 'QUOTE_REQUEST') return true;
     if (viewer.role === 'ADMIN') return closed;
     if (viewer.role === 'BUYER' && viewer.id === request.buyerId) return true;
-    return row.entityType === 'BID' ? allowedBidIds?.has(row.entityId) : allowedAllotmentIds?.has(row.entityId);
+    return row.entityType === 'BID'
+      ? allowedBidIds?.has(row.entityId)
+      : allowedAllotmentIds?.has(row.entityId);
   });
   const output = visible.map((row) => {
-    const ownEntity = row.entityType === 'QUOTE_REQUEST' || viewer.role === 'BUYER' ||
-      (row.entityType === 'BID' ? allowedBidIds?.has(row.entityId) : allowedAllotmentIds?.has(row.entityId));
+    const ownEntity =
+      row.entityType === 'QUOTE_REQUEST' ||
+      viewer.role === 'BUYER' ||
+      (row.entityType === 'BID'
+        ? allowedBidIds?.has(row.entityId)
+        : allowedAllotmentIds?.has(row.entityId));
     return {
-      id: row.id, entityType: row.entityType, entityId: row.entityId,
-      ...(row.fromStatus ? { fromStatus: row.fromStatus } : {}), toStatus: row.toStatus,
+      id: row.id,
+      entityType: row.entityType,
+      entityId: row.entityId,
+      ...(row.fromStatus ? { fromStatus: row.fromStatus } : {}),
+      toStatus: row.toStatus,
       transitionCode: row.transitionCode,
-      actorName: row.actorId == null ? 'Hệ thống' : ownEntity || viewer.role !== 'ARTISAN' ? row.actor?.displayName ?? 'Hệ thống' : 'Hộ khác',
-      ...(row.reason ? { reason: row.reason } : {}), ...(row.bidVersionNo != null ? { bidVersionNo: row.bidVersionNo } : {}),
+      actorName:
+        row.actorId == null
+          ? 'Hệ thống'
+          : ownEntity || viewer.role !== 'ARTISAN'
+            ? (row.actor?.displayName ?? 'Hệ thống')
+            : 'Hộ khác',
+      ...(row.reason ? { reason: row.reason } : {}),
+      ...(row.bidVersionNo != null ? { bidVersionNo: row.bidVersionNo } : {}),
       createdAt: row.createdAt.toISOString(),
     };
   });
@@ -747,10 +842,15 @@ export async function adminGetClosedRequestBids(adminId: string, requestId: stri
   if (!ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
     throw rfqErrors.create('ERR-RFQ-24');
   }
-  await withTx(async (tx) => adm.audit(tx, {
-    actorId: adminId, action: 'RFQ_VIEW_CLOSED_BIDS', targetType: 'QUOTE_REQUEST',
-    targetId: requestId, targetLabel: request.title,
-  }));
+  await withTx(async (tx) =>
+    adm.audit(tx, {
+      actorId: adminId,
+      action: 'RFQ_VIEW_CLOSED_BIDS',
+      targetType: 'QUOTE_REQUEST',
+      targetId: requestId,
+      targetLabel: request.title,
+    }),
+  );
   const [requestDetail, bidIds, allotments] = await Promise.all([
     loadAdminClosedRequestDetail(requestId),
     bidModule.listBidIdsForRequest(requestId),
@@ -763,19 +863,30 @@ export async function adminGetClosedRequestBids(adminId: string, requestId: stri
   return {
     request: requestDetail,
     bids,
-    allotments: allotments.map((row) => toAllotment(row, batchRefs, { id: adminId, role: 'ADMIN' })),
+    allotments: allotments.map((row) =>
+      toAllotment(row, batchRefs, { id: adminId, role: 'ADMIN' }),
+    ),
   };
 }
 
 export async function adminListBidMessages(adminId: string, bidId: string, before?: string) {
   const bid = await bidModule.getAdminMessageContext(bidId);
-  if (!ADMIN_CLOSED_STATUSES.includes(bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
+  if (
+    !ADMIN_CLOSED_STATUSES.includes(
+      bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number],
+    )
+  ) {
     throw rfqErrors.create('ERR-RFQ-24');
   }
-  await withTx(async (tx) => adm.audit(tx, {
-    actorId: adminId, action: 'RFQ_VIEW_CONVERSATION', targetType: 'BID', targetId: bidId,
-    targetLabel: bid.quoteRequest.title,
-  }));
+  await withTx(async (tx) =>
+    adm.audit(tx, {
+      actorId: adminId,
+      action: 'RFQ_VIEW_CONVERSATION',
+      targetType: 'BID',
+      targetId: bidId,
+      targetLabel: bid.quoteRequest.title,
+    }),
+  );
   return bidModule.listMessagesForAdmin(bidId, before);
 }
 
@@ -785,7 +896,10 @@ function invalidAllotmentState(status: string) {
   return rfqErrors.create('ERR-RFQ-17', { params: { status }, details: { status } });
 }
 
-function lockedAllotment<T>(allotmentId: string, operation: (tx: Tx, row: repo.AllotmentRow) => Promise<T>) {
+function lockedAllotment<T>(
+  allotmentId: string,
+  operation: (tx: Tx, row: repo.AllotmentRow) => Promise<T>,
+) {
   return (async () => {
     const identity = await repo.findAllotmentRequestId(allotmentId);
     if (!identity) throw notFoundAllotment();
@@ -793,12 +907,17 @@ function lockedAllotment<T>(allotmentId: string, operation: (tx: Tx, row: repo.A
       const row = await repo.findAllotmentLockUserIds(tx, allotmentId);
       return row ? [row.quoteRequest.buyerId, row.artisanId] : [];
     };
-    const result = await withRequestAndUserLock(identity.quoteRequestId, getUserIds, async (tx) => {
-      if (!(await lockRow(tx, 'Allotment', allotmentId))) throw notFoundAllotment();
-      const row = await repo.findAllotmentForWrite(tx, allotmentId);
-      if (!row || row.quoteRequestId !== identity.quoteRequestId) throw notFoundAllotment();
-      return operation(tx, row);
-    }, { conflictCode: 'ERR-RFQ-13' });
+    const result = await withRequestAndUserLock(
+      identity.quoteRequestId,
+      getUserIds,
+      async (tx) => {
+        if (!(await lockRow(tx, 'Allotment', allotmentId))) throw notFoundAllotment();
+        const row = await repo.findAllotmentForWrite(tx, allotmentId);
+        if (!row || row.quoteRequestId !== identity.quoteRequestId) throw notFoundAllotment();
+        return operation(tx, row);
+      },
+      { conflictCode: 'ERR-RFQ-13' },
+    );
     if (!result.found) throw notFoundAllotment();
     return result.value;
   })();
@@ -823,7 +942,9 @@ export async function listRequestAllotments(
   const owner = await repo.findOwnerId(requestId);
   if (!owner || owner.buyerId !== buyerId) throw notFoundAllotment();
   const rows = await repo.findRequestAllotments(requestId);
-  const refs = await batch.getBatchRefs(rows.flatMap((row) => row.batches.map(({ batchId }) => batchId)));
+  const refs = await batch.getBatchRefs(
+    rows.flatMap((row) => row.batches.map(({ batchId }) => batchId)),
+  );
   return rows.map((row) => toAllotment(row, refs, { id: buyerId, role: 'BUYER' }, now));
 }
 
@@ -837,7 +958,12 @@ export async function listMyAllotments(
     repo.findMyAllotments(artisanId, query.status, query.page),
     repo.countMyAllotments(artisanId, query.status),
   ]);
-  return toPage(rows.map((row) => toAllotmentListItem(row, now)), total, query.page, pageSize);
+  return toPage(
+    rows.map((row) => toAllotmentListItem(row, now)),
+    total,
+    query.page,
+    pageSize,
+  );
 }
 
 export async function getAllotment(
@@ -880,30 +1006,38 @@ export async function startAllotment(
         quoteRequestId: row.quoteRequestId,
       });
     }
-    await ntf.notify(tx, {
-      recipientId: row.quoteRequest.buyer.id,
-      type: 'NTF_11',
-      summary: rfqNotificationSummaries.allotmentStarted(
-        row.artisan.showroom?.name ?? '',
-        row.quoteRequest.title,
-        firstStart,
-      ),
-      targetType: 'ALLOTMENT',
-      targetId: row.id,
-      quoteRequestId: row.quoteRequestId,
-    }, { actorId: artisanId });
+    await ntf.notify(
+      tx,
+      {
+        recipientId: row.quoteRequest.buyer.id,
+        type: 'NTF_11',
+        summary: rfqNotificationSummaries.allotmentStarted(
+          row.artisan.showroom?.name ?? '',
+          row.quoteRequest.title,
+          firstStart,
+        ),
+        targetType: 'ALLOTMENT',
+        targetId: row.id,
+        quoteRequestId: row.quoteRequestId,
+      },
+      { actorId: artisanId },
+    );
     if (firstStart) {
       const artisanIds = await repo.findAcceptedArtisanIds(tx, row.quoteRequestId);
-      await ntf.notifyMany(tx, [...new Set(artisanIds.map(({ artisanId: id }) => id))]
-        .filter((id) => id !== artisanId)
-        .map((recipientId) => ({
-          recipientId,
-          type: 'NTF_14' as const,
-          summary: rfqNotificationSummaries.requestInProduction(row.quoteRequest.title),
-          targetType: 'QUOTE_REQUEST' as const,
-          targetId: row.quoteRequestId,
-          quoteRequestId: row.quoteRequestId,
-        })), { actorId: artisanId });
+      await ntf.notifyMany(
+        tx,
+        [...new Set(artisanIds.map(({ artisanId: id }) => id))]
+          .filter((id) => id !== artisanId)
+          .map((recipientId) => ({
+            recipientId,
+            type: 'NTF_14' as const,
+            summary: rfqNotificationSummaries.requestInProduction(row.quoteRequest.title),
+            targetType: 'QUOTE_REQUEST' as const,
+            targetId: row.quoteRequestId,
+            quoteRequestId: row.quoteRequestId,
+          })),
+        { actorId: artisanId },
+      );
     }
     return firstStart ? row.quoteRequestId : undefined;
   });
@@ -929,11 +1063,7 @@ export async function addAllotmentProgress(
   return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
 }
 
-async function lockOwnedBatchForAllotment(
-  tx: Tx,
-  batchId: string,
-  showroomId: string | undefined,
-) {
+async function lockOwnedBatchForAllotment(tx: Tx, batchId: string, showroomId: string | undefined) {
   if (!showroomId) throw rfqErrors.create('ERR-RFQ-19');
   const result = await batch.lockBatchForShowroom(tx, batchId, showroomId);
   if (result.kind === 'owned') return;
@@ -1001,18 +1131,22 @@ export async function handOverAllotment(
     });
     await repo.handOverAllotment(tx, row.id, now, input.handoverNote);
     await repo.createProgress(tx, row.id, 100, input.handoverNote);
-    await ntf.notify(tx, {
-      recipientId: row.quoteRequest.buyer.id,
-      type: 'NTF_12',
-      summary: rfqNotificationSummaries.allotmentHandedOver(
-        row.artisan.showroom?.name ?? '',
-        row.quantity,
-        row.quoteRequest.title,
-      ),
-      targetType: 'ALLOTMENT',
-      targetId: row.id,
-      quoteRequestId: row.quoteRequestId,
-    }, { actorId: artisanId });
+    await ntf.notify(
+      tx,
+      {
+        recipientId: row.quoteRequest.buyer.id,
+        type: 'NTF_12',
+        summary: rfqNotificationSummaries.allotmentHandedOver(
+          row.artisan.showroom?.name ?? '',
+          row.quantity,
+          row.quoteRequest.title,
+        ),
+        targetType: 'ALLOTMENT',
+        targetId: row.id,
+        quoteRequestId: row.quoteRequestId,
+      },
+      { actorId: artisanId },
+    );
   });
   return allotmentResponse(allotmentId, { id: artisanId, role: 'ARTISAN' }, now);
 }
@@ -1034,7 +1168,8 @@ export async function confirmAllotmentDelivery(
       actorId: buyerId,
     });
     await repo.confirmAllotment(tx, row.id, now);
-    const lastRemaining = (await repo.countAllotmentsNotDelivered(tx, row.quoteRequestId, row.id)) === 0;
+    const lastRemaining =
+      (await repo.countAllotmentsNotDelivered(tx, row.quoteRequestId, row.id)) === 0;
     if (lastRemaining) {
       await transition(tx, {
         code: 'ST-11',
@@ -1043,26 +1178,34 @@ export async function confirmAllotmentDelivery(
         quoteRequestId: row.quoteRequestId,
       });
     }
-    await ntf.notify(tx, {
-      recipientId: row.artisanId,
-      type: 'NTF_13',
-      summary: rfqNotificationSummaries.deliveryConfirmed(row.quoteRequest.title, lastRemaining),
-      targetType: 'ALLOTMENT',
-      targetId: row.id,
-      quoteRequestId: row.quoteRequestId,
-    }, { actorId: buyerId });
+    await ntf.notify(
+      tx,
+      {
+        recipientId: row.artisanId,
+        type: 'NTF_13',
+        summary: rfqNotificationSummaries.deliveryConfirmed(row.quoteRequest.title, lastRemaining),
+        targetType: 'ALLOTMENT',
+        targetId: row.id,
+        quoteRequestId: row.quoteRequestId,
+      },
+      { actorId: buyerId },
+    );
     if (lastRemaining) {
       const artisanIds = await repo.findAcceptedArtisanIds(tx, row.quoteRequestId);
-      await ntf.notifyMany(tx, [...new Set(artisanIds.map(({ artisanId: id }) => id))]
-        .filter((id) => id !== row.artisanId)
-        .map((recipientId) => ({
-          recipientId,
-          type: 'NTF_15' as const,
-          summary: rfqNotificationSummaries.requestDelivered(row.quoteRequest.title),
-          targetType: 'QUOTE_REQUEST' as const,
-          targetId: row.quoteRequestId,
-          quoteRequestId: row.quoteRequestId,
-        })), { actorId: buyerId });
+      await ntf.notifyMany(
+        tx,
+        [...new Set(artisanIds.map(({ artisanId: id }) => id))]
+          .filter((id) => id !== row.artisanId)
+          .map((recipientId) => ({
+            recipientId,
+            type: 'NTF_15' as const,
+            summary: rfqNotificationSummaries.requestDelivered(row.quoteRequest.title),
+            targetType: 'QUOTE_REQUEST' as const,
+            targetId: row.quoteRequestId,
+            quoteRequestId: row.quoteRequestId,
+          })),
+        { actorId: buyerId },
+      );
     }
     return lastRemaining ? row.quoteRequestId : undefined;
   });

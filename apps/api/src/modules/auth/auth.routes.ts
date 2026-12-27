@@ -23,8 +23,4 @@ authRouter.post('/auth/refresh', cookieParser(), controller.refreshSession);
 authRouter.post('/auth/logout', cookieParser(), controller.logout);
 authRouter.get('/auth/me', authenticate('getMe'), controller.getMe);
 authRouter.patch('/auth/me', authenticate('updateMe'), controller.updateMe);
-authRouter.post(
-  '/auth/change-password',
-  authenticate('changePassword'),
-  controller.changePassword,
-);
+authRouter.post('/auth/change-password', authenticate('changePassword'), controller.changePassword);

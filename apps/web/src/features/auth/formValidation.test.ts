@@ -15,10 +15,16 @@ describe('credential validation', () => {
   });
 
   it.each([
-    ['email', 'bad'], ['email', 'a'.repeat(250) + '@ex.vn'],
-    ['password', 'quat123'], ['password', '12345678'], ['password', 'abcdefgh'],
-    ['password', 'a'.repeat(72) + '1'], ['displayName', 'A'], ['displayName', 'A'.repeat(61)],
-    ['phone', '09123'], ['phone', '1912345678'],
+    ['email', 'bad'],
+    ['email', 'a'.repeat(250) + '@ex.vn'],
+    ['password', 'quat123'],
+    ['password', '12345678'],
+    ['password', 'abcdefgh'],
+    ['password', 'a'.repeat(72) + '1'],
+    ['displayName', 'A'],
+    ['displayName', 'A'.repeat(61)],
+    ['phone', '09123'],
+    ['phone', '1912345678'],
   ])('flags invalid %s', (field, value) => {
     expect(validate('register', { ...buyer, [field]: value })?.fields).toHaveProperty(field);
   });
@@ -34,8 +40,15 @@ describe('credential validation', () => {
 });
 
 describe('API errors', () => {
-  it.each(['ERR-AUTH-04', 'ERR-AUTH-05', 'ERR-AUTH-06', 'ERR-AUTH-07', 'ERR-AUTH-08',
-    'ERR-AUTH-11', 'ERR-SYS-02'])('preserves the server message for %s', (code) => {
+  it.each([
+    'ERR-AUTH-04',
+    'ERR-AUTH-05',
+    'ERR-AUTH-06',
+    'ERR-AUTH-07',
+    'ERR-AUTH-08',
+    'ERR-AUTH-11',
+    'ERR-SYS-02',
+  ])('preserves the server message for %s', (code) => {
     const error = new ApiError(400, code, 'Thông báo từ máy chủ');
     expect(submissionError(error).message).toBe(error.message);
   });

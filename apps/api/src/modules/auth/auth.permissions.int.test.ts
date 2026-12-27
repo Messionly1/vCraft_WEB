@@ -32,7 +32,12 @@ describeDb('AUTH permissions', () => {
       const admins = () => prisma.user.count({ where: { role: 'ADMIN' } });
       const before = await admins();
       const email = 'register-' + randomUUID() + '@example.test';
-      const fields = { email, password: TEST_PASSWORD, role: 'ADMIN', adminNationalId: '100000000001' };
+      const fields = {
+        email,
+        password: TEST_PASSWORD,
+        role: 'ADMIN',
+        adminNationalId: '100000000001',
+      };
       const nationalId = String(randomInt(1e11, 1e12));
       const req = request(app)
         .post(path + '/register/' + role.toLowerCase())
@@ -40,7 +45,9 @@ describeDb('AUTH permissions', () => {
       if (role === 'BUYER') {
         req.send({ ...fields, displayName: 'Test Buyer' });
       } else {
-        const jpeg = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'white' } })
+        const jpeg = await sharp({
+          create: { width: 32, height: 32, channels: 3, background: 'white' },
+        })
           .jpeg()
           .toBuffer();
         req
@@ -66,9 +73,9 @@ describeDb('AUTH permissions', () => {
       expect(json).not.toContain(nationalId);
       expect(json).not.toContain(fields.adminNationalId);
       // A generated UUID can end in twelve decimal digits.
-      expect(json.replaceAll(body.user.id, 'user-id').replaceAll(email, 'registration-email')).not.toMatch(
-        /\b\d{12}\b/,
-      );
+      expect(
+        json.replaceAll(body.user.id, 'user-id').replaceAll(email, 'registration-email'),
+      ).not.toMatch(/\b\d{12}\b/);
     },
   );
 
@@ -77,7 +84,9 @@ describeDb('AUTH permissions', () => {
     async (role) => {
       const session = (await sessionFor(role))!;
       const other = await createUser();
-      const unreachable = await session.auth(request(app).get(path + '/me/' + other.id)).expect(404);
+      const unreachable = await session
+        .auth(request(app).get(path + '/me/' + other.id))
+        .expect(404);
       expect(unreachable.body.code).toBe('ERR-SYS-01');
       const read = await session
         .auth(request(app).get(path + '/me'))
@@ -124,19 +133,22 @@ describeDb('AUTH permissions', () => {
     },
   );
 
-  it.each(['GUEST', 'LOCKED'] as const)('P09 · %s refused for protected account operations', async (role) => {
-    const session = await sessionFor(role);
-    for (const req of [
-      request(app).get(path + '/me'),
-      request(app)
-        .patch(path + '/me')
-        .send({ displayName: 'Changed name' }),
-      request(app)
-        .post(path + '/change-password')
-        .send({ currentPassword: TEST_PASSWORD, newPassword: 'Replacement42' }),
-    ]) {
-      session?.auth(req);
-      expect((await req.expect(denialFor(role).status)).body.code).toBe(denialFor(role).code);
-    }
-  });
+  it.each(['GUEST', 'LOCKED'] as const)(
+    'P09 · %s refused for protected account operations',
+    async (role) => {
+      const session = await sessionFor(role);
+      for (const req of [
+        request(app).get(path + '/me'),
+        request(app)
+          .patch(path + '/me')
+          .send({ displayName: 'Changed name' }),
+        request(app)
+          .post(path + '/change-password')
+          .send({ currentPassword: TEST_PASSWORD, newPassword: 'Replacement42' }),
+      ]) {
+        session?.auth(req);
+        expect((await req.expect(denialFor(role).status)).body.code).toBe(denialFor(role).code);
+      }
+    },
+  );
 });

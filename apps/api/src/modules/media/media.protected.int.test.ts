@@ -230,9 +230,7 @@ it('serves byte ranges only after authorizing the request', async () => {
     .set('Range', `bytes=${pdf.length}-`)
     .expect(416)
     .expect('Content-Range', `bytes */${pdf.length}`);
-  await getMedia(id, 'file', buyer.token)
-    .set('If-Match', '"different-etag"')
-    .expect(412);
+  await getMedia(id, 'file', buyer.token).set('If-Match', '"different-etag"').expect(412);
 });
 
 it('denies mismatched variants, malformed and unknown IDs, and missing files uniformly', async () => {

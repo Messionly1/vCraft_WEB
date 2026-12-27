@@ -53,7 +53,11 @@ describeDb('AUTH profile and password', () => {
         .auth(request(app).patch(me))
         .send({ displayName: 'New name', email: 'x@example.test', role: 'ADMIN' });
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ phone: '0987654321', role: 'BUYER', email: buyer.user.email });
+      expect(res.body).toMatchObject({
+        phone: '0987654321',
+        role: 'BUYER',
+        email: buyer.user.email,
+      });
     });
 
     it.each([
@@ -165,9 +169,7 @@ describeDb('AUTH profile and password', () => {
     it('lets only one of two concurrent changes from the same password win', async () => {
       const buyer = await loginAs('BUYER');
       const send = (newPassword: string) =>
-        buyer
-          .auth(request(app).post(change))
-          .send({ currentPassword: TEST_PASSWORD, newPassword });
+        buyer.auth(request(app).post(change)).send({ currentPassword: TEST_PASSWORD, newPassword });
       const results = await Promise.all([send('RaceOne2026'), send('RaceTwo2026')]);
       const statuses = results.map((r) => r.status).sort();
       expect(statuses).toEqual([204, 400]);

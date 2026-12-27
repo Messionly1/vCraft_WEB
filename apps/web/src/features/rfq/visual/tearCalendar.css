@@ -1,0 +1,203 @@
+/* "Tờ lịch xé" (đợt UX 36). Lớp vc-tearcal-* duy nhất toàn dự án. Chỉ animate transform / opacity. */
+
+.vc-tearcal {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+.vc-tearcal-pad {
+  position: relative;
+  margin-inline: auto;
+  width: min(100%, 16rem);
+  filter: drop-shadow(0 6px 10px rgb(58 36 18 / 0.18));
+}
+
+/* Gáy lịch: bìa đỏ son có hai khuy treo. */
+.vc-tearcal-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  height: 2.4rem;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 0.6rem 0.6rem 0.15rem 0.15rem;
+  background: linear-gradient(#c23a2e, #8c1c16);
+  padding: 0 0.9rem;
+  color: #f7e7b4;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+}
+.vc-tearcal-brand {
+  font-family: Lora, Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.vc-tearcal-ring {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: #3a2412;
+  box-shadow:
+    0 0 0 2px #d3ac72,
+    inset 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+/* Xấp giấy: tờ trên cùng, tờ ngay dưới và mép các tờ còn lại. */
+.vc-tearcal-stack {
+  position: relative;
+  display: grid;
+  min-height: 15rem;
+  background:
+    linear-gradient(#ede3cc, #ede3cc) 4px calc(100% - 3px) / calc(100% - 8px) 3px no-repeat,
+    linear-gradient(#e4d7b8, #e4d7b8) 8px 100% / calc(100% - 16px) 3px no-repeat;
+  padding-bottom: 6px;
+}
+.vc-tearcal-sheet {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.1rem;
+  border-radius: 0 0 0.35rem 0.35rem;
+  /* Đường răng cưa chỗ xé ở mép trên. */
+  background:
+    radial-gradient(circle at 5px -1px, transparent 3px, #fcf9f2 3.5px) 0 0 / 10px 8px repeat-x,
+    #fcf9f2 0 7px / 100% 100% no-repeat;
+  padding: 0.9rem 0.9rem 1rem;
+  text-align: center;
+  transform-origin: 0 0;
+}
+.vc-tearcal-sheet.is-under {
+  z-index: 0;
+}
+.vc-tearcal-sheet.is-overdue {
+  background:
+    radial-gradient(circle at 5px -1px, transparent 3px, #fbe9e7 3.5px) 0 0 / 10px 8px repeat-x,
+    #fbe9e7 0 7px / 100% 100% no-repeat;
+}
+.vc-tearcal-sheet.is-tearing {
+  animation: vc-tearcal-tear 0.75s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+  pointer-events: none;
+}
+
+.vc-tearcal-month {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b5e50;
+}
+.vc-tearcal-day {
+  font-family: Lora, Georgia, serif;
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #24477a;
+  font-variant-numeric: tabular-nums;
+}
+.vc-tearcal-day.is-sunday {
+  color: #b3261e;
+}
+.vc-tearcal-weekday {
+  font-family: Lora, Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #2b2118;
+}
+.vc-tearcal-lunar {
+  font-size: 0.75rem;
+  color: #6b5e50;
+}
+.vc-tearcal-lunar span {
+  white-space: nowrap;
+}
+.vc-tearcal-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  border-top: 1px dashed #dccba8;
+  padding-top: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b5e50;
+}
+.vc-tearcal-left {
+  border-radius: 999px;
+  background: #e4eaf3;
+  padding: 0.05rem 0.5rem;
+  color: #1a3358;
+}
+.vc-tearcal-left.is-urgent {
+  background: #b3261e;
+  color: #fcf9f2;
+}
+.vc-tearcal-title {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-family: Lora, Georgia, serif;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #6e4622;
+  text-decoration: underline;
+  text-decoration-color: #d3ac72;
+  text-underline-offset: 3px;
+}
+.vc-tearcal-title:hover {
+  color: #b3261e;
+}
+
+.vc-tearcal-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid #dccba8;
+  border-radius: 999px;
+  background: #fcf9f2;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b5e50;
+}
+.vc-tearcal-btn:hover {
+  border-color: #8b5a2b;
+  color: #6e4622;
+}
+.vc-tearcal-btn.is-primary {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fcf9f2;
+}
+.vc-tearcal-btn.is-primary:hover {
+  background: #8c1c16;
+  color: #fcf9f2;
+}
+.vc-tearcal-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@keyframes vc-tearcal-tear {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  25% {
+    transform: rotate(-3deg) translateY(2px);
+  }
+  100% {
+    transform: translate(35%, 110%) rotate(24deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-tearcal-sheet.is-tearing {
+    animation: none;
+  }
+}

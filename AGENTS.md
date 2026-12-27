@@ -31,15 +31,17 @@ Docs are written in Vietnamese. Read only the sections the brief points to; do n
 
 ## Definition of done (run before you finish)
 ```
+npx prettier --write <files you changed>
+npm run format:check
 npm run typecheck
 npm run lint
 npm run test
 ```
-All three must pass. If a failure is outside your allowed files, do not fix it; report it.
+All must pass (CI runs `format:check` too). Format only the files you changed, never the whole repo. If a failure is outside your allowed files, do not fix it; report it.
 On Windows the sandbox blocks Vitest (`spawn EPERM` while loading the config). If you see that error, do not retry or work around it: report "test not run (sandbox EPERM)" and the reviewer will run the tests.
 
 ## Final message format
 1. Summary: what you implemented, with task and FR IDs.
 2. Files changed.
-3. Results of typecheck, lint and test.
+3. Results of format:check, typecheck, lint and test.
 4. Open issues: contract problems, assumptions you made, anything you could not do.

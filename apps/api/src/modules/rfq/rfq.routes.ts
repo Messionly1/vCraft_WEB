@@ -2,7 +2,12 @@
 // Mỗi route: authenticate / requireRole / validate → handler trùng operationId (design §3.1, §4.2).
 // Lớp: rfq.routes.ts → rfq.controller.ts → rfq.service.ts → rfq.repository.ts (xem modules/_template).
 import { Router, type RequestHandler } from 'express';
-import { authenticate, optionalAuth, requireApprovedArtisan, requireRole } from '../../shared/auth/authenticate';
+import {
+  authenticate,
+  optionalAuth,
+  requireApprovedArtisan,
+  requireRole,
+} from '../../shared/auth/authenticate';
 import { validate } from '../../shared/http/validate';
 import * as media from '../media';
 import { bidErrors } from '../bid';
@@ -55,7 +60,11 @@ rfqRouter.post(
   '/admin/quote-requests/:requestId/cancel',
   authenticate('adminCancelQuoteRequest'),
   requireRole('ADMIN'),
-  validate({ params: quoteRequestParams, body: adminCancelBody }, 'ERR-RFQ-14', rfqErrors.messages['ERR-RFQ-14']),
+  validate(
+    { params: quoteRequestParams, body: adminCancelBody },
+    'ERR-RFQ-14',
+    rfqErrors.messages['ERR-RFQ-14'],
+  ),
   controller.adminCancelQuoteRequest,
 );
 
@@ -71,7 +80,11 @@ rfqRouter.get(
   '/admin/bids/:bidId/messages',
   authenticate('adminListBidMessages'),
   requireRole('ADMIN'),
-  validate({ params: bidMessageParams, query: adminMessagesQuery }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
+  validate(
+    { params: bidMessageParams, query: adminMessagesQuery },
+    'ERR-BID-10',
+    bidErrors.messages['ERR-BID-10'],
+  ),
   controller.adminListBidMessages,
 );
 
@@ -172,11 +185,7 @@ rfqRouter.get(
   '/me/quote-requests',
   authenticate('listMyQuoteRequests'),
   requireRole('BUYER'),
-  validate(
-    { query: listMyQuoteRequestsQuery },
-    'ERR-RFQ-01',
-    rfqErrors.messages['ERR-RFQ-01'],
-  ),
+  validate({ query: listMyQuoteRequestsQuery }, 'ERR-RFQ-01', rfqErrors.messages['ERR-RFQ-01']),
   controller.listMyQuoteRequests,
 );
 
@@ -221,11 +230,7 @@ rfqRouter.post(
   requireApprovedArtisan,
   validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
   preserveValidatedParams,
-  validate(
-    { body: progressInput },
-    'ERR-RFQ-20',
-    rfqErrors.messages['ERR-RFQ-20'],
-  ),
+  validate({ body: progressInput }, 'ERR-RFQ-20', rfqErrors.messages['ERR-RFQ-20']),
   restoreValidatedParams,
   controller.addAllotmentProgress,
 );
@@ -255,11 +260,7 @@ rfqRouter.post(
   requireApprovedArtisan,
   validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
   preserveValidatedParams,
-  validate(
-    { body: handOverInput.optional() },
-    'ERR-RFQ-20',
-    rfqErrors.messages['ERR-RFQ-20'],
-  ),
+  validate({ body: handOverInput.optional() }, 'ERR-RFQ-20', rfqErrors.messages['ERR-RFQ-20']),
   restoreValidatedParams,
   controller.handOverAllotment,
 );

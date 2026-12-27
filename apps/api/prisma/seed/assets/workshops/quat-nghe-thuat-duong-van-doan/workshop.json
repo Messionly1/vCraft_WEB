@@ -93,9 +93,7 @@
       "referencePrice": 2500000,
       "featured": true,
       "description": "Quạt trang trí vẽ sơn dầu cảnh sông nước, thuyền và làng quê bình dị. Sơn dầu phủ nhiều lớp nên màu bền, không bạc khi treo nơi có ánh sáng.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/song-nuoc.jpg"]
     },
     {
       "key": "rong-phuong",
@@ -105,9 +103,7 @@
       "dimensions": "Đường kính hơn 1 m",
       "referencePrice": 2500000,
       "description": "Quạt trang trí cỡ lớn vẽ rồng trên nền vàng, viền họa tiết truyền thống. Mẫu được ưa chuộng để treo đình, nhà thờ họ và sảnh lớn trong dịp lễ Tết.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/rong-phuong.jpg"]
     },
     {
       "key": "son-thuy-xanh",
@@ -117,9 +113,7 @@
       "dimensions": "Rộng khoảng 1,2 m",
       "referencePrice": 2800000,
       "description": "Quạt khổ lớn vẽ núi non trùng điệp bằng màu khoáng xanh lục, lối vẽ sơn thủy cổ. Từng lớp màu được láng mỏng nhiều lần nên tranh có chiều sâu; hợp treo phòng khách, sảnh khách sạn hoặc làm quà đối ngoại.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/son-thuy-thuy-mac.jpg"
-      ],
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/son-thuy-thuy-mac.jpg"],
       "featured": true
     },
     {
@@ -130,9 +124,7 @@
       "dimensions": "Rộng khoảng 1 m",
       "referencePrice": 2200000,
       "description": "Nền đỏ son, vẽ mẫu đơn trắng và lá xanh ngọc, góc quạt đề chữ Phúc. Gam màu rực rỡ hợp trang trí dịp Tết, khai trương, nhà hàng và không gian cưới hỏi.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/mau-don-nen-do.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/mau-don-nen-do.jpg"]
     },
     {
       "key": "tich-xua",
@@ -142,9 +134,7 @@
       "dimensions": "Rộng khoảng 70 cm",
       "referencePrice": 1800000,
       "description": "Anh Đoàn vẽ nét mảnh các nhân vật trong tích xưa, tô màu nhạt để giữ nét bút. Nan tre nhuộm sẫm làm nổi nền giấy ngà; quạt thường được đặt làm quà cho người lớn tuổi, người yêu thư họa.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/tich-co.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/tich-co.jpg"]
     },
     {
       "key": "cau-doi-truc",
@@ -154,9 +144,7 @@
       "dimensions": "Cỡ cầm tay lớn, khoảng 50 cm",
       "referencePrice": 450000,
       "description": "Một nửa mặt quạt là câu đối viết tay, nửa còn lại vẽ khóm trúc bằng mực tàu. Nội dung câu đối có thể đặt theo dịp: mừng thọ, tân gia, tri ân thầy cô.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/cau-doi.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/cau-doi.jpg"]
     },
     {
       "key": "phong-canh-mau-nuoc",
@@ -166,9 +154,7 @@
       "dimensions": "Rộng khoảng 70 cm",
       "referencePrice": 1500000,
       "description": "Phong cảnh làng ven sông vẽ bằng màu nước xanh lam và vàng đất, nét mềm như tranh lụa. Kích thước vừa phải nên dễ treo trong phòng làm việc, phòng trà.",
-      "images": [
-        "workshops/quat-nghe-thuat-duong-van-doan/products/phong-canh-mau.jpg"
-      ]
+      "images": ["workshops/quat-nghe-thuat-duong-van-doan/products/phong-canh-mau.jpg"]
     }
   ],
   "batches": [
@@ -182,65 +168,47 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn những cây tre già nhất, đủ dài cho nan quạt khổ lớn.",
-          "images": [
-            "milestone/03-qcs-7.jpg"
-          ]
+          "images": ["milestone/03-qcs-7.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Chẻ nan bản lớn, vót tay từng nan để độ cong đều khi xòe.",
-          "images": [
-            "milestone/12-qcs-2.jpg"
-          ]
+          "images": ["milestone/12-qcs-2.jpg"]
         },
         {
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan hai tuần cho khô kiệt, tránh cong vênh khi treo lâu.",
-          "images": [
-            "milestone/09-qcs-10.jpg"
-          ]
+          "images": ["milestone/09-qcs-10.jpg"]
         },
         {
           "stage": "Khoan lỗ, xâu chốt, ghép khung",
           "description": "Ghép khung trên bàn lớn, căn từng nan theo dưỡng.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/04-ghep-khung.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/04-ghep-khung.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Bồi hai lớp giấy dó lên khung, để khô tự nhiên trong nhà.",
-          "images": [
-            "milestone/04-qcs-3.jpg"
-          ]
+          "images": ["milestone/04-qcs-3.jpg"]
         },
         {
           "stage": "Vẽ / in hoa văn",
           "description": "Anh Đoàn vẽ tay tranh thủy mặc núi non, mỗi chiếc mất khoảng hai ngày.",
-          "images": [
-            "milestone/14-qcs-tv1.jpg"
-          ]
+          "images": ["milestone/14-qcs-tv1.jpg"]
         },
         {
           "stage": "Hoàn thiện",
           "description": "Phủ lớp keo bảo vệ, gắn móc treo và viền nan cái.",
-          "images": [
-            "milestone/06-qcs-11.jpg"
-          ]
+          "images": ["milestone/06-qcs-11.jpg"]
         },
         {
           "stage": "Kiểm phẩm",
           "description": "Treo thử từng chiếc, kiểm tra độ phẳng và màu mực.",
-          "images": [
-            "milestone/15-qcs-tv3.jpg"
-          ]
+          "images": ["milestone/15-qcs-tv3.jpg"]
         },
         {
           "stage": "Thành phẩm",
           "description": "Đóng thùng gỗ từng chiếc, giao và treo tại công trình.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/09-thanh-pham.jpg"]
         }
       ]
     },
@@ -254,44 +222,32 @@
         {
           "stage": "Chọn tre / nứa",
           "description": "Chọn tre già cho khung quạt khổ một mét.",
-          "images": [
-            "milestone/01-qcs-4.jpg"
-          ]
+          "images": ["milestone/01-qcs-4.jpg"]
         },
         {
           "stage": "Chẻ & vót nan",
           "description": "Chẻ và vót nan bản lớn.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/02-vot-nan.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/02-vot-nan.jpg"]
         },
         {
           "stage": "Phơi / sấy nan",
           "description": "Phơi nan ngoài sân trong những ngày hanh khô.",
-          "images": [
-            "milestone/08-qcs-12.jpg"
-          ]
+          "images": ["milestone/08-qcs-12.jpg"]
         },
         {
           "stage": "Khoan lỗ, xâu chốt, ghép khung",
           "description": "Ghép khung, chốt đầu bằng đinh đồng.",
-          "images": [
-            "workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"
-          ]
+          "images": ["workshops/quat-tu-tam/milestones/03-vot-nan-2.jpg"]
         },
         {
           "stage": "Bồi giấy / vải",
           "description": "Bồi giấy, quét nền sơn đỏ son ba lớp.",
-          "images": [
-            "milestone/05-qcs-9.jpg"
-          ]
+          "images": ["milestone/05-qcs-9.jpg"]
         },
         {
           "stage": "Vẽ / in hoa văn",
           "description": "Đang vẽ hoa mẫu đơn, đã xong 25 trên 60 chiếc.",
-          "images": [
-            "milestone/07-qcs-6.jpg"
-          ]
+          "images": ["milestone/07-qcs-6.jpg"]
         }
       ]
     }

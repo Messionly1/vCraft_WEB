@@ -1,4 +1,9 @@
-import { Prisma, type AllotmentStatus, type BidStatus, type QuoteRequestStatus } from '@prisma/client';
+import {
+  Prisma,
+  type AllotmentStatus,
+  type BidStatus,
+  type QuoteRequestStatus,
+} from '@prisma/client';
 import type { Schema } from '../../contract';
 import type { AuthUser } from '../../shared/auth/types';
 import type { Tx } from '../../shared/db/prisma';
@@ -65,24 +70,29 @@ export async function withdrawAllForLockedArtisan(tx: Tx, artisanId: string): Pr
   }
 
   const byRequest = new Map<string, number>();
-  for (const bid of submitted) byRequest.set(bid.quoteRequestId, (byRequest.get(bid.quoteRequestId) ?? 0) + 1);
+  for (const bid of submitted)
+    byRequest.set(bid.quoteRequestId, (byRequest.get(bid.quoteRequestId) ?? 0) + 1);
   for (const [requestId, count] of byRequest) {
     await repo.incrementBidCount(tx, requestId, -count);
   }
 
   const byBuyer = new Map<string, (typeof submitted)[number]>();
-  for (const bid of submitted) if (!byBuyer.has(bid.quoteRequest.buyerId)) byBuyer.set(bid.quoteRequest.buyerId, bid);
-  await ntf.notifyMany(tx, [...byBuyer].map(([recipientId, bid]) => ({
-    recipientId,
-    type: 'NTF_04' as const,
-    summary: bidNotificationSummaries.withdrawn(
-      bid.artisan.showroom?.name ?? 'Một hộ',
-      bid.quoteRequest.title,
-    ),
-    targetType: 'BID' as const,
-    targetId: bid.id,
-    quoteRequestId: bid.quoteRequestId,
-  })));
+  for (const bid of submitted)
+    if (!byBuyer.has(bid.quoteRequest.buyerId)) byBuyer.set(bid.quoteRequest.buyerId, bid);
+  await ntf.notifyMany(
+    tx,
+    [...byBuyer].map(([recipientId, bid]) => ({
+      recipientId,
+      type: 'NTF_04' as const,
+      summary: bidNotificationSummaries.withdrawn(
+        bid.artisan.showroom?.name ?? 'Một hộ',
+        bid.quoteRequest.title,
+      ),
+      targetType: 'BID' as const,
+      targetId: bid.id,
+      quoteRequestId: bid.quoteRequestId,
+    })),
+  );
   return submitted.length;
 }
 
@@ -546,7 +556,10 @@ export async function listMessagesForAdmin(
   const rows = await repo.findBidMessages(bidId, cursor ?? undefined);
   const hasMore = rows.length > MESSAGE_PAGE_SIZE;
   const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
-  const imageMap = await media.listFor('MESSAGE', page.map(({ id }) => id));
+  const imageMap = await media.listFor(
+    'MESSAGE',
+    page.map(({ id }) => id),
+  );
   return {
     items: page.map((row) => messageOutput(row, imageMap.get(row.id) ?? [])),
     hasMore,
@@ -571,23 +584,33 @@ function messageChannel(row: {
   status: BidStatus;
   allotment: { status: AllotmentStatus } | null;
 }) {
-  if (row.quoteRequest.status === 'CANCELLED') return { isOpen: false as const, readOnlyReason: 'REQUEST_CANCELLED' as const };
-  if (row.quoteRequest.status === 'EXPIRED') return { isOpen: false as const, readOnlyReason: 'REQUEST_EXPIRED' as const };
-  if (row.status === 'WITHDRAWN') return { isOpen: false as const, readOnlyReason: 'BID_WITHDRAWN' as const };
-  if (row.status === 'REJECTED') return { isOpen: false as const, readOnlyReason: 'BID_REJECTED' as const };
+  if (row.quoteRequest.status === 'CANCELLED')
+    return { isOpen: false as const, readOnlyReason: 'REQUEST_CANCELLED' as const };
+  if (row.quoteRequest.status === 'EXPIRED')
+    return { isOpen: false as const, readOnlyReason: 'REQUEST_EXPIRED' as const };
+  if (row.status === 'WITHDRAWN')
+    return { isOpen: false as const, readOnlyReason: 'BID_WITHDRAWN' as const };
+  if (row.status === 'REJECTED')
+    return { isOpen: false as const, readOnlyReason: 'BID_REJECTED' as const };
   if (row.status === 'VOID') return { isOpen: false as const, readOnlyReason: 'BID_VOID' as const };
-  if (row.allotment?.status === 'DELIVERED') return { isOpen: false as const, readOnlyReason: 'ALLOTMENT_DELIVERED' as const };
-  if (row.status === 'SUBMITTED' && row.quoteRequest.status === 'BIDDING') return { isOpen: true as const };
-  if (row.status === 'ACCEPTED' && ['ACCEPTED', 'IN_PRODUCTION'].includes(row.quoteRequest.status)) return { isOpen: true as const };
+  if (row.allotment?.status === 'DELIVERED')
+    return { isOpen: false as const, readOnlyReason: 'ALLOTMENT_DELIVERED' as const };
+  if (row.status === 'SUBMITTED' && row.quoteRequest.status === 'BIDDING')
+    return { isOpen: true as const };
+  if (row.status === 'ACCEPTED' && ['ACCEPTED', 'IN_PRODUCTION'].includes(row.quoteRequest.status))
+    return { isOpen: true as const };
   return { isOpen: false as const, readOnlyReason: 'REQUEST_CANCELLED' as const };
 }
 
-function messageOutput(row: {
-  id: string;
-  content: string | null;
-  createdAt: Date;
-  sender: { id: string; displayName: string; role: 'BUYER' | 'ARTISAN' | 'ADMIN' };
-}, images: Schema<'ImageRef'>[]) {
+function messageOutput(
+  row: {
+    id: string;
+    content: string | null;
+    createdAt: Date;
+    sender: { id: string; displayName: string; role: 'BUYER' | 'ARTISAN' | 'ADMIN' };
+  },
+  images: Schema<'ImageRef'>[],
+) {
   return {
     id: row.id,
     sender: row.sender,
@@ -605,15 +628,21 @@ export async function listBidMessages(
   const identity = await repo.findBidMessageIdentity(bidId);
   if (
     !identity ||
-    !((viewer.role === 'ARTISAN' && identity.artisanId === viewer.id) ||
-      (viewer.role === 'BUYER' && identity.quoteRequest.buyerId === viewer.id))
-  ) throw bidErrors.create('ERR-BID-10');
+    !(
+      (viewer.role === 'ARTISAN' && identity.artisanId === viewer.id) ||
+      (viewer.role === 'BUYER' && identity.quoteRequest.buyerId === viewer.id)
+    )
+  )
+    throw bidErrors.create('ERR-BID-10');
 
   const cursor = query.before ? await repo.findMessageCursor(bidId, query.before) : null;
   const rows = await repo.findBidMessages(bidId, cursor ?? undefined);
   const hasMore = rows.length > MESSAGE_PAGE_SIZE;
   const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
-  const imageMap = await media.listFor('MESSAGE', page.map(({ id }) => id));
+  const imageMap = await media.listFor(
+    'MESSAGE',
+    page.map(({ id }) => id),
+  );
   const bid = await repo.findBidDetail(bidId);
   if (!bid) throw bidErrors.create('ERR-BID-10');
   return {
@@ -641,12 +670,20 @@ export async function sendBidMessage(
       const bid = await repo.findBidWithMessageState(tx, bidId);
       if (
         !bid ||
-        !((viewer.role === 'ARTISAN' && bid.artisanId === viewer.id) ||
-          (viewer.role === 'BUYER' && bid.quoteRequest.buyerId === viewer.id))
-      ) throw bidErrors.create('ERR-BID-10');
+        !(
+          (viewer.role === 'ARTISAN' && bid.artisanId === viewer.id) ||
+          (viewer.role === 'BUYER' && bid.quoteRequest.buyerId === viewer.id)
+        )
+      )
+        throw bidErrors.create('ERR-BID-10');
       if (!messageChannel(bid).isOpen) throw bidErrors.create('ERR-BID-11');
       const otherId = viewer.role === 'BUYER' ? bid.artisanId : bid.quoteRequest.buyerId;
-      const row = await repo.createMessage(tx, bidId, viewer.id, input.content?.trim() || undefined);
+      const row = await repo.createMessage(
+        tx,
+        bidId,
+        viewer.id,
+        input.content?.trim() || undefined,
+      );
       if (input.images?.length) {
         await media.attach(tx, 'MESSAGE', row.id, input.images, {
           context: 'MESSAGE',
@@ -654,14 +691,18 @@ export async function sendBidMessage(
           max: 3,
         });
       }
-      await ntf.notify(tx, {
-        recipientId: otherId,
-        type: 'NTF_05',
-        summary: bidNotificationSummaries.message(row.sender.displayName, bid.quoteRequest.title),
-        targetType: 'BID',
-        targetId: bidId,
-        quoteRequestId: bid.quoteRequest.id,
-      }, { actorId: viewer.id });
+      await ntf.notify(
+        tx,
+        {
+          recipientId: otherId,
+          type: 'NTF_05',
+          summary: bidNotificationSummaries.message(row.sender.displayName, bid.quoteRequest.title),
+          targetType: 'BID',
+          targetId: bidId,
+          quoteRequestId: bid.quoteRequest.id,
+        },
+        { actorId: viewer.id },
+      );
       return messageOutput(row, []);
     },
     { conflictCode: 'ERR-BID-15', continueAfterExpiry: true },
@@ -681,10 +722,11 @@ export async function canAccessMessageAttachments(
     where: { id: messageId },
     select: { bid: { select: { artisanId: true, quoteRequest: { select: { buyerId: true } } } } },
   });
-  return Boolean(row && (
-    (viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
-    (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id)
-  ));
+  return Boolean(
+    row &&
+    ((viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
+      (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id)),
+  );
 }
 
 export async function canAccessAttachments(
@@ -701,6 +743,6 @@ export async function canAccessAttachments(
   }
   return Boolean(
     (viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
-      (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id),
+    (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id),
   );
 }

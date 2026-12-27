@@ -116,13 +116,19 @@ export const allotmentInclude = {
     },
   },
   progressUpdates: { orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }] },
-  batches: { orderBy: [{ linkedAt: 'asc' as const }, { batchId: 'asc' as const }], select: { batchId: true } },
+  batches: {
+    orderBy: [{ linkedAt: 'asc' as const }, { batchId: 'asc' as const }],
+    select: { batchId: true },
+  },
 } satisfies Prisma.AllotmentInclude;
 
 export type AllotmentRow = Prisma.AllotmentGetPayload<{ include: typeof allotmentInclude }>;
 
 export function findAllotmentRequestId(allotmentId: string) {
-  return prisma.allotment.findUnique({ where: { id: allotmentId }, select: { quoteRequestId: true } });
+  return prisma.allotment.findUnique({
+    where: { id: allotmentId },
+    select: { quoteRequestId: true },
+  });
 }
 
 export function findAllotmentLockUserIds(tx: Tx, allotmentId: string) {
@@ -166,7 +172,10 @@ export function countMyAllotments(artisanId: string, status: AllotmentStatus | u
 }
 
 export function findAcceptedArtisanIds(tx: Tx, requestId: string) {
-  return tx.bid.findMany({ where: { quoteRequestId: requestId, status: 'ACCEPTED' }, select: { artisanId: true } });
+  return tx.bid.findMany({
+    where: { quoteRequestId: requestId, status: 'ACCEPTED' },
+    select: { artisanId: true },
+  });
 }
 
 export function countAllotmentsNotDelivered(tx: Tx, requestId: string, excludingId: string) {
@@ -275,12 +284,7 @@ export function deleteDraft(tx: Tx, requestId: string) {
   return tx.quoteRequest.delete({ where: { id: requestId } });
 }
 
-export function cancelRequest(
-  tx: Tx,
-  requestId: string,
-  reason: string | undefined,
-  now: Date,
-) {
+export function cancelRequest(tx: Tx, requestId: string, reason: string | undefined, now: Date) {
   return tx.quoteRequest.update({
     where: { id: requestId },
     data: {

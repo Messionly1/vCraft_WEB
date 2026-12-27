@@ -1,27 +1,12 @@
 import { useCallback, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Schemas } from '../../shared/api/client';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { Pagination } from '../../shared/ui/Pagination';
 import { listAuditLogs } from './api';
+import { AUDIT_ACTIONS } from './courtyard';
 import { input, Page, panel, primary, RequestStatus, useRequest } from './ui';
 
-const actions: Record<Schemas['AuditAction'], string> = {
-  PROFILE_APPROVE: 'Duyệt hồ sơ',
-  PROFILE_REJECT: 'Từ chối hồ sơ',
-  ARTISAN_CREATE: 'Tạo tài khoản hộ',
-  ARTISAN_INITIAL_PASSWORD_CHANGE: 'Hộ đổi mật khẩu ban đầu',
-  ACCOUNT_LOCK: 'Khóa tài khoản',
-  ACCOUNT_UNLOCK: 'Mở khóa tài khoản',
-  RFQ_CANCEL_VIOLATION: 'Hủy yêu cầu vi phạm',
-  RFQ_VIEW_CLOSED_BIDS: 'Xem báo giá đã đóng',
-  RFQ_VIEW_CONVERSATION: 'Xem kênh bàn bạc',
-  NEWS_CREATE: 'Tạo tin',
-  NEWS_UPDATE: 'Sửa tin',
-  NEWS_DELETE: 'Xóa tin',
-  NEWS_PIN: 'Ghim tin',
-  NEWS_UNPIN: 'Bỏ ghim tin',
-};
+const actions = AUDIT_ACTIONS;
 
 export default function AuditPage() {
   const [params, setParams] = useSearchParams();

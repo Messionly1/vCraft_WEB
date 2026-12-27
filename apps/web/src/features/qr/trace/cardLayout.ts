@@ -47,7 +47,14 @@ export function cardJourneyLayout(titleLineCount: number, stepCount: number): Ca
     }
   }
 
-  return { headingY, rowStartY, rowH: CARD_MIN_ROW_H, drawCount: 0, more: total, moreY: rowStartY + 20 };
+  return {
+    headingY,
+    rowStartY,
+    rowH: CARD_MIN_ROW_H,
+    drawCount: 0,
+    more: total,
+    moreY: rowStartY + 20,
+  };
 }
 
 /** Stages in date order (stable for the same day), at most `max`, and how many were left out. */

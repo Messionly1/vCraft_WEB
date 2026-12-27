@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { cn } from '../../shared/ui/cn';
+import { LONG_WAIT_DAYS, isTypingTarget, stepRow, waitingDays, waitingLabel } from './courtyard';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { listArtisanProfiles, type FilterStatus } from './api';
 import {
@@ -14,6 +16,17 @@ import {
 } from './ui';
 
 const filters: FilterStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'];
+
+// One light request per chip (page 1, only meta.total), so each chip says how many profiles it holds.
+async function loadCounts(signal: AbortSignal) {
+  const totals = await Promise.all(
+    filters.map((status) => listArtisanProfiles({ status }, signal).then((r) => r.meta.total)),
+  );
+  return Object.fromEntries(filters.map((status, i) => [status, totals[i]!])) as Record<
+    FilterStatus,
+    number
+  >;
+}
 const columns = [
   'Tên chủ hộ',
   'Email',
@@ -62,27 +75,77 @@ export default function QueuePage() {
   );
   const { data, error, reload } = useRequest(load);
   const pages = data ? Math.max(1, Math.ceil(data.meta.total / data.meta.pageSize)) : 1;
+  const { data: counts } = useRequest(loadCounts);
+  const search = useRef<HTMLInputElement>(null);
+  const links = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [active, setActive] = useState(-1);
+  const items = data?.items;
+  useEffect(() => setActive(-1), [items]);
+
+  // Gmail-style keys for a long queue: J / K move focus to a profile's link (so Enter opens it natively
+  // and screen readers announce the row), / jumps to the search box.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return;
+      const length = items?.length ?? 0;
+      const key = event.key.toLowerCase(); // Caps Lock still counts
+      if (key === '/') {
+        event.preventDefault();
+        search.current?.focus();
+      } else if (key === 'j' || key === 'k') {
+        event.preventDefault();
+        const next = stepRow(active, key === 'j' ? 1 : -1, length);
+        setActive(next);
+        const link = links.current[next];
+        link?.focus({ preventScroll: true });
+        link?.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, items]);
 
   return (
     <Page title="Hàng chờ duyệt hồ sơ">
-      <div className={panel + ' grid gap-4 sm:grid-cols-[minmax(12rem,1fr)_2fr]'}>
-        <label className="space-y-1">
-          <span className="block font-medium">Trạng thái hồ sơ</span>
-          <select
-            value={status}
-            className={input}
-            onChange={(e) => updateQuery(e.target.value as FilterStatus, text, 1)}
-          >
-            {filters.map((value) => (
-              <option key={value} value={value}>
-                {value === 'ALL' ? 'Tất cả' : statusLabels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className={panel + ' grid gap-4'}>
+        <nav aria-label="Trạng thái hồ sơ" className="-mx-1 overflow-x-auto px-1">
+          <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+            {filters.map((value) => {
+              const current = value === status;
+              return (
+                <li key={value}>
+                  <button
+                    type="button"
+                    aria-pressed={current}
+                    onClick={() => updateQuery(value, text, 1)}
+                    className={cn(
+                      'inline-flex min-h-touch items-center gap-2 whitespace-nowrap rounded-pill border px-4 text-sm font-semibold motion-safe:transition-colors',
+                      current
+                        ? 'border-brand bg-brand text-paper-light'
+                        : 'border-paper-edge bg-paper-light text-ink-muted hover:border-brand hover:text-brand',
+                    )}
+                  >
+                    {value === 'ALL' ? 'Tất cả' : statusLabels[value]}
+                    {counts && (
+                      <span
+                        className={cn(
+                          'rounded-pill px-1.5 text-xs tabular-nums',
+                          current ? 'bg-paper-light/25' : 'bg-paper-dark',
+                        )}
+                      >
+                        {counts[value]}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
         <label className="space-y-1">
           <span className="block font-medium">Tìm theo tên chủ hộ hoặc email</span>
           <input
+            ref={search}
             type="search"
             className={input}
             value={text}
@@ -95,6 +158,12 @@ export default function QueuePage() {
         <section className={panel}>
           {data.items.length ? (
             <div className="overflow-x-auto">
+              <p className="mb-2 hidden text-xs text-ink-muted lg:block">
+                Phím tắt: <kbd className="rounded border border-paper-edge px-1">J</kbd> /{' '}
+                <kbd className="rounded border border-paper-edge px-1">K</kbd> chọn hồ sơ ·{' '}
+                <kbd className="rounded border border-paper-edge px-1">Enter</kbd> mở ·{' '}
+                <kbd className="rounded border border-paper-edge px-1">/</kbd> tìm kiếm
+              </p>
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Danh sách hồ sơ xét duyệt</caption>
                 <thead className="border-b border-paper-dark bg-paper">
@@ -107,10 +176,22 @@ export default function QueuePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items.map((row) => (
-                    <tr className="border-b border-paper-dark" key={row.id}>
+                  {data.items.map((row, index) => (
+                    <tr
+                      aria-current={index === active ? 'true' : undefined}
+                      className={cn(
+                        'border-b border-paper-dark',
+                        index === active &&
+                          'bg-brand-50 outline outline-2 -outline-offset-2 outline-brand',
+                      )}
+                      key={row.id}
+                    >
                       <th scope="row" className="px-3 py-3">
                         <Link
+                          ref={(el) => {
+                            links.current[index] = el;
+                          }}
+                          onFocus={() => setActive(index)}
                           className="inline-flex min-h-touch items-center text-brand-dark underline"
                           state={{ queueSearch: location.search }}
                           to={`/quan-tri/ho-so/${encodeURIComponent(row.id)}`}
@@ -121,8 +202,33 @@ export default function QueuePage() {
                       <td className="px-3 py-3">{row.email}</td>
                       <td className="px-3 py-3">{row.nationalIdMasked}</td>
                       <td className="px-3 py-3">{row.workshopAddress}</td>
-                      <td className="px-3 py-3">{formatDateTimeVN(row.submittedAt)}</td>
-                      <td className="px-3 py-3">{row.submissionCount}</td>
+                      <td className="px-3 py-3">
+                        {formatDateTimeVN(row.submittedAt)}
+                        {row.status === 'PENDING' &&
+                          (() => {
+                            const days = waitingDays(row.submittedAt);
+                            return (
+                              <span
+                                className={cn(
+                                  'mt-1 block w-fit rounded-pill px-2 text-xs font-semibold',
+                                  days >= LONG_WAIT_DAYS
+                                    ? 'bg-accent text-paper-light'
+                                    : 'bg-paper-dark text-ink-muted',
+                                )}
+                              >
+                                {waitingLabel(days)}
+                              </span>
+                            );
+                          })()}
+                      </td>
+                      <td className="px-3 py-3">
+                        {row.submissionCount}
+                        {row.submissionCount > 1 && (
+                          <span className="mt-1 block w-fit whitespace-nowrap rounded-pill bg-cham-soft px-2 text-xs font-semibold text-cham">
+                            Nộp lại
+                          </span>
+                        )}
+                      </td>
                       <td className="px-3 py-3">
                         <Badge status={row.status} />
                       </td>

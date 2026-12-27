@@ -1,7 +1,15 @@
 // Thông báo ngắn sau một thao tác (docs/05-ui-spec.md §3): con dấu son đóng xuống giấy, tự ẩn sau 3,5 giây.
 // Dùng: const toast = useToast(); toast.success('Đã lưu showroom'); toast.error('Không lưu được').
 // Toast chỉ là lời nhắc thêm: thông báo lỗi / thành công chính vẫn phải hiện ngay trong trang.
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { cn } from './cn';
 
 export type ToastTone = 'success' | 'error';
@@ -64,13 +72,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (tone: ToastTone, message: string) => {
       const id = nextId.current++;
       setToasts((list) => pushToast(list, { id, tone, message }));
-      timers.current.set(id, window.setTimeout(() => dismiss(id), TOAST_MS));
+      timers.current.set(
+        id,
+        window.setTimeout(() => dismiss(id), TOAST_MS),
+      );
     },
     [dismiss],
   );
 
   const api = useMemo<ToastApi>(
-    () => ({ success: (message) => show('success', message), error: (message) => show('error', message) }),
+    () => ({
+      success: (message) => show('success', message),
+      error: (message) => show('error', message),
+    }),
     [show],
   );
 
@@ -79,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 [body:has([data-dock-bar])_&]:bottom-[5.5rem] lg:[body:has([data-dock-bar])_&]:bottom-4 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
       >
         {toasts.map((toast) => (
           <div
@@ -88,7 +102,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className="vc-toast pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-card border border-paper-edge bg-paper-light py-2 pl-3 pr-1 shadow-raised"
           >
             <Seal tone={toast.tone} />
-            <p className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{toast.message}</p>
+            <p className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">
+              {toast.message}
+            </p>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
@@ -96,7 +112,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               className="grid min-h-touch min-w-touch place-items-center rounded-control text-ink-muted hover:bg-paper-dark hover:text-ink"
             >
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <path
+                  d="M3 3l10 10M13 3L3 13"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
               </svg>
             </button>
           </div>

@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/ntf/NotificationBell';
+import { WorkshopDock } from '../../features/batch/WorkshopDock';
 import { useAuth } from '../auth/AuthProvider';
 import { markFanSweep } from '../lib/fanSweep';
 import { usePrefetch } from '../lib/prefetch';
+import { useRouteMeta } from '../lib/pageTitle';
 import { ButtonLink, Logo, SoundToggle } from '../ui';
 import { AccountMenu } from './AccountMenu';
 import { RoleGuide } from './RoleGuide';
@@ -57,6 +59,7 @@ export function AppLayout() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideReplayToken, setGuideReplayToken] = useState(0);
   const location = useLocation();
+  useRouteMeta();
   const stripTheme = workspaceTheme(location.pathname, user?.role);
   useEffect(() => setMobileOpen(false), [location.key]);
   const key = guideKey(user);
@@ -159,6 +162,7 @@ export function AppLayout() {
           </button>
         </p>
       </VillageNightScene>
+      <WorkshopDock />
       <SoundToggle />
       <NavigationProgress />
       <ScrollRestoration />

@@ -38,8 +38,13 @@ let admin: Awaited<ReturnType<typeof loginAs>>;
 async function profileImage(uploaderId: string) {
   return prisma.mediaAsset.create({
     data: {
-      uploaderId, context: 'PROFILE', visibility: 'PRIVATE', sizeBytes: 100,
-      originalName: 'workshop.webp', mimeType: 'image/webp', storageKey: randomUUID(),
+      uploaderId,
+      context: 'PROFILE',
+      visibility: 'PRIVATE',
+      sizeBytes: 100,
+      originalName: 'workshop.webp',
+      mimeType: 'image/webp',
+      storageKey: randomUUID(),
     },
   });
 }
@@ -63,85 +68,136 @@ describeDb('ADM lock rows A1 to A7', () => {
     await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
   });
 
-  it.each(['registerArtisan', 'createArtisanByAdmin'])('counts the rows committed by %s', async (operation) => {
-    const guest = operation === 'registerArtisan';
-    const firstEmail = email();
-    const secondEmail = email();
-    const firstId = nationalId();
-    const ownerName = 'Workshop ' + randomUUID();
-    const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
-    const image = guest
-      ? await sharp({ create: { width: 16, height: 16, channels: 3, background: 'white' } }).jpeg().toBuffer()
-      : null;
+  it.each(['registerArtisan', 'createArtisanByAdmin'])(
+    'counts the rows committed by %s',
+    async (operation) => {
+      const guest = operation === 'registerArtisan';
+      const firstEmail = email();
+      const secondEmail = email();
+      const firstId = nationalId();
+      const ownerName = 'Workshop ' + randomUUID();
+      const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+      const image = guest
+        ? await sharp({ create: { width: 16, height: 16, channels: 3, background: 'white' } })
+            .jpeg()
+            .toBuffer()
+        : null;
 
-    async function submit(address: string, id: string) {
-      const fields = { email: address, nationalId: id, ownerName, phone: '0912345678', workshopAddress: '12 Workshop Road' };
-      if (image) {
-        return request(app).post('/api/v1/auth/register/artisan').set('X-Forwarded-For', ip)
-          .field({ ...fields, password: 'Workshop1234' }).attach('workshopImages', image, 'workshop.jpg');
+      async function submit(address: string, id: string) {
+        const fields = {
+          email: address,
+          nationalId: id,
+          ownerName,
+          phone: '0912345678',
+          workshopAddress: '12 Workshop Road',
+        };
+        if (image) {
+          return request(app)
+            .post('/api/v1/auth/register/artisan')
+            .set('X-Forwarded-For', ip)
+            .field({ ...fields, password: 'Workshop1234' })
+            .attach('workshopImages', image, 'workshop.jpg');
+        }
+        const media = await profileImage(admin.user.id);
+        return admin
+          .auth(request(app).post('/api/v1/admin/artisans'))
+          .send({ ...fields, workshopImages: [{ mediaId: media.id }] });
       }
-      const media = await profileImage(admin.user.id);
-      return admin.auth(request(app).post('/api/v1/admin/artisans'))
-        .send({ ...fields, workshopImages: [{ mediaId: media.id }] });
-    }
 
-    const addresses = { in: [firstEmail, secondEmail] };
-    async function rows() {
-      const [users, profiles, submissions, sessions, audits, notifications] = await Promise.all([
-        prisma.user.count({ where: { email: addresses } }),
-        prisma.artisanProfile.count({ where: { ownerName } }),
-        prisma.artisanProfileSubmission.count({ where: { ownerName } }),
-        prisma.session.count({ where: { user: { email: addresses } } }),
-        prisma.auditLog.count({ where: { OR: [{ targetLabel: addresses }, { targetLabel: ownerName }, { actorId: admin.user.id }] } }),
-        prisma.notification.count({ where: { OR: [{ recipientId: admin.user.id }, { recipient: { email: addresses } }] } }),
-      ]);
-      return { users, profiles, submissions, sessions, audits, notifications };
-    }
+      const addresses = { in: [firstEmail, secondEmail] };
+      async function rows() {
+        const [users, profiles, submissions, sessions, audits, notifications] = await Promise.all([
+          prisma.user.count({ where: { email: addresses } }),
+          prisma.artisanProfile.count({ where: { ownerName } }),
+          prisma.artisanProfileSubmission.count({ where: { ownerName } }),
+          prisma.session.count({ where: { user: { email: addresses } } }),
+          prisma.auditLog.count({
+            where: {
+              OR: [
+                { targetLabel: addresses },
+                { targetLabel: ownerName },
+                { actorId: admin.user.id },
+              ],
+            },
+          }),
+          prisma.notification.count({
+            where: { OR: [{ recipientId: admin.user.id }, { recipient: { email: addresses } }] },
+          }),
+        ]);
+        return { users, profiles, submissions, sessions, audits, notifications };
+      }
 
-    expect(await rows()).toEqual({ users: 0, profiles: 0, submissions: 0, sessions: 0, audits: 0, notifications: 0 });
-    const success = await submit(firstEmail, firstId);
-    expect(success.status).toBe(201);
-    const committed = await rows();
-    expect(committed).toEqual({ users: 1, profiles: 1, submissions: 1, sessions: guest ? 1 : 0, audits: guest ? 0 : 1, notifications: guest ? 1 : 0 });
-    if (!guest) {
-      expect(await prisma.auditLog.count({ where: { targetId: success.body.user.id, action: 'ARTISAN_CREATE' } })).toBe(1);
-    }
+      expect(await rows()).toEqual({
+        users: 0,
+        profiles: 0,
+        submissions: 0,
+        sessions: 0,
+        audits: 0,
+        notifications: 0,
+      });
+      const success = await submit(firstEmail, firstId);
+      expect(success.status).toBe(201);
+      const committed = await rows();
+      expect(committed).toEqual({
+        users: 1,
+        profiles: 1,
+        submissions: 1,
+        sessions: guest ? 1 : 0,
+        audits: guest ? 0 : 1,
+        notifications: guest ? 1 : 0,
+      });
+      if (!guest) {
+        expect(
+          await prisma.auditLog.count({
+            where: { targetId: success.body.user.id, action: 'ARTISAN_CREATE' },
+          }),
+        ).toBe(1);
+      }
 
-    const duplicateEmail = await submit(firstEmail, nationalId());
-    expect(duplicateEmail.status).toBe(409);
-    expect(duplicateEmail.body.code).toBe('ERR-AUTH-04');
-    expect(await rows()).toEqual(committed);
+      const duplicateEmail = await submit(firstEmail, nationalId());
+      expect(duplicateEmail.status).toBe(409);
+      expect(duplicateEmail.body.code).toBe('ERR-AUTH-04');
+      expect(await rows()).toEqual(committed);
 
-    const duplicateId = await submit(secondEmail, firstId);
-    expect(duplicateId.status).toBe(409);
-    expect(duplicateId.body.code).toBe('ERR-ADM-03');
-    expect(await rows()).toEqual(committed);
-  });
+      const duplicateId = await submit(secondEmail, firstId);
+      expect(duplicateId.status).toBe(409);
+      expect(duplicateId.body.code).toBe('ERR-ADM-03');
+      expect(await rows()).toEqual(committed);
+    },
+  );
 
   it('restores the active national ID on resubmission', async () => {
     const owner = await loginAs('ARTISAN_UNAPPROVED');
-    const profile = await prisma.artisanProfile.findUniqueOrThrow({ where: { userId: owner.user.id } });
+    const profile = await prisma.artisanProfile.findUniqueOrThrow({
+      where: { userId: owner.user.id },
+    });
     const { id, ownerName, nationalId: releasedId, phone, workshopAddress } = profile;
     const fields = { ownerName, phone, workshopAddress, nationalId: releasedId };
     await prisma.artisanProfile.update({
       where: { id },
       data: {
-        status: 'REJECTED', activeNationalId: null, rejectReason: reason,
+        status: 'REJECTED',
+        activeNationalId: null,
+        rejectReason: reason,
         submissions: { create: { ...fields, submissionNo: 1, decision: 'REJECTED', reason } },
       },
     });
     const holder = await createArtisan();
     await prisma.artisanProfile.update({
-      where: { userId: holder.id }, data: { nationalId: releasedId, activeNationalId: releasedId },
+      where: { userId: holder.id },
+      data: { nationalId: releasedId, activeNationalId: releasedId },
     });
     const image = await profileImage(owner.user.id);
-    const submit = (value: string) => owner.auth(request(app).post('/api/v1/me/artisan-profile/resubmit'))
-      .send({ ...fields, nationalId: value, workshopImages: [{ mediaId: image.id }] });
-    const rows = () => Promise.all([
-      prisma.auditLog.count({ where: { targetId: { in: [id, owner.user.id] } } }),
-      prisma.notification.count({ where: { targetId: id } }),
-      prisma.artisanProfileSubmission.count({ where: { profileId: id } }),
-    ]);
+    const submit = (value: string) =>
+      owner
+        .auth(request(app).post('/api/v1/me/artisan-profile/resubmit'))
+        .send({ ...fields, nationalId: value, workshopImages: [{ mediaId: image.id }] });
+    const rows = () =>
+      Promise.all([
+        prisma.auditLog.count({ where: { targetId: { in: [id, owner.user.id] } } }),
+        prisma.notification.count({ where: { targetId: id } }),
+        prisma.artisanProfileSubmission.count({ where: { profileId: id } }),
+      ]);
 
     const before = await rows();
     expect(before).toEqual([0, 0, 1]);
@@ -150,7 +206,9 @@ describeDb('ADM lock rows A1 to A7', () => {
     const replacement = nationalId();
     await submit(replacement).expect(200);
     expect(await prisma.artisanProfile.findUniqueOrThrow({ where: { id } })).toMatchObject({
-      activeNationalId: replacement, submissionCount: profile.submissionCount + 1, status: 'PENDING',
+      activeNationalId: replacement,
+      submissionCount: profile.submissionCount + 1,
+      status: 'PENDING',
     });
     const committed = await rows();
     expect(committed).toEqual([0, 1, 2]);
@@ -170,7 +228,9 @@ describeDb('ADM lock rows A1 to A7', () => {
     await lock().expect(200);
     const locked = await accountRows(id);
     expect(locked).toEqual({ sessions: 0, audits: 1, notifications: 0 });
-    expect(await prisma.auditLog.count({ where: { targetId: id, action: 'ACCOUNT_LOCK' } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { targetId: id, action: 'ACCOUNT_LOCK' } })).toBe(
+      1,
+    );
     // The session row and its Redis key are gone, so step 2 of design §4.1 refuses first (ERR-AUTH-01).
     const refused = await me();
     expect(refused.status).toBe(401);
@@ -180,10 +240,15 @@ describeDb('ADM lock rows A1 to A7', () => {
     expect(await accountRows(id)).toEqual(locked);
 
     await unlock().expect(200);
-    expect(await prisma.user.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'ACTIVE', lockReason: null });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      status: 'ACTIVE',
+      lockReason: null,
+    });
     const unlocked = await accountRows(id);
     expect(unlocked).toEqual({ sessions: 0, audits: 2, notifications: 0 });
-    expect(await prisma.auditLog.count({ where: { targetId: id, action: 'ACCOUNT_UNLOCK' } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { targetId: id, action: 'ACCOUNT_UNLOCK' } })).toBe(
+      1,
+    );
     expect((await unlock().expect(409)).body.code).toBe('ERR-ADM-09');
     expect(await accountRows(id)).toEqual(unlocked);
   });
@@ -191,8 +256,10 @@ describeDb('ADM lock rows A1 to A7', () => {
   it('refuses to lock an Admin without side effects', async () => {
     const { user } = await loginAs('ADMIN');
     const before = await accountRows(user.id);
-    const response = await admin.auth(request(app).post(`/api/v1/admin/users/${user.id}/lock`))
-      .send({ reason }).expect(403);
+    const response = await admin
+      .auth(request(app).post(`/api/v1/admin/users/${user.id}/lock`))
+      .send({ reason })
+      .expect(403);
     expect(response.body.code).toBe('ERR-ADM-10');
     expect(await accountRows(user.id)).toEqual(before);
   });

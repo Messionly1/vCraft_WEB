@@ -1,23 +1,34 @@
 import type { RouteObject } from 'react-router-dom';
 import { RequireRole } from '../../shared/auth/RequireRole';
-import { AuthPage } from './AuthPage';
-import { ProfilePage } from './ProfilePage';
+
+// Tải lười: trang đăng nhập / tài khoản không nằm trong gói chung của mọi trang công khai.
 
 export const authRoutes: RouteObject[] = [
   {
     path: '/dang-nhap',
-    element: <AuthPage key="login" mode="login" />,
+    lazy: async () => {
+      const { AuthPage } = await import('./AuthPage');
+      return { element: <AuthPage key="login" mode="login" /> };
+    },
   },
   {
     path: '/dang-ky',
-    element: <AuthPage key="register" mode="register" />,
+    lazy: async () => {
+      const { AuthPage } = await import('./AuthPage');
+      return { element: <AuthPage key="register" mode="register" /> };
+    },
   },
   {
     path: '/tai-khoan',
-    element: (
-      <RequireRole allowUnapproved>
-        <ProfilePage />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const { ProfilePage } = await import('./ProfilePage');
+      return {
+        element: (
+          <RequireRole allowUnapproved>
+            <ProfilePage />
+          </RequireRole>
+        ),
+      };
+    },
   },
 ];

@@ -351,7 +351,11 @@ describeDb('AUTH endpoints and admin seed', () => {
       const start = await login(user.email).expect(200);
       const claims = rememberSession(start);
       const oldCookie = cookie(start);
-      const results = await Promise.all([refresh(oldCookie), refresh(oldCookie), refresh(oldCookie)]);
+      const results = await Promise.all([
+        refresh(oldCookie),
+        refresh(oldCookie),
+        refresh(oldCookie),
+      ]);
       expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
       const cookies = new Set(results.map((r) => cookie(r)));
       expect(cookies.size).toBe(1);

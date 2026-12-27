@@ -36,7 +36,9 @@ export function readIds(store: ReadStorage | undefined = storage()): Set<string>
   if (!store) return new Set();
   try {
     const parsed: unknown = JSON.parse(store.getItem(READ_KEY) ?? '[]');
-    return new Set(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []);
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [],
+    );
   } catch {
     return new Set();
   }

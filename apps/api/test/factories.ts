@@ -33,7 +33,9 @@ type ArtisanOverrides = Omit<UserOverrides, 'role'> & {
 };
 
 export async function createArtisan({
-  profileStatus = 'APPROVED', withShowroom = true, ...overrides
+  profileStatus = 'APPROVED',
+  withShowroom = true,
+  ...overrides
 }: ArtisanOverrides = {}) {
   const user = await userData({ ...overrides, role: 'ARTISAN' });
   const nationalId = String(randomInt(100_000_000_000, 1_000_000_000_000));
@@ -50,7 +52,8 @@ export async function createArtisan({
           workshopAddress: '12 Workshop Road',
         },
       },
-      showroom: profileStatus === 'APPROVED' && withShowroom ? { create: showroomData() } : undefined,
+      showroom:
+        profileStatus === 'APPROVED' && withShowroom ? { create: showroomData() } : undefined,
     },
     include: { artisanProfile: true, showroom: true },
   });
@@ -62,7 +65,10 @@ export async function createShowroom({ ownerId, ...overrides }: Partial<Showroom
 }
 
 export async function createProduct({
-  showroomId, categoryId, name = `Fan ${randomUUID()}`, ...overrides
+  showroomId,
+  categoryId,
+  name = `Fan ${randomUUID()}`,
+  ...overrides
 }: Partial<Product> = {}) {
   if (!categoryId) {
     const where = { name: CATEGORIES[0] };
@@ -74,8 +80,14 @@ export async function createProduct({
     categoryId = category.id;
   }
   showroomId ??= (await createShowroom()).id;
-  const nameNormalized = name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-  return prisma.product.create({ data: { showroomId, categoryId, name, nameNormalized, ...overrides } });
+  const nameNormalized = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd');
+  return prisma.product.create({
+    data: { showroomId, categoryId, name, nameNormalized, ...overrides },
+  });
 }
 
 export async function createQuoteRequest({ buyerId, ...overrides }: Partial<QuoteRequest> = {}) {

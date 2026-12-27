@@ -19,9 +19,7 @@ export interface BatchRef {
 const idSchema = z.guid();
 
 export type BatchLockResult =
-  | { kind: 'owned'; batch: BatchRef }
-  | { kind: 'notFound' }
-  | { kind: 'notOwned' };
+  { kind: 'owned'; batch: BatchRef } | { kind: 'notFound' } | { kind: 'notOwned' };
 
 /**
  * Khóa dòng Batch (FOR UPDATE, design §5.1: sau Allotment) rồi kiểm tra lô thuộc showroom của hộ

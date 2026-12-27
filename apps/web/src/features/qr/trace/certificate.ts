@@ -7,7 +7,10 @@ export type CertMilestone = { stageName: string; performedDate: string };
  * six and the latest six in date order. `no` is the step's position in the whole log, so the numbers
  * stay in step with the fan's ribs (e.g. 1–6, 35–40).
  */
-export function selectCertificateMilestones<T extends CertMilestone>(milestones: readonly T[], max = 12) {
+export function selectCertificateMilestones<T extends CertMilestone>(
+  milestones: readonly T[],
+  max = 12,
+) {
   const ordered = [...milestones]
     .sort((a, b) => a.performedDate.slice(0, 10).localeCompare(b.performedDate.slice(0, 10)))
     .map((milestone, i) => ({ milestone, no: i + 1 }));

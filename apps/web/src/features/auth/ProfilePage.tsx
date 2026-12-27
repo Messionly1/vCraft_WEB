@@ -7,7 +7,16 @@ import { fieldErrors } from '../../shared/api/formErrors';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { homeFor } from '../../shared/auth/workspace';
 import { accountInitial } from '../../shared/layout/accountNavigation';
-import { Button, Card, CardBody, ErrorBanner, FormField, Input, PageHeader, useToast } from '../../shared/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  ErrorBanner,
+  FormField,
+  Input,
+  PageHeader,
+  useToast,
+} from '../../shared/ui';
 import * as authApi from './api';
 import {
   validatePassword,
@@ -207,7 +216,10 @@ function PasswordForm({ user }: { user: CurrentUser }) {
 function NameCard({ user }: { user: CurrentUser }) {
   return (
     <div className="vc-paper flex min-w-0 overflow-hidden rounded-card border border-paper-edge bg-paper-light shadow-raised">
-      <div className="relative grid w-24 shrink-0 place-items-center bg-brand sm:w-36" aria-hidden="true">
+      <div
+        className="relative grid w-24 shrink-0 place-items-center bg-brand sm:w-36"
+        aria-hidden="true"
+      >
         {/* Nan quạt chìm trên nền màu khu */}
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full opacity-20">
           {Array.from({ length: 9 }, (_, i) => (

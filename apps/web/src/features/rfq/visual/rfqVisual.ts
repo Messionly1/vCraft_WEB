@@ -61,7 +61,9 @@ const OPENED_CAP = 500;
 function readOpened(storage: Pick<Storage, 'getItem'>): string[] {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(OPENED_KEY) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === 'string') : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((key): key is string => typeof key === 'string')
+      : [];
   } catch {
     return [];
   }

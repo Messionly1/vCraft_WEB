@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { excerptText, issueDate, markRead, readIds, readingTime, splitParagraphs } from './newsText';
+import {
+  excerptText,
+  issueDate,
+  markRead,
+  readIds,
+  readingTime,
+  splitParagraphs,
+} from './newsText';
 
 function memoryStorage(initial?: string) {
-  const data = new Map<string, string>(initial === undefined ? [] : [['vcraft.news.read', initial]]);
+  const data = new Map<string, string>(
+    initial === undefined ? [] : [['vcraft.news.read', initial]],
+  );
   return {
     data,
     getItem: (key: string) => data.get(key) ?? null,
@@ -20,7 +29,10 @@ describe('readingTime', () => {
 
 describe('splitParagraphs', () => {
   it('splits on blank lines and keeps single breaks inside a paragraph', () => {
-    expect(splitParagraphs('Dòng 1\nDòng 2\r\n\r\n  Đoạn 2  \n\n\n')).toEqual(['Dòng 1\nDòng 2', 'Đoạn 2']);
+    expect(splitParagraphs('Dòng 1\nDòng 2\r\n\r\n  Đoạn 2  \n\n\n')).toEqual([
+      'Dòng 1\nDòng 2',
+      'Đoạn 2',
+    ]);
     expect(splitParagraphs('   ')).toEqual([]);
   });
 });

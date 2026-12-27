@@ -4,6 +4,7 @@ import { refreshSession } from '../../shared/api/client';
 import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatDateTimeVN } from '../../shared/lib/format';
 import { getMyArtisanProfile } from './api';
+import { ApplicationJourney } from './ApplicationJourney';
 import { ProfileForm } from './ProfileForm';
 import { ProfileImages } from './ProfileImages';
 import { Badge, heading, Page, panel, RequestStatus, useRequest } from './ui';
@@ -22,9 +23,16 @@ function SubmittedProfile() {
   const { data, error, reload } = useRequest(load);
   if (data?.status === 'APPROVED') return <Navigate to="/xuong" replace />;
   return (
-    <Page title="Trạng thái hồ sơ">
+    <Page title="Trạng thái hồ sơ" eyebrow="Hồ sơ nghệ nhân">
       {data ? (
         <>
+          <ApplicationJourney
+            status={data.status}
+            submittedAt={data.submittedAt}
+            submissionCount={data.submissionCount}
+            reviewedAt={data.reviewedAt}
+            onCheck={reload}
+          />
           <section className={panel}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-semibold">{data.ownerName}</h2>

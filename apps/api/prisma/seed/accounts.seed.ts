@@ -128,6 +128,27 @@ export async function seed(prisma: PrismaClient): Promise<void> {
             });
           }
         }
+        if (!approved) {
+          // A demo run may have approved this profile (K1), which created a draft showroom and
+          // sent NTF-16. The profile goes back to the queue here, so drop both: otherwise the next
+          // approval fails on Showroom.ownerId (unique) with HTTP 500.
+          const stale = await tx.showroom.findUnique({
+            where: { ownerId: id },
+            select: { id: true, _count: { select: { products: true, batches: true } } },
+          });
+          if (stale) {
+            if (stale._count.products || stale._count.batches) {
+              throw new Error(
+                `${email}: showroom from an earlier approval has products or batches; remove them before reseeding`,
+              );
+            }
+            await tx.mediaAttachment.deleteMany({
+              where: { ownerType: 'SHOWROOM_GALLERY', ownerId: stale.id },
+            });
+            await tx.showroom.delete({ where: { id: stale.id } });
+          }
+          await tx.notification.deleteMany({ where: { recipientId: id } });
+        }
         if (approved) {
           const showroom = {
             name: `Xưởng quạt ${identity.ownerName}`,

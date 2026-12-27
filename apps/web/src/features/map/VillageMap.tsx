@@ -210,91 +210,116 @@ export function VillageMap({
           </>
         )}
         <FanClusterLayer pins={route} focusIds={[focus?.showroomId, activeId]}>
-        {(place) => route.map((pin, i) => place(pin).visible && (
-          <Marker
-            key={pin.showroomId}
-            ref={(marker) => {
-              if (marker) markers.current.set(pin.showroomId, marker);
-              else markers.current.delete(pin.showroomId);
-            }}
-            position={place(pin).position}
-            icon={fanIcon(pin.isOpenNow, i + 1, pin.showroomId === activeId)}
-            zIndexOffset={pin.showroomId === activeId ? 1000 : 0}
-            title={`${i + 1}. ${pin.name}: ${openStatus(pin.isOpenNow)}`}
-            eventHandlers={{ click: () => onSelect(pin) }}
-          >
-            {/* Hover card: a silk ribbon flutters in the breeze over what the workshop makes. */}
-            <Tooltip direction="right" offset={[22, -12]} opacity={1} className="vc-silk-tip">
-              <span aria-hidden="true" className="vc-silk" />
-              <span className="block font-display text-base font-semibold leading-snug">
-                {pin.name}
-              </span>
-              {pin.categories.length > 0 && (
-                <span className="mt-1 block text-xs text-ink-muted">
-                  Làm: {pin.categories.map((c) => c.name.replace(/^Quạt\s+/i, '')).join(' · ')}
-                </span>
-              )}
-              <span className="mt-1.5 flex flex-wrap gap-1.5 whitespace-nowrap text-xs font-semibold">
-                <span
-                  className={`rounded-pill px-2 py-0.5 ${pin.isOpenNow ? 'bg-success-soft text-success' : 'bg-paper-dark text-ink-muted'}`}
-                >
-                  {openStatus(pin.isOpenNow)}
-                </span>
-                {pin.acceptsVisitors && (
-                  <span className="rounded-pill bg-cham-soft px-2 py-0.5 text-cham">
-                    Đón khách tham quan
-                  </span>
-                )}
-              </span>
-            </Tooltip>
-            <Popup minWidth={240} maxWidth={260}>
-              <article className="grid gap-2 text-sm text-ink">
-                <div className="-mx-1 overflow-hidden rounded-control">
-                  <ImageFrame image={pin.coverImage} alt={pin.name} variant="thumb" ratio="16/9" />
-                </div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-dark">
-                  Điểm {i + 1} trên hành trình
-                </p>
-                <h2 className="font-display text-lg font-semibold leading-snug">{pin.name}</h2>
-                <p className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-xs font-semibold ${
-                      pin.isOpenNow
-                        ? 'bg-success-soft text-success'
-                        : 'bg-paper-dark text-ink-muted'
-                    }`}
+          {(place) =>
+            route.map(
+              (pin, i) =>
+                place(pin).visible && (
+                  <Marker
+                    key={pin.showroomId}
+                    ref={(marker) => {
+                      if (marker) markers.current.set(pin.showroomId, marker);
+                      else markers.current.delete(pin.showroomId);
+                    }}
+                    position={place(pin).position}
+                    icon={fanIcon(pin.isOpenNow, i + 1, pin.showroomId === activeId)}
+                    zIndexOffset={pin.showroomId === activeId ? 1000 : 0}
+                    title={`${i + 1}. ${pin.name}: ${openStatus(pin.isOpenNow)}`}
+                    eventHandlers={{ click: () => onSelect(pin) }}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${pin.isOpenNow ? 'bg-success' : 'bg-ink-faint'}`}
-                    />
-                    {openStatus(pin.isOpenNow)}
-                  </span>
-                  <span className="text-ink-muted">{todayHoursLabel(pin.openingHours, now)}</span>
-                </p>
-                {pin.acceptsVisitors && (
-                  <p className="text-brand-dark">Nhận khách tham quan, trải nghiệm làm quạt</p>
-                )}
-                <div className="flex flex-wrap gap-x-3">
-                  <Link to={`/showroom/${encodeURIComponent(pin.slug)}`} className={linkClass}>
-                    Xem showroom
-                  </Link>
-                  <a href={`tel:${pin.contactPhone}`} className={linkClass}>
-                    Gọi {pin.contactPhone}
-                  </a>
-                  <a
-                    href={`https://www.openstreetmap.org/directions?route=%3B${pin.latitude}%2C${pin.longitude}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={linkClass}
-                  >
-                    Chỉ đường
-                  </a>
-                </div>
-              </article>
-            </Popup>
-          </Marker>
-        ))}
+                    {/* Hover card: a silk ribbon flutters in the breeze over what the workshop makes. */}
+                    <Tooltip
+                      direction="right"
+                      offset={[22, -12]}
+                      opacity={1}
+                      className="vc-silk-tip"
+                    >
+                      <span aria-hidden="true" className="vc-silk" />
+                      <span className="block font-display text-base font-semibold leading-snug">
+                        {pin.name}
+                      </span>
+                      {pin.categories.length > 0 && (
+                        <span className="mt-1 block text-xs text-ink-muted">
+                          Làm:{' '}
+                          {pin.categories.map((c) => c.name.replace(/^Quạt\s+/i, '')).join(' · ')}
+                        </span>
+                      )}
+                      <span className="mt-1.5 flex flex-wrap gap-1.5 whitespace-nowrap text-xs font-semibold">
+                        <span
+                          className={`rounded-pill px-2 py-0.5 ${pin.isOpenNow ? 'bg-success-soft text-success' : 'bg-paper-dark text-ink-muted'}`}
+                        >
+                          {openStatus(pin.isOpenNow)}
+                        </span>
+                        {pin.acceptsVisitors && (
+                          <span className="rounded-pill bg-cham-soft px-2 py-0.5 text-cham">
+                            Đón khách tham quan
+                          </span>
+                        )}
+                      </span>
+                    </Tooltip>
+                    <Popup minWidth={240} maxWidth={260}>
+                      <article className="grid gap-2 text-sm text-ink">
+                        <div className="-mx-1 overflow-hidden rounded-control">
+                          <ImageFrame
+                            image={pin.coverImage}
+                            alt={pin.name}
+                            variant="thumb"
+                            ratio="16/9"
+                          />
+                        </div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-dark">
+                          Điểm {i + 1} trên hành trình
+                        </p>
+                        <h2 className="font-display text-lg font-semibold leading-snug">
+                          {pin.name}
+                        </h2>
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-xs font-semibold ${
+                              pin.isOpenNow
+                                ? 'bg-success-soft text-success'
+                                : 'bg-paper-dark text-ink-muted'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full ${pin.isOpenNow ? 'bg-success' : 'bg-ink-faint'}`}
+                            />
+                            {openStatus(pin.isOpenNow)}
+                          </span>
+                          <span className="text-ink-muted">
+                            {todayHoursLabel(pin.openingHours, now)}
+                          </span>
+                        </p>
+                        {pin.acceptsVisitors && (
+                          <p className="text-brand-dark">
+                            Nhận khách tham quan, trải nghiệm làm quạt
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-x-3">
+                          <Link
+                            to={`/showroom/${encodeURIComponent(pin.slug)}`}
+                            className={linkClass}
+                          >
+                            Xem showroom
+                          </Link>
+                          <a href={`tel:${pin.contactPhone}`} className={linkClass}>
+                            Gọi {pin.contactPhone}
+                          </a>
+                          <a
+                            href={`https://www.openstreetmap.org/directions?route=%3B${pin.latitude}%2C${pin.longitude}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={linkClass}
+                          >
+                            Chỉ đường
+                          </a>
+                        </div>
+                      </article>
+                    </Popup>
+                  </Marker>
+                ),
+            )
+          }
         </FanClusterLayer>
       </MapContainer>
 

@@ -6,6 +6,7 @@ import { Card, CardBody, StatusBadge } from '../../../shared/ui';
 import { todayInVietnam } from '../BatchForm';
 import { STAGE_COUNT, daysInYard, sunAt, vietnamClock } from './yard';
 import { YardFan } from './YardFan';
+import { useProductPhotos } from './useProductPhotos';
 import './yard.css';
 
 // "Sân phơi quạt" (SCR-24): in Chàng Sơn the finished fans are opened out to dry across brick
@@ -32,6 +33,7 @@ export function DryingYard({
   basePath: string;
 }) {
   const minutes = useVietnamMinutes();
+  const photos = useProductPhotos();
   const sun = sunAt(minutes);
   const today = todayInVietnam();
   const style = {
@@ -53,6 +55,7 @@ export function DryingYard({
           const logged = Math.min(batch.milestoneCount, STAGE_COUNT);
           const days = daysInYard(batch.startDate, today);
           const to = `${basePath}/${batch.id}`;
+          const photo = photos.get(batch.product.id);
           return (
             <li key={batch.id} className="min-w-0">
               <Card className="vc-yard-card h-full overflow-hidden">
@@ -71,6 +74,7 @@ export function DryingYard({
                       id={batch.id}
                       milestoneCount={batch.milestoneCount}
                       completed={completed}
+                      photo={photo?.urls.medium}
                     />
                   </span>
                 </Link>
@@ -83,7 +87,18 @@ export function DryingYard({
                     </h2>
                     <StatusBadge kind="batch" status={batch.status} />
                   </div>
-                  <p className="break-words font-medium">{batch.product.name}</p>
+                  <p className="flex min-w-0 items-center gap-2 font-medium">
+                    {photo && (
+                      <img
+                        src={photo.urls.thumb}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-9 w-9 shrink-0 rounded-control border border-paper-edge object-cover"
+                      />
+                    )}
+                    <span className="min-w-0 break-words">{batch.product.name}</span>
+                  </p>
                   <div
                     className="vc-yard-meter"
                     role="img"

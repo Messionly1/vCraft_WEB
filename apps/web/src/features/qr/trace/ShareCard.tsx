@@ -235,11 +235,7 @@ async function drawCard(trace: Trace, url: string) {
   if (journey.more > 0 && journey.moreY !== null) {
     ctx.fillStyle = MUTED;
     ctx.font = `italic 400 20px ${SANS}`;
-    centred(
-      ctx,
-      `và ${journey.more} công đoạn khác trong nhật ký`,
-      journey.moreY,
-    );
+    centred(ctx, `và ${journey.more} công đoạn khác trong nhật ký`, journey.moreY);
   }
 
   // Footer: QR to the real log.
