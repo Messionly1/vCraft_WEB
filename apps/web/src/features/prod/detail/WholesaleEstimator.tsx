@@ -9,8 +9,10 @@ import {
   RFQ_QTY_MAX,
   SLIDER_MAX,
   bundles,
-  quantityToSlider,
+  estimatorValues,
+  normalizeEstimatorQuantity,
   sliderToQuantity,
+  typeEstimatorQuantity,
 } from './detailLogic';
 
 // "Bàn tính sỉ" (SCR-05): the buyer drags how many fans they need, bundles of 100 stack up, the
@@ -48,10 +50,11 @@ export function WholesaleEstimator({
   canQuote: boolean;
 }) {
   const [quantity, setQuantity] = useState(1000);
+  const [inputQuantity, setInputQuantity] = useState('1000');
   const sliderId = useId();
   const count = bundles(quantity);
   const drawn = Math.min(count, DRAWN);
-  const quote = `/mua-si/yeu-cau/moi?referenceProductId=${encodeURIComponent(productId)}&soLuong=${quantity}`;
+  const estimate = estimatorValues(quantity, productId, price);
   return (
     <section
       className="vc-estimator grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
@@ -72,8 +75,12 @@ export function WholesaleEstimator({
             id={sliderId}
             min={0}
             max={SLIDER_MAX}
-            value={quantityToSlider(quantity)}
-            onChange={(event) => setQuantity(sliderToQuantity(Number(event.target.value)))}
+            value={estimate.sliderValue}
+            onChange={(event) => {
+              const nextQuantity = sliderToQuantity(Number(event.target.value));
+              setQuantity(nextQuantity);
+              setInputQuantity(String(nextQuantity));
+            }}
             aria-valuetext={`${quantity.toLocaleString('vi-VN')} chiếc`}
           />
           <div className="flex justify-between text-xs text-ink-muted">
@@ -87,7 +94,10 @@ export function WholesaleEstimator({
               key={preset}
               type="button"
               aria-pressed={quantity === preset}
-              onClick={() => setQuantity(preset)}
+              onClick={() => {
+                setQuantity(preset);
+                setInputQuantity(String(preset));
+              }}
               className={cn(
                 'min-h-touch rounded-pill border px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-fast',
                 quantity === preset
@@ -105,10 +115,23 @@ export function WholesaleEstimator({
               inputMode="numeric"
               min={1}
               max={RFQ_QTY_MAX}
-              value={quantity}
+              value={inputQuantity}
               onChange={(event) => {
-                const value = Math.floor(Number(event.target.value));
-                if (Number.isFinite(value)) setQuantity(Math.min(RFQ_QTY_MAX, Math.max(1, value)));
+                const next = typeEstimatorQuantity(event.target.value, quantity);
+                setInputQuantity(next.input);
+                setQuantity(next.quantity);
+              }}
+              onBlur={() => {
+                const nextQuantity = normalizeEstimatorQuantity(inputQuantity, quantity);
+                setQuantity(nextQuantity);
+                setInputQuantity(String(nextQuantity));
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  const nextQuantity = normalizeEstimatorQuantity(inputQuantity, quantity);
+                  setQuantity(nextQuantity);
+                  setInputQuantity(String(nextQuantity));
+                }
               }}
               className="w-28"
               aria-label="Số lượng"
@@ -130,7 +153,7 @@ export function WholesaleEstimator({
                 className="whitespace-nowrap text-xl font-semibold tabular-nums text-brand-dark sm:text-2xl"
                 aria-live="polite"
               >
-                {formatVnd(price * quantity)}
+                {formatVnd(estimate.total)}
               </dd>
             </div>
           </dl>
@@ -140,7 +163,7 @@ export function WholesaleEstimator({
           </p>
         </div>
         {canQuote && (
-          <ButtonLink to={quote} className="justify-self-start text-center">
+          <ButtonLink to={estimate.quoteUrl} className="justify-self-start text-center">
             Yêu cầu báo giá cho {quantity.toLocaleString('vi-VN')} chiếc
           </ButtonLink>
         )}
