@@ -82,19 +82,19 @@ const REQUESTS: RequestFixture[] = [
     postedDaysAgo: 4,
   },
   {
-    key: 'board-7-days',
+    key: 'board-20-days',
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
-    deadlineDaysFromNow: 7,
+    deadlineDaysFromNow: 20,
     postedDaysAgo: 4,
   },
   {
-    key: 'board-10-days',
+    key: 'board-26-days',
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
-    deadlineDaysFromNow: 10,
+    deadlineDaysFromNow: 26,
     postedDaysAgo: 4,
   },
 ];
@@ -148,8 +148,8 @@ const TITLES: Record<string, string> = {
   'expired-bidding': 'Quạt nan tre cho lễ hội làng',
   'board-1-day': 'Quạt giấy dó cho hội nghị cuối tuần',
   'board-3-days': 'Quạt vải in họa tiết cho ngày hội làng',
-  'board-7-days': 'Quạt nan tre làm quà tặng doanh nghiệp',
-  'board-10-days': 'Quạt lụa vẽ hoa cho sự kiện mùa xuân',
+  'board-20-days': 'Quạt nan tre làm quà tặng doanh nghiệp',
+  'board-26-days': 'Quạt lụa vẽ hoa cho sự kiện mùa xuân',
 };
 
 function requestTitle(key: string): string {
@@ -668,12 +668,16 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 }
 
 export const rfqSeedPlan = {
-  requests: REQUESTS.map(({ key, status, bidCount, allotmentCount }) => ({
-    key,
-    status,
-    bidCount,
-    allotmentCount,
-  })),
+  requests: REQUESTS.map(
+    ({ key, status, bidCount, allotmentCount, deadlineDaysFromNow, postedDaysAgo }) => ({
+      key,
+      status,
+      bidCount,
+      allotmentCount,
+      deadlineDaysFromNow,
+      postedDaysAgo,
+    }),
+  ),
   bidCount: EXPECTED_BIDS,
   versionCount: EXPECTED_VERSIONS,
   allotmentCount: EXPECTED_ALLOTMENTS,
