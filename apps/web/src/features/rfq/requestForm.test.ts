@@ -1,6 +1,11 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { Schemas } from '../../shared/api/client';
+import { Notice } from './board/NoticeBoard';
 import {
+  buildRequestPreview,
   boardState,
   includeSelected,
   previousPageAfterRemoval,
@@ -26,6 +31,98 @@ const form = (overrides: Partial<RequestFormState> = {}): RequestFormState => ({
 });
 
 describe('RFQ request form helpers', () => {
+  it('does not render the private Buyer description inside a public Notice preview', () => {
+    const privateDescription = 'Chỉ Buyer và người được phép mới xem được mô tả này.';
+    const item = {
+      id: 'request-id',
+      title: 'Yêu cầu quạt giấy',
+      quantity: 500,
+      bidDeadline: '2026-11-27',
+      status: 'DRAFT',
+      bidCount: 0,
+      isAcceptingBids: false,
+      description: privateDescription,
+    } as Schemas['QuoteRequestSummary'];
+    const markup = renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(Notice, { item, now: 1_000, preview: true })),
+    );
+
+    expect(markup).not.toContain(privateDescription);
+    expect(markup).toContain('Nháp');
+  });
+
+  it('keeps new, partial and restored form previews as unpublished drafts', () => {
+    const empty = buildRequestPreview(
+      form({
+        title: '',
+        categoryId: '',
+        quantity: '',
+        description: '',
+        bidDeadline: '',
+        deliveryDeadline: '',
+      }),
+      null,
+      undefined,
+      1_000,
+    );
+    const partial = buildRequestPreview(form({ title: 'Quạt quà tặng', quantity: '250' }), null, {
+      id: 'category-id',
+      name: 'Quạt giấy',
+    });
+    const restored = buildRequestPreview(form(), null, {
+      id: 'category-id',
+      name: 'Quạt giấy',
+    });
+
+    expect(empty).toMatchObject({
+      title: '',
+      description: '',
+      quantity: 0,
+      bidDeadline: '',
+      status: 'DRAFT',
+      isAcceptingBids: false,
+    });
+    expect(partial).toMatchObject({
+      title: 'Quạt quà tặng',
+      description: form().description,
+      quantity: 250,
+      bidDeadline: '2026-11-27',
+      status: 'DRAFT',
+      isAcceptingBids: false,
+    });
+    expect(restored).toMatchObject({
+      title: form().title,
+      description: form().description,
+      quantity: 500,
+      bidDeadline: '2026-11-27',
+      status: 'DRAFT',
+      isAcceptingBids: false,
+    });
+  });
+
+  it('marks a request published only when the current backend request is Sent', () => {
+    const draft: Schemas['QuoteRequestDetail'] = {
+      id: 'request-id',
+      title: form().title,
+      status: 'DRAFT',
+      viewerClass: 'V1',
+      bidCount: 0,
+      isAcceptingBids: false,
+      version: 1,
+      allowedActions: ['EDIT', 'PUBLISH'],
+    };
+    const sent = { ...draft, status: 'SENT' as const, isAcceptingBids: true };
+
+    expect(buildRequestPreview(form(), draft, undefined)).toMatchObject({
+      status: 'DRAFT',
+      isAcceptingBids: false,
+    });
+    expect(buildRequestPreview(form(), sent, undefined)).toMatchObject({
+      status: 'SENT',
+      isAcceptingBids: true,
+    });
+  });
+
   it('summarizes publish validation errors for the form banner', () => {
     expect(validationSummary('publish')).toBe(
       'Không thể đăng yêu cầu. Vui lòng kiểm tra các trường được đánh dấu.',
@@ -178,12 +275,58 @@ describe('RFQ request form helpers', () => {
     await expect(
       saveQuoteRequest(current, form(), [], 'publish', { create, update, publish }, remember),
     ).rejects.toThrow('publish failed');
+    expect(current).toMatchObject({ status: 'DRAFT' });
     await saveQuoteRequest(current, form(), [], 'publish', { create, update, publish }, remember);
 
     expect(create).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith('request-id', expect.objectContaining({ version: 1 }));
     expect(publish).toHaveBeenCalledTimes(2);
+    expect(current).toMatchObject({ status: 'SENT' });
+  });
+
+  it('keeps the preview unpublished until the publish API resolves', async () => {
+    const draft: Schemas['QuoteRequestDetail'] = {
+      id: 'request-id',
+      title: form().title,
+      status: 'DRAFT',
+      viewerClass: 'V1',
+      bidCount: 0,
+      isAcceptingBids: false,
+      version: 1,
+      allowedActions: ['EDIT', 'PUBLISH'],
+    };
+    let finishPublish!: (result: Schemas['QuoteRequestDetail']) => void;
+    const publish = vi.fn(
+      () =>
+        new Promise<Schemas['QuoteRequestDetail']>((resolve) => {
+          finishPublish = resolve;
+        }),
+    );
+    const observed: { current: Schemas['QuoteRequestDetail'] | null } = { current: null };
+    const remember = (saved: Schemas['QuoteRequestDetail']) => {
+      observed.current = saved;
+    };
+    const saving = saveQuoteRequest(
+      null,
+      form(),
+      [],
+      'publish',
+      {
+        create: vi.fn().mockResolvedValue(draft),
+        update: vi.fn(),
+        publish,
+      },
+      remember,
+    );
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(observed.current?.status).toBe('DRAFT');
+    finishPublish({ ...draft, status: 'SENT', isAcceptingBids: true });
+    await saving;
+
+    expect(observed.current?.status).toBe('SENT');
   });
 
   it('keeps the selected reference product and backs up from an emptied page', () => {
