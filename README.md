@@ -156,7 +156,7 @@ Cả hai lệnh nhận tên bản lưu làm đối số, mặc định là `init
 2. Sửa `target.json` ở repo `Messionly1/vcraft` thành `{ "url": "<URL tunnel>" }`. Mỗi lần tunnel đổi link thì làm lại bước này và đổi `WEB_ORIGIN`. GitHub Pages cập nhật sau khoảng một phút, có lúc lâu hơn.
 3. In tem: `node tools/demo/print-qr.mjs <URL tunnel> --public https://messionly1.github.io/vcraft`.
 
-Lệnh seed sinh mã lô ngẫu nhiên, nên **sau khi in tem thì không seed lại**, chỉ khôi phục từ bản lưu.
+Mã lô được sinh ngẫu nhiên ở lần seed đầu tiên của một DB. Seed lại trên **cùng DB** (hoặc DB khôi phục từ bản lưu) thì giữ nguyên mã, tem đã in vẫn dùng được. Seed trên **DB trống** thì mã đổi, phải in lại.
 
 ### Dự phòng: Cloudflare Tunnel từ laptop
 

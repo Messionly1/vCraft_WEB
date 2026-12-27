@@ -85,7 +85,7 @@ figure{margin:0;text-align:center}figcaption{font:8pt monospace}img{display:bloc
 <p>${escape(batch.publicUrl)}<br>Tạo lúc ${printedAt}. ${
     publicBase === base
       ? 'Link quick tunnel đổi thì phải in lại.'
-      : 'Link cố định; chỉ in lại khi seed lại dữ liệu (mã lô đổi).'
+      : 'Link cố định; chỉ in lại khi seed trên DB trống (mã lô đổi).'
   }</p>
 <p>In 100 % (Actual size, không "Fit to page"). Vạch dưới cùng phải dài đúng 100 mm. Cạnh 2 cm tính cả viền trắng.</p>
 <div class="row">${cell(20)}${cell(20)}${cell(20)}${cell(25)}${cell(30)}</div>
