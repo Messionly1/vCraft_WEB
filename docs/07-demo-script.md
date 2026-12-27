@@ -4,7 +4,7 @@
 |---|---|
 | Task | TASK-SYS-08 (Thắng chủ trì, cả nhóm) |
 | Căn cứ | `04-design.md` §12.1 (seed), §12.2 (K1 … K8); RISK-08; M4 (10/12), M5 (12/12) |
-| Phiên bản | 0.8 Draft, 24/12/2026: §5.1 thay số ước tính bằng thời gian đo ở lượt diễn tập K1 … K8 ngày 24/12 (script tự động trên `main` + #222 … #229), kèm chỗ phải chờ và chỗ dễ bấm nhầm; §3 thêm dòng 24/12; §5.3 mức 3 thêm bộ ảnh dự phòng 81 trang; K1 bước 5 ghi kết quả đo (danh bạ, bản đồ cập nhật ngay); cảnh báo reseed sau khi diễn tập K1 (#243). 0.7 Draft, 23/12/2026: thêm §5 checklist ngày vấn đáp: thời lượng từng kịch bản (ước tính, tổng 15 phút, xen K5 trước bước chốt của K3), việc cần làm trước giờ vào phòng (khôi phục bản lưu `k6`, làm ấm cache trang lô K2, chạy sẵn test K4 / K8), ba mức xử lý khi mất mạng, cách in QR cho K2. 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
+| Phiên bản | 0.9 Draft, 24/12/2026: §5.4 in QR theo cổng cố định trên GitHub Pages; §5.2 thêm bước làm mới hạn báo giá trước ngày vấn đáp (hạn trong seed chỉ dài 14 ngày). 0.8 Draft, 24/12/2026: §5.1 thay số ước tính bằng thời gian đo ở lượt diễn tập K1 … K8 ngày 24/12 (script tự động trên `main` + #222 … #229), kèm chỗ phải chờ và chỗ dễ bấm nhầm; §3 thêm dòng 24/12; §5.3 mức 3 thêm bộ ảnh dự phòng 81 trang; K1 bước 5 ghi kết quả đo (danh bạ, bản đồ cập nhật ngay); cảnh báo reseed sau khi diễn tập K1 (#243). 0.7 Draft, 23/12/2026: thêm §5 checklist ngày vấn đáp: thời lượng từng kịch bản (ước tính, tổng 15 phút, xen K5 trước bước chốt của K3), việc cần làm trước giờ vào phòng (khôi phục bản lưu `k6`, làm ấm cache trang lô K2, chạy sẵn test K4 / K8), ba mức xử lý khi mất mạng, cách in QR cho K2. 0.6 Draft, 23/12/2026: rà K1 … K8 theo giao diện sau đợt UX 35–42 (#203 … #213), ghi đúng tên nút và tiêu đề màn hình (K1 hàng chờ có chip và phím J / K, K2 nút "Tải ảnh QR (PNG)", K3 "Bến sông phần việc" và khối chỉ đọc sau khi chốt, K6 khối hủy vi phạm gập ở cuối trang, K7 sổ tài khoản). 0.5 Draft, 23/12/2026: chuẩn bị vấn đáp 14/01/2027. Sửa K1 bước 4 theo "Quạt hoàn thiện showroom" (#206), K3 thêm "Quạt báo giá"; thêm §2.9 các điểm nhấn giao diện sau 12/12; ghi kết quả tổng duyệt 10/12 vào §3; §4 thêm sự cố khi chưa có VPS. Lộ trình trả lời theo tiêu chí chấm ở `08-van-dap.md`. 0.4 Draft, 12/12/2026: thêm §1.4 bảng "Đổi vai" và màn hình tự cập nhật. 0.3 Draft, 02/12/2026: sửa K4 (đủ 4 file test, lệnh chạy và kết quả theo từng cặp), K6 bước 2 (tự tải báo giá đã đóng), K8 (tách phần UI chuyển `Expired` + `NTF-10` và bằng chứng API/test cho lỗi quá hạn) theo review của Huy |
 | Người đọc | Cả nhóm, khi chạy thử 29–30/11, diễn tập 12/12 và vấn đáp 14/01/2027 |
 
 ## 1. Chuẩn bị chung
@@ -215,9 +215,15 @@ Cột "Máy" là thời gian thao tác đo ở lượt diễn tập 24/12 (§3):
 | 8 | K8 Hết hạn | Huy, Thắng | 12–13 giây (test chạy sẵn: 42 giây) | 1 phút | Sau khi khôi phục hoặc seed khoảng 5 phút, job đã chuyển `sent-4` sang `EXPIRED`: theo dòng cuối của §4 |
 | | **Tổng** | | **khoảng 4 phút** | **15 phút** | §2.9 chỉ làm nếu còn thời gian, mỗi mục ≤ 30 giây |
 
-Đừng chạy lại `npm run seed` sau khi đã diễn tập K1 trên cùng DB: trước #243, lần duyệt `artisan-cho1` sau đó trả HTTP 500 vì showroom cũ còn sót. Dùng `demo-restore` để đưa dữ liệu về.
+Bản cũ hơn #243: đừng chạy lại `npm run seed` sau khi đã diễn tập K1 trên cùng DB, vì lần duyệt `artisan-cho1` sau đó trả HTTP 500 (showroom cũ còn sót). Từ #243 thì seed lại được.
 
 ### 5.2. Trước giờ vào phòng (theo thứ tự)
+
+**Hôm trước (13/01): làm mới hạn báo giá.** Hạn nhận báo giá trong seed tính từ lúc chạy seed: yêu cầu 5.000 quạt của K3 / K5 và phần lớn yêu cầu đang mở chỉ còn hạn 14 ngày. `demo-restore` đưa về đúng mốc thời gian cũ, nên bản lưu tạo trước 31/12 sẽ có K3 quá hạn vào ngày 14/01. Làm theo thứ tự:
+
+1. Khôi phục `initial`, rồi seed lại trên chính DB đó: `docker compose -f docker-compose.prod.yml run --rm api node dist/prisma/seed/index.js`. Mã lô và tem QR giữ nguyên.
+2. Mở yêu cầu K3, xem hạn nhận báo giá còn sau ngày 14/01.
+3. Cho `buyer2` đăng yêu cầu vi phạm của K6, đổi tên thư mục `deploy/snapshots/k6` cũ (lệnh chụp không ghi đè), rồi chụp lại bản `k6`.
 
 | # | Việc | Lệnh / cách làm |
 |---|---|---|
@@ -257,4 +263,5 @@ Bộ ảnh dự phòng (ngoài repo, không commit): trên máy Trí ở `vcraft
 3. Mở `qr-k2.html` và in ở tỉ lệ 100 % ("Actual size"). Đo vạch 100 mm trên giấy để chắc tỉ lệ đúng.
 4. Cắt sẵn các mã cỡ 2, 2,5 và 3 cm để dán lên quạt. Mang thêm một bản 5 × 5 cm phòng khi điện thoại khó quét (§4).
 5. Quét thử bằng cả 2 điện thoại, dùng trình duyệt mặc định của máy (§3, dòng 03/12). Ghi kết quả vào §3.
-6. Dùng quick tunnel thì link đổi mỗi lần bật, nên phải in lại sau mỗi lần bật tunnel.
+6. Dùng quick tunnel thì in theo **cổng cố định** `https://messionly1.github.io/vcraft` (README, mục "Cổng cố định cho QR"): bước 2 thêm `--public https://messionly1.github.io/vcraft`. Tunnel đổi link thì chỉ sửa `target.json` của cổng, không in lại. Không dùng cổng thì phải in lại sau mỗi lần bật tunnel.
+7. Sau khi in **không seed trên DB trống**, vì mã lô sẽ khác. Seed lại trên cùng DB, hoặc DB khôi phục từ bản lưu, thì mã giữ nguyên (§1); đây cũng là cách làm mới hạn báo giá ở §5.2.

@@ -46,7 +46,7 @@ try {
     Invoke-Compose @('run','--rm','--no-deps','-T','--user','0','-v',"${snapshot}:/snapshot:ro",'--entrypoint','sh','api','-se') 'cd "${UPLOAD_DIR:?}"; find . -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xf /snapshot/uploads.tar'
     Invoke-Compose @('exec','-T','redis','redis-cli','-e','FLUSHALL')
     Invoke-Compose @('up','-d','--wait','api','web')
-    $url = Invoke-Compose @('exec','-T','api','printenv','PUBLIC_BASE_URL')
+    $url = Invoke-Compose @('exec','-T','api','printenv','WEB_ORIGIN')
     curl.exe -fsS --retry 5 --retry-connrefused ($url.TrimEnd('/') + '/api/v1/health')
     if ($LASTEXITCODE -ne 0) { throw "Health check failed (exit $LASTEXITCODE)." }
     Write-Host ("`nRestored {0} in {1:F1} seconds." -f $Name, $timer.Elapsed.TotalSeconds)
