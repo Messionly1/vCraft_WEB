@@ -41,7 +41,7 @@ Các tài khoản trong bảng dùng địa chỉ `<tên đăng nhập>@demo.vcr
 | `quat-ba-thuan`, `quat-chang-son`, `quat-nghe-thuat-duong-van-doan`, `quat-tu-tam` | Xưởng đã duyệt, showroom công khai (4 xưởng thật, có xin phép) |
 | `xuong-quat-hoa-an`, `xuong-quat-dong-sen`, `quat-mua-lua-dao`, `quat-giay-nep-gap`, `quat-que-gieng-lang`, `ho-vot-nan-bo-tre` | Xưởng đã duyệt, showroom công khai (6 xưởng hư cấu) |
 | `artisan01` | Đã duyệt, showroom Nháp |
-| `artisan51` | Đã duyệt, tài khoản bị khóa. Showroom "Xưởng quạt Hồng Sơn" bị ẩn (danh sách không có, `/showroom/xuong-quat-hong-son` trả 404); lô của hộ này dùng ở K7 |
+| `artisan51` | Đã duyệt, tài khoản bị khóa. Showroom "Xưởng quạt Hồng Sơn" bị ẩn (danh sách không có, `/showroom/xuong-quat-hong-son` trả 404). Kịch bản K7 không dùng hộ này mà khóa `xuong-quat-hoa-an` |
 
 Hai quản trị viên đăng nhập bằng `admin1@vcraft.local` và `admin2@vcraft.local`. Mật khẩu mặc định là `admin2026`, có thể đặt bằng `SEED_ADMIN_PASSWORD` trước lần seed đầu.
 

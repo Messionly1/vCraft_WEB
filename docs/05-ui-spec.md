@@ -5,8 +5,8 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `docs/05-ui-spec.md` |
-| Phiên bản | 0.49 |
-| Ngày | 24/12/2026 |
+| Phiên bản | 0.50 |
+| Ngày | 28/12/2026 |
 | Trạng thái | Bản nháp gồm bảng route (§1), nhận diện và thành phần (§2–3), bố cục màn hình chính (§4) và quy tắc chung (§5). Rà soát danh sách sau khi hợp nhất các PR màn hình (TASK-MEDIA-05, phần 2). |
 | Tài liệu nguồn | `docs/03-SRS.md` §7 (màn hình, sitemap), §9.5 (NFR-18 … 20) · `docs/04-design.md` §17 |
 
@@ -63,6 +63,7 @@
 | 0.47 | 23/12/2026 | Trí | SCR-11 chi tiết yêu cầu (TASK-RFQ-06, FR-RFQ-07): ngân sách, người mua, sản phẩm mẫu, số hộ được chia vào cùng lưới với số lượng và các hạn (2 cột từ điện thoại, 4 cột từ lg), "Buyer" thành "Người mua"; công đoạn hiện dạng chip; hàng hành động ở cuối thẻ, việc chính đứng đầu hàng (Gửi / Sửa báo giá, Quản lý yêu cầu, thêm "Mở báo giá và bàn bạc" cho xưởng đã báo giá), Hủy / Xóa nháp là chữ đỏ nhẹ cuối hàng. Không đổi API. |
 | 0.48 | 24/12/2026 | Trí | SCR-41 quản lý tin tức (TASK-NEWS-01): trang có khung max-w-page như các trang quản trị khác (trước đó tràn sát mép); một sổ tin: ảnh nhỏ, tiêu đề, trạng thái, nhãn "Tin ghim", loại tin, giờ đăng / sửa; nút chữ nhỏ Xem · Ghim · Sửa · Xóa (đỏ nhẹ) thay cho nút Xóa đỏ đặc mỗi dòng; chip lọc Tất cả / Nháp / Đã đăng. SCR-42: lề trên và breadcrumb "Quản lý tin tức". Không đổi API. |
 | 0.49 | 24/12/2026 | Trí | Rà phần thân theo giao diện hiện tại (#244). §1: thêm route lịch sử phiên bản báo giá `/xuong/bao-gia/:bidId/lich-su`, `/mua-si/yeu-cau/:requestId/bao-gia/:bidId/lich-su` (SCR-29 / SCR-35 phụ, TASK-BID-03). §4: SCR-11, SCR-27, SCR-41, SCR-42 sửa theo #234, #232, #237; thêm dòng bố cục cho SCR-07, SCR-09, SCR-12 / 13, SCR-14, SCR-15 (gồm "Mất kết nối" của #229), SCR-16, SCR-17, SCR-19 và màn lịch sử phiên bản. Không đổi API. |
+| 0.50 | 28/12/2026 | Trí | Ghi lại các thay đổi của Huy đã merge. SCR-33 (#252, TASK-RFQ-06, FR-RFQ-01): tờ cáo thị xem trước ghi "Nháp" cho tới khi API đăng xong; chỗ chưa nhập có lời nhắc thay cho số 0 và hạn giả; mô tả xem trước ở khối riêng ngoài tờ. Nút quay lại của form (#250). SCR-05 "Bàn tính sỉ" (#253, TASK-PROD-03, FR-PROD-07): ô số lượng giữ nguyên chữ đang gõ, chỉ đưa về 1 – 1.000.000 khi nhấn Enter hoặc rời ô. |
 
 ---
 
@@ -342,7 +343,7 @@ Các lưới ảnh dùng `Card`, `CardMedia` và `ImageFrame`. Dùng thumbnail t
 
 - **Quạt xòe:** ảnh chính hiện như quạt gập, nan tre xòe ra rồi giấy mở thành ảnh đầy đủ (Web Animations, `clip-path` cùng số điểm với tường quạt; khoảng 2 giây, đổi ảnh trong thư viện thì xòe nhanh 0,65 giây). Đi từ tường quạt sang, View Transitions đặt ảnh đúng chỗ quạt gập. Kính lúp vẫn dùng như cũ. Giảm chuyển động: không chạy.
 - **Dấu son của hộ:** tên hộ khắc trong ấn đỏ ở góc thẻ thông tin (1–2 từ một dòng, tối đa 3 dòng, bỏ bớt từ chung "Xưởng", "Cơ sở"… khi tên dài), đóng xuống khi cuộn tới.
-- **Bàn tính sỉ:** thanh kéo 100 – 10.000 chiếc (thang log), nút nhanh 500 / 1.000 / 2.000 / 5.000, ô nhập tới 1.000.000. Hiện số lượng, tổng theo giá tham khảo và ghi rõ chỉ là ước lượng; bên phải là đống bó quạt (mỗi hình 100 chiếc). Buyer / Guest có nút "Yêu cầu báo giá cho N chiếc": mở SCR-13 với `referenceProductId` và `?soLuong=N`, form điền sẵn số lượng.
+- **Bàn tính sỉ:** thanh kéo 100 – 10.000 chiếc (thang log), nút nhanh 500 / 1.000 / 2.000 / 5.000, ô nhập 1 – 1.000.000 (giữ nguyên chữ đang gõ, chỉ đưa về khoảng này khi nhấn Enter hoặc rời ô; vượt thang thì thanh kéo dừng ở đầu mút). Hiện số lượng, tổng theo giá tham khảo và ghi rõ chỉ là ước lượng; bên phải là đống bó quạt (mỗi hình 100 chiếc). Buyer / Guest có nút "Yêu cầu báo giá cho N chiếc": mở SCR-13 với `referenceProductId` và `?soLuong=N`, form điền sẵn số lượng.
 - **Lô gần đây:** mỗi lô là một thẻ giấy treo trên sào, có mã QR thật (`publicUrl`, cùng mã in trên lô), mã lô, tên sản phẩm, trạng thái. Quét màn hình bằng điện thoại mở SCR-06; bấm thẻ mở SCR-06 trong trang.
 - **Cùng treo ở {hộ}:** tối đa 5 sản phẩm khác của hộ trên một sào (tường quạt, tiêu đề thẻ `h3`), liên kết "Xem cả sạp của hộ" tới SCR-04 lọc theo hộ.
 
@@ -408,7 +409,7 @@ Chi tiết từng mục xem dòng changelog cùng số phiên bản ở đầu t
 - **SCR-06, "Thiệp khoe lô" (0.31):** ảnh thiệp vẽ trên canvas để chia sẻ. Khối công đoạn tự co hoặc rút gọn để không đè lên chân trang có mã QR.
 - **SCR-26, "Kể cho máy ghi" (0.30):** đọc để ghi mô tả mốc bằng Web Speech API tiếng Việt. Nút chỉ hiện khi trình duyệt hỗ trợ. Các cụm "dấu chấm", "xuống dòng"… đổi thành dấu câu, chữ đầu câu được viết hoa.
 - **SCR-29 / SCR-35, "Bàn trà" (0.28):** kênh bàn bạc đặt trên mặt bàn trà, tin nhắn và phiên bản báo giá xếp theo dòng thời gian giờ Việt Nam. Tự cuộn xuống tin mới khi người xem đang ở cuối danh sách hoặc vừa tự gửi tin. Chỉ thông báo tin mới cho trình đọc màn hình một lần.
-- **Khu làm việc, SCR-32 / SCR-33 (0.32 … 0.35):** dải khu và màu khu ở §2.5, §2.6. SCR-33 "Phiếu đặt làm" có 4 mục đánh số, xem trước tờ cáo thị ngay khi nhập. SCR-32 có hàng chip lọc trạng thái và dải "Việc tiếp theo" trên từng yêu cầu.
+- **Khu làm việc, SCR-32 / SCR-33 (0.32 … 0.35):** dải khu và màu khu ở §2.5, §2.6. SCR-33 "Phiếu đặt làm" có 4 mục đánh số, xem trước tờ cáo thị ngay khi nhập; tờ ghi "Nháp" cho tới khi đăng xong và nhắc ở chỗ chưa nhập. Mô tả nằm ở khối riêng dưới tờ, ghi rõ chỉ người đã đăng nhập thấy (SRS §6.2). SCR-32 có hàng chip lọc trạng thái và dải "Việc tiếp theo" trên từng yêu cầu.
 
 ### 4.6. Bổ sung các đợt UX 35 … 42 (v0.38 … 0.45)
 

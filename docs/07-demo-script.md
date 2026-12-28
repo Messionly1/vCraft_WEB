@@ -29,7 +29,7 @@ Mật khẩu Artisan, Buyer: `ChangSonDemo3306!`. Mật khẩu Admin: `admin2026
 | Hộ A | `quat-chang-son@demo.vcraft.vn` | Đã duyệt, showroom công khai, có lô K2 |
 | Hộ B | `quat-tu-tam@demo.vcraft.vn` | Đã duyệt, showroom công khai |
 | Hộ C | `quat-nghe-thuat-duong-van-doan@demo.vcraft.vn` | Đã duyệt, showroom công khai |
-| Hộ bị khóa ở K7 | `xuong-quat-hoa-an@demo.vcraft.vn` | Xưởng **hư cấu** "Xưởng quạt Hòa An" (#104, #109): đã duyệt, showroom công khai, 1 lô. Không khóa xưởng thật nào trước người chấm, vì nhóm chỉ xin phép dùng ảnh và thông tin |
+| Hộ bị khóa ở K7 | `xuong-quat-hoa-an@demo.vcraft.vn` | Xưởng **hư cấu** "Xưởng quạt Hòa An" (#104, #109): đã duyệt, showroom công khai, 3 lô (K7 dùng lô quạt múa ngũ sắc, đủ 9 mốc, từ #260). Không khóa xưởng thật nào trước người chấm, vì nhóm chỉ xin phép dùng ảnh và thông tin |
 | Hộ mới ở K1 | `artisan-cho1@demo.vcraft.vn` | Hồ sơ Chờ duyệt, nộp hôm nay |
 | Buyer chính | `buyer1@demo.vcraft.vn` | Hoạt động |
 | Buyer khác ở K5 | `buyer2@demo.vcraft.vn` | Hoạt động |
@@ -98,7 +98,7 @@ Dữ liệu: có sẵn. URL lô K2 được in ra ở dòng `[seed] K2 trace URL
 | 2 | Buyer | SCR-34 | Chỉ chọn A, bấm **Chốt báo giá** | Bị từ chối ERR-RFQ-10 (tổng 3.000 < 5.000), không có gì thay đổi |
 | 3 | Buyer | SCR-34 | Chọn A + B, bấm **Chốt báo giá** → hộp xác nhận "Chốt 2 báo giá với tổng 5.000 chiếc?" → **Chốt báo giá** | Dấu son "Đã chốt". Yêu cầu Accepted, C Rejected, sinh 2 phần việc. Khối báo giá thành "Các báo giá đã nhận" chỉ đọc (không còn cột chọn); tóm tắt hiện "Hạn giao hàng" |
 | 4 | Hộ A, B | `/xuong/phan-viec` (SCR-30) → `/xuong/phan-viec/:allotmentId` (SCR-31) | Trên "Bến sông phần việc", chạm bến Awarded rồi mở phần việc (tiêu đề trang là tên yêu cầu). Bấm **Bắt đầu sản xuất**. Ở **Cập nhật tiến độ**, kéo quạt hoặc chạm chip 25 / 50 / 75 / 100 %, bấm **Lưu tiến độ**. **Gắn lô**, rồi điền khối **Báo bàn giao** và bấm **Báo bàn giao** | Thuyền trên sông đi sang bến kế tiếp. Yêu cầu chuyển In Production đúng 1 lần. Báo bàn giao xong có dấu son "Đã bàn giao" |
-| 5 | Buyer | SCR-34 | Bấm **Xác nhận đã nhận hàng** ở từng phần việc → xác nhận "Xác nhận đã nhận … chiếc từ xưởng …?" | Yêu cầu Delivered. Lịch sử trạng thái đủ các bước (hiện 6 mốc mới nhất, bấm "Xem n mốc trước đó" để mở thêm) |
+| 5 | Buyer | SCR-34 | Bấm **Xác nhận đã nhận hàng** ở từng phần việc → xác nhận "Xác nhận đã nhận … chiếc từ (tên hộ)?" | Yêu cầu Delivered. Lịch sử trạng thái đủ các bước (hiện 6 mốc mới nhất, bấm "Xem n mốc trước đó" để mở thêm) |
 
 Dữ liệu: có sẵn trong seed (yêu cầu "Đặt 5.000 quạt giấy Chàng Sơn cho hội nghị"). Huy đã chạy PASS từ Draft đến Delivered ngày 28/11. Sau K3 chạy `demo-restore` nếu còn làm K5 trên cùng yêu cầu.
 
@@ -141,7 +141,7 @@ Dữ liệu: yêu cầu đã chốt có sẵn ("Quạt in logo cho hội nghị 
 | 2 | Hộ đó | bất kỳ trang nào | Thao tác tiếp trên phiên cũ | Bị đăng xuất; đăng nhập lại báo tài khoản bị khóa kèm lý do |
 | 3 | Guest | `/showroom`, `/ban-do` | Tải lại | Showroom và pin biến mất |
 | 4 | Buyer | SCR-34 của yêu cầu hộ này đã báo giá ("Quạt vẽ phong cảnh làm quà lưu niệm du lịch") | Xem bảng so sánh | Báo giá của hộ có nhãn "Đã rút" (Withdrawn) |
-| 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động" |
+| 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động", nhật ký 9 mốc vẫn xem được |
 | 6 | Admin | SCR-39 | Bấm **Mở khóa** trên dòng đó, nhập "Ghi chú mở khóa", bấm **Xác nhận mở khóa** | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
 
 Dữ liệu: có sẵn. Showroom và lô K7 từ #104, #109; 2 báo giá Submitted và 1 phần việc của Hòa An từ seed RFQ-12. Phần việc đang sản xuất được giữ nguyên khi khóa. Huy đã chạy PASS ngày 28/11; chưa đo phiên cũ bị từ chối sau bao lâu, nên đo ở lần chạy thử. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
@@ -183,6 +183,8 @@ Dùng khi giảng viên hỏi về tiêu chí "giao diện có bản sắc" (0,2
 | 10/12 | Laptop Trí, `main` (c20b96f), DB riêng seed mới, Chromium | K1 … K8 | PASS (Trí) | K2: trang truy xuất 1,55–1,65 s (bản build, RTT 150 ms / 1,6 Mbps); lần đầu sau khi khôi phục DB 3,08 s do cache nguội, nên mở trang trước buổi demo. QR PNG giải đúng URL. K4 / K8: 6 file test tích hợp, 67/67 PASS |
 | 14/12 | Laptop Trí, `origin/main` (dff2b1c) | Quét 38 trang × 1.440 / 375 px, 4 vai trò | PASS (Trí) | Không lỗi console, ảnh vỡ hay cuộn ngang |
 | 24/12 | Laptop Trí, `main` 0cce27f + #222 … #229 (bản gộp tạm), `vite preview` + API dev, DB riêng sau `npm run seed` | K1 … K8 theo thứ tự §5.1, script tự động 1440 × 900, chụp từng bước | PASS (Trí): 69 bước, không lỗi, không HTTP 5xx | Thời gian từng kịch bản ở §5.1. Lượt đầu lộ lỗi: reseed sau khi đã duyệt `artisan-cho1` làm lần duyệt sau trả HTTP 500 (showroom cũ còn sót), sửa ở #243. K7: phiên cũ của hộ bị đưa về Đăng nhập ngay ở lần tải trang kế tiếp (đóng dòng 28/11). Test K4 4 file 57/57 PASS trong 109 giây, test K8 3 file 40/40 PASS trong 42 giây |
+| 28/12 | Laptop Trí, `main` 067a2d8 + #248, #255, #256 (bản gộp tạm), bản build sau nginx + API dev, DB riêng sau `npm run seed` | K1 … K8, script tự động 1440 × 900, chụp từng bước; K1, K3, K6 chạy song song | PASS (Trí): 77 bước, không HTTP 5xx | Thông báo và hộp xác nhận ở K3 lặp chữ "Xưởng Xưởng Quạt Từ Tâm", sửa ở #257 (NTF-11, NTF-12). Thời gian không so được với §5.1 vì các kịch bản chạy song song |
+| 28/12 (tối) | Laptop Trí, `main` 067a2d8 + #248, #255 … #261 (bản gộp tạm), nginx + API dev, seed mới | K1 … K8 lần lượt, script tự động 1440 × 900, chụp từng bước | PASS (Trí): 77 bước, không HTTP 5xx | K7 bước 5 dùng lô mới của #260: hộ bị khóa, trang vẫn mở, đủ 9 mốc nhật ký. K6 phải chạy lại 1 lần vì script dùng mã phân loại của lần seed trước (lỗi script, không phải lỗi web). Test trên cùng bản gộp: API 1.185/1.185, web 722/722 |
 | trước 14/01/2027 | Máy demo chính thức | Diễn tập toàn bộ theo thứ tự §2, bấm giờ (mục tiêu ≤ 15 phút) | | |
 
 ## 4. Phương án dự phòng
