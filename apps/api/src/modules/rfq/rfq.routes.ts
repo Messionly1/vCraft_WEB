@@ -92,6 +92,7 @@ rfqRouter.get(
   '/quote-requests/:requestId/history',
   authenticate('getQuoteRequestHistory'),
   requireRole('BUYER', 'ARTISAN', 'ADMIN'),
+  requireApprovedArtisan,
   validate({ params: quoteRequestParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
   controller.getQuoteRequestHistory,
 );
@@ -210,6 +211,7 @@ rfqRouter.get(
   '/allotments/:allotmentId',
   authenticate('getAllotment'),
   requireRole('BUYER', 'ARTISAN'),
+  requireApprovedArtisan,
   validate({ params: allotmentParams }, 'ERR-RFQ-15', rfqErrors.messages['ERR-RFQ-15']),
   controller.getAllotment,
 );

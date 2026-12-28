@@ -68,6 +68,7 @@ bidRouter.get(
   '/bids/:bidId',
   authenticate('getBid'),
   requireRole('BUYER', 'ARTISAN'),
+  requireApprovedArtisan,
   validate({ params: bidParams }, 'ERR-BID-10', bidErrors.messages['ERR-BID-10']),
   controller.getBid,
 );
@@ -107,6 +108,7 @@ bidRouter.get(
   '/bids/:bidId/messages',
   authenticate('listBidMessages'),
   requireRole('BUYER', 'ARTISAN'),
+  requireApprovedArtisan,
   validate(
     { params: bidParams, query: messageListQuery },
     'ERR-BID-10',
@@ -119,6 +121,7 @@ bidRouter.post(
   '/bids/:bidId/messages',
   authenticate('sendBidMessage'),
   requireRole('BUYER', 'ARTISAN'),
+  requireApprovedArtisan,
   rateLimit({
     prefix: 'rl:bid-message:user',
     limit: 30,
