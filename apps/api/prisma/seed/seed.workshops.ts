@@ -10,8 +10,8 @@ import type { BatchStatus, ProductStatus } from '@prisma/client';
 export const ASSET_DIR = path.join(__dirname, 'assets');
 const WORKSHOP_DIR = path.join(ASSET_DIR, 'workshops');
 
-/** Xưởng hư cấu và lô dùng cho kịch bản K7 (docs/07-demo-script.md). */
-export const K7_WORKSHOP = { slug: 'xuong-quat-hoa-an', batch: 'k7' } as const;
+/** Xưởng hư cấu và lô đủ 9 mốc dùng cho kịch bản K7 (docs/07-demo-script.md): khóa hộ rồi nhật ký vẫn xem được. */
+export const K7_WORKSHOP = { slug: 'xuong-quat-hoa-an', batch: 'ngu-sac-hoi-lang' } as const;
 
 /** Lô truy xuất của kịch bản K2: seed luôn xếp lô này đầu tiên và in URL của nó. */
 export const K2_WORKSHOP = { slug: 'quat-chang-son', batch: 'k2-thu-phap' } as const;
