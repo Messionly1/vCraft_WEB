@@ -29,7 +29,7 @@ Mật khẩu Artisan, Buyer: `ChangSonDemo3306!`. Mật khẩu Admin: `admin2026
 | Hộ A | `quat-chang-son@demo.vcraft.vn` | Đã duyệt, showroom công khai, có lô K2 |
 | Hộ B | `quat-tu-tam@demo.vcraft.vn` | Đã duyệt, showroom công khai |
 | Hộ C | `quat-nghe-thuat-duong-van-doan@demo.vcraft.vn` | Đã duyệt, showroom công khai |
-| Hộ bị khóa ở K7 | `xuong-quat-hoa-an@demo.vcraft.vn` | Xưởng **hư cấu** "Xưởng quạt Hòa An" (#104, #109): đã duyệt, showroom công khai, 1 lô. Không khóa xưởng thật nào trước người chấm, vì nhóm chỉ xin phép dùng ảnh và thông tin |
+| Hộ bị khóa ở K7 | `xuong-quat-hoa-an@demo.vcraft.vn` | Xưởng **hư cấu** "Xưởng quạt Hòa An" (#104, #109): đã duyệt, showroom công khai, 3 lô (K7 dùng lô quạt múa ngũ sắc, đủ 9 mốc, từ #260). Không khóa xưởng thật nào trước người chấm, vì nhóm chỉ xin phép dùng ảnh và thông tin |
 | Hộ mới ở K1 | `artisan-cho1@demo.vcraft.vn` | Hồ sơ Chờ duyệt, nộp hôm nay |
 | Buyer chính | `buyer1@demo.vcraft.vn` | Hoạt động |
 | Buyer khác ở K5 | `buyer2@demo.vcraft.vn` | Hoạt động |
@@ -141,7 +141,7 @@ Dữ liệu: yêu cầu đã chốt có sẵn ("Quạt in logo cho hội nghị 
 | 2 | Hộ đó | bất kỳ trang nào | Thao tác tiếp trên phiên cũ | Bị đăng xuất; đăng nhập lại báo tài khoản bị khóa kèm lý do |
 | 3 | Guest | `/showroom`, `/ban-do` | Tải lại | Showroom và pin biến mất |
 | 4 | Buyer | SCR-34 của yêu cầu hộ này đã báo giá ("Quạt vẽ phong cảnh làm quà lưu niệm du lịch") | Xem bảng so sánh | Báo giá của hộ có nhãn "Đã rút" (Withdrawn) |
-| 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động" |
+| 5 | Guest | `/lo/:code` của lô K7 | Mở URL ở dòng `[seed] K7 trace URL:` | Trang vẫn mở, có nhãn "Hộ đang tạm ngừng hoạt động", nhật ký 9 mốc vẫn xem được |
 | 6 | Admin | SCR-39 | Bấm **Mở khóa** trên dòng đó, nhập "Ghi chú mở khóa", bấm **Xác nhận mở khóa** | Tài khoản ACTIVE trở lại; báo giá đã rút **không** tự khôi phục |
 
 Dữ liệu: có sẵn. Showroom và lô K7 từ #104, #109; 2 báo giá Submitted và 1 phần việc của Hòa An từ seed RFQ-12. Phần việc đang sản xuất được giữ nguyên khi khóa. Huy đã chạy PASS ngày 28/11; chưa đo phiên cũ bị từ chối sau bao lâu, nên đo ở lần chạy thử. Khôi phục bản lưu sau K7 nếu còn chạy tiếp.
