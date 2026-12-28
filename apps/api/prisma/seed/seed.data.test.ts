@@ -301,7 +301,10 @@ describe('buildFixtures demo profile', () => {
     const fixture = visible.find(({ showroom }) => showroom.name === workshop.name)!;
     expect(fixture.showroom.status).toBe('PUBLISHED');
     const batchId = fixtureId(`batch:workshop:${K7_WORKSHOP.slug}:${K7_WORKSHOP.batch}`);
-    expect(demo.batches.find(({ id }) => id === batchId)?.showroomId).toBe(fixture.showroom.id);
+    const batch = demo.batches.find(({ id }) => id === batchId)!;
+    expect(batch.showroomId).toBe(fixture.showroom.id);
+    // Khóa hộ xong khách vẫn thấy nhật ký, nên lô này không được để trống.
+    expect(batch.milestones).toHaveLength(9);
     // K2 vẫn là lô đầu tiên: xưởng hư cấu sắp sau các xưởng thật.
     expect(demo.batches[0]!.showroomId).not.toBe(fixture.showroom.id);
   });
