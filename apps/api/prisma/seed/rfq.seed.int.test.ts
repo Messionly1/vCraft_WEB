@@ -1,17 +1,30 @@
 import { randomUUID } from 'node:crypto';
+import request from 'supertest';
 import { beforeAll, expect, it } from 'vitest';
+import { createApp } from '../../src/app';
 import { reviseBid } from '../../src/modules/bid';
-import { acceptBids } from '../../src/modules/rfq';
+import { acceptBids, SEVEN_DAYS } from '../../src/modules/rfq';
 import { prisma } from '../../src/shared/db/prisma';
 import { connectRedis, redis } from '../../src/shared/redis/client';
 import { describeDb, resetDb } from '../../test/db';
 import { fixtureId } from './seed.data';
 import { runSeed } from './index';
-import { rfqSeedPlan } from './rfq.seed';
+import { rfqSeedPlan, seed as seedRfq } from './rfq.seed';
+import { DEMO_PASSWORD } from './show.seed';
 import { addDays, bidClosesAt, diffDays, vnDate } from '../../src/shared/time/vn';
 
-const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) => fixtureId(`rfq:request:${key}`));
+const app = createApp();
+const requestId = (key: string) => fixtureId(`rfq:request:${key}`);
+const fixtureRequestIds = rfqSeedPlan.requests.map(({ key }) => requestId(key));
 const fixtureScope = { quoteRequestId: { in: fixtureRequestIds } };
+
+async function buyerToken(email = rfqSeedPlan.buyerEmail): Promise<string> {
+  const { body } = await request(app)
+    .post('/api/v1/auth/login')
+    .send({ email, password: DEMO_PASSWORD })
+    .expect(200);
+  return body.accessToken;
+}
 
 async function fixtureSnapshot() {
   const requests = await prisma.quoteRequest.findMany({
@@ -116,32 +129,223 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
   }, 180_000);
 
   it('persists the confirmed fixture categories and preserves unrelated defaults', async () => {
+    const expected = rfqSeedPlan.requests.flatMap(({ key, categoryName }) =>
+      categoryName ? [{ key, categoryName }] : [],
+    );
     const fixtures = await prisma.quoteRequest.findMany({
-      where: {
-        id: {
-          in: ['expired-sent', 'expired-bidding', 'production-1', 'sent-1', 'k3-5000'].map((key) =>
-            fixtureId(`rfq:request:${key}`),
-          ),
-        },
-      },
+      where: { id: { in: fixtureRequestIds } },
       select: { id: true, category: { select: { id: true, name: true } } },
     });
     const categories = new Map(fixtures.map(({ id, category }) => [id, category]));
 
-    expect(categories.get(fixtureId('rfq:request:expired-sent'))?.name).toBe('Quạt vải / lụa');
-    expect(categories.get(fixtureId('rfq:request:expired-bidding'))?.name).toBe('Quạt nan tre');
-    expect(categories.get(fixtureId('rfq:request:production-1'))?.name).toBe('Quạt vải / lụa');
-    expect(categories.get(fixtureId('rfq:request:sent-1'))?.name).toBe('Quạt giấy');
-    expect(categories.get(fixtureId('rfq:request:k3-5000'))?.name).toBe('Quạt quà tặng in logo');
-    expect(categories.get(fixtureId('rfq:request:expired-sent'))?.id).toBe(
-      categories.get(fixtureId('rfq:request:production-1'))?.id,
+    expect(expected).toHaveLength(11);
+    for (const { key, categoryName } of expected) {
+      const category = await prisma.category.findUniqueOrThrow({ where: { name: categoryName } });
+      expect(categories.get(requestId(key)), key).toEqual({ id: category.id, name: category.name });
+    }
+    for (const key of ['sent-1', 'bidding-3', 'bidding-4', 'accepted-2', 'delivered-1']) {
+      expect(categories.get(requestId(key))?.name, key).toBe('Quạt giấy');
+    }
+    expect(categories.get(requestId('k3-5000'))?.name).toBe('Quạt quà tặng in logo');
+  });
+
+  it('returns the correct fixture categories on the marketplace, detail, and Buyer listing', async () => {
+    const bamboo = await prisma.category.findUniqueOrThrow({ where: { name: 'Quạt nan tre' } });
+    const fabric = await prisma.category.findUniqueOrThrow({ where: { name: 'Quạt vải / lụa' } });
+    const performance = await prisma.category.findUniqueOrThrow({
+      where: { name: 'Quạt biểu diễn (múa)' },
+    });
+    const openFixtures = [
+      ['sent-2', bamboo],
+      ['sent-3', performance],
+      ['board-3-days', fabric],
+      ['board-20-days', bamboo],
+      ['board-26-days', fabric],
+    ] as const;
+    const token = await buyerToken();
+    const board = await request(app).get('/api/v1/quote-requests').expect(200);
+    const ownSent = await request(app)
+      .get('/api/v1/me/quote-requests?status=SENT')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+
+    for (const [key, { id, name }] of openFixtures) {
+      const item = { id: requestId(key), category: { id, name } };
+      expect(board.body.items).toContainEqual(expect.objectContaining(item));
+      expect(ownSent.body.items).toContainEqual(expect.objectContaining(item));
+      const detail = await request(app).get(`/api/v1/quote-requests/${item.id}`).expect(200);
+      expect(detail.body).toMatchObject(item);
+    }
+    for (const key of [
+      'draft-2',
+      'sent-4',
+      'production-1',
+      'production-3',
+      'expired-sent',
+      'expired-bidding',
+    ]) {
+      expect(board.body.items).not.toContainEqual(expect.objectContaining({ id: requestId(key) }));
+    }
+    const filtered = await request(app)
+      .get('/api/v1/quote-requests')
+      .query({ categoryId: bamboo.id })
+      .expect(200);
+    expect(filtered.body.items).toEqual(
+      expect.arrayContaining(
+        ['sent-2', 'board-20-days'].map((key) =>
+          expect.objectContaining({
+            id: requestId(key),
+            category: { id: bamboo.id, name: bamboo.name },
+          }),
+        ),
+      ),
     );
+    expect(filtered.body.items).toHaveLength(2);
+
+    const draftId = requestId('draft-2');
+    const draftPath = `/api/v1/quote-requests/${draftId}`;
+    await request(app).get(draftPath).expect(404);
+    const otherToken = await buyerToken('buyer2@demo.vcraft.vn');
+    await request(app).get(draftPath).auth(otherToken, { type: 'bearer' }).expect(404);
+    const otherDrafts = await request(app)
+      .get('/api/v1/me/quote-requests?status=DRAFT')
+      .auth(otherToken, { type: 'bearer' })
+      .expect(200);
+    expect(otherDrafts.body.items).not.toContainEqual(expect.objectContaining({ id: draftId }));
+    const draft = { id: draftId, category: { id: fabric.id, name: fabric.name } };
+    const detail = await request(app).get(draftPath).auth(token, { type: 'bearer' }).expect(200);
+    const ownDrafts = await request(app)
+      .get('/api/v1/me/quote-requests?status=DRAFT')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(detail.body).toMatchObject(draft);
+    expect(ownDrafts.body.items).toContainEqual(expect.objectContaining(draft));
+  });
+
+  it('reports the missing category and fixture before replacing seeded data', async () => {
+    const category = await prisma.category.findUniqueOrThrow({
+      where: { name: 'Quạt biểu diễn (múa)' },
+    });
+    await prisma.category.update({
+      where: { id: category.id },
+      data: { name: 'Temporary category' },
+    });
+    try {
+      await expect(seedRfq(prisma)).rejects.toThrow(
+        'Missing category "Quạt biểu diễn (múa)" for RFQ fixture "sent-3".',
+      );
+      await expect(
+        prisma.quoteRequest.count({ where: { id: { in: fixtureRequestIds } } }),
+      ).resolves.toBe(26);
+    } finally {
+      await prisma.category.update({ where: { id: category.id }, data: { name: category.name } });
+    }
+  });
+
+  it('records the cancellation actor, reason and timestamp for both fixtures', async () => {
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin1@vcraft.local' } });
+    const token = await buyerToken();
+    expect(admin.role).toBe('ADMIN');
+    for (const [key, code, actorId, cancelledBy] of [
+      ['cancelled-buyer', 'ST-05', rfqSeedPlan.buyerId, 'BUYER'],
+      ['cancelled-admin', 'ST-06', admin.id, 'ADMIN'],
+    ] as const) {
+      const id = requestId(key);
+      const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id } });
+      const history = await prisma.statusHistory.findMany({
+        where: { quoteRequestId: id, transitionCode: code },
+      });
+      expect(history).toEqual([
+        expect.objectContaining({ actorId, fromStatus: 'BIDDING', toStatus: 'CANCELLED' }),
+      ]);
+      const [cancellation] = history;
+      expect(row).toMatchObject({
+        status: 'CANCELLED',
+        cancelledBy,
+        cancelledAt: cancellation?.createdAt,
+      });
+      expect(row.cancelledAt?.getTime()).toBeGreaterThanOrEqual(row.postedAt!.getTime());
+      expect(cancellation?.reason).toBe(row.cancelReason);
+      if (cancelledBy === 'ADMIN') {
+        expect(row.cancelReason?.length).toBeGreaterThanOrEqual(10);
+        const response = await request(app)
+          .get(`/api/v1/quote-requests/${id}/history`)
+          .auth(token, { type: 'bearer' })
+          .expect(200);
+        expect(response.body.items).toContainEqual(
+          expect.objectContaining({
+            transitionCode: code,
+            actorName: admin.displayName,
+            reason: row.cancelReason,
+            createdAt: row.cancelledAt?.toISOString(),
+          }),
+        );
+      } else {
+        expect(row.cancelReason).toBeNull();
+      }
+    }
+  });
+
+  it('expires a Sent fixture without bids and voids the Bidding fixture at the seven-day threshold', async () => {
+    for (const [key, code, status, count, gracePeriod] of [
+      ['expired-sent', 'ST-07', 'SENT', 0, 0],
+      ['expired-bidding', 'ST-08', 'BIDDING', 1, SEVEN_DAYS],
+    ] as const) {
+      const id = requestId(key);
+      const row = await prisma.quoteRequest.findUniqueOrThrow({
+        where: { id },
+        include: { bids: true, histories: true },
+      });
+      expect(row).toMatchObject({ status: 'EXPIRED', bidCount: count });
+      expect(row.expiredAt?.getTime()).toBeGreaterThanOrEqual(
+        row.bidClosesAt!.getTime() + gracePeriod,
+      );
+      expect(row.bidClosesAt).toEqual(bidClosesAt(row.bidDeadline!.toISOString().slice(0, 10)));
+      expect(diffDays(vnDate(row.postedAt!), row.bidDeadline!.toISOString().slice(0, 10))).toBe(14);
+      expect(row.histories.filter(({ transitionCode }) => transitionCode === code)).toEqual([
+        expect.objectContaining({ fromStatus: status, toStatus: 'EXPIRED', actorId: null }),
+      ]);
+      expect(row.histories.filter(({ transitionCode }) => transitionCode === 'ST-03')).toHaveLength(
+        count,
+      );
+      expect(row.bids.map(({ status: bidStatus }) => bidStatus)).toEqual(
+        count === 0 ? [] : ['VOID'],
+      );
+      expect(row.histories.filter(({ transitionCode }) => transitionCode === 'ST-18')).toEqual(
+        row.bids.map(({ id: entityId }) =>
+          expect.objectContaining({
+            entityId,
+            fromStatus: 'SUBMITTED',
+            toStatus: 'VOID',
+            actorId: null,
+          }),
+        ),
+      );
+      const detail = await request(app).get(`/api/v1/quote-requests/${id}`).expect(200);
+      expect(detail.body).toMatchObject({ status: 'EXPIRED', bidCount: count });
+    }
+  });
+
+  it('formats the description quantity in Vietnamese and stores the quantity as a number', async () => {
+    for (const [key, quantity, formatted] of [
+      ['production-1', 1_000, '1.000'],
+      ['sent-1', 250, '250'],
+    ] as const) {
+      const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id: requestId(key) } });
+      expect(row.quantity).toBe(quantity);
+      expect(row.description).toMatch(`Đơn sỉ ${formatted} chiếc.`);
+    }
   });
 
   it('keeps board deadlines and posting history consistent with Vietnam calendar days', async () => {
     const today = vnDate();
-    for (const days of [1, 3, 7, 10]) {
-      const id = fixtureId(`rfq:request:board-${days}-${days === 1 ? 'day' : 'days'}`);
+    for (const [key, remainingDays, postedDaysAgo] of [
+      ['board-1-day', 1, 4],
+      ['board-3-days', 3, 4],
+      ['board-20-days', 20, 4],
+      ['board-26-days', 26, 4],
+    ] as const) {
+      const id = fixtureId(`rfq:request:${key}`);
       const row = await prisma.quoteRequest.findUniqueOrThrow({ where: { id } });
       const history = await prisma.statusHistory.findMany({
         where: { quoteRequestId: id },
@@ -149,14 +353,29 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       });
       expect(row.status).toBe('SENT');
       expect(row.bidCount).toBe(0);
-      expect(row.bidDeadline?.toISOString().slice(0, 10)).toBe(addDays(today, days));
-      expect(row.bidClosesAt).toEqual(bidClosesAt(addDays(today, days)));
+      expect(row.bidDeadline?.toISOString().slice(0, 10)).toBe(addDays(today, remainingDays));
+      expect(row.bidClosesAt).toEqual(bidClosesAt(addDays(today, remainingDays)));
       expect(history.map(({ transitionCode }) => transitionCode)).toEqual(['ST-01', 'ST-02']);
       expect(history[1]?.createdAt).toEqual(row.postedAt);
-      expect(diffDays(vnDate(row.postedAt!), addDays(today, days))).toBeGreaterThanOrEqual(
-        days + 3,
+      const postedToDeadlineDays = diffDays(
+        vnDate(row.postedAt!),
+        row.bidDeadline!.toISOString().slice(0, 10),
       );
+      expect(postedToDeadlineDays).toBe(postedDaysAgo + remainingDays);
+      expect(postedToDeadlineDays).toBeLessThanOrEqual(30);
     }
+    const activeBoardRequests = await prisma.quoteRequest.count({
+      where: {
+        id: {
+          in: ['board-1-day', 'board-3-days', 'board-20-days', 'board-26-days'].map((key) =>
+            fixtureId(`rfq:request:${key}`),
+          ),
+        },
+        status: { in: ['SENT', 'BIDDING'] },
+        bidClosesAt: { gt: new Date() },
+      },
+    });
+    expect(activeBoardRequests).toBeGreaterThanOrEqual(3);
   });
 
   it('recreates the same fixture when seeded repeatedly', async () => {

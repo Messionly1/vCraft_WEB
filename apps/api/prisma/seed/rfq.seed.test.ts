@@ -3,19 +3,26 @@ import { fixtureId } from './seed.data';
 import { rfqSeedPlan } from './rfq.seed';
 
 describe('TASK-RFQ-12 seed plan', () => {
-  it('assigns explicit categories to the confirmed mismatched fixtures only', () => {
-    const categories = new Map(
-      rfqSeedPlan.requests.map(({ key, categoryName }) => [key, categoryName]),
+  it('assigns explicit categories to all eleven confirmed mismatched fixtures', () => {
+    const categories = Object.fromEntries(
+      rfqSeedPlan.requests.flatMap(({ key, categoryName }) =>
+        categoryName ? [[key, categoryName]] : [],
+      ),
     );
 
-    expect(categories.get('expired-sent')).toBe('Quạt vải / lụa');
-    expect(categories.get('expired-bidding')).toBe('Quạt nan tre');
-    expect(categories.get('production-1')).toBe('Quạt vải / lụa');
-    expect(categories.get('k3-5000')).toBeUndefined();
-    expect(categories.get('bidding-3')).toBeUndefined();
-    expect(categories.get('bidding-4')).toBeUndefined();
-    expect(categories.get('accepted-2')).toBeUndefined();
-    expect(categories.get('delivered-1')).toBeUndefined();
+    expect(categories).toEqual({
+      'draft-2': 'Quạt vải / lụa',
+      'sent-2': 'Quạt nan tre',
+      'sent-3': 'Quạt biểu diễn (múa)',
+      'sent-4': 'Quạt trang trí treo tường',
+      'production-1': 'Quạt vải / lụa',
+      'production-3': 'Quạt biểu diễn (múa)',
+      'expired-sent': 'Quạt vải / lụa',
+      'expired-bidding': 'Quạt nan tre',
+      'board-3-days': 'Quạt vải / lụa',
+      'board-20-days': 'Quạt nan tre',
+      'board-26-days': 'Quạt vải / lụa',
+    });
   });
 
   it('covers 26 requests across the required lifecycle states', () => {
@@ -36,18 +43,63 @@ describe('TASK-RFQ-12 seed plan', () => {
     });
   });
 
-  it('adds four open notice-board deadlines without changing bid fixtures', () => {
-    expect(rfqSeedPlan.requests.filter(({ key }) => key.startsWith('board-'))).toEqual([
-      { key: 'board-1-day', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-      { key: 'board-3-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-      { key: 'board-7-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-      { key: 'board-10-days', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+  it('keeps board deadlines within BRULE-19 relative to their posting dates', () => {
+    const boardRequests = rfqSeedPlan.requests.filter(({ key }) => key.startsWith('board-'));
+    expect(
+      boardRequests.map(
+        ({ key, status, bidCount, allotmentCount, deadlineDaysFromNow, postedDaysAgo }) => ({
+          key,
+          status,
+          bidCount,
+          allotmentCount,
+          deadlineDaysFromNow,
+          postedDaysAgo,
+        }),
+      ),
+    ).toEqual([
+      {
+        key: 'board-1-day',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 1,
+        postedDaysAgo: 4,
+      },
+      {
+        key: 'board-3-days',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 3,
+        postedDaysAgo: 4,
+      },
+      {
+        key: 'board-20-days',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 20,
+        postedDaysAgo: 4,
+      },
+      {
+        key: 'board-26-days',
+        status: 'SENT',
+        bidCount: 0,
+        allotmentCount: 0,
+        deadlineDaysFromNow: 26,
+        postedDaysAgo: 4,
+      },
     ]);
+    for (const { deadlineDaysFromNow, postedDaysAgo } of boardRequests) {
+      expect(deadlineDaysFromNow).toBeDefined();
+      expect(postedDaysAgo).toBeDefined();
+      expect(postedDaysAgo! + deadlineDaysFromNow!).toBeLessThanOrEqual(30);
+    }
   });
 
   it('plans about 45 bids, 70 versions and 12 allotments', () => {
-    expect(rfqSeedPlan.bidCount).toBe(43);
-    expect(rfqSeedPlan.versionCount).toBe(70);
+    expect(rfqSeedPlan.bidCount).toBe(42);
+    expect(rfqSeedPlan.versionCount).toBe(69);
     expect(rfqSeedPlan.allotmentCount).toBe(12);
   });
 
