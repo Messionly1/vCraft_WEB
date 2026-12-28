@@ -163,7 +163,7 @@ export default function QuoteRequestManagementPage() {
     if (pending || allotment.status !== 'HANDED_OVER') return;
     if (
       !(await askConfirm({
-        message: `Xác nhận đã nhận ${formatThousands(allotment.quantity)} chiếc từ xưởng ${allotment.artisan?.name ?? ''}?`,
+        message: `Xác nhận đã nhận ${formatThousands(allotment.quantity)} chiếc từ ${allotment.artisan?.name ?? 'xưởng'}?`,
         confirmLabel: 'Đã nhận hàng',
       }))
     )
