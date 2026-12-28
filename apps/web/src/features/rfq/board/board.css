@@ -37,6 +37,8 @@
 }
 .vc-board-wood {
   position: relative;
+  /* The "closing soon" stamp starts at 1.8x and would widen the page on phones. */
+  overflow-x: clip;
   border-radius: 0 0 0.75rem 0.75rem;
   padding: 1.75rem clamp(0.75rem, 2.5vw, 1.75rem) 2rem;
   background:
