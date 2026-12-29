@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { applyExpiryIfDue } from '../../src/modules/rfq';
 import {
   transition,
   type TransitionCode,
@@ -25,18 +26,45 @@ type RequestFixture = {
   status: RequestState;
   bidCount: number;
   allotmentCount: number;
+  categoryName?: string;
   cancelledBy?: 'BUYER' | 'ADMIN';
   deadlineDaysFromNow?: number;
   postedDaysAgo?: number;
 };
 
+const DEFAULT_CATEGORY = 'Quạt giấy';
+const FABRIC_CATEGORY = 'Quạt vải / lụa';
+const BAMBOO_CATEGORY = 'Quạt nan tre';
+const PERFORMANCE_CATEGORY = 'Quạt biểu diễn (múa)';
+const K3_CATEGORY = 'Quạt quà tặng in logo';
+
 const REQUESTS: RequestFixture[] = [
   { key: 'draft-1', status: 'DRAFT', bidCount: 0, allotmentCount: 0 },
-  { key: 'draft-2', status: 'DRAFT', bidCount: 0, allotmentCount: 0 },
+  {
+    key: 'draft-2',
+    status: 'DRAFT',
+    bidCount: 0,
+    allotmentCount: 0,
+    categoryName: FABRIC_CATEGORY,
+  },
   { key: 'sent-1', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-  { key: 'sent-2', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-  { key: 'sent-3', status: 'SENT', bidCount: 0, allotmentCount: 0 },
-  { key: 'sent-4', status: 'SENT', bidCount: 0, allotmentCount: 0 },
+  { key: 'sent-2', status: 'SENT', bidCount: 0, allotmentCount: 0, categoryName: BAMBOO_CATEGORY },
+  {
+    key: 'sent-3',
+    status: 'SENT',
+    bidCount: 0,
+    allotmentCount: 0,
+    categoryName: PERFORMANCE_CATEGORY,
+  },
+  {
+    key: 'sent-4',
+    status: 'SENT',
+    bidCount: 0,
+    allotmentCount: 0,
+    categoryName: 'Quạt trang trí treo tường',
+    deadlineDaysFromNow: -1,
+    postedDaysAgo: 15,
+  },
   { key: 'k3-5000', status: 'BIDDING', bidCount: 3, allotmentCount: 0 },
   { key: 'bidding-2', status: 'BIDDING', bidCount: 5, allotmentCount: 0 },
   { key: 'bidding-3', status: 'BIDDING', bidCount: 5, allotmentCount: 0 },
@@ -44,9 +72,21 @@ const REQUESTS: RequestFixture[] = [
   { key: 'bidding-5', status: 'BIDDING', bidCount: 5, allotmentCount: 0 },
   { key: 'accepted-1', status: 'ACCEPTED', bidCount: 2, allotmentCount: 1 },
   { key: 'accepted-2', status: 'ACCEPTED', bidCount: 2, allotmentCount: 1 },
-  { key: 'production-1', status: 'IN_PRODUCTION', bidCount: 2, allotmentCount: 2 },
+  {
+    key: 'production-1',
+    status: 'IN_PRODUCTION',
+    bidCount: 2,
+    allotmentCount: 2,
+    categoryName: FABRIC_CATEGORY,
+  },
   { key: 'production-2', status: 'IN_PRODUCTION', bidCount: 2, allotmentCount: 2 },
-  { key: 'production-3', status: 'IN_PRODUCTION', bidCount: 2, allotmentCount: 2 },
+  {
+    key: 'production-3',
+    status: 'IN_PRODUCTION',
+    bidCount: 2,
+    allotmentCount: 2,
+    categoryName: PERFORMANCE_CATEGORY,
+  },
   { key: 'delivered-1', status: 'DELIVERED', bidCount: 2, allotmentCount: 2 },
   { key: 'delivered-2', status: 'DELIVERED', bidCount: 2, allotmentCount: 2 },
   {
@@ -63,8 +103,24 @@ const REQUESTS: RequestFixture[] = [
     allotmentCount: 0,
     cancelledBy: 'ADMIN',
   },
-  { key: 'expired-sent', status: 'EXPIRED', bidCount: 1, allotmentCount: 0 },
-  { key: 'expired-bidding', status: 'EXPIRED', bidCount: 1, allotmentCount: 0 },
+  {
+    key: 'expired-sent',
+    status: 'EXPIRED',
+    bidCount: 0,
+    allotmentCount: 0,
+    categoryName: FABRIC_CATEGORY,
+    deadlineDaysFromNow: -1,
+    postedDaysAgo: 15,
+  },
+  {
+    key: 'expired-bidding',
+    status: 'EXPIRED',
+    bidCount: 1,
+    allotmentCount: 0,
+    categoryName: BAMBOO_CATEGORY,
+    deadlineDaysFromNow: -8, // The bid window closed at midnight seven Vietnam calendar days ago.
+    postedDaysAgo: 22,
+  },
   {
     key: 'board-1-day',
     status: 'SENT',
@@ -78,6 +134,7 @@ const REQUESTS: RequestFixture[] = [
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
+    categoryName: FABRIC_CATEGORY,
     deadlineDaysFromNow: 3,
     postedDaysAgo: 4,
   },
@@ -86,6 +143,7 @@ const REQUESTS: RequestFixture[] = [
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
+    categoryName: BAMBOO_CATEGORY,
     deadlineDaysFromNow: 20,
     postedDaysAgo: 4,
   },
@@ -94,6 +152,7 @@ const REQUESTS: RequestFixture[] = [
     status: 'SENT',
     bidCount: 0,
     allotmentCount: 0,
+    categoryName: FABRIC_CATEGORY,
     deadlineDaysFromNow: 26,
     postedDaysAgo: 4,
   },
@@ -101,11 +160,11 @@ const REQUESTS: RequestFixture[] = [
 
 const EXPECTED_BIDS = REQUESTS.reduce((total, request) => total + request.bidCount, 0);
 const EXPECTED_ALLOTMENTS = REQUESTS.reduce((total, request) => total + request.allotmentCount, 0);
-const EXPECTED_VERSIONS = 70;
+const EXPECTED_VERSIONS = 69;
 const K3_QUANTITY = 5_000;
-const K3_CATEGORY = 'Quạt quà tặng in logo';
 const K3_BID_QUANTITIES = [3_000, 2_000, 1_000] as const;
 const BUYER_EMAIL = 'buyer1@demo.vcraft.vn';
+const ADMIN_EMAIL = 'admin1@vcraft.local';
 const buyerId = fixtureId('buyer:1');
 const K3_ARTISAN_IDS = [
   fixtureId('artisan:workshop:quat-chang-son'),
@@ -189,6 +248,7 @@ async function createRequest(
   tx: Tx,
   fixture: RequestFixture,
   buyer: string,
+  admin: string,
   artisanIds: string[],
   batchArtisanIds: ReadonlySet<string>,
   lockedArtisanId: string,
@@ -197,18 +257,8 @@ async function createRequest(
   now: Date,
 ): Promise<void> {
   const id = requestId(fixture.key);
-  const boardDeadline =
-    fixture.deadlineDaysFromNow === undefined
-      ? undefined
-      : addDays(vnDate(now), fixture.deadlineDaysFromNow);
-  const deadline = boardDeadline
-    ? new Date(`${boardDeadline}T00:00:00.000Z`)
-    : new Date(
-        now.getTime() +
-          (fixture.status === 'EXPIRED' || fixture.key === 'sent-4'
-            ? -86_400_000
-            : 14 * 86_400_000),
-      );
+  const deadlineDate = addDays(vnDate(now), fixture.deadlineDaysFromNow ?? 14);
+  const deadline = new Date(`${deadlineDate}T00:00:00.000Z`);
   const postedAt =
     fixture.postedDaysAgo === undefined
       ? now
@@ -231,21 +281,13 @@ async function createRequest(
       quantity,
       description: isK3
         ? 'Chia đơn cho nhiều xưởng; ưu tiên giao đồng bộ theo lịch hội nghị.'
-        : `Đơn sỉ ${quantity} chiếc. Xưởng ghi rõ chất liệu nan, thời gian làm và cách đóng gói khi báo giá.`,
+        : `Đơn sỉ ${quantity.toLocaleString('vi-VN')} chiếc. Xưởng ghi rõ chất liệu nan, thời gian làm và cách đóng gói khi báo giá.`,
       budget: BigInt(quantity * 120_000),
       bidDeadline: deadline,
-      bidClosesAt: boardDeadline
-        ? bidClosesAt(boardDeadline)
-        : new Date(deadline.getTime() + 86_400_000),
+      bidClosesAt: bidClosesAt(deadlineDate),
       deliveryDeadline: new Date(deadline.getTime() + 30 * 86_400_000),
       postedAt: isDraft ? null : postedAt,
       acceptedAt: ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED'].includes(fixture.status) ? now : null,
-      cancelledBy: fixture.cancelledBy,
-      cancelReason:
-        fixture.cancelledBy === 'ADMIN'
-          ? 'Yêu cầu trùng với một yêu cầu khác của cùng bên mua.'
-          : null,
-      expiredAt: fixture.status === 'EXPIRED' ? now : null,
       bidCount: fixture.bidCount,
       allotmentCount: fixture.allotmentCount,
       stages: { connect: stageIds.map((stageId) => ({ id: stageId })) },
@@ -386,30 +428,40 @@ async function createRequest(
   }
 
   if (fixture.status === 'CANCELLED') {
-    await recordTransition(
-      tx,
-      fixture.cancelledBy === 'ADMIN' ? 'ST-06' : 'ST-05',
-      'QUOTE_REQUEST',
-      id,
-      id,
-      buyer,
-    );
-    await tx.quoteRequest.update({ where: { id }, data: { status: 'CANCELLED' } });
+    const byAdmin = fixture.cancelledBy === 'ADMIN';
+    const code = byAdmin ? 'ST-06' : 'ST-05';
+    const reason = byAdmin ? 'Yêu cầu trùng với một yêu cầu khác của cùng bên mua.' : undefined;
+    await transition(tx, {
+      code,
+      entityType: 'QUOTE_REQUEST',
+      entityId: id,
+      quoteRequestId: id,
+      actorId: byAdmin ? admin : buyer,
+      reason,
+    });
+    const cancellation = await tx.statusHistory.findFirstOrThrow({
+      where: { quoteRequestId: id, transitionCode: code },
+      select: { createdAt: true },
+    });
+    await tx.quoteRequest.update({
+      where: { id },
+      data: {
+        cancelledBy: byAdmin ? 'ADMIN' : 'BUYER',
+        cancelReason: reason,
+        cancelledAt: cancellation.createdAt,
+      },
+    });
     for (const bid of submittedBids) {
       await recordTransition(tx, 'ST-18', 'BID', bid.id, id);
-      await tx.bid.update({ where: { id: bid.id }, data: { status: 'VOID' } });
     }
     return;
   }
   if (fixture.status === 'EXPIRED') {
-    await recordTransition(
-      tx,
-      fixture.key === 'expired-sent' ? 'ST-07' : 'ST-08',
-      'QUOTE_REQUEST',
-      id,
-      id,
-    );
-    await tx.quoteRequest.update({ where: { id }, data: { status: 'EXPIRED' } });
+    // The request was created in this transaction and is not visible to other transactions yet.
+    const request = await tx.quoteRequest.findUniqueOrThrow({ where: { id } });
+    if (!(await applyExpiryIfDue(tx, request, now))) {
+      throw new Error(`RFQ fixture "${fixture.key}" is not eligible for expiry.`);
+    }
     return;
   }
   if (!['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED'].includes(fixture.status)) return;
@@ -448,14 +500,15 @@ async function createRequest(
 
   await recordTransition(tx, 'ST-10', 'QUOTE_REQUEST', id, id);
   await tx.quoteRequest.update({ where: { id }, data: { status: 'IN_PRODUCTION' } });
+  // Keep Hoa An in production for K7 while the other artisan demonstrates handover.
+  const handedOverAllotment =
+    fixture.key === K7_ALLOTMENT_REQUEST_KEY
+      ? allotments.find(({ artisanId }) => artisanId !== K7_ARTISAN_ID)
+      : undefined;
   for (const [index, allotment] of allotments.entries()) {
     await recordTransition(tx, 'ST-20', 'ALLOTMENT', allotment.id, id, allotment.artisanId);
     const percent =
-      fixture.status === 'DELIVERED'
-        ? 100
-        : fixture.key === 'production-3' && index === 0
-          ? 100
-          : 60 + index * 10;
+      fixture.status === 'DELIVERED' || allotment === handedOverAllotment ? 100 : 60 + index * 10;
     await tx.allotment.update({
       where: { id: allotment.id },
       data: { status: 'IN_PRODUCTION', startedAt: now, progressPercent: percent },
@@ -471,16 +524,16 @@ async function createRequest(
       },
     });
   }
-  if (fixture.status === 'IN_PRODUCTION' && fixture.key === 'production-3') {
-    const first = allotments[0]!;
-    await linkSeedBatch(tx, first);
-    await recordTransition(tx, 'ST-21', 'ALLOTMENT', first.id, id, first.artisanId);
+  if (handedOverAllotment) {
+    const { id: allotmentId, artisanId } = handedOverAllotment;
+    await linkSeedBatch(tx, handedOverAllotment);
+    await recordTransition(tx, 'ST-21', 'ALLOTMENT', allotmentId, id, artisanId);
     await tx.allotment.update({
-      where: { id: first.id },
+      where: { id: allotmentId },
       data: { status: 'HANDED_OVER', handedOverAt: now, handoverNote: 'Đã giao đủ.' },
     });
     await tx.allotmentProgress.create({
-      data: { allotmentId: first.id, percent: 100, note: 'Đã bàn giao đủ.' },
+      data: { allotmentId, percent: 100, note: 'Đã bàn giao đủ.' },
     });
   }
   if (fixture.status === 'DELIVERED') {
@@ -572,6 +625,11 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       });
       if (!buyer || buyer.email !== BUYER_EMAIL || buyer.role !== 'BUYER')
         throw new Error('Seed buyer1 before TASK-RFQ-12.');
+      const admin = await tx.user.findUnique({
+        where: { email: ADMIN_EMAIL },
+        select: { id: true, role: true },
+      });
+      if (admin?.role !== 'ADMIN') throw new Error(`Seed Admin ${ADMIN_EMAIL} before TASK-RFQ-12.`);
 
       const namedArtisans = await tx.user.findMany({
         where: {
@@ -634,30 +692,44 @@ export async function seed(prisma: PrismaClient): Promise<void> {
           'Seed at least two active public artisan fixtures with batches before TASK-RFQ-12.',
         );
       }
-      const [category, k3Category, stages] = await Promise.all([
-        tx.category.findFirst({ where: { name: CATEGORIES[0] }, select: { id: true } }),
-        tx.category.findUnique({ where: { name: K3_CATEGORY }, select: { id: true } }),
+      const [categories, stages] = await Promise.all([
+        tx.category.findMany({
+          where: { name: { in: CATEGORIES } },
+          select: { id: true, name: true },
+        }),
         tx.processStage.findMany({
           where: { name: { in: STAGES.slice(0, 2) } },
           select: { id: true },
           orderBy: { sortOrder: 'asc' },
         }),
       ]);
-      if (!category || !k3Category || stages.length !== 2)
-        throw new Error('Seed categories and process stages before TASK-RFQ-12.');
+      const categoryIds = new Map(categories.map(({ id, name }) => [name, id]));
+      const fixtures = REQUESTS.map((fixture) => {
+        const categoryName =
+          fixture.categoryName ?? (fixture.key === 'k3-5000' ? K3_CATEGORY : DEFAULT_CATEGORY);
+        const categoryId = categoryIds.get(categoryName);
+        if (!categoryId)
+          throw new Error(`Missing category "${categoryName}" for RFQ fixture "${fixture.key}".`);
+        return { fixture, categoryId };
+      });
+      if (stages.length !== 2) throw new Error('Seed process stages before TASK-RFQ-12.');
 
       await resetExistingFixture(tx, ids);
 
-      const now = new Date();
-      for (const fixture of REQUESTS) {
+      // Match the database clock used by the default StatusHistory.createdAt.
+      const [clock] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT CURRENT_TIMESTAMP(3) AS now`;
+      if (!clock) throw new Error('Could not read the RFQ seed transaction time.');
+      const { now } = clock;
+      for (const { fixture, categoryId } of fixtures) {
         await createRequest(
           tx,
           fixture,
           buyer.id,
+          admin.id,
           artisans.map(({ id }) => id),
           batchArtisanIds,
           lockedArtisan.id,
-          fixture.key === 'k3-5000' ? k3Category.id : category.id,
+          categoryId,
           stages.map(({ id }) => id),
           now,
         );
@@ -669,11 +741,20 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 
 export const rfqSeedPlan = {
   requests: REQUESTS.map(
-    ({ key, status, bidCount, allotmentCount, deadlineDaysFromNow, postedDaysAgo }) => ({
+    ({
       key,
       status,
       bidCount,
       allotmentCount,
+      categoryName,
+      deadlineDaysFromNow,
+      postedDaysAgo,
+    }) => ({
+      key,
+      status,
+      bidCount,
+      allotmentCount,
+      categoryName,
       deadlineDaysFromNow,
       postedDaysAgo,
     }),

@@ -181,6 +181,7 @@ describe('QuoteRequestSummary public boundary', () => {
     };
     const mapped = toQuoteRequestSummary(row, NOW, { isMatch: true, hasMyBid: true });
     expect(mapped).toMatchObject({ isMatch: true, hasMyBid: true, bidCount: 3 });
+    expect(mapped.category).toEqual(row.category);
     for (const forbidden of ['buyerName', 'description', 'budget', 'attachments', 'bids']) {
       expect(mapped).not.toHaveProperty(forbidden);
     }
@@ -203,6 +204,7 @@ describe('MyQuoteRequestItem owner boundary', () => {
     } as unknown as MyQuoteRequestRow;
 
     const mapped = toMyQuoteRequestItem(row);
+    expect(mapped.category).toEqual(row.category);
     expect(mapped).toEqual({
       id: row.id,
       title: row.title,

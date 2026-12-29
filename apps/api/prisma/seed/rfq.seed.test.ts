@@ -3,6 +3,28 @@ import { fixtureId } from './seed.data';
 import { rfqSeedPlan } from './rfq.seed';
 
 describe('TASK-RFQ-12 seed plan', () => {
+  it('assigns explicit categories to all eleven confirmed mismatched fixtures', () => {
+    const categories = Object.fromEntries(
+      rfqSeedPlan.requests.flatMap(({ key, categoryName }) =>
+        categoryName ? [[key, categoryName]] : [],
+      ),
+    );
+
+    expect(categories).toEqual({
+      'draft-2': 'Quạt vải / lụa',
+      'sent-2': 'Quạt nan tre',
+      'sent-3': 'Quạt biểu diễn (múa)',
+      'sent-4': 'Quạt trang trí treo tường',
+      'production-1': 'Quạt vải / lụa',
+      'production-3': 'Quạt biểu diễn (múa)',
+      'expired-sent': 'Quạt vải / lụa',
+      'expired-bidding': 'Quạt nan tre',
+      'board-3-days': 'Quạt vải / lụa',
+      'board-20-days': 'Quạt nan tre',
+      'board-26-days': 'Quạt vải / lụa',
+    });
+  });
+
   it('covers 26 requests across the required lifecycle states', () => {
     const counts = rfqSeedPlan.requests.reduce<Record<string, number>>((result, { status }) => {
       result[status] = (result[status] ?? 0) + 1;
@@ -76,8 +98,8 @@ describe('TASK-RFQ-12 seed plan', () => {
   });
 
   it('plans about 45 bids, 70 versions and 12 allotments', () => {
-    expect(rfqSeedPlan.bidCount).toBe(43);
-    expect(rfqSeedPlan.versionCount).toBe(70);
+    expect(rfqSeedPlan.bidCount).toBe(42);
+    expect(rfqSeedPlan.versionCount).toBe(69);
     expect(rfqSeedPlan.allotmentCount).toBe(12);
   });
 
