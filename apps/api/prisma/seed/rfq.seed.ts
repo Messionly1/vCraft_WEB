@@ -500,14 +500,15 @@ async function createRequest(
 
   await recordTransition(tx, 'ST-10', 'QUOTE_REQUEST', id, id);
   await tx.quoteRequest.update({ where: { id }, data: { status: 'IN_PRODUCTION' } });
+  // Keep Hoa An in production for K7 while the other artisan demonstrates handover.
+  const handedOverAllotment =
+    fixture.key === K7_ALLOTMENT_REQUEST_KEY
+      ? allotments.find(({ artisanId }) => artisanId !== K7_ARTISAN_ID)
+      : undefined;
   for (const [index, allotment] of allotments.entries()) {
     await recordTransition(tx, 'ST-20', 'ALLOTMENT', allotment.id, id, allotment.artisanId);
     const percent =
-      fixture.status === 'DELIVERED'
-        ? 100
-        : fixture.key === 'production-3' && index === 0
-          ? 100
-          : 60 + index * 10;
+      fixture.status === 'DELIVERED' || allotment === handedOverAllotment ? 100 : 60 + index * 10;
     await tx.allotment.update({
       where: { id: allotment.id },
       data: { status: 'IN_PRODUCTION', startedAt: now, progressPercent: percent },
@@ -523,16 +524,16 @@ async function createRequest(
       },
     });
   }
-  if (fixture.status === 'IN_PRODUCTION' && fixture.key === 'production-3') {
-    const first = allotments[0]!;
-    await linkSeedBatch(tx, first);
-    await recordTransition(tx, 'ST-21', 'ALLOTMENT', first.id, id, first.artisanId);
+  if (handedOverAllotment) {
+    const { id: allotmentId, artisanId } = handedOverAllotment;
+    await linkSeedBatch(tx, handedOverAllotment);
+    await recordTransition(tx, 'ST-21', 'ALLOTMENT', allotmentId, id, artisanId);
     await tx.allotment.update({
-      where: { id: first.id },
+      where: { id: allotmentId },
       data: { status: 'HANDED_OVER', handedOverAt: now, handoverNote: 'Đã giao đủ.' },
     });
     await tx.allotmentProgress.create({
-      data: { allotmentId: first.id, percent: 100, note: 'Đã bàn giao đủ.' },
+      data: { allotmentId, percent: 100, note: 'Đã bàn giao đủ.' },
     });
   }
   if (fixture.status === 'DELIVERED') {

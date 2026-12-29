@@ -10,6 +10,7 @@ import { describeDb, resetDb } from '../../test/db';
 import { fixtureId } from './seed.data';
 import { runSeed } from './index';
 import { rfqSeedPlan, seed as seedRfq } from './rfq.seed';
+import { K7_WORKSHOP } from './seed.workshops';
 import { DEMO_PASSWORD } from './show.seed';
 import { addDays, bidClosesAt, diffDays, vnDate } from '../../src/shared/time/vn';
 
@@ -678,6 +679,71 @@ describeDb('TASK-RFQ-12 demo seed repeatability', () => {
       quantity: allotment.quantity,
       unitPrice: allotment.unitPrice,
     });
+
+    const readWork = () =>
+      prisma.quoteRequest.findUniqueOrThrow({
+        where: { id: allotment.quoteRequestId },
+        select: {
+          status: true,
+          allotments: { orderBy: { id: 'asc' } },
+          histories: { orderBy: { transitionCode: 'asc' } },
+        },
+      });
+    const before = await readWork();
+    expect(before.status).toBe('IN_PRODUCTION');
+    expect(allotment).toMatchObject({ status: 'IN_PRODUCTION', handedOverAt: null });
+    expect(before.allotments.filter(({ status }) => status === 'HANDED_OVER')).toHaveLength(1);
+    expect(
+      before.histories
+        .filter(({ entityId }) => entityId === allotment.id)
+        .map(({ transitionCode }) => transitionCode),
+    ).toEqual(['ST-19', 'ST-20']);
+
+    const { body: admin } = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'admin1@vcraft.local',
+        password: process.env.SEED_ADMIN_PASSWORD ?? 'admin2026',
+      })
+      .expect(200);
+    const { body: artisan } = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: workshop.email, password: DEMO_PASSWORD })
+      .expect(200);
+    const batch = await prisma.batch.findUniqueOrThrow({
+      where: { id: fixtureId(`batch:workshop:${K7_WORKSHOP.slug}:${K7_WORKSHOP.batch}`) },
+      select: { code: true },
+    });
+    const tracePath = `/api/v1/trace/${batch.code}`;
+    const { body: traceBefore } = await request(app).get(tracePath).expect(200);
+    const adminPath = `/api/v1/admin/users/${workshop.id}`;
+    await request(app)
+      .post(`${adminPath}/lock`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ reason: 'Temporarily lock the K7 fixture account.' })
+      .expect(200);
+    expect(await readWork()).toEqual(before);
+    await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${artisan.accessToken}`)
+      .expect(401);
+    const { body: traceLocked } = await request(app).get(tracePath).expect(200);
+    expect(traceLocked.showroom.isSuspended).toBe(true);
+    expect(traceLocked.milestones).toEqual(traceBefore.milestones);
+
+    await request(app)
+      .post(`${adminPath}/unlock`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .expect(200);
+    expect(await readWork()).toEqual(before);
+    const k7BidsAfterUnlock = await prisma.bid.findMany({
+      where: { id: { in: submittedBids.map(({ id }) => id) } },
+      select: { status: true },
+    });
+    expect(k7BidsAfterUnlock.map(({ status }) => status)).toEqual(['WITHDRAWN', 'WITHDRAWN']);
+    const { body: traceUnlocked } = await request(app).get(tracePath).expect(200);
+    expect(traceUnlocked.showroom.isSuspended).toBe(false);
+    expect(traceUnlocked.milestones).toEqual(traceBefore.milestones);
   }, 180_000);
 
   it('seeds and reseeds the perf profile from an empty database with valid handed-over batches', async () => {
