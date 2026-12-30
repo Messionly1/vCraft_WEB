@@ -59,6 +59,12 @@ function useNow(stepMs = 60_000) {
 
 export default function QuoteRequestBoardPage() {
   const { user } = useAuth();
+  // Discard the list and announcements when the session resolves to a different viewer.
+  const viewer = user ? `${user.id}:${user.role}:${user.artisanProfileStatus ?? ''}` : 'guest';
+  return <QuoteRequestBoard key={viewer} isBuyer={user?.role === 'BUYER'} />;
+}
+
+function QuoteRequestBoard({ isBuyer }: { isBuyer: boolean }) {
   const [params, setParams] = useSearchParams();
   const state = boardState(params.get('state'));
   const categoryId = params.get('categoryId') || undefined;
@@ -70,6 +76,7 @@ export default function QuoteRequestBoardPage() {
   const loadCategories = useCallback((signal: AbortSignal) => listCategories(signal), []);
   const { resource, reload } = useLoad(loadRequests);
   const { resource: categoryResource, reload: reloadCategories } = useLoad(loadCategories);
+  const isOpenFirstPage = state === 'OPEN' && categoryId === undefined && page === 1;
   const [view, setView] = useState<BoardView>(readView);
   const now = useNow();
 
@@ -101,10 +108,15 @@ export default function QuoteRequestBoardPage() {
         stamp="Báo giá kín"
         lead="Yêu cầu đặt làm sỉ từ các Buyer, không bán lẻ."
       >
-        {user?.role === 'BUYER' && <HeroAction to="/mua-si/yeu-cau/moi">Đăng yêu cầu</HeroAction>}
+        {isBuyer && <HeroAction to="/mua-si/yeu-cau/moi">Đăng yêu cầu</HeroAction>}
       </ThemedHero>
       <section className="mx-auto grid w-full max-w-page min-w-0 gap-5 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
-        <VillageSpeaker />
+        <VillageSpeaker
+          initialItems={
+            isOpenFirstPage && resource.status === 'ready' ? resource.data.items : undefined
+          }
+          waitForInitialItems={isOpenFirstPage && resource.status === 'loading'}
+        />
         <div className="grid gap-3 rounded-card border border-paper-edge bg-paper-light p-4 sm:grid-cols-2">
           <FormField label="Nhóm trạng thái">
             <Select value={state} onChange={(event) => setFilter('state', event.target.value)}>
