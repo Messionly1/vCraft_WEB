@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Schemas } from '../../../shared/api/client';
 import { cn } from '../../../shared/ui';
@@ -56,48 +56,84 @@ function Speaker({ calling }: { calling: boolean }) {
   );
 }
 
-export function VillageSpeaker() {
-  const [messages, setMessages] = useState<Announcement[]>([]);
+type Summary = Schemas['QuoteRequestSummary'];
+
+export function VillageSpeaker({
+  initialItems,
+  waitForInitialItems,
+}: {
+  initialItems?: Summary[];
+  waitForInitialItems: boolean;
+}) {
+  const [messages, setMessages] = useState<Announcement[]>();
   const [muted, setMuted] = useState(readMuted);
   const [calling, setCalling] = useState(false);
   const [spoken, setSpoken] = useState('');
-  const last = useRef<Schemas['QuoteRequestSummary'][] | null>(null);
+  const last = useRef<Summary[] | null>(null);
+  const callTimer = useRef<number>();
+  const pollNow = useRef<() => void>();
+  const startingMessages = useMemo(
+    () => initialItems && mergeAnnouncements([], initialAnnouncements(initialItems, Date.now())),
+    [initialItems],
+  );
+
+  const apply = useCallback((items: Summary[]) => {
+    const before = last.current;
+    last.current = items;
+    const incoming = before
+      ? changeAnnouncements(before, items)
+      : initialAnnouncements(items, Date.now());
+    if (before === null || incoming.length > 0) {
+      setMessages((current) => mergeAnnouncements(current ?? [], incoming));
+    }
+    const fresh = incoming.filter((m) => m.fresh);
+    if (fresh.length > 0) {
+      setCalling(true);
+      setSpoken(fresh.map((m) => m.text).join(' '));
+      window.clearTimeout(callTimer.current);
+      callTimer.current = window.setTimeout(() => setCalling(false), 2400);
+    }
+  }, []);
 
   useEffect(() => {
-    let live = true;
-    let timer = 0;
-    const apply = (items: Schemas['QuoteRequestSummary'][]) => {
-      const before = last.current;
-      last.current = items;
-      const incoming = before
-        ? changeAnnouncements(before, items)
-        : initialAnnouncements(items, Date.now());
-      if (incoming.length === 0) return;
-      setMessages((current) => mergeAnnouncements(current, incoming));
-      const fresh = incoming.filter((m) => m.fresh);
-      if (fresh.length > 0) {
-        setCalling(true);
-        setSpoken(fresh.map((m) => m.text).join(' '));
-        window.setTimeout(() => live && setCalling(false), 2400);
-      }
-    };
+    const controller = new AbortController();
+    let timer: number;
+    let pending = false;
     const poll = async () => {
+      pending = true;
       if (document.visibilityState === 'visible') {
         try {
-          const page = await listQuoteRequests({ state: 'OPEN', page: 1 });
-          if (live) apply(page.items);
+          const page = await listQuoteRequests({ state: 'OPEN', page: 1 }, controller.signal);
+          if (!controller.signal.aborted) apply(page.items);
         } catch {
           // The loudspeaker is decoration: a failed poll just waits for the next one.
         }
       }
-      if (live) timer = window.setTimeout(poll, POLL_MS);
+      pending = false;
+      if (!controller.signal.aborted) timer = window.setTimeout(poll, POLL_MS);
     };
-    void poll();
-    return () => {
-      live = false;
+    pollNow.current = () => {
+      if (pending) return;
       window.clearTimeout(timer);
+      void poll();
     };
-  }, []);
+    timer = window.setTimeout(poll, POLL_MS);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      window.clearTimeout(callTimer.current);
+    };
+  }, [apply]);
+
+  useEffect(() => {
+    if (last.current !== null) return;
+    if (initialItems && startingMessages) {
+      last.current = initialItems;
+      setMessages(startingMessages);
+    } else if (!waitForInitialItems) {
+      pollNow.current?.();
+    }
+  }, [initialItems, startingMessages, waitForInitialItems]);
 
   function toggle() {
     const next = !muted;
@@ -109,10 +145,12 @@ export function VillageSpeaker() {
     }
   }
 
-  if (messages.length === 0) return null;
+  // Paint the shared initial announcements in the same pass as the board.
+  const shown = messages ?? startingMessages ?? [];
+  if (shown.length === 0) return null;
   // Twice in a row so the marquee loops without a gap.
-  const loop = [...messages, ...messages];
-  const duration = Math.max(25, messages.reduce((n, m) => n + m.text.length, 0) * 0.16);
+  const loop = [...shown, ...shown];
+  const duration = Math.max(25, shown.reduce((n, m) => n + m.text.length, 0) * 0.16);
   return (
     <div className={cn('vc-loa', muted && 'is-muted')}>
       <Speaker calling={calling && !muted} />
@@ -120,10 +158,10 @@ export function VillageSpeaker() {
       <div className="vc-loa-track" aria-hidden={!muted}>
         {muted ? (
           <Link
-            to={`/san-yeu-cau/${encodeURIComponent(messages[0]!.requestId)}`}
+            to={`/san-yeu-cau/${encodeURIComponent(shown[0]!.requestId)}`}
             className="vc-loa-item"
           >
-            {messages[0]!.text}
+            {shown[0]!.text}
           </Link>
         ) : (
           <div className="vc-loa-run" style={{ animationDuration: `${duration}s` }}>
@@ -150,7 +188,7 @@ export function VillageSpeaker() {
         {muted ? 'Bật loa' : 'Tắt loa'}
       </button>
       <ul className="sr-only" aria-label="Tin loa làng">
-        {messages.map((message) => (
+        {shown.map((message) => (
           <li key={message.id}>
             <Link to={`/san-yeu-cau/${encodeURIComponent(message.requestId)}`}>{message.text}</Link>
           </li>
