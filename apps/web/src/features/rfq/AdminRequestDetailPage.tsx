@@ -2,6 +2,7 @@
 import { useParams } from 'react-router-dom';
 import type { Schemas } from '../../shared/api/client';
 import { useLoad } from '../../shared/api/useLoad';
+import { useAuth } from '../../shared/auth/AuthProvider';
 import { formatCalendarDate, formatThousands, formatVnd } from '../../shared/lib/format';
 import {
   Button,
@@ -9,6 +10,8 @@ import {
   CardBody,
   ErrorBanner,
   FormField,
+  ImageFrame,
+  Lightbox,
   PageHeader,
   SkeletonGrid,
   StatusBadge,
@@ -42,8 +45,39 @@ const closedStatuses: Schemas['QuoteRequestStatus'][] = [
   'EXPIRED',
 ];
 
+function MessageImages({ images }: { images: Schemas['ImageRef'][] }) {
+  const [index, setIndex] = useState<number | null>(null);
+  const label = 'Ảnh trong tin nhắn';
+  const items = images.map((image) => ({ image, alt: image.alt?.trim() || label }));
+
+  return (
+    <>
+      <ul className="flex flex-wrap gap-2">
+        {items.map(({ image, alt }, position) => (
+          <li key={image.id}>
+            <button
+              type="button"
+              aria-label="Mở ảnh lớn"
+              className="block w-24 overflow-hidden rounded-control focus-visible:shadow-focus"
+              onClick={() => setIndex(position)}
+            >
+              <ImageFrame image={image} ratio="1/1" alt={alt} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Lightbox items={items} index={index} onIndexChange={setIndex} label={label} />
+    </>
+  );
+}
+
 export default function AdminRequestDetailPage() {
   const { requestId = '' } = useParams();
+  const { user } = useAuth();
+  return <AdminRequestDetail key={`${user?.id}:${requestId}`} requestId={requestId} />;
+}
+
+function AdminRequestDetail({ requestId }: { requestId: string }) {
   const load = useCallback(
     async (signal: AbortSignal) => {
       const request = await getQuoteRequest(requestId, signal);
@@ -203,9 +237,12 @@ export default function AdminRequestDetailPage() {
                     {messages[bid.id] && (
                       <div className="grid gap-2 rounded-card bg-paper p-3">
                         {messages[bid.id]?.items.map((message) => (
-                          <p key={message.id} className="text-sm">
-                            <strong>{message.sender.displayName}:</strong> {message.content}
-                          </p>
+                          <div key={message.id} className="grid gap-2 text-sm">
+                            <p>
+                              <strong>{message.sender.displayName}:</strong> {message.content}
+                            </p>
+                            {message.images.length > 0 && <MessageImages images={message.images} />}
+                          </div>
                         ))}
                       </div>
                     )}

@@ -9,6 +9,19 @@ import type { Tx } from '../../shared/db/prisma';
 import { bidErrors } from '../bid/bid.errors';
 import { rfqErrors } from './rfq.errors';
 
+const ADMIN_REVIEW_STATUSES: readonly QuoteRequestStatus[] = [
+  'ACCEPTED',
+  'IN_PRODUCTION',
+  'DELIVERED',
+  'CANCELLED',
+  'EXPIRED',
+];
+
+/** FR-RFQ-24: only closed requests allow Admin to review sealed bid data. */
+export function isClosedForAdminReview(status: QuoteRequestStatus): boolean {
+  return ADMIN_REVIEW_STATUSES.includes(status);
+}
+
 export type TransitionState = QuoteRequestStatus | BidStatus | AllotmentStatus;
 
 export type TransitionRule = {

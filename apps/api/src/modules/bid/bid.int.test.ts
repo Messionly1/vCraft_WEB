@@ -1,6 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { QuoteRequestStatus, Role } from '@prisma/client';
 import jwt from 'jsonwebtoken';
+import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app';
@@ -1042,4 +1046,124 @@ describe('TASK-BID-06 bid discussion', () => {
       .send({ content: 'Tin sau khi rút.' });
     expect(closed.body.code).toBe('ERR-BID-11');
   });
+});
+
+describe('TASK-MEDIA-04 protected bid message images', () => {
+  const initialUploadDir = env.UPLOAD_DIR;
+  let uploadDir: string;
+  let quoteId: string;
+  let bidId: string;
+  let imageId: string;
+  let thumbUrl: string;
+
+  const readImage = (token?: string, url = thumbUrl) => {
+    const req = request(app).get(url);
+    return token ? req.auth(token, { type: 'bearer' }) : req;
+  };
+
+  const reviewChannel = () =>
+    request(app).get(`/api/v1/admin/bids/${bidId}/messages`).auth(adminToken, { type: 'bearer' });
+
+  const reviewCount = () =>
+    prisma.auditLog.count({
+      where: { actorId: adminId, targetId: bidId, action: 'RFQ_VIEW_CONVERSATION' },
+    });
+
+  beforeAll(async () => {
+    if (!dbUp) return;
+    uploadDir = await mkdtemp(join(tmpdir(), 'vcraft-message-media-'));
+    env.UPLOAD_DIR = uploadDir;
+    const quote = await createQuoteRequest();
+    quoteId = quote.id;
+    const bid = await submit(quoteId);
+    expect(bid.status).toBe(201);
+    bidId = bid.body.id;
+    const png = await sharp({
+      create: { width: 320, height: 240, channels: 3, background: '#ac6339' },
+    })
+      .png()
+      .toBuffer();
+    const upload = await request(app)
+      .post('/api/v1/media')
+      .auth(buyerToken, { type: 'bearer' })
+      .field('context', 'MESSAGE')
+      .attach('files', png, 'fan.png')
+      .expect(200);
+    expect(upload.body.results[0]).toMatchObject({ ok: true, media: { id: expect.any(String) } });
+    imageId = upload.body.results[0].media.id;
+    mediaIds.push(imageId);
+    thumbUrl = `/api/v1/media/${imageId}/thumb`;
+    await request(app)
+      .post(`/api/v1/bids/${bidId}/messages`)
+      .auth(buyerToken, { type: 'bearer' })
+      .send({ images: [{ mediaId: imageId }] })
+      .expect(201);
+  });
+
+  afterAll(async () => {
+    env.UPLOAD_DIR = initialUploadDir;
+    if (uploadDir) await rm(uploadDir, { recursive: true, force: true });
+  });
+
+  it.each<QuoteRequestStatus>(['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED'])(
+    'lets Admin review and download a message image when the RFQ is %s',
+    async (status) => {
+      await prisma.quoteRequest.update({ where: { id: quoteId }, data: { status } });
+      const previousReviews = await reviewCount();
+      const channel = await reviewChannel()
+        .expect(200)
+        .expect('Cache-Control', 'private, no-store');
+      expect(channel.body).toMatchObject({
+        channel: { isOpen: false },
+        items: [{ images: [{ id: imageId, isPrivate: true, urls: { thumb: thumbUrl } }] }],
+      });
+      expect(await reviewCount()).toBe(previousReviews + 1);
+
+      const image = await readImage(adminToken)
+        .expect(200)
+        .expect('Content-Type', 'image/webp')
+        .expect('Cache-Control', 'private, no-store');
+      expect(await sharp(image.body).metadata()).toMatchObject({ format: 'webp', width: 300 });
+    },
+  );
+
+  // An RFQ cannot normally have a bid in DRAFT or SENT. Check both states defensively.
+  it.each<QuoteRequestStatus>(['DRAFT', 'SENT', 'BIDDING'])(
+    'denies Admin access to the channel and image when the RFQ is %s',
+    async (status) => {
+      await prisma.quoteRequest.update({ where: { id: quoteId }, data: { status } });
+      const previousReviews = await reviewCount();
+      expect((await reviewChannel().expect(403)).body.code).toBe('ERR-RFQ-24');
+      expect(await reviewCount()).toBe(previousReviews);
+      expect((await readImage(adminToken).expect(403)).body.code).toBe('ERR-MEDIA-06');
+    },
+  );
+
+  it.each<QuoteRequestStatus>(['BIDDING', 'ACCEPTED'])(
+    'keeps the image private to the channel participants and authorized Admin in %s',
+    async (status) => {
+      await prisma.quoteRequest.update({ where: { id: quoteId }, data: { status } });
+      const buyerImage = await readImage(buyerToken)
+        .expect(200)
+        .expect('Content-Type', 'image/webp')
+        .expect('Cache-Control', 'private, no-store');
+      const artisanImage = await readImage(artisanAToken)
+        .expect(200)
+        .expect('Content-Type', 'image/webp')
+        .expect('Cache-Control', 'private, no-store');
+      expect(artisanImage.body).toEqual(buyerImage.body);
+
+      const etag = buyerImage.headers.etag;
+      if (!etag) throw new Error('Expected an ETag for the protected image');
+      for (const token of [undefined, otherBuyerToken, artisanBToken, pendingToken]) {
+        const denied = await readImage(token)
+          .set('If-None-Match', etag)
+          .expect(403)
+          .expect('Cache-Control', 'private, no-store');
+        expect(denied.body.code).toBe('ERR-MEDIA-06');
+      }
+      const missingUrl = `/api/v1/media/${randomUUID()}/thumb`;
+      expect((await readImage(adminToken, missingUrl).expect(403)).body.code).toBe('ERR-MEDIA-06');
+    },
+  );
 });
