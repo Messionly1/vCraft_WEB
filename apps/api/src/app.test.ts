@@ -1,6 +1,6 @@
 // Kiểm tra khung app không cần DB / Redis chạy: health trả degraded, 404 đúng định dạng lỗi.
 import request from 'supertest';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
 import { prisma } from './shared/db/prisma';
 import { redis } from './shared/redis/client';
@@ -12,6 +12,27 @@ afterAll(async () => {
 });
 
 describe('app', () => {
+  it('bounds Redis rate limiting on health and keeps dependency failures in the 200 body', async () => {
+    const multi = redis.multi();
+    const exec = vi.spyOn(multi, 'exec').mockImplementation(() => new Promise(() => {}));
+    const limiter = vi.spyOn(redis, 'multi').mockReturnValue(multi);
+    const db = vi
+      .spyOn(prisma, '$queryRaw')
+      .mockRejectedValue(new Error('internal database error'));
+    const ping = vi.spyOn(redis, 'ping').mockResolvedValue('PONG');
+    try {
+      const res = await request(app).get('/api/v1/health').timeout(3500);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body).toEqual({ status: 'degraded', db: false, redis: true });
+    } finally {
+      exec.mockRestore();
+      limiter.mockRestore();
+      db.mockRestore();
+      ping.mockRestore();
+    }
+  });
+
   it('GET /api/v1/health trả status ok | degraded', async () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(200);
