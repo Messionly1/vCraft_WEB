@@ -1,4 +1,10 @@
-import { divIcon, latLngBounds, type DivIcon, type Marker as LeafletMarker } from 'leaflet';
+import {
+  divIcon,
+  latLngBounds,
+  type DivIcon,
+  type Marker as LeafletMarker,
+  type PopupEvent,
+} from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './villageMap.css';
 import { useEffect, useRef, type CSSProperties } from 'react';
@@ -20,6 +26,7 @@ import { ReducedMotionMapKeyboard } from '../show/LocationMap';
 import { linkClass, showroomMapControls } from '../show/showroomUi';
 import { tileFilter, type Sky } from './village/timeOfDay';
 import { FanClusterLayer } from './village/FanClusterLayer';
+import { MARKER_SIZE } from './village/fanCluster';
 import { WalkLayer } from './village/WalkLayer';
 
 export type Pin = Schemas['MapWorkshop'];
@@ -63,8 +70,8 @@ function fanIcon(open: boolean, stop: number, active: boolean) {
         `<svg viewBox="-24 -24 48 34" width="48" height="34">${open ? OPEN_FAN : CLOSED_FAN}` +
         '<circle r="3" cy="4" fill="#3A2412" stroke="#F6CF5A" stroke-width="1.2"/></svg>' +
         `<span class="vc-pin-num">${stop}</span></span>`,
-      iconSize: [48, 48],
-      iconAnchor: [24, 36],
+      iconSize: [MARKER_SIZE, MARKER_SIZE],
+      iconAnchor: [MARKER_SIZE / 2, (MARKER_SIZE * 3) / 4],
       popupAnchor: [0, -30],
     });
     icons.set(key, icon);
@@ -82,6 +89,72 @@ function FitWorkshops({ workshops, paused }: { workshops: Pin[]; paused: boolean
     map.fitBounds(bounds, { padding: [56, 56], maxZoom: 16, animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `workshops`
   }, [map, key]);
+  return null;
+}
+
+function MarkerKeyboard() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    let popup: PopupEvent['popup'] | undefined;
+    let trigger: HTMLElement | undefined;
+    let opener: HTMLElement | undefined;
+    let focusFrame = 0;
+
+    function focusPopup() {
+      if (!popup || !opener || document.activeElement !== opener) return;
+      cancelAnimationFrame(focusFrame);
+      focusFrame = requestAnimationFrame(() => {
+        // Keep focus where the viewer moved it while Leaflet was placing the popup.
+        if (document.activeElement !== opener) return;
+        popup
+          ?.getElement()
+          ?.querySelector<HTMLElement>('.leaflet-popup-close-button')
+          ?.focus({ preventScroll: true });
+      });
+    }
+
+    function opened({ popup: current }: PopupEvent) {
+      popup = current;
+      opener = trigger;
+      focusPopup();
+    }
+
+    function closed({ popup: current }: PopupEvent) {
+      if (popup === current) popup = undefined;
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && popup) {
+        event.preventDefault();
+        event.stopPropagation();
+        map.closePopup(popup);
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        return;
+      }
+      const target = event.target;
+      if (
+        (event.key === 'Enter' || event.key === ' ') &&
+        target instanceof HTMLElement &&
+        target.matches('.vc-pin-icon[role="button"]')
+      ) {
+        event.preventDefault();
+        if (event.repeat) return;
+        trigger = target;
+        target.click();
+        trigger = undefined;
+      }
+    }
+
+    // On narrow maps, the popup may only be focusable after Leaflet pans it into view.
+    map.on('popupopen', opened).on('popupclose', closed).on('moveend', focusPopup);
+    container.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      container.removeEventListener('keydown', onKeyDown, true);
+      map.off('popupopen', opened).off('popupclose', closed).off('moveend', focusPopup);
+    };
+  }, [map]);
   return null;
 }
 
@@ -176,6 +249,7 @@ export function VillageMap({
         className={`h-[62vh] min-h-[26rem] bg-paper-dark lg:h-[72vh] [&_.leaflet-popup-close-button]:!h-11 [&_.leaflet-popup-close-button]:!w-11 ${showroomMapControls}`}
       >
         <ReducedMotionMapKeyboard />
+        <MarkerKeyboard />
         <FitWorkshops workshops={route} paused={touring} />
         <FlyTo target={focus} markers={markers.current} reduced={reducedMotion} popup={!touring} />
         <WalkLayer route={route} stop={walkStop} reduced={reducedMotion} />

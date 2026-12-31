@@ -1,14 +1,18 @@
-// Cụm quạt trên bản đồ (SCR-07): chỉ khi người xem thu nhỏ bản đồ xa hơn khung vừa đủ mọi xưởng (mức
-// mở đầu), các xưởng có ghim chồng lên nhau mới được gom dưới một bó quạt gập kèm số xưởng; ở mức mở đầu
-// và gần hơn, mọi ghim đều hiện đúng tọa độ (FR-MAP-01). Bó quạt có nan son và chấm xanh khi trong cụm
-// có xưởng đang mở cửa. Chạm (hoặc Enter) vào bó quạt: các xưởng xòe ra theo một cung như nan quạt quanh
-// khuy. Bấm khuy (X), bấm ra ngoài bản đồ hoặc đổi zoom để gập lại. Cụm chứa xưởng đang được chọn hay
-// đang rê chuột tự xòe ra, trừ khi người xem vừa tự gập nó.
-import { divIcon, point, type DivIcon } from 'leaflet';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Marker, useMap, useMapEvents } from 'react-leaflet';
+// SCR-07: keep every workshop visible at the initial zoom and closer. When zoomed out,
+// nearby pins fold into a fan that can be opened by pointer or keyboard.
+import { divIcon, point, type DivIcon, type Marker as LeafletMarker } from 'leaflet';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Marker, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import type { Pin } from '../VillageMap';
-import { centroid, clusterPoints, fanOffsets, spreadRadius, type Point } from './fanCluster';
+import {
+  MARKER_SIZE,
+  centroid,
+  clusterPoints,
+  fanOffsets,
+  spaceMarkerPoints,
+  spreadRadius,
+  type Point,
+} from './fanCluster';
 
 export interface Placement {
   position: [number, number];
@@ -23,6 +27,8 @@ const folded = (anyOpen: boolean) =>
   '<circle r="3" cy="4" fill="#3A2412" stroke="#F6CF5A" stroke-width="1.2"/>';
 
 const icons = new Map<string, DivIcon>();
+const markerSize: [number, number] = [MARKER_SIZE, MARKER_SIZE];
+const markerAnchor: [number, number] = [MARKER_SIZE / 2, (MARKER_SIZE * 3) / 4];
 
 function clusterIcon(count: number, open: boolean, offsets: Point[], openNow: number): DivIcon {
   const key = `${count}-${open}-${open ? 0 : Math.min(1, openNow)}`;
@@ -37,8 +43,8 @@ function clusterIcon(count: number, open: boolean, offsets: Point[], openNow: nu
         `<span class="vc-fanclu-count">${count}</span>` +
         (openNow > 0 ? '<span class="vc-fanclu-open"></span>' : '') +
         `</span>`,
-      iconSize: [48, 48],
-      iconAnchor: [24, 36],
+      iconSize: markerSize,
+      iconAnchor: markerAnchor,
     });
   } else {
     const r = spreadRadius(count);
@@ -58,22 +64,53 @@ function clusterIcon(count: number, open: boolean, offsets: Point[], openNow: nu
       `<path class="vc-fanclu-paper" d="M${first.x * inner} ${first.y * inner}L${first.x} ${first.y}` +
       `A${r} ${r} 0 0 1 ${last.x} ${last.y}L${last.x * inner} ${last.y * inner}` +
       `A${r * inner} ${r * inner} 0 0 0 ${first.x * inner} ${first.y * inner}Z"/>`;
-    // The marker itself is only the 28 px hub (what takes the click); the ribs and paper overflow it
-    // without catching pointer events, so the spread pins and the map underneath stay clickable.
+    // The hub keeps the same hit area as a regular marker. The paper and ribs are decorative.
     icon = divIcon({
       className: 'vc-pin-icon',
       html:
         `<span aria-hidden="true" class="vc-fanclu is-open">` +
         `<svg viewBox="${-(r + pad)} ${-(r + pad)} ${w} ${h}" width="${w}" height="${h}" ` +
-        `style="left:${14 - (r + pad)}px;top:${14 - (r + pad)}px">${paper}${ribs}</svg>` +
+        `style="left:${markerAnchor[0] - (r + pad)}px;top:${markerAnchor[1] - (r + pad)}px">${paper}${ribs}</svg>` +
         `<svg viewBox="-14 -14 28 28" width="28" height="28" class="vc-fanclu-hubsvg">` +
         `<circle r="8" class="vc-fanclu-hub"/><path d="M-3 -3L3 3M3 -3L-3 3" class="vc-fanclu-x"/></svg></span>`,
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
+      iconSize: markerSize,
+      iconAnchor: markerAnchor,
     });
   }
   icons.set(key, icon);
   return icon;
+}
+
+function ClusterMarker({
+  position,
+  icon,
+  open,
+  title,
+  onToggle,
+}: {
+  position: Placement['position'];
+  icon: DivIcon;
+  open: boolean;
+  title: string;
+  onToggle: () => void;
+}) {
+  const marker = useRef<LeafletMarker>(null);
+  useEffect(() => {
+    const element = marker.current?.getElement();
+    element?.setAttribute('title', title);
+    element?.setAttribute('aria-expanded', String(open));
+  }, [icon, open, title]);
+
+  return (
+    <Marker
+      ref={marker}
+      position={position}
+      icon={icon}
+      zIndexOffset={open ? -500 : 500}
+      title={title}
+      eventHandlers={{ click: onToggle }}
+    />
+  );
 }
 
 export function FanClusterLayer({
@@ -112,23 +149,28 @@ export function FanClusterLayer({
   const focusKey = focusIds.filter(Boolean).join(',');
   useEffect(() => setFolded(new Set()), [focusKey]);
 
-  const groups = useMemo(() => {
-    if (zoom >= fitZoom) return [];
-    const points = pins.map((pin) => {
+  const { groups, singles } = useMemo(() => {
+    const projected = pins.map((pin) => {
       const p = map.project([pin.latitude, pin.longitude], zoom);
-      return { x: p.x, y: p.y };
+      return { pin, point: { x: p.x, y: p.y } };
     });
-    return clusterPoints(points)
-      .filter((members) => members.length > 1)
-      .map((members) => {
-        const center = centroid(members.map((i) => points[i]!));
-        return {
-          key: members.map((i) => pins[i]!.showroomId).join(','),
-          members: members.map((i) => pins[i]!),
-          center,
+    if (zoom >= fitZoom) return { groups: [], singles: projected };
+    const buckets = clusterPoints(projected.map((entry) => entry.point));
+    const groups = buckets.flatMap((bucket) => {
+      if (bucket.length === 1) return [];
+      const entries = bucket.map((i) => projected[i]!);
+      const members = entries.map(({ pin }) => pin);
+      return [
+        {
+          key: members.map(({ showroomId }) => showroomId).join(','),
+          members,
+          center: centroid(entries.map((entry) => entry.point)),
           offsets: fanOffsets(members.length),
-        };
-      });
+        },
+      ];
+    });
+    const solos = buckets.filter((bucket) => bucket.length === 1).map(([i]) => projected[i!]!);
+    return { groups, singles: solos };
   }, [map, pins, zoom, fitZoom]);
 
   const isOpen = (group: (typeof groups)[number]) =>
@@ -157,43 +199,79 @@ export function FanClusterLayer({
   };
 
   const placements = new Map<string, Placement>();
+  const leaders: { id: string; path: [Placement['position'], Placement['position']] }[] = [];
   const toLatLng = (p: Point): [number, number] => {
     const ll = map.unproject(point(p.x, p.y), zoom);
     return [ll.lat, ll.lng];
   };
-  for (const group of groups) {
-    const open = isOpen(group);
-    group.members.forEach((pin, i) => {
-      const o = group.offsets[i]!;
-      placements.set(pin.showroomId, {
-        position: open
-          ? toLatLng({ x: group.center.x + o.x, y: group.center.y + o.y })
-          : toLatLng(group.center),
-        visible: open,
+  // Reserve space for visible standalone pins and cluster hubs before placing any spread pins.
+  const basePoints = spaceMarkerPoints([
+    ...groups.map(({ center }) => center),
+    ...singles.map((entry) => entry.point),
+  ]);
+  const groupPoints = basePoints.slice(0, groups.length);
+  const setVisible = (
+    pin: Pin,
+    preferred: Point,
+    display: Point,
+    origin: Placement['position'],
+  ) => {
+    const moved = preferred !== display;
+    const position = moved ? toLatLng(display) : origin;
+    placements.set(pin.showroomId, { position, visible: true });
+    if (moved) leaders.push({ id: pin.showroomId, path: [origin, position] });
+  };
+  singles.forEach(({ pin, point: preferred }, i) =>
+    setVisible(pin, preferred, basePoints[groups.length + i]!, [pin.latitude, pin.longitude]),
+  );
+  const spreadPins = groups.flatMap((group, i) => {
+    const hub = groupPoints[i]!;
+    if (isOpen(group)) {
+      return group.members.map((pin, index) => {
+        const offset = group.offsets[index]!;
+        return { pin, preferred: { x: hub.x + offset.x, y: hub.y + offset.y } };
       });
-    });
-  }
+    }
+    for (const pin of group.members) {
+      placements.set(pin.showroomId, { position: [pin.latitude, pin.longitude], visible: false });
+    }
+    return [];
+  });
+  const spreadPoints = spaceMarkerPoints(
+    spreadPins.map(({ preferred }) => preferred),
+    basePoints,
+  );
+  spreadPins.forEach(({ pin, preferred }, i) =>
+    setVisible(pin, preferred, spreadPoints[i]!, toLatLng(preferred)),
+  );
   const place = (pin: Pin): Placement =>
     placements.get(pin.showroomId) ?? { position: [pin.latitude, pin.longitude], visible: true };
 
   return (
     <>
-      {groups.map((group) => {
+      {leaders.map(({ id, path }) => (
+        <Polyline
+          key={id}
+          positions={path}
+          pathOptions={{ color: '#6b5e50', weight: 2, dashArray: '3 4' }}
+          interactive={false}
+        />
+      ))}
+      {groups.map((group, i) => {
         const open = isOpen(group);
         const openNow = group.members.filter(({ isOpenNow }) => isOpenNow).length;
         return (
-          <Marker
-            // Leaflet sets a marker's title only when it is created: a new key per state renames it.
-            key={`${group.key}|${open}`}
-            position={toLatLng(group.center)}
+          <ClusterMarker
+            key={group.key}
+            position={toLatLng(groupPoints[i]!)}
             icon={clusterIcon(group.members.length, open, group.offsets, openNow)}
-            zIndexOffset={open ? -500 : 500}
+            open={open}
             title={
               open
                 ? 'Gập các xưởng lại'
                 : `${group.members.length} xưởng ở gần nhau (${openNow} đang mở cửa): ${group.members.map(({ name }) => name).join(', ')}. Bấm để xòe ra`
             }
-            eventHandlers={{ click: () => toggle(group.key, open) }}
+            onToggle={() => toggle(group.key, open)}
           />
         );
       })}

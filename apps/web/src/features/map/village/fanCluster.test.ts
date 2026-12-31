@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { centroid, clusterPoints, fanOffsets, spreadRadius } from './fanCluster';
+import {
+  MARKER_SPACING,
+  centroid,
+  clusterPoints,
+  fanOffsets,
+  spaceMarkerPoints,
+  spreadRadius,
+  type Point,
+} from './fanCluster';
 
 describe('clusterPoints', () => {
   it('gathers pins closer than the radius and keeps far ones alone', () => {
@@ -13,6 +21,59 @@ describe('clusterPoints', () => {
   });
   it('returns nothing for no pins', () => {
     expect(clusterPoints([])).toEqual([]);
+  });
+});
+
+describe('spaceMarkerPoints', () => {
+  function expectClearHitAreas(points: Point[]) {
+    points.forEach((p, i) => {
+      for (const q of points.slice(i + 1)) {
+        const spacing = Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+        expect(spacing).toBeGreaterThanOrEqual(MARKER_SPACING);
+      }
+    });
+  }
+
+  it.each([
+    { x: 18, y: 14 },
+    { x: 9, y: 7 },
+  ])('separates the reported A06 pair at $x × $y px without moving unrelated pins', (second) => {
+    const first = { x: 0, y: 0 };
+    const neighbor = { x: 0, y: -MARKER_SPACING };
+    const markers = spaceMarkerPoints([first, second, neighbor]);
+    expect(markers[0]).toEqual(first);
+    expect(markers[1]).not.toEqual(second);
+    expect(markers[2]).toEqual(neighbor);
+    expectClearHitAreas(markers);
+  });
+
+  it('keeps the exact preferred positions when there are no collisions', () => {
+    const points = [
+      { x: -100, y: 20 },
+      { x: 10, y: 30 },
+    ];
+    expect(spaceMarkerPoints(points)).toEqual(points);
+    expect(spaceMarkerPoints([])).toEqual([]);
+  });
+
+  it('places coincident pins and chain overlaps independently, in a repeatable order', () => {
+    const same = { x: -12, y: -0.5 };
+    const points = [same, same, same, { x: 30, y: -2 }, { x: 75, y: 0 }];
+    const markers = spaceMarkerPoints(points);
+    expect(markers[0]).toEqual(same);
+    expect(markers).toEqual(spaceMarkerPoints(points));
+    expectClearHitAreas(markers);
+  });
+
+  it('reserves the expanded fan hub and nearby standalone pins', () => {
+    const fixed = [
+      { x: 0, y: 0 },
+      { x: 56, y: -56 },
+    ];
+    const preferred = fanOffsets(4);
+    const placed = spaceMarkerPoints(preferred, fixed);
+    expect(placed).not.toEqual(preferred);
+    expectClearHitAreas([...fixed, ...placed]);
   });
 });
 
