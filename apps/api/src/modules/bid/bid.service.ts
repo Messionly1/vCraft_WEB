@@ -16,7 +16,7 @@ import { authErrors } from '../auth';
 import * as media from '../media';
 import * as ntf from '../ntf';
 import { rfqErrors } from '../rfq/rfq.errors';
-import { transition } from '../rfq/rfq.state';
+import { isClosedForAdminReview, transition } from '../rfq/rfq.state';
 import { bidErrors } from './bid.errors';
 import { toBidDetail, toCompareRow, toMyBidItem } from './bid.mapper';
 import { bidNotificationSummaries } from './bid.notifications';
@@ -717,32 +717,39 @@ export async function canAccessMessageAttachments(
   viewer: { id: string; role: string } | undefined,
   messageId: string,
 ): Promise<boolean> {
-  if (!viewer || !['BUYER', 'ARTISAN'].includes(viewer.role)) return false;
+  if (!viewer) return false;
   const row = await prisma.message.findUnique({
     where: { id: messageId },
-    select: { bid: { select: { artisanId: true, quoteRequest: { select: { buyerId: true } } } } },
+    select: {
+      bid: {
+        select: {
+          artisanId: true,
+          quoteRequest: { select: { buyerId: true, status: true } },
+        },
+      },
+    },
   });
-  return Boolean(
-    row &&
-    ((viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
-      (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id)),
-  );
+  return row ? canAccessBidMedia(viewer, row.bid) : false;
 }
 
 export async function canAccessAttachments(
   viewer: { id: string; role: string } | undefined,
   versionId: string,
 ): Promise<boolean> {
-  if (!viewer || !['BUYER', 'ARTISAN', 'ADMIN'].includes(viewer.role)) return false;
+  if (!viewer) return false;
   const row = await repo.findVersionAccess(versionId);
-  if (!row) return false;
+  return row ? canAccessBidMedia(viewer, row.bid) : false;
+}
+
+function canAccessBidMedia(
+  viewer: { id: string; role: string },
+  bid: { artisanId: string; quoteRequest: { buyerId: string; status: QuoteRequestStatus } },
+): boolean {
   if (viewer.role === 'ADMIN') {
-    return ['ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED', 'EXPIRED'].includes(
-      row.bid.quoteRequest.status,
-    );
+    return isClosedForAdminReview(bid.quoteRequest.status);
   }
-  return Boolean(
-    (viewer.role === 'ARTISAN' && row.bid.artisanId === viewer.id) ||
-    (viewer.role === 'BUYER' && row.bid.quoteRequest.buyerId === viewer.id),
+  return (
+    (viewer.role === 'ARTISAN' && bid.artisanId === viewer.id) ||
+    (viewer.role === 'BUYER' && bid.quoteRequest.buyerId === viewer.id)
   );
 }

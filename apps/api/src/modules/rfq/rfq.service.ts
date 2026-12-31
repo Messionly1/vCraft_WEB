@@ -43,7 +43,7 @@ import type {
   ListMyAllotmentsQuery,
   ProgressInput,
 } from './rfq.schemas';
-import { transition } from './rfq.state';
+import { isClosedForAdminReview, transition } from './rfq.state';
 import { rfqNotificationSummaries } from './rfq.notifications';
 import { toAllotment, toAllotmentListItem } from './rfq.allotment.mapper';
 
@@ -672,14 +672,6 @@ export async function acceptBids(
   return result.value;
 }
 
-const ADMIN_CLOSED_STATUSES = [
-  'ACCEPTED',
-  'IN_PRODUCTION',
-  'DELIVERED',
-  'CANCELLED',
-  'EXPIRED',
-] as const;
-
 export async function listDispatchBoard(query: DispatchBoardQuery) {
   const pageSize = PAGE_SIZE.admin;
   const [rows, total] = await repo.findDispatchBoard(query);
@@ -784,9 +776,7 @@ export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string
   ) {
     throw rfqErrors.create('ERR-RFQ-15');
   }
-  const closed = ADMIN_CLOSED_STATUSES.includes(
-    request.status as (typeof ADMIN_CLOSED_STATUSES)[number],
-  );
+  const closed = isClosedForAdminReview(request.status);
   const allowedBidIds =
     viewer.role === 'BUYER' && viewer.id === request.buyerId
       ? undefined
@@ -839,7 +829,7 @@ export async function getQuoteRequestHistory(viewer: AuthUser, requestId: string
 export async function adminGetClosedRequestBids(adminId: string, requestId: string) {
   const request = await repo.findAdminClosedRequest(requestId);
   if (!request) throw rfqErrors.create('ERR-RFQ-15');
-  if (!ADMIN_CLOSED_STATUSES.includes(request.status as (typeof ADMIN_CLOSED_STATUSES)[number])) {
+  if (!isClosedForAdminReview(request.status)) {
     throw rfqErrors.create('ERR-RFQ-24');
   }
   await withTx(async (tx) =>
@@ -871,11 +861,7 @@ export async function adminGetClosedRequestBids(adminId: string, requestId: stri
 
 export async function adminListBidMessages(adminId: string, bidId: string, before?: string) {
   const bid = await bidModule.getAdminMessageContext(bidId);
-  if (
-    !ADMIN_CLOSED_STATUSES.includes(
-      bid.quoteRequest.status as (typeof ADMIN_CLOSED_STATUSES)[number],
-    )
-  ) {
+  if (!isClosedForAdminReview(bid.quoteRequest.status)) {
     throw rfqErrors.create('ERR-RFQ-24');
   }
   await withTx(async (tx) =>
