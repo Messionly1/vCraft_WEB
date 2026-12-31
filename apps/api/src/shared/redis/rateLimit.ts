@@ -30,10 +30,19 @@ export async function hit(key: string, limit: number, windowSeconds: number): Pr
   }
 }
 
-export function rateLimit(rule: RateLimitRule): RequestHandler {
+export function rateLimit(rule: RateLimitRule, maxWaitMs?: number): RequestHandler {
   return async (req, _res, next) => {
     const id = rule.keyOf ? rule.keyOf(req) : (req.ip ?? 'unknown');
-    const wait = await hit(`${rule.prefix}:${id}`, rule.limit, rule.windowSeconds);
+    const lookup = hit(`${rule.prefix}:${id}`, rule.limit, rule.windowSeconds);
+    let timer: NodeJS.Timeout | undefined;
+    const wait = await (maxWaitMs === undefined
+      ? lookup
+      : Promise.race([
+          lookup,
+          new Promise<0>((resolve) => {
+            timer = setTimeout(() => resolve(0), maxWaitMs);
+          }),
+        ]).finally(() => clearTimeout(timer)));
     if (wait === 0) return next();
     next(
       sysErrors.create('ERR-SYS-02', {

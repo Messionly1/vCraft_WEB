@@ -7,7 +7,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './shared/http/errorHandler';
-import { healthRouter } from './shared/http/health.routes';
+import { getHealth } from './shared/http/health.routes';
 import { rateLimit } from './shared/redis/rateLimit';
 import { admRouter } from './modules/adm/adm.routes';
 import { authRouter } from './modules/auth/auth.routes';
@@ -44,13 +44,15 @@ export function createApp(): Express {
   }
 
   const api = express.Router();
-  api.use(rateLimit({ prefix: 'rl:api:ip', limit: env.API_RATE_LIMIT_PER_MIN, windowSeconds: 60 }));
+  const apiLimit = { prefix: 'rl:api:ip', limit: env.API_RATE_LIMIT_PER_MIN, windowSeconds: 60 };
+  // A slow Redis rate-limit lookup must not delay the health probe beyond its budget.
+  api.get('/health', rateLimit(apiLimit, 500), getHealth);
+  api.use(rateLimit(apiLimit));
   api.use((_req, res, next) => {
     // Mặc định không cache; route công khai tự đặt `public, max-age=30` (design §9.2 quy tắc 6)
     res.set('Cache-Control', 'private, no-store');
     next();
   });
-  api.use(healthRouter);
   for (const router of [
     authRouter,
     admRouter,

@@ -11,9 +11,8 @@ export const redis = new Redis(env.REDIS_URL, {
 });
 
 let warned = false;
-redis.on('error', (err: Error & { code?: string }) => {
-  if (!warned)
-    console.warn(`[redis] không kết nối được ${env.REDIS_URL}: ${err.message || err.code}`);
+redis.on('error', () => {
+  if (!warned) console.warn('[redis] Connection unavailable');
   warned = true;
 });
 redis.on('ready', () => {

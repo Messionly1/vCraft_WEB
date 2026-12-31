@@ -1,11 +1,9 @@
 // getHealth: kiểm tra PostgreSQL và Redis (openapi /health, tag SYS). Không cần đăng nhập.
-import { Router } from 'express';
+import type { RequestHandler } from 'express';
 import { prisma } from '../db/prisma';
 import { redis } from '../redis/client';
 
-export const healthRouter = Router();
-
-/** Ngân sách cho một lần kiểm tra; healthcheck của compose chờ tới 30 s. */
+/** Budget per dependency; the deployment probe leaves time for the rate limiter and HTTP. */
 export const PROBE_BUDGET_MS = 5000;
 /** Nghỉ trước khi thử lại một lần hỏng nhanh (kết nối cũ bị đóng sau thời gian nằm yên). */
 export const PROBE_RETRY_DELAY_MS = 200;
@@ -45,11 +43,11 @@ export async function probe(
   }
 }
 
-healthRouter.get('/health', async function getHealth(_req, res) {
+export const getHealth: RequestHandler = async (_req, res) => {
   const [db, cache] = await Promise.all([
     probe(() => prisma.$queryRaw`SELECT 1`),
     probe(() => redis.ping()),
   ]);
   res.set('Cache-Control', 'no-store');
   res.json({ status: db && cache ? 'ok' : 'degraded', db, redis: cache });
-});
+};
